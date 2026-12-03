@@ -568,11 +568,15 @@
       "packages": [
         {
           "id": "P24-A",
-          "prs": []
+          "prs": [
+            199
+          ]
         },
         {
           "id": "P24-B",
-          "prs": []
+          "prs": [
+            205
+          ]
         }
       ]
     },
@@ -592,6 +596,15 @@
           "prs": []
         }
       ]
+    }
+  ],
+  "follow_on_epics": [
+    {
+      "issue": 206,
+      "parent_epic": 8,
+      "title": "Remove the legacy financial path; exact ledgers as the single source",
+      "tracking": "native GitHub sub-issues of #206 (W3-W5); not a wave of this DAG and not checked by scripts/formalism_wave_dag.py",
+      "decided": "2026-12-03 (owner): #206 is a sub-issue of #8, so #8 stays open until #206 completes"
     }
   ]
 }

@@ -606,3 +606,16 @@ def test_cumulative_branch_stack_requires_main_integration_pr151(spec: dict) -> 
             if x["issue"] == issue_id
         )
         assert all(package_id in row["pending_packages"] for package_id in cumulative_packages)
+
+
+def test_p24_packages_bound_to_merged_e2e_prs(spec: dict) -> None:
+    packages = next(n for n in spec["nodes"] if n["issue"] == 24)["packages"]
+    assert [(p["id"], p["prs"]) for p in packages] == [("P24-A", [199]), ("P24-B", [205])]
+
+
+def test_follow_on_epic_206_is_outside_the_wave_dag(spec: dict) -> None:
+    assert [e["issue"] for e in spec["follow_on_epics"]] == [206]
+    assert spec["follow_on_epics"][0]["parent_epic"] == spec["epic"] == 8
+    assert 206 not in {n["issue"] for n in spec["nodes"]}
+    validate_dag(spec)
+
