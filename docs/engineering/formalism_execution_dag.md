@@ -107,8 +107,9 @@ requires its merged manual-scope correction PR #146, and P18-C3 requires merged
 hardening PR #147.
 
 The retired plan-only PRs #108–#119 remain historical planning records only.
-They must not be reopened or reused as implementation PRs; empty P23-B/C,
-P24-A/B and P26-A/B slots remain empty until actual implementation PRs are
+They must not be reopened or reused as implementation PRs. P23-B/C were later
+bound to PR #192 and P24-A/B to PRs #199/#205 (both merged; #24 closed on
+2026-11-14). Only P26-A/B remain empty until actual implementation PRs are
 created and merged.
 
 
@@ -123,3 +124,12 @@ Esta seção prevalece sobre qualquer texto histórico acima que condicione uma 
 5. #23 é o contrato separado para certificado global V1–V6. Fechar #14–#21 individualmente não declara PROJECT_GO.
 
 O validador reporta predecessores/ondas abertas como contexto consultivo. `ready_to_execute` considera toda issue aberta executável; `closure_preflight` verifica apenas a integração dos pacotes da própria issue. A aceitação permanece deliberadamente `null` no relatório automático e exige revisão independente.
+
+
+## Epic de continuidade fora das ondas — #206 (2026-12-03)
+
+Por decisão do proprietário (2026-12-03), [#206](https://github.com/brunolnetto/concilium/issues/206)
+(remoção do caminho financeiro legado) é sub-issue nativa de #8: a epic #8 só fecha
+depois de #206, além de #25 e #26. #206 **não** é uma onda desta DAG e não é verificada por
+`scripts/formalism_wave_dag.py`; o manifesto só a registra em `follow_on_epics`. Seu
+acompanhamento (W3–W5) está nas sub-issues nativas do GitHub (#221–#234).
