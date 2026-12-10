@@ -100,8 +100,9 @@ def test_run_scenario_ok_retorna_metricas() -> None:
     runner = ScenarioRunner(runtime=_FakeRuntime(), project=_FakeProject(canonical))
     result = runner.run_scenario(ScenarioConfig(nome="x"), base_inputs={})
     assert result.status == "OK"
-    assert result.metricas["custo_total"] == 90.0
-    assert result.metricas["margem_pct"] == 25.0
+    # #221: legacy floats are never read; this canonical has no exact evidence.
+    assert "custo_total" not in result.metricas and "margem_pct" not in result.metricas
+    assert result.metricas["financeiro_exato"]["status"] == "NAO_AVALIADO"
     assert result.metricas["atividades_criticas"] == 1
 
 
@@ -123,14 +124,14 @@ def test_compare_resumo_e_melhor_cenario() -> None:
         canonical=None,
         versao="v1",
         status="OK",
-        metricas={"custo_total": 100, "margem_pct": 8},
+        metricas={"financeiro_exato": _exact(share="1/10", price="100")},
     )
     r2 = ScenarioResult(
         config=ScenarioConfig(nome="b"),
         canonical=None,
         versao="v2",
         status="OK",
-        metricas={"custo_total": 90, "margem_pct": 12},
+        metricas={"financeiro_exato": _exact(share="3/20", price="120")},
     )
     r3 = ScenarioResult(config=ScenarioConfig(nome="c"), canonical=None, versao="v3", status="ERRO")
 
@@ -141,8 +142,13 @@ def test_compare_resumo_e_melhor_cenario() -> None:
     assert resumo["total_cenarios"] == 3
     assert resumo["ok"] == 2
     assert resumo["com_erro"] == 1
-    assert resumo["melhor_cenario"] == "b"
-    assert resumo["custo_spread_pct"] == round((100 - 90) / 90 * 100, 1)
+    assert resumo["melhor_cenario"] == "b"  # higher profit-layer share wins over the lower price
+    assert (resumo["preco_min"], resumo["preco_max"]) == ("100", "120")
+    assert "custo_spread_pct" not in resumo and "margem_max" not in resumo
+
+
+def _exact(*, share: str, price: str, gates: str = "PASS") -> dict:
+    return {"status": "AVALIADO", "price": price, "profit_layer_share": share, "gates": {"status": gates}}
 
 
 def test_save_comparison_grava_json(tmp_path: Path) -> None:

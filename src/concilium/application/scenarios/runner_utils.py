@@ -5,6 +5,8 @@ from __future__ import annotations
 import copy
 from typing import TYPE_CHECKING, Any
 
+from concilium.application.scheduling.exact_financial_view import build_exact_financial_view, compact_view
+
 if TYPE_CHECKING:
     from concilium.domain.models.canonical import CanonicalModel
 
@@ -32,12 +34,9 @@ def extract_metricas(canonical: CanonicalModel | None) -> dict[str, Any]:
         return {}
     m: dict[str, Any] = {}
 
-    if canonical.resultado:
-        r = canonical.resultado
-        m["custo_total"] = round(r.custo.total, 2)
-        m["venda_com_bdi"] = round(r.venda.total_com_bdi, 2)
-        m["margem_pct"] = round(r.margem_pct * 100, 2)
-        m["status_margem"] = r.status_margem
+    # #221: só a visão financeira exata (forma compacta, racionais exatos em string);
+    # nenhum campo legado de custo/venda/margem.
+    m["financeiro_exato"] = compact_view(build_exact_financial_view(canonical))
 
     if canonical.cronograma:
         m["duracao_meses"] = len(canonical.cronograma.distribuicao_mensal)

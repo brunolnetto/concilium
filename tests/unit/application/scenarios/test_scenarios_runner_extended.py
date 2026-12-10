@@ -29,24 +29,21 @@ class TestExtractMetricas:
         assert extract_metricas(None) == {}
 
     def test_with_resultado(self):
-        """canonical.resultado populates custo/venda/margem/status."""
-        canonical = MagicMock()
-        canonical.resultado = MagicMock()
-        canonical.resultado.custo.total = 100000.0
-        canonical.resultado.venda.total_com_bdi = 130000.0
-        canonical.resultado.margem_pct = 0.23
-        canonical.resultado.status_margem = "VERDE"
-        canonical.cronograma = None
-        canonical.equipes_diretas = None
-        canonical.alocacoes = None
-        canonical.conflitos_pico = None
-        canonical.criticality_report = None
+        """#221: metrics carry the compact exact view, never the legacy floats."""
+        from tests.support.exact_financial import canonical as exact_canonical
+        from tests.support.exact_financial import evaluated_resultado
 
-        m = extract_metricas(canonical)
-        assert m["custo_total"] == 100000.0
-        assert m["venda_com_bdi"] == 130000.0
-        assert m["margem_pct"] == 23.0
-        assert m["status_margem"] == "VERDE"
+        model = exact_canonical(
+            evaluated_resultado(legacy={"margem_pct": 0.99, "status_margem": "VERDE"}),
+            cronograma=None, equipes_diretas=None, alocacoes=None, conflitos_pico=None, criticality_report=None,
+        )
+
+        m = extract_metricas(model)
+
+        assert m["financeiro_exato"]["status"] == "AVALIADO"
+        assert m["financeiro_exato"]["gates"]["status"] == "PASS"
+        for legacy in ("custo_total", "venda_com_bdi", "margem_pct", "status_margem"):
+            assert legacy not in m
 
     def test_with_cronograma(self):
         """canonical.cronograma counts unique periods from distribuicao_mensal."""
@@ -558,19 +555,40 @@ class TestCompare:
         assert matrix["resumo"]["com_erro"] == 1
         assert matrix["resumo"]["total_cenarios"] == 3
 
-    def test_compare_custo_summary_when_available(self):
-        """compare() computes custo_min/max/spread when results have custo_total."""
+    @staticmethod
+    def _exact(share, price, gates="PASS", status="AVALIADO"):
+        return {"financeiro_exato": {"status": status, "price": price, "profit_layer_share": share,
+                                     "gates": {"status": gates}}}
+
+    def test_best_is_highest_profit_share_among_gates_pass(self):
+        """#221: only gates-PASS scenarios are eligible; best = max profit_layer_share."""
         runner = ScenarioRunner(runtime=MagicMock(), project=MagicMock())
         results = [
-            self._make_result("a", metricas={"custo_total": 100000.0, "margem_pct": 20.0}),
-            self._make_result("b", metricas={"custo_total": 90000.0, "margem_pct": 25.0}),
+            self._make_result("a", metricas=self._exact("1/10", "100")),
+            self._make_result("b", metricas=self._exact("1/5", "130")),
+            self._make_result("fail", metricas=self._exact("1/2", "90", gates="FAIL")),
+            self._make_result("unknown", metricas=self._exact("1/2", "90", gates="UNKNOWN")),
+            self._make_result("nao-avaliado", metricas={"financeiro_exato": {"status": "NAO_AVALIADO"}}),
         ]
-        matrix = runner.compare(results)
-        s = matrix["resumo"]
-        assert s["custo_min"] == 90000.0
-        assert s["custo_max"] == 100000.0
-        assert "custo_spread_pct" in s
-        assert s["melhor_cenario"] == "b"  # highest margem
+        s = runner.compare(results)["resumo"]
+        assert s["melhor_cenario"] == "b"
+        assert s["cenarios_elegiveis"] == ["a", "b"]
+        assert (s["cenarios_avaliados"], s["cenarios_nao_avaliados"]) == (4, 1)
+        assert (s["preco_min"], s["preco_max"]) == ("90", "130")
+
+    def test_tie_on_profit_share_goes_to_the_lower_exact_price(self):
+        runner = ScenarioRunner(runtime=MagicMock(), project=MagicMock())
+        results = [
+            self._make_result("caro", metricas=self._exact("1/5", "1001/10")),
+            self._make_result("barato", metricas=self._exact("2/10", "100")),
+        ]
+        assert runner.compare(results)["resumo"]["melhor_cenario"] == "barato"
+
+    def test_no_eligible_scenario_names_no_best(self):
+        runner = ScenarioRunner(runtime=MagicMock(), project=MagicMock())
+        results = [self._make_result("fail", metricas=self._exact("1/2", "90", gates="FAIL"))]
+        s = runner.compare(results)["resumo"]
+        assert s["melhor_cenario"] is None and "gates P21 PASS" in s["melhor_cenario_motivo"]
 
     def test_compare_empty_results(self):
         """compare() handles empty results list."""
@@ -579,8 +597,7 @@ class TestCompare:
         assert matrix["resumo"]["total_cenarios"] == 0
 
     def test_compare_ok_results_without_custo_or_margem_metricas(self):
-        """Lines 96/100 false branches: OK results whose metricas lack both
-        'custo_total' and 'margem_pct' — neither summary block is populated."""
+        """OK results without an exact view: nothing is evaluated and no best is named."""
         runner = ScenarioRunner(runtime=MagicMock(), project=MagicMock())
         results = [self._make_result("a", metricas={"outro_campo": 1})]
         matrix = runner.compare(results)
@@ -588,7 +605,9 @@ class TestCompare:
         assert "custo_min" not in s
         assert "custo_max" not in s
         assert "margem_min" not in s
-        assert "melhor_cenario" not in s
+        assert "preco_min" not in s
+        assert s["melhor_cenario"] is None
+        assert s["cenarios_nao_avaliados"] == 1
 
     def test_compare_status_neither_ok_nor_erro_not_counted(self):
         """Branch 88->85: a status value other than OK/ERRO increments neither counter."""
