@@ -10,15 +10,16 @@ from types import SimpleNamespace
 
 class TestBuildSummaryResultadoNone:
     def test_resultado_none_returns_short_dict(self):
-        """No result → counters plus a NOT-evaluated exact view (no legacy key, no number)."""
+        """No result → NOT-evaluated exact view and PE block (no legacy key, no number, #223)."""
         from concilium.application.services.service_support import build_summary
 
         pe1 = SimpleNamespace(status_validacao="ERRO")
         pe2 = SimpleNamespace(status_validacao="AVISO")
         canonical = SimpleNamespace(resultado=None, ponto_equilibrio=[pe1, pe2])
         result = build_summary(canonical)
-        assert set(result) == {"financeiro_exato", "pe_deficit_items", "pe_alerta_items"}
-        assert result["pe_deficit_items"] == 1 and result["pe_alerta_items"] == 1
+        assert set(result) == {"financeiro_exato", "ponto_equilibrio"}
+        assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
+        assert result["ponto_equilibrio"]["rebuild_issue"] == "#227"
         assert result["financeiro_exato"]["status"] == "NAO_AVALIADO"
         assert [r["code"] for r in result["financeiro_exato"]["reasons"]] == ["RESULTADO_AUSENTE"]
         assert "preco_venda_total" not in result
@@ -41,8 +42,8 @@ class TestServiceSupportBuildSummaryNoneResult:
 
         canonical = SimpleNamespace(ponto_equilibrio=[])
         result = build_summary(canonical)
-        assert "pe_deficit_items" in result
-        assert "pe_alerta_items" in result
+        assert "pe_deficit_items" not in result and "pe_alerta_items" not in result
+        assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
         assert "custo_total" not in result  # early return, not full dict
 
 
@@ -87,13 +88,14 @@ class TestBuildSummaryExactView:
         can.ponto_equilibrio = [SimpleNamespace(status_validacao="ERRO")]
         summary = build_summary(can)
 
-        assert set(summary) == {"financeiro_exato", "pe_deficit_items", "pe_alerta_items"}
+        assert set(summary) == {"financeiro_exato", "ponto_equilibrio"}
         assert not set(self.LEGACY_KEYS) & set(summary)
         assert summary["financeiro_exato"] == build_exact_financial_view(can)
         assert summary["financeiro_exato"]["status"] == "AVALIADO"
         assert summary["financeiro_exato"]["price"] == "159/5"
         assert summary["financeiro_exato"]["certificate"] is None  # lives at run level, revalidated on read
-        assert summary["pe_deficit_items"] == 1 and summary["pe_alerta_items"] == 0
+        # #223: o PE legado não vira contador, mesmo presente em memória.
+        assert summary["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
 
     def test_summary_is_json_persistable_without_floats(self):
         import json
@@ -138,7 +140,7 @@ class TestBuildSummaryExactView:
             evaluated = svc.compare_versions("p1", "v1", "v2")
             not_evaluated = svc.compare_versions("p1", "v1", "v3")
 
-        assert set(evaluated["deltas"]) == {"pe_deficit_items", "financeiro_exato"}
+        assert set(evaluated["deltas"]) == {"financeiro_exato"}
         assert evaluated["deltas"]["financeiro_exato"]["status"] == "AVALIADO"
         assert evaluated["deltas"]["financeiro_exato"]["deltas"]["custo_total"] == "1"
         assert evaluated["deltas"]["financeiro_exato"]["deltas"]["preco"] == "0"

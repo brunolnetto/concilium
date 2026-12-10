@@ -2,16 +2,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from concilium.application.scenarios import ScenarioConfig, ScenarioResult, ScenarioRunner
-from concilium.domain.models.canonical import (
-    CanonicalModel,
-    Coordenadas,
-    CustoTotal,
-    Meta,
-    Projeto,
-    RegimeTrabalho,
-    Resultado,
-    Venda,
-)
+from concilium.domain.models.canonical import CanonicalModel, Coordenadas, Meta, Projeto, RegimeTrabalho, Resultado
 from concilium.domain.models.project.decision_variables import DecisionVariables
 
 
@@ -63,11 +54,11 @@ def _canonical_com_metricas() -> CanonicalModel:
             snapshot_perfil_id="perfil",
         ),
         resultado=Resultado(
-            venda=Venda(total_sem_bdi=100.0, total_com_bdi=120.0),
-            custo=CustoTotal(direto_equipes=80.0, total=90.0),
-            resultado_financeiro=30.0,
-            margem_pct=0.25,
-            status_margem="VERDE",
+            
+            
+            
+            
+            
             validacoes=[],
         ),
         cronograma=[],

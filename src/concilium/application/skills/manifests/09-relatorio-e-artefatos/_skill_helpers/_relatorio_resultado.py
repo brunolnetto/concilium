@@ -99,6 +99,8 @@ def _rra_build_relatorio(
         "PLANEJAMENTO": planejamento_rows,
         "EQUIPE": equipe_rows,
         "analise_composicional": analise_composicional,
+        # #223: gap custo de venda (PE legado) × custo operacional — não avaliado até #227.
+        "analise_composicional_status": analise_nao_avaliada("ponto_equilibrio"),
         "INDIRETOS": indireto_rows,
         "RESULTADO": resultado_section,
         "GRAFICOS": graficos,

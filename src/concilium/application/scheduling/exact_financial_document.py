@@ -217,6 +217,7 @@ ANALISES_W4: dict[str, tuple[str, str]] = {
     "curva_s": ("Curva S e fluxo de caixa", "#231"),
     "cubo_analitico": ("Cubo analítico (custos e margens)", "#232"),
     "memorial_bdi": ("Memorial de BDI", "#233"),
+    "diagnostico_pe": ("Diagnóstico e backtracking de ponto de equilíbrio", "#227"),
 }
 
 

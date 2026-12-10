@@ -51,15 +51,6 @@ class TestSkill09HelpersA:
         result = mod._build_planejamento_rows(canonical, {}, False)
         assert isinstance(result, list)
 
-    def test_build_tres_camadas_rows_empty(self):
-        mod = self._load()
-        if mod is None:
-            return
-        canonical = MagicMock()
-        canonical.ponto_equilibrio = []
-        canonical.planejamento = []
-        result = mod._build_tres_camadas_rows(canonical)
-        assert isinstance(result, list)
 
     def test_build_indireto_rows_empty(self):
         mod = self._load()
@@ -70,13 +61,6 @@ class TestSkill09HelpersA:
         result = mod._build_indireto_rows(canonical, {})
         assert isinstance(result, list)
 
-    def test_minimal_break_even_combinations(self):
-        mod = self._load()
-        if mod is None:
-            return
-        levers = [{"parametro": "horas_dia", "delta_abs": 2.0, "impacto_preco_pct": 0.05}]
-        result = mod._minimal_break_even_combinations(levers, 0.08)
-        assert isinstance(result, list)
 
     def test_rra_build_criticidade_lookup_empty(self):
         mod = self._load()

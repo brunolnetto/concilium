@@ -211,3 +211,47 @@ tabelas de catálogo, ainda não tratadas nesta fatia.
 
 Aceite golden: `tests/integration/pipeline/test_formalism_golden_documents.py`
 (`relatorio.json`, markdown e Excel com os racionais do certificado P23).
+
+## Remodelagem do `Resultado` (#223)
+
+`Resultado` não tem mais campos financeiros legados (`venda`, `custo`,
+`resultado_bruto`, `margem_pct`, `status_margem`, `balanco_ponto_equilibrio`,
+`balanco_controle`, `limitacao_clima_n4`, ...). Ele guarda só a evidência exata:
+
+| Campo | Conteúdo |
+|---|---|
+| `financeiro_exato` | `AVALIADO` quando o relatório P21 produziu a evidência; `NAO_AVALIADO` caso contrário |
+| `motivo_nao_avaliado` | motivo do P21 quando não avaliado |
+| `pricing_diagnostics`, `pricing_gates`, `markup_layers`, `pricing_authority`, `p20_financial_reconciliation` | evidência exata (inalterada) |
+| `metricas_realizadas_p11` | prévia P11 (entrada de P21) |
+| `validacoes` | validações do P21 |
+
+A Skill06 não roda mais o construtor legado (`_build_resultado`): monta um `Resultado`
+novo e aplica o relatório P21 sobre ele. `custos_atividades` continua (entrada da
+reconciliação P17). `CanonicalModel.resultado_reconciliado` saiu.
+
+Análises legadas: a Skill06 não calcula mais `ponto_equilibrio`, `bridge_analysis`,
+`diagnostico_pe`, `backtracking_pe`, `curva_abc_insumo`, `s_curve`, `cubo_analitico`,
+`memorial_calculo_bdi`. Os campos ficam vazios e `CanonicalModel.analises_nao_avaliadas`
+registra, por campo, o bloco `analise_nao_avaliada`. Canônicos persistidos antes desta
+mudança têm essas chaves (e as de `Resultado`) descartadas na leitura.
+
+Consumidores que passam a responder NOT_EVALUATED (sem número):
+
+| Consumidor | Antes | Agora |
+|---|---|---|
+| MCP `consultar_ponto_equilibrio` | `equipes` (custo de venda/operacional, PUs) | `ponto_equilibrio` NOT_EVALUATED + `financeiro_exato` |
+| MCP `simular_cenario_replan` (`lever_adjust`) | `resumo` (frentes, custo estimado), `itens` | `parametros_aplicados`, `ponto_equilibrio` NOT_EVALUATED; app `diagnostico-pe` sem tabela/impacto |
+| `build_summary` / deltas de versão | `pe_deficit_items`, `pe_alerta_items` | `ponto_equilibrio` NOT_EVALUATED; delta só exato |
+| REST `GET /diagnostico-pe` | relatórios de diagnóstico/backtracking | chaves nulas + `status`, `motivo`, `rebuild_issue` |
+| REST cubo `get_cubo_analitico` | cubo reconstruído na leitura | `cubo_analitico: null` + NOT_EVALUATED |
+| REST projeção do cubo | todas as faces e `totais` em R$ | só `diesel_temporal` e `recursos_ativos_tempo`; demais faces NOT_EVALUATED; `totais` só diesel; contrato com `status` por face |
+| Campanha: vetor O / EF | `fe_nec_medio`, `itens_criticos_pct`, `gap_pool_total`, `share_*`, `concentracao_atividade` | `None` |
+| Benchmark Q5 | confronto de PE | `NAO_AVALIADO`; `ponto_equilibrio_ferramenta` saiu do confronto |
+| `RelatorioSensibilidade` / `RelatorioIntervencao` | margem, `status_margem`, `repair_viavel`, `delta_margem`... | schema 2.0.0: `financeiro_exato`, `gates_p21`, `efeito_levers` NOT_EVALUATED (#229) |
+
+Norma: P23 N12 (oráculo `resultado_exact_only_reference.py`, vetor
+`economic_resultado_exact_only_v1.json`).
+
+Fingerprint do certificado: a fonte `canonical` (dump do canônico inteiro) muda com a
+remodelagem; as fontes `pricing` e `ledger` não mudam.

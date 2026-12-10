@@ -102,7 +102,7 @@ def test_delta_rows_are_exact_with_display_approximations() -> None:
     right = json.loads(json.dumps(left))
     right["cost"]["total"] = "53/2"
     right["profit_layer_share"] = "67/424"
-    deltas = {"pe_deficit_items": 0.0, "financeiro_exato": exact_deltas(left, right)}
+    deltas = {"financeiro_exato": exact_deltas(left, right)}
 
     assert fx.delta_not_evaluated_lines(deltas) == []
     rows = {row["indicador"]: row for row in fx.delta_rows(deltas)}

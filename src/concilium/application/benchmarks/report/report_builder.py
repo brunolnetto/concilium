@@ -47,8 +47,6 @@ def _add_ferramenta_data(confronto: dict[str, Any], projection: BenchmarkProject
     _pvf = getattr(projection, "preco_venda_fonte", None)
     if _pvf:
         confronto["preco_venda_fonte"] = _pvf
-    if projection.ponto_equilibrio_ferramenta:
-        confronto["ponto_equilibrio_ferramenta"] = projection.ponto_equilibrio_ferramenta
     if projection.ferramenta_breakdown_direto:
         confronto["ferramenta_breakdown_direto"] = projection.ferramenta_breakdown_direto
     if projection.ferramenta_breakdown_indireto:

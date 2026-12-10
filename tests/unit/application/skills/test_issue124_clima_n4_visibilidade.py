@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import importlib
 from datetime import UTC, datetime
-from unittest.mock import patch
 
 import pytest
 
@@ -22,12 +21,10 @@ from concilium.domain.models.canonical import (
     EquipamentoEquipeDireta,
     EquipeDireta,
     FuncaoEquipeDireta,
-    LimitacaoClimaN4,
     Meta,
     PontoEquilibrio,
     Projeto,
     RegimeTrabalho,
-    Resultado,
 )
 
 
@@ -46,47 +43,6 @@ def _load_skill_module():
 # ── LimitacaoClimaN4 (modelo de domínio) ─────────────────────────────────────
 
 
-class TestLimitacaoClimaN4Model:
-    def test_defaults(self):
-        lim = LimitacaoClimaN4()
-        assert lim.gap_praticabilidade_abs == 0.0
-        assert lim.cobrado_no_custo_operacional is False
-        assert "N4" in lim.mensagem
-        assert "N3" in lim.mensagem
-
-    def test_mensagem_referencia_adrs_e_issue(self):
-        lim = LimitacaoClimaN4(gap_praticabilidade_abs=5_000.0)
-        assert "ADR-148" in lim.mensagem
-        assert "ADR-082-cons" in lim.mensagem
-        assert "#124" in lim.mensagem
-
-    def test_extra_ignore(self):
-        lim = LimitacaoClimaN4.model_validate({"gap_praticabilidade_abs": 10.0, "campo_desconhecido": "x"})
-        assert lim.gap_praticabilidade_abs == 10.0
-        assert not hasattr(lim, "campo_desconhecido")
-
-    def test_resultado_tem_campo_default_none(self):
-        res = Resultado(
-            venda={"total_sem_bdi": 0.0, "total_com_bdi": 0.0},
-            custo={"direto_equipes": 0.0, "total": 0.0},
-            resultado_financeiro=0.0,
-            margem_pct=0.0,
-            status_margem="VERDE",
-            validacoes=[],
-        )
-        assert res.limitacao_clima_n4 is None
-
-    def test_resultado_aceita_limitacao(self):
-        res = Resultado(
-            venda={"total_sem_bdi": 0.0, "total_com_bdi": 0.0},
-            custo={"direto_equipes": 0.0, "total": 0.0},
-            resultado_financeiro=0.0,
-            margem_pct=0.0,
-            status_margem="VERDE",
-            validacoes=[],
-            limitacao_clima_n4=LimitacaoClimaN4(gap_praticabilidade_abs=1_234.5),
-        )
-        assert res.limitacao_clima_n4.gap_praticabilidade_abs == pytest.approx(1_234.5)
 
 
 # ── _bridge.py — helpers unitários ───────────────────────────────────────────
@@ -244,67 +200,5 @@ _PERFIL = {
 }
 
 
-class TestRunConsolidacaoFinanceiraSemGapClimatico:
-    """Baseline: sem lesão climática, limitacao_clima_n4 permanece None (sem ruído)."""
-
-    def test_limitacao_none_por_padrao(self):
-        skill_mod = _load_skill_module()
-        result = skill_mod.run_consolidacao_financeira(_canonical_minimo(), {}, _PERFIL)
-        assert result.canonical.resultado is not None
-        assert result.canonical.resultado.limitacao_clima_n4 is None
-        codigos = {v.codigo for v in result.validacoes}
-        assert "VAL-BRIDGE-CLIMA-N4" not in codigos
 
 
-class TestRunConsolidacaoFinanceiraComGapClimatico:
-    """Com gap_praticabilidade_abs > 0 (simulado via _build_ponto_equilibrio patcheado),
-    o Resultado final expõe limitacao_clima_n4 e a bridge emite VAL-BRIDGE-CLIMA-N4."""
-
-    def _pe_com_gap(self) -> PontoEquilibrio:
-        return PontoEquilibrio(
-            item_id="i1",
-            custo_fixo_equipe=10_000.0,
-            custo_venda_cpu=20_000.0,
-            delta=10_000.0,
-            delta_pct=1.0,
-            status_validacao="OK",
-            gap_escala_abs=0.0,
-            gap_praticabilidade_abs=4_321.0,
-            custo_operacional_real=30_000.0,
-        )
-
-    def test_limitacao_clima_n4_populada(self):
-        skill_mod = _load_skill_module()
-        pe_items = [self._pe_com_gap()]
-        with patch.object(skill_mod, "_build_ponto_equilibrio", return_value=pe_items):
-            result = skill_mod.run_consolidacao_financeira(_canonical_minimo(), {}, _PERFIL)
-
-        res = result.canonical.resultado
-        assert res is not None
-        assert res.limitacao_clima_n4 is not None
-        assert res.limitacao_clima_n4.gap_praticabilidade_abs == pytest.approx(4_321.0)
-        assert res.limitacao_clima_n4.cobrado_no_custo_operacional is False
-
-    def test_validacao_info_presente(self):
-        skill_mod = _load_skill_module()
-        pe_items = [self._pe_com_gap()]
-        with patch.object(skill_mod, "_build_ponto_equilibrio", return_value=pe_items):
-            result = skill_mod.run_consolidacao_financeira(_canonical_minimo(), {}, _PERFIL)
-
-        info_items = [v for v in result.validacoes if v.codigo == "VAL-BRIDGE-CLIMA-N4"]
-        assert len(info_items) == 1
-        assert info_items[0].status == "INFO"
-
-    def test_bridge_analysis_desvio_clima_abs_inalterado(self):
-        """A visibilidade nova não altera o valor pré-existente de desvio_clima_abs na bridge."""
-        skill_mod = _load_skill_module()
-        pe_items = [self._pe_com_gap()]
-        with patch.object(skill_mod, "_build_ponto_equilibrio", return_value=pe_items):
-            result = skill_mod.run_consolidacao_financeira(_canonical_minimo(), {}, _PERFIL)
-
-        bridge = result.canonical.bridge_analysis
-        assert bridge is not None
-        assert bridge["desvio_clima_abs"] == pytest.approx(4_321.0)
-        assert bridge["desvio_clima_abs"] == pytest.approx(
-            result.canonical.resultado.limitacao_clima_n4.gap_praticabilidade_abs
-        )

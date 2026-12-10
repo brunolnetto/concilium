@@ -383,10 +383,6 @@ def test_compare_versions_both_present():
             "concilium.application.services.project.project_service._versions_artifacts.build_summary",
             return_value={"custo_total": 100.0},
         ),
-        patch(
-            "concilium.application.services.project.project_service._versions_artifacts.calculate_deltas",
-            return_value={"custo_total": 0.0},
-        ),
     ):
         result = svc.compare_versions("p1", "v1", "v2")
     assert "left" in result

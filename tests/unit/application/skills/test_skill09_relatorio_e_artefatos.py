@@ -9,16 +9,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from concilium.domain.models.canonical import (
-    CanonicalModel,
-    Coordenadas,
-    CustoTotal,
-    Meta,
-    Projeto,
-    RegimeTrabalho,
-    Resultado,
-    Venda,
-)
+from concilium.domain.models.canonical import CanonicalModel, Coordenadas, Meta, Projeto, RegimeTrabalho, Resultado
 
 
 def _make_meta():
@@ -43,11 +34,11 @@ def _minimal_canonical(**kw):
 
 def _canonical_com_resultado():
     resultado = Resultado(
-        venda=Venda(total_sem_bdi=800_000.0, total_com_bdi=1_000_000.0),
-        custo=CustoTotal(direto_equipes=500_000.0, total=800_000.0),
-        resultado_financeiro=200_000.0,
-        margem_pct=0.20,
-        status_margem="VERDE",
+        
+        
+        
+        
+        
         validacoes=[],
     )
     return _minimal_canonical(resultado=resultado)

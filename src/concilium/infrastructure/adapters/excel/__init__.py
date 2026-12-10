@@ -18,8 +18,6 @@ from .sheets.analise import (
 )
 from .sheets.graficos import (
     render_campanha_frota,
-    render_cubo_comp,
-    render_graficos,
 )
 from .sheets.memorial import (
     render_memorial_bdi,
@@ -44,8 +42,6 @@ from .sheets.resultado import (
     render_bdi,
     render_cronograma_res,
     render_diretos_res,
-    render_equilibrio,
-    render_fluxo_caixa,
     render_indiretos_res,
     render_referencia,
     render_resultado_ml,

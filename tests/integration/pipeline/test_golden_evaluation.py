@@ -186,78 +186,7 @@ class TestGoldenRegression:
             f"Makespan {makespan} fora do intervalo esperado [4, 20] semanas. Verifique as produtividades dos CPUs."
         )
 
-    @pytest.mark.slow
-    def test_margem_formula_uses_operational_price(self, golden_benchmark):
-        """ADR-114 D2 / ADR-085: margem = (total_custo_plus - custo.total) / total_custo_plus.
 
-        Usa o PREÇO OPERACIONAL (total_custo_plus), NÃO total_com_bdi (catálogo).
-        """
-        r = getattr(golden_benchmark, "resultado", None)
-        if r is None:
-            pytest.skip("Canonical sem resultado — pipeline OLAP necessário")
-        venda_plus = getattr(r.venda, "total_custo_plus", None)
-        custo_total = r.custo.total
-        if not venda_plus:
-            pytest.skip("total_custo_plus ausente")
-        margem_calc = (venda_plus - custo_total) / venda_plus
-        assert abs(margem_calc - r.margem_pct) <= _ABS_TOL, (
-            f"Fórmula de margem divergente: (venda_plus={venda_plus:,.2f} - custo={custo_total:,.2f})"
-            f"/venda_plus = {margem_calc:.4f} ≠ margem_pct={r.margem_pct:.4f}"
-        )
-
-    @pytest.mark.slow
-    def test_regression_against_calibrated_values(self, golden_benchmark):
-        """Compara custos e receitas (0,5% relativo); margem deve fechar exatamente pela fórmula."""
-        ref = json.loads(_GOLDEN_REF.read_text(encoding="utf-8"))
-        expected = ref.get("resultado", {})
-        if not expected.get("$calibrado"):
-            pytest.skip("GOLDEN ainda não calibrado")
-        r = getattr(golden_benchmark, "resultado", None)
-        if r is None:
-            pytest.skip("Canonical sem resultado — pipeline OLAP necessário")
-
-        checks = [
-            ("custo.direto_equipes", r.custo.direto_equipes, expected["custo"]["direto_equipes"]),
-            ("custo.total", r.custo.total, expected["custo"]["total"]),
-            ("venda.total_com_bdi", r.venda.total_com_bdi, expected["venda"]["total_com_bdi"]),
-            # Check operational sale explicitly, *before* its derived margin.
-            # Recalibrating margem_pct alone would hide a changed BDI/pricing basis.
-            ("venda.total_custo_plus", r.venda.total_custo_plus, expected["venda"]["total_custo_plus"]),
-        ]
-        for nome, atual, esperado in checks:
-            if esperado in (None, 0):
-                continue
-            desvio = abs(atual - esperado) / abs(esperado)
-            assert desvio <= _REG_TOL, (
-                f"Regressão em {nome}: atual={atual:,.4f} vs calibrado={esperado:,.4f} "
-                f"(desvio={desvio:.2%} > {_REG_TOL:.1%}). "
-                f"Auditoria operacional: custo.total={r.custo.total:,.2f}, "
-                f"venda.total_custo_plus={r.venda.total_custo_plus:,.2f}, "
-                f"margem_pct={r.margem_pct:.6f}; snapshot: "
-                f"custo.total={expected['custo']['total']:,.2f}, "
-                f"venda.total_custo_plus={expected['venda']['total_custo_plus']:,.2f}. "
-                "Não recalibrar preço/margem sem causa raiz e validação do BDI."
-            )
-
-        # Margin is not an independent price input: m = 1 - C / P.
-        # The cost AND operational sale above already have strict 0.5%
-        # relative regression gates. Reusing a 0.5% *relative* tolerance
-        # on their derived margin creates false negatives: a ~0.1% sale
-        # drift changes a ~15% margin by ~0.6% relative, while the
-        # underlying independent monetary values remain in tolerance.
-        # Instead require actual margin to close algebraically against
-        # current measured sale and cost to the separate 0.01 pp precision
-        # of the canonical invariant. The reference itself is checked
-        # algebraically by TestAlgebraicInvariants.
-        assert r.venda.total_custo_plus > 0
-        margin_derived = (
-            r.venda.total_custo_plus - r.custo.total
-        ) / r.venda.total_custo_plus
-        assert abs(r.margem_pct - margin_derived) <= _ABS_TOL, (
-            f"Margem não fecha com receita/custo: declarada={r.margem_pct:.6f}, "
-            f"derivada={margin_derived:.6f}. "
-            "Não recalibrar margem independentemente de venda/custo."
-        )
 
 
 # ─────────────────────────────────────────────────────────────────────────────

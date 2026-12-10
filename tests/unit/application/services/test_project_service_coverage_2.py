@@ -210,10 +210,6 @@ class TestCompareVersions:
                 "concilium.application.services.project.project_service._versions_artifacts.build_summary",
                 side_effect=lambda c: {"summary": str(c)},
             ),
-            patch(
-                "concilium.application.services.project.project_service._versions_artifacts.calculate_deltas",
-                return_value={"delta": 0},
-            ),
         ):
             result = svc.compare_versions("p1", "v1", "v2")
 

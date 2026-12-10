@@ -7,29 +7,22 @@ from pathlib import Path
 
 import streamlit as st
 
-from ._project_page_helpers_a import (
-    _deserialize_backtracking,
-    _deserialize_diagnostico,
-)
 from ._project_page_helpers_b import (
     _render_project_catalog_section,
 )
 
 try:
     from ..config import DEFAULT_ACTOR, DEFAULT_BASE_URL
-    from ..infra.api import api_call
     from ..molecules.common import render_page_heading
     from ..organisms.layout import (
         render_artifacts_tab,
         render_audit,
-        render_backtracking_pe,
         render_bdi_tab,
         render_compare,
         render_cpu_composition_override,
         render_cpu_productivity_override,
         render_cube_analytics_by_version,
         render_deliverables_config,
-        render_diagnostico_pe,
         render_history,
         render_indiretos_config,
         render_overview_tab,
@@ -46,19 +39,16 @@ except ImportError:
     if str(src_root) not in sys.path:
         sys.path.insert(0, str(src_root))
     from concilium.presentation.ui.config import DEFAULT_ACTOR, DEFAULT_BASE_URL
-    from concilium.presentation.ui.infra.api import api_call
     from concilium.presentation.ui.molecules.common import render_page_heading
     from concilium.presentation.ui.organisms.layout import (
         render_artifacts_tab,
         render_audit,
-        render_backtracking_pe,
         render_bdi_tab,
         render_compare,
         render_cpu_composition_override,
         render_cpu_productivity_override,
         render_cube_analytics_by_version,
         render_deliverables_config,
-        render_diagnostico_pe,
         render_history,
         render_indiretos_config,
         render_overview_tab,
@@ -140,21 +130,8 @@ def _render_hot_overview_tab(base_url: str, actor: str, project: dict, project_i
 
             with sub_detail:
                 render_pipeline_monitor(base_url, project_id, actor, context="overview")
-                try:
-                    _diag_resp = api_call(
-                        method="GET",
-                        path=f"/api/projects/{project_id}/diagnostico-pe",
-                        base_url=DEFAULT_BASE_URL,
-                        actor=DEFAULT_ACTOR,
-                    )
-                    _diag_obj = _deserialize_diagnostico(_diag_resp.get("diagnostico_pe"))
-                    _back_obj = _deserialize_backtracking(_diag_resp.get("backtracking_pe"))
-                    if _diag_obj and _diag_obj.n_itens_deficit > 0:
-                        st.divider()
-                        render_diagnostico_pe(base_url, project_id, actor, _diag_obj)
-                        render_backtracking_pe(_back_obj)
-                except Exception:
-                    pass
+                # #223: diagnóstico/backtracking de PE não avaliados até a reconstrução exata (#227).
+                st.caption("Diagnóstico e backtracking de ponto de equilíbrio: não avaliado (#227).")
 
     with sub_audit:
         render_audit(base_url, project_id, actor)

@@ -47,14 +47,14 @@ def _make_projeto():
 
 
 def _make_resultado():
-    from concilium.domain.models.canonical import CustoTotal, Resultado, Venda
+    from concilium.domain.models.canonical import Resultado
 
     return Resultado(
-        venda=Venda(total_sem_bdi=1_000_000.0, total_com_bdi=1_300_000.0),
-        custo=CustoTotal(direto_equipes=800_000.0, total=1_000_000.0),
-        resultado_financeiro=300_000.0,
-        margem_pct=0.23,
-        status_margem="VERDE",
+        
+        
+        
+        
+        
         validacoes=[],
     )
 
@@ -323,20 +323,16 @@ class TestSkill07CriticidadeEnrichment:
 
     def test_resultado_prefers_operational_direct_cost(self):
         """#222: o relatório não lê o custo direto legado; sem ledger exato fica não avaliado."""
-        from concilium.domain.models.canonical import CustoTotal, Resultado, Venda
+        from concilium.domain.models.canonical import Resultado
 
         mod = _load_skill("09-relatorio-e-artefatos")
         canonical_in = self._canonical_with_resultado(with_criticidade=False)
         resultado = Resultado(
-            venda=Venda(total_sem_bdi=5_000.0, total_com_bdi=7_000.0),
-            custo=CustoTotal(
-                direto_equipes=15_000.0,
-                indireto_adm=1_000.0,
-                total=6_000.0,
-            ),
-            resultado_financeiro=1_000.0,
-            margem_pct=0.1,
-            status_margem="VERDE",
+            
+            
+            
+            
+            
             validacoes=[],
         )
         canonical_in = canonical_in.model_copy(update={"resultado": resultado})

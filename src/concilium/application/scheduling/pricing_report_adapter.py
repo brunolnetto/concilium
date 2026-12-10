@@ -629,6 +629,8 @@ def _unknown(result: Resultado, validations: list, intent: str, reason: str) -> 
         "reason": reason,
     }
     result.pricing_authority = "P21_C_PRICING_GATES_UNKNOWN_NOT_PROJECT_GO"
+    result.financeiro_exato = "NAO_AVALIADO"
+    result.motivo_nao_avaliado = reason
     validations.append(
         ValidacaoItem(
             codigo="VAL-P21-PRICE-EVIDENCE",
@@ -1032,6 +1034,10 @@ def apply_pricing_report_evidence(
     }
     result.p20_financial_reconciliation = _serialize_p20_reconciliation(reconciliation)
     result.pricing_authority = gates.authority
+    # #223: price, cost and markup layers are exact — the result is explicitly evaluated
+    # (the P21 gate states stay separate, in ``pricing_gates``).
+    result.financeiro_exato = "AVALIADO"
+    result.motivo_nao_avaliado = None
     if gates.status != "PASS":
         status = "AVISO" if intent == "PREVIEW" else "ERRO"
         validations.append(

@@ -1,6 +1,6 @@
 """Camada 4 — Modelo canônico do orçamento (parte extraída de canonical.py)."""
 
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -40,7 +40,6 @@ from ._replan_criticidade import (
     CpuExposurePerfil,
     PlanSpaceResult,
     ReplanSuggestions,
-    ResultadoReconciliado,
 )
 
 if TYPE_CHECKING:
@@ -51,6 +50,20 @@ if TYPE_CHECKING:
         RelatorioIntervencao,
         RelatorioSensibilidade,
     )
+
+
+# #223: análises legadas sempre vazias até a reconstrução exata (ver
+# CanonicalModel._drop_legacy_financial_analytics).
+LEGACY_FINANCIAL_ANALYTICS = frozenset({
+    "ponto_equilibrio",
+    "bridge_analysis",
+    "diagnostico_pe",
+    "backtracking_pe",
+    "curva_abc_insumo",
+    "s_curve",
+    "cubo_analitico",
+    "memorial_calculo_bdi",
+})
 
 
 class CanonicalModel(BaseModel):
@@ -121,7 +134,6 @@ class CanonicalModel(BaseModel):
     replanning_history: list[dict] = Field(default_factory=list)
 
     # ADR-019: Reconciliação de custos de aquisição e sugestões de re-planejamento
-    resultado_reconciliado: "ResultadoReconciliado | None" = None
     replan_suggestions: "ReplanSuggestions | None" = None
     # P18-C3: opt-in, read-only physical-consumption preview from Skill04 + the
     # exact Skill05 pool witness. This sidecar never overrides legacy finance
@@ -174,6 +186,9 @@ class CanonicalModel(BaseModel):
     # usem exatamente a mesma formulação BDI — elimina divergência entre pipeline e on-demand.
     # Usa forward ref para evitar import circular com o módulo bdi.
     tabela_bdi_efetiva: TabelaBdi | None = None
+    # #223: análises que ainda dependeriam dos campos financeiros legados e não são
+    # calculadas até a reconstrução exata (W4). chave → {status, analise, motivo, rebuild_issue}.
+    analises_nao_avaliadas: dict[str, dict[str, str]] = Field(default_factory=dict)
 
     # ADR-059: Campanhas de permanência de equipamentos.
     analise_campanhas: "AnaliseFrequenciaCampanhas | None" = None
@@ -196,6 +211,18 @@ class CanonicalModel(BaseModel):
         cron = values.get("cronograma")
         if isinstance(cron, list):
             values["cronograma"] = _migrate_cron_list_to_cronograma(cron)
+        return values
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_legacy_financial_analytics(cls, values: Any) -> Any:
+        """#223: canônicos persistidos antes da remodelagem trazem análises calculadas
+        sobre os campos financeiros legados (PE, ponte, diagnóstico/backtracking de PE,
+        ABC, curva S, cubo, memorial de BDI). Elas são descartadas na leitura — como as
+        chaves legadas de ``Resultado`` — para que nenhum consumidor as exiba; os campos
+        ficam vazios até a reconstrução exata (W4, #225–#233)."""
+        if isinstance(values, dict) and any(key in values for key in LEGACY_FINANCIAL_ANALYTICS):
+            values = {k: v for k, v in values.items() if k not in LEGACY_FINANCIAL_ANALYTICS}
         return values
 
 

@@ -1,42 +1,80 @@
-"""Skill 06 (_consolidacao) — Consolidação Financeira (Consolidada).
+"""Skill 06 (_consolidacao) — Consolidação Financeira exata (#223).
 
-Consolida:
-1. Consolidação de Resultado (antiga 06)
-2. Reconciliação de Custos de Recurso (antiga 06A)
-3. Análise de Compensação Estrutural — The Bridge (ADR-039)
+O resultado do projeto é só a evidência exata do P21 (preço, custos, camadas de
+markup e gates sobre o ledger P20), aplicada a um ``Resultado`` novo — sem venda,
+custo, margem ou semáforo em ponto flutuante.
 
-Objetivo: Produzir o balanço final de venda, custo e margem, já considerando impactos de aquisição
-e separando os desvios estruturais (escala + clima) do delta real de gestão.
+As análises que dependiam do builder financeiro legado (ponto de equilíbrio,
+ponte N1→N4, diagnóstico/backtracking de PE, curva ABC, curva S, cubo analítico,
+memorial de BDI) não são calculadas: ficam em ``analises_nao_avaliadas`` com a
+issue de reconstrução W4 (#225–#233).
+
+Continuam: a tabela de BDI efetiva e os custos por atividade (``custos_atividades``),
+diagnóstico interno que a reconciliação P17 compara com o K exato do P16.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
+from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
+from concilium.application.scheduling.pricing_report_adapter import apply_pricing_report_evidence
 from concilium.application.scheduling.skill06_realized_consumer import (
     build_skill06_realized_preview,
 )
 from concilium.application.skills.base import SkillResult
 from concilium.domain.models.canonical import (
     CanonicalModel,
-    ResultadoReconciliado,
+    Resultado,
     ValidacaoItem,
 )
 
 from ._skill_helpers import _bdi_resolucao as _mod_b  # ty: ignore[import-not-found]
-from ._skill_helpers import (  # ty: ignore[import-not-found]
-    _build_abc_analytics,
-    _build_bridge_from_pe,
-    _build_diagnostico_pe,
-    _build_memorial_bdi,
-    _build_ponto_equilibrio,
-    _build_resultado,
-    enrich_pe_bdi_equivalente,
-)
+from ._skill_helpers import _build_custos_atividades  # ty: ignore[import-not-found]
 
-# Re-export abaixo é consumido apenas por testes de cobertura que acessam a
-# função interna do helper via este módulo (não usada por run_consolidacao_financeira).
-_classificar_margem = _mod_b._classificar_margem
+# Análises legadas não avaliadas até a reconstrução exata (campo → chave em ANALISES_W4).
+_ANALISES_LEGADAS: dict[str, str] = {
+    "ponto_equilibrio": "ponto_equilibrio",
+    "bridge_analysis": "ponte_n1_n4",
+    "diagnostico_pe": "diagnostico_pe",
+    "backtracking_pe": "diagnostico_pe",
+    "curva_abc_insumo": "curva_abc",
+    "s_curve": "curva_s",
+    "cubo_analitico": "cubo_analitico",
+    "memorial_calculo_bdi": "memorial_bdi",
+}
+
+
+def _p11_preview(canonical_in: CanonicalModel, inputs: dict[str, Any], validacoes: list) -> tuple[bool, Any]:
+    """P11-C is strictly opt-in and fail-closed. Returns (ok, preview)."""
+    p11_keys = (
+        "p11_financial_reconciliation",
+        "p11_scopes_by_activity",
+        "p11_bdi_by_category",
+        "p11_independent_variable_unit_rate",
+    )
+    if not any(key in inputs for key in p11_keys):
+        return True, None
+    if not all(key in inputs for key in p11_keys[:3]):
+        validacoes.append(ValidacaoItem(
+            codigo="VAL-P11-PROVENANCE", status="ERRO",
+            mensagem="P11 preview requires a complete P20 source, Q and BDI mapping.",
+        ))
+        return False, None
+    try:
+        return True, build_skill06_realized_preview(
+            canonical_in,
+            reconciliation=inputs["p11_financial_reconciliation"],
+            scopes_by_activity=inputs["p11_scopes_by_activity"],
+            bdi_by_category=inputs["p11_bdi_by_category"],
+            independent_variable_unit_rate=inputs.get("p11_independent_variable_unit_rate"),
+        )
+    except (ValueError, TypeError, KeyError) as exc:
+        validacoes.append(ValidacaoItem(
+            codigo="VAL-P11-PROVENANCE", status="ERRO",
+            mensagem=f"P11 preview evidence failed: {exc}",
+        ))
+        return False, None
 
 
 def run_consolidacao_financeira(
@@ -52,115 +90,37 @@ def run_consolidacao_financeira(
         )
         return SkillResult(canonical_in, validacoes)
 
-    # P11-C is strictly opt-in and fail-closed: no implicit ledger/cost
-    # materialization. A partial witness may never produce a plausible GO.
-    p11_keys = (
-        "p11_financial_reconciliation",
-        "p11_scopes_by_activity",
-        "p11_bdi_by_category",
-        "p11_independent_variable_unit_rate",
-    )
-    preview = None
-    if any(key in inputs for key in p11_keys):
-        required = p11_keys[:3]
-        if not all(key in inputs for key in required):
-            validacoes.append(ValidacaoItem(
-                codigo="VAL-P11-PROVENANCE", status="ERRO",
-                mensagem="P11 preview requires a complete P20 source, Q and BDI mapping.",
-            ))
-            return SkillResult(canonical_in, validacoes)
-        try:
-            preview = build_skill06_realized_preview(
-                canonical_in,
-                reconciliation=inputs["p11_financial_reconciliation"],
-                scopes_by_activity=inputs["p11_scopes_by_activity"],
-                bdi_by_category=inputs["p11_bdi_by_category"],
-                independent_variable_unit_rate=inputs.get(
-                    "p11_independent_variable_unit_rate"
-                ),
-            )
-        except (ValueError, TypeError, KeyError) as exc:
-            validacoes.append(ValidacaoItem(
-                codigo="VAL-P11-PROVENANCE", status="ERRO",
-                mensagem=f"P11 preview evidence failed: {exc}",
-            ))
-            return SkillResult(canonical_in, validacoes)
+    ok, preview = _p11_preview(canonical_in, inputs, validacoes)
+    if not ok:
+        return SkillResult(canonical_in, validacoes)
 
-    (
-        res,
-        bdi_rates,
-        _bdi_tabela,
-        _bdi_fonte,
-        _bdi_regime,
-        _bdi_override,
-        venda_sem_bdi,
-        venda_catalogo_plus,
-        margem,
-        custo_direto_equipe,
-        status_margem,
-        venda_plus,
-        custo_total,
-        custo_total_catalogo,
-        custos_atividades,
-    ) = _build_resultado(canonical_in, inputs, validacoes, perfil)
+    frac_locacao = _mod_b._frac_locacao_equipamentos(canonical_in)
+    bdi_rates, bdi_tabela, _fonte, _regime, _override = _mod_b._resolve_bdi_full(inputs, validacoes, frac_locacao)
+    custos_atividades = _build_custos_atividades(canonical_in, bdi_rates)
 
-    if preview is not None:
-        # Exact rational strings are explicit diagnostics; do not overwrite
-        # the old sale/cost/margin fields with a potentially incomplete journal.
-        res = res.model_copy(update={"metricas_realizadas_p11": preview})
+    # #223: P21 sobre um Resultado novo — fora do builder legado.
+    res = Resultado(metricas_realizadas_p11=preview)
+    apply_pricing_report_evidence(res, inputs, validacoes)
 
-    exact_ratios = inputs.get("_p17_exact_operational_to_catalog_ratio")
-    ponto_equilibrio_items = _build_ponto_equilibrio(
-        canonical_in, validacoes, perfil, exact_ratios if isinstance(exact_ratios, dict) else None
-    )
-    enrich_pe_bdi_equivalente(ponto_equilibrio_items, canonical_in.equipes_diretas, bdi_rates)
-    recon = ResultadoReconciliado(
-        itens_aquisicao=[],
-        delta_custo_total=0.0,
-        venda_total_com_bdi=venda_catalogo_plus,
-        custo_total_reconciliado=custo_total,
-        margem_reconciliada_pct=margem,
-        status_margem_reconciliado=status_margem,
-    )
-    bridge_dict, limitacao_clima_n4 = _build_bridge_from_pe(
-        ponto_equilibrio_items, venda_sem_bdi, custo_direto_equipe, inputs, validacoes
-    )
-    if limitacao_clima_n4 is not None:
-        # Issue #124: anexa a limitação conhecida ao Resultado como campo de 1ª classe,
-        # tipado e com mensagem explicativa (ver LimitacaoClimaN4) — não altera nenhum
-        # valor de custo/venda já calculado em `res`.
-        res = res.model_copy(update={"limitacao_clima_n4": limitacao_clima_n4})
-    _diag_pe, _back_pe = _build_diagnostico_pe(
-        canonical_in, custos_atividades, ponto_equilibrio_items, validacoes, _bdi_tabela
-    )
-    curva_abc, s_curve, cubo_analitico = _build_abc_analytics(
-        canonical_in, inputs, _bdi_tabela, _bdi_regime, validacoes
-    )
-    # O memorial usa resultado financeiro consolidado; ele precisa enxergar o canônico já enriquecido.
-    canonical_for_memorial = canonical_in.model_copy(update={"resultado": res})
-    memorial = _build_memorial_bdi(canonical_for_memorial, _bdi_fonte, _bdi_regime, _bdi_tabela, _bdi_override)
-
-    novo = canonical_in.model_copy(
-        update={
-            "resultado": res,
-            "resultado_reconciliado": recon,
-            "bridge_analysis": bridge_dict,
-            "ponto_equilibrio": ponto_equilibrio_items,
-            "custos_atividades": custos_atividades,
-            "memorial_calculo_bdi": memorial,
-            "curva_abc_insumo": curva_abc,
-            "s_curve": s_curve,
-            "cubo_analitico": cubo_analitico,
-            "diagnostico_pe": _diag_pe,
-            "backtracking_pe": _back_pe,
-            # Persiste a tabela BDI efetiva para garantir formulação consistente
-            # em lazy-builds do serviço e no _build_from_pool do ADR-086.
-            "tabela_bdi_efetiva": _bdi_tabela,
-        }
-    )
+    update: dict[str, Any] = {
+        "resultado": res,
+        "custos_atividades": custos_atividades,
+        # Persiste a tabela BDI efetiva (taxas declaradas; não é preço).
+        "tabela_bdi_efetiva": bdi_tabela,
+        "analises_nao_avaliadas": {campo: analise_nao_avaliada(chave) for campo, chave in _ANALISES_LEGADAS.items()},
+    }
+    for campo in _ANALISES_LEGADAS:
+        update[campo] = [] if campo == "ponto_equilibrio" else None
+    novo = canonical_in.model_copy(update=update)
     validacoes.append(
         ValidacaoItem(
-            codigo="VAL-CONSOL-OK", status="OK", mensagem=f"Consolidação concluída. Margem: {margem * 100:.2f}%"
+            codigo="VAL-CONSOL-OK",
+            status="OK",
+            mensagem=(
+                f"Consolidação concluída. Financeiro exato: {res.financeiro_exato}"
+                + (f" ({res.motivo_nao_avaliado})" if res.motivo_nao_avaliado else "")
+                + ". Análises legadas não avaliadas até a reconstrução W4."
+            ),
         )
     )
     return SkillResult(novo, validacoes)

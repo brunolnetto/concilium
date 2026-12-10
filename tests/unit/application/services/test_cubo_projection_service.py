@@ -79,9 +79,10 @@ def test_projection_builds_cubo_analitico_when_not_precomputed(monkeypatch):
 
     payload = service.get_cubo_analitico_projection(
         "proj-123",
-        face="tempo_natureza",
+        face="diesel_temporal",
     )
     assert isinstance(payload["rows"], list)
+    assert set(payload["totais"]) == {"total_consumo_diesel_L"}
 
 
 def test_projection_uses_precomputed_cubo_analitico_without_rebuilding(monkeypatch):
@@ -100,28 +101,44 @@ def test_projection_uses_precomputed_cubo_analitico_without_rebuilding(monkeypat
 
     payload = service.get_cubo_analitico_projection(
         "proj-123",
-        face="tempo_natureza",
+        face="diesel_temporal",
     )
     assert isinstance(payload["rows"], list)
+    assert set(payload["totais"]) == {"total_consumo_diesel_L"}
 
 
-def test_projection_abc_curva_returns_operator_meta_and_unit_type():
+@pytest.mark.parametrize(
+    ("face", "issue"),
+    [
+        ("tempo_natureza", "#232"),
+        ("tempo_componente", "#232"),
+        ("categoria_componente", "#232"),
+        ("atividade_componente", "#232"),
+        ("abc_curva", "#230"),
+        ("s_curve_custo", "#231"),
+    ],
+)
+def test_monetary_faces_are_not_evaluated(monkeypatch, face, issue):
+    """#223: faces em R$ vinham do construtor legado — sem linhas, sem totais, sem rebuild."""
+    from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("o cubo legado não pode ser construído para uma face monetária")
+
+    monkeypatch.setattr(CuboAnaliticoBuilder, "build", _boom)
     canonical = _make_canonical(n_atividades=2, with_schedule=True)
-    service = _make_service(canonical)
+    canonical.cubo_analitico = None
+    payload = _make_service(canonical).get_cubo_analitico_projection("proj-123", face=face)
+    assert payload["status"] == "NOT_EVALUATED"
+    assert payload["rebuild_issue"] == issue
+    assert payload["rows"] == []
+    assert "totais" not in payload
 
-    payload = service.get_cubo_analitico_projection(
-        "proj-123",
-        face="abc_curva",
-        measure_profile="abc_custo_direto",
-        aggregation_mode="pareto",
-        top_n=30,
-    )
 
-    assert payload["unit_type"] == "currency_brl"
-    assert payload["aggregation_mode"] == "pareto"
-    assert "operator_meta" in payload
-    assert "thresholds" in payload["operator_meta"]
-    assert isinstance(payload["rows"], list)
+def test_contract_marks_face_status():
+    faces = ConciliumService.get_cubo_projection_contract()["faces"]
+    avaliadas = {f for f, spec in faces.items() if spec["status"] == "AVALIADO"}
+    assert avaliadas == {"diesel_temporal", "recursos_ativos_tempo"}
 
 
 def test_projection_recursos_ativos_tempo_supports_count_distinct_mode():

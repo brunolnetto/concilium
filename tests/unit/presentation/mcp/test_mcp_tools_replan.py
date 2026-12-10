@@ -5,8 +5,6 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 # ─── presentation/mcp/tools/replan.py (missing lines 122-129, 145-146) ────────
 
 
@@ -75,7 +73,7 @@ class TestReplanMcpTool:
             patch("concilium.presentation.mcp.tools.escopo._resolve_escopo_id", return_value="default"),
         ):
             result = tools["simular_cenario_replan"](project_id="proj-1", tipo="lever_adjust", parametros={})
-        assert "resumo" in result
+        assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
         store.load_canonical.assert_not_called()
 
     def test_simular_cenario_no_active_plan_falls_back_to_flat(self, monkeypatch, tmp_path):
@@ -92,7 +90,7 @@ class TestReplanMcpTool:
             patch("concilium.presentation.mcp.tools.escopo._resolve_escopo_id", return_value="default"),
         ):
             result = tools["simular_cenario_replan"](project_id="proj-1", tipo="lever_adjust", parametros={})
-        assert "resumo" in result
+        assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
         store.load_canonical.assert_called_once()
 
     def test_ui_metas_missing_tool_is_skipped_silently(self, monkeypatch, tmp_path):
@@ -153,8 +151,7 @@ class TestReplanMcpTool:
 
         canonical = MagicMock(ponto_equilibrio=[], resultado=None, projeto=None)
         result = _simular_lever_adjust(canonical, {})
-        assert result["resumo"]["custo_direto_atual"] == 0.0
-        assert "margem_pct_atual" not in result["resumo"]
+        assert "resumo" not in result  # #223: sem custo estimado
         assert result["financeiro_exato_atual"]["status"] == "NAO_AVALIADO"
 
 
@@ -184,73 +181,7 @@ class TestConsultarPontoEquilibrio:
         store.load_canonical.return_value = canonical
         return store
 
-    def test_build_tabela_ponto_equilibrio_usa_nome_eap_com_fallback_item_id(self):
-        from concilium.presentation.mcp.tools.replan import _build_tabela_ponto_equilibrio
 
-        eap_item_com_nome = MagicMock(item_id="ITEM-1", descricao="Equipe Terraplenagem")
-        eap_item_sem_nome = MagicMock(item_id="ITEM-2", descricao=None)
-        # custo_fixo_equipe (apesar do nome) é o custo operacional agregado real que
-        # compõe `delta` — custo_operacional_real é uma grandeza diferente (não usada aqui).
-        pe1 = MagicMock(
-            item_id="ITEM-1",
-            custo_venda_cpu=120000.0,
-            custo_fixo_equipe=98000.0,
-            custo_operacional_real=999999.0,
-            pu_catalogo_unitario=120.0,
-            pu_operacional_unitario=98.0,
-        )
-        pe2 = MagicMock(
-            item_id="ITEM-2",
-            custo_venda_cpu=85000.0,
-            custo_fixo_equipe=91000.0,
-            custo_operacional_real=999999.0,
-            pu_catalogo_unitario=85.0,
-            pu_operacional_unitario=91.0,
-        )
-        canonical = MagicMock(eap=[eap_item_com_nome, eap_item_sem_nome], ponto_equilibrio=[pe1, pe2])
-
-        rows = _build_tabela_ponto_equilibrio(canonical)
-
-        assert rows == [
-            {
-                "equipe": "Equipe Terraplenagem",
-                "custo_venda": 120000.0,
-                "custo_operacional": 98000.0,
-                "pu_catalogo": 120.0,
-                "pu_operacional": 98.0,
-            },
-            {
-                "equipe": "ITEM-2",
-                "custo_venda": 85000.0,
-                "custo_operacional": 91000.0,
-                "pu_catalogo": 85.0,
-                "pu_operacional": 91.0,
-            },
-        ]
-
-    def test_build_tabela_ponto_equilibrio_diferenca_reconcilia_com_delta_real(self):
-        """A diferença (custo_venda - custo_operacional) exibida pela tabela deve bater
-        com o `delta` real (ADR-162) — não com `custo_venda_cpu - custo_operacional_real`,
-        que é uma grandeza diferente e divergiria sempre que há overhead de pool/rampa."""
-        from concilium.presentation.mcp.tools.replan import _build_tabela_ponto_equilibrio
-
-        custo_venda_total = 120000.0
-        custo_operacional_agregado = 98000.0  # o que de fato compõe delta
-        delta_real = custo_venda_total - custo_operacional_agregado
-        pe = MagicMock(
-            item_id="ITEM-1",
-            custo_venda_cpu=custo_venda_total,
-            custo_fixo_equipe=custo_operacional_agregado,
-            delta=delta_real,
-            custo_operacional_real=70000.0,  # grandeza distinta — deve ser ignorada aqui
-            pu_catalogo_unitario=120.0,
-            pu_operacional_unitario=98.0,
-        )
-        canonical = MagicMock(eap=[], ponto_equilibrio=[pe])
-
-        row = _build_tabela_ponto_equilibrio(canonical)[0]
-
-        assert row["custo_venda"] - row["custo_operacional"] == pytest.approx(delta_real)
 
     def test_consultar_ponto_equilibrio_no_canonical(self, monkeypatch, tmp_path):
         tools = self._register_tools(monkeypatch, tmp_path)
@@ -291,15 +222,8 @@ class TestConsultarPontoEquilibrio:
             patch("concilium.presentation.mcp.tools.escopo._resolve_escopo_id", return_value="default"),
         ):
             result = tools["consultar_ponto_equilibrio"](project_id="proj-1")
-        assert result["equipes"] == [
-            {
-                "equipe": "ITEM-1",
-                "custo_venda": 100.0,
-                "custo_operacional": 80.0,
-                "pu_catalogo": 1.0,
-                "pu_operacional": 0.8,
-            }
-        ]
+        assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
+        assert "equipes" not in result
         store.load_canonical.assert_not_called()
 
     def test_consultar_ponto_equilibrio_no_active_plan_falls_back_to_flat(self, monkeypatch, tmp_path):
@@ -315,6 +239,6 @@ class TestConsultarPontoEquilibrio:
             patch("concilium.presentation.mcp.tools.escopo._resolve_escopo_id", return_value="default"),
         ):
             result = tools["consultar_ponto_equilibrio"](project_id="proj-1")
-        assert result["equipes"] == []
+        assert result["ponto_equilibrio"]["rebuild_issue"] == "#227"
         store.load_canonical.assert_called_once()
 

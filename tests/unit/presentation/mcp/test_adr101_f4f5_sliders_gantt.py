@@ -10,8 +10,6 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
-
 # ── helpers ─────────────────────────────────────────────────────────────────
 
 
@@ -72,30 +70,20 @@ def _make_canonical(n_items: int = 2, horas_dia: int = 8, dias_semana: int = 6):
 
 
 class TestSimularCenarioReplan:
-    def test_lever_adjust_retorna_estrutura_correta(self):
+    def test_lever_adjust_sem_estimativa_financeira(self):
+        """#223: só os parâmetros aplicados; PE (frentes, custo) NOT_EVALUATED, sem margem."""
         mod = _load_replan()
-        canonical = _make_canonical()
-        result = mod._simular_lever_adjust(canonical, {"fator_equipes": 1.0})
+        result = mod._simular_lever_adjust(_make_canonical(), {"fator_equipes": 2.0})
         assert result["tipo"] == "lever_adjust"
-        assert "resumo" in result
-        assert "itens" in result
-        assert "parametros_aplicados" in result
-        assert "nota" in result
+        assert result["parametros_aplicados"]["prod_factor"] == 2.0
+        assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
+        assert result["ponto_equilibrio"]["rebuild_issue"] == "#227"
+        assert result["financeiro_exato_estimado"]["status"] == "NOT_EVALUATED"
+        assert "resumo" not in result and "itens" not in result
+        assert "margem" not in str(result).lower()
 
-    def test_fator_equipes_1_nao_muda_fe_nec(self):
-        mod = _load_replan()
-        canonical = _make_canonical()
-        result = mod._simular_lever_adjust(canonical, {"fator_equipes": 1.0})
-        for item in result["itens"]:
-            assert abs(item["fe_nec_atual"] - item["fe_nec_estimado"]) < 0.01
 
-    def test_fator_equipes_2_reduz_fe_nec_pela_metade(self):
-        mod = _load_replan()
-        canonical = _make_canonical()
-        result = mod._simular_lever_adjust(canonical, {"fator_equipes": 2.0})
-        for item in result["itens"]:
-            expected = item["fe_nec_atual"] / 2.0
-            assert abs(item["fe_nec_estimado"] - expected) < 0.01
+
 
     def test_mais_horas_dia_aumenta_prod_factor(self):
         mod = _load_replan()
@@ -111,40 +99,9 @@ class TestSimularCenarioReplan:
         pf = result["parametros_aplicados"]["prod_factor"]
         assert abs(pf - 7 / 6) < 0.01
 
-    def test_no_margin_or_target_only_exact_state(self):
-        """#221: no (P - C)/P margin and no "meta atingida"; the exact state is attached."""
-        mod = _load_replan()
-        canonical = _make_canonical()
-        result = mod._simular_lever_adjust(canonical, {"meta_margem_pct": 0.10})
-        for legacy in ("margem_pct_atual", "margem_pct_estimada", "meta_margem_pct", "meta_atingida_estimada"):
-            assert legacy not in result["resumo"]
-        assert result["financeiro_exato_atual"]["status"] == "NAO_AVALIADO"  # fixture has no exact evidence
-        assert result["financeiro_exato_estimado"]["status"] == "NOT_EVALUATED"
 
-    def test_itens_criticos_reduzidos_com_mais_equipes(self):
-        mod = _load_replan()
-        # fe_nec = 1.1, 1.3, 1.5, 1.7 → 3 críticos (>1.25)
-        canonical = _make_canonical(n_items=4)
-        canonical.ponto_equilibrio[0].frentes_equivalentes_necessarias = 1.1
-        canonical.ponto_equilibrio[1].frentes_equivalentes_necessarias = 1.3
-        canonical.ponto_equilibrio[2].frentes_equivalentes_necessarias = 1.5
-        canonical.ponto_equilibrio[3].frentes_equivalentes_necessarias = 1.7
-        result = mod._simular_lever_adjust(canonical, {"fator_equipes": 2.0})
-        # Com fator 2x: fe_nec → 0.55, 0.65, 0.75, 0.85 → 0 críticos
-        assert result["resumo"]["itens_criticos_estimado"] == 0
-        assert result["resumo"]["itens_criticos_atual"] == 3
 
-    def test_fator_1_custo_estimado_igual_atual(self):
-        mod = _load_replan()
-        canonical = _make_canonical()
-        result = mod._simular_lever_adjust(canonical, {"fator_equipes": 1.0})
-        assert result["resumo"]["delta_custo"] == pytest.approx(0.0, abs=1.0)
 
-    def test_fator_maior_aumenta_custo_estimado(self):
-        mod = _load_replan()
-        canonical = _make_canonical()
-        result = mod._simular_lever_adjust(canonical, {"fator_equipes": 1.5})
-        assert result["resumo"]["delta_custo"] > 0
 
     def test_combinacao_fator_e_horas(self):
         mod = _load_replan()
@@ -154,13 +111,6 @@ class TestSimularCenarioReplan:
         pf = result["parametros_aplicados"]["prod_factor"]
         assert abs(pf - 1.875) < 0.01
 
-    def test_sem_pes_retorna_resumo_zero(self):
-        mod = _load_replan()
-        canonical = _make_canonical()
-        canonical.ponto_equilibrio = []
-        result = mod._simular_lever_adjust(canonical, {"fator_equipes": 1.0})
-        assert result["resumo"]["fe_nec_medio_atual"] == 0.0
-        assert result["itens"] == []
 
 
 # ── Testes de estrutura dos apps HTML ───────────────────────────────────────

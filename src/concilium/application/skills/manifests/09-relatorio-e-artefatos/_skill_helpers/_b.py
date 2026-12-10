@@ -12,11 +12,10 @@ Estrutura Excel gerada:
   - RESULTADO: resultado financeiro consolidado
 """
 
-import math
 
 from concilium.domain.models.canonical import CanonicalModel
 
-from ._cash_flow import _fmt_mes, _week_to_month  # ty: ignore[import-not-found]
+from ._cash_flow import _week_to_month  # ty: ignore[import-not-found]
 
 
 def _getstr(obj, attr: str, default: str = "") -> str:
@@ -141,32 +140,3 @@ def _monthly_indirect_costs(canonical_in: CanonicalModel, project_months: list) 
     return result
 
 
-def _cash_flow_rows(canonical_in: CanonicalModel, project_months: list) -> list[dict]:
-    if not project_months or canonical_in.resultado is None:
-        return []
-    n = len(project_months)
-    venda_total = canonical_in.resultado.venda.total_com_bdi
-    parcela_base = math.floor(venda_total / n) if n else 0
-    residuo = venda_total - parcela_base * (n - 1)
-    # Receita distribuída uniformemente a partir do primeiro mês
-    receitas = [float(parcela_base)] * (n - 1) + [float(residuo)]
-    direct = _monthly_direct_costs(canonical_in, project_months)
-    indirect = _monthly_indirect_costs(canonical_in, project_months)
-    rows: list[dict] = []
-    despesa_acumulada = 0.0
-    receita_acumulada = 0.0
-    for idx, ym in enumerate(project_months):
-        despesa = direct.get(ym, 0.0) + indirect.get(ym, 0.0)
-        receita = receitas[idx]
-        despesa_acumulada += despesa
-        receita_acumulada += receita
-        rows.append(
-            {
-                "mes_label": _fmt_mes(ym),
-                "despesa": despesa,
-                "receita": receita,
-                "saldo": receita - despesa,
-                "exposicao": despesa_acumulada - receita_acumulada,
-            }
-        )
-    return rows

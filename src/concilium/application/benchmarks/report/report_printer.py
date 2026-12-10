@@ -11,18 +11,6 @@ def _print_pe_referencia(ponto_eq_ref) -> None:
     print(f"     Num equipes       : {ponto_eq_ref.get('equipes') or '?'}")
 
 
-def _print_pe_ferramenta(ponto_eq_tool) -> None:
-    if not ponto_eq_tool:
-        return
-    print("\n  [PE] Ponto de Equilibrio Estrutural (Ferramenta):")
-    print(f"     HC operacional    : {ponto_eq_tool.get('total_hc_operacional') or '0'}")
-    print(f"     HC indireto       : {ponto_eq_tool.get('total_hc_indireto') or '0'}")
-    print(f"     HC total          : {ponto_eq_tool.get('total_hc') or '0'}")
-    custo_fixo_mensal = ponto_eq_tool.get("custo_fixo_mensal") or 0.0
-    custo_fixo_total = ponto_eq_tool.get("custo_fixo_total") or 0.0
-    print(f"     Custo fixo mensal : R$ {custo_fixo_mensal:>14,.2f}")
-    print(f"     Custo fixo total  : R$ {custo_fixo_total:>14,.2f}")
-    print(f"     Num equipes       : {ponto_eq_tool.get('equipes') or '0'}")
 
 
 class BenchmarkReportPrinter:
@@ -131,7 +119,6 @@ class BenchmarkReportPrinter:
 
     def _print_ponto_equilibrio(self, confronto: dict) -> None:
         _print_pe_referencia(confronto.get("ponto_equilibrio_referencia"))
-        _print_pe_ferramenta(confronto.get("ponto_equilibrio_ferramenta"))
 
     def _print_insights(self, confronto: dict) -> None:
         if not confronto.get("actionable_insights"):

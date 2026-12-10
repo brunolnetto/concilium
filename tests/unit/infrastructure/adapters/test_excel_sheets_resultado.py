@@ -67,58 +67,6 @@ class TestRenderCronogramaRes:
 # ---------------------------------------------------------------------------
 
 
-class TestRenderEquilibrio:
-    def _make_canonical(self, with_bpe: bool = False):
-        pe = SimpleNamespace(
-            item_id="EAP-001",
-            status_validacao="OK",
-            custo_fixo_equipe=100_000.0,
-            custo_venda_cpu=120_000.0,
-            delta=20_000.0,
-            preco_venda_cpu=120_000.0,
-            gap_escala_abs=0.0,
-            gap_praticabilidade_abs=0.0,
-        )
-        bpe = None
-        if with_bpe:
-            bpe = SimpleNamespace(
-                total_hc_operacional=10,
-                total_hc_indireto=2,
-                total_hc=12,
-                custo_fixo_mensal=500_000.0,
-                custo_fixo_total=6_000_000.0,
-                numero_equipes_diretas=5,
-            )
-        resultado = SimpleNamespace(balanco_ponto_equilibrio=bpe)
-        return SimpleNamespace(
-            eap=[SimpleNamespace(item_id="EAP-001", cpu_id="CPU-001")],
-            ponto_equilibrio=[pe],
-            resultado=resultado,
-            indiretos=None,
-        )
-
-    def test_render_equilibrio_with_pe_items(self):
-        """Lines 817-820: iterates ponto_equilibrio and writes each row."""
-        from concilium.infrastructure.adapters.excel.sheets.resultado import render_equilibrio
-
-        canonical = self._make_canonical(with_bpe=False)
-        wb = Workbook()
-        render_equilibrio(wb, canonical)
-
-        ws = wb["EQUILIBRIO"]
-        assert ws.cell(row=1, column=1).value is not None  # title
-
-    def test_render_equilibrio_with_bpe_block(self):
-        """Lines 828-841: bpe is truthy → BALANÇO section rendered."""
-        from concilium.infrastructure.adapters.excel.sheets.resultado import render_equilibrio
-
-        canonical = self._make_canonical(with_bpe=True)
-        wb = Workbook()
-        render_equilibrio(wb, canonical)
-
-        ws = wb["EQUILIBRIO"]
-        # Sheet was created without error; bpe section added rows
-        assert ws.max_row > 3
 
 
 # ---------------------------------------------------------------------------

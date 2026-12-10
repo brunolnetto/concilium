@@ -129,7 +129,7 @@ class TestGateCorruptPipeline:
         assert "VAL-INDIR-MOB-BLOQUEADO" not in val_codigos
 
     def test_skill06_uses_zero_for_missing_mob(self):
-        """Skill 06 uses MOB=0.0 (partial cost) when MOB was omitted by skill 05."""
+        """Skill 06 with MOB omitted by skill 05: no partial legacy cost, exact result not evaluated (#223)."""
         from concilium.domain.models.canonical import (
             EquipeDireta,
             Indireto,
@@ -178,12 +178,11 @@ class TestGateCorruptPipeline:
         perfil = _perfil_com_mob()
         result = mod_06.run_consolidacao_financeira(canonical_after_05, inputs={}, perfil=perfil)
 
-        # MOB component in resultado should be 0.0
+        # #223: sem custo legado parcial — um pipeline corrompido não tem financeiro exato avaliado.
         assert result.canonical.resultado is not None
-        assert result.canonical.resultado.custo.indireto_mob == 0.0, (
-            "indireto_mob should be 0.0 (partial) when MOB was omitted. "
-            f"Got: {result.canonical.resultado.custo.indireto_mob}"
-        )
+        assert not hasattr(result.canonical.resultado, "custo")
+        assert result.canonical.resultado.financeiro_exato == "NAO_AVALIADO"
+        assert result.canonical.resultado.motivo_nao_avaliado
 
         # pipeline_integridade must still be CORROMPIDO
         assert result.canonical.pipeline_integridade == "CORROMPIDO", (

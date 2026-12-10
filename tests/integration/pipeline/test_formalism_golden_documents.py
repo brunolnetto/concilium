@@ -113,3 +113,21 @@ def test_excel_resultado_sheet_prints_the_certified_ledger(golden: dict[str, Any
         values = [c.value for row in wb[aba].iter_rows() for c in row if c.value is not None]
         assert any(isinstance(v, str) and issue in v for v in values), aba
         assert not any(isinstance(v, (int, float)) for v in values), aba
+
+
+def test_canonical_resultado_is_exact_only_and_legacy_analytics_are_not_evaluated(golden: dict[str, Any]) -> None:
+    """#223: the persisted canonical carries only exact P21 evidence and no legacy analytic."""
+    from concilium.domain.models.canonical._canonical_model import LEGACY_FINANCIAL_ANALYTICS
+
+    canonical = golden["canonical"]
+    resultado = canonical.resultado
+    assert resultado.financeiro_exato == "AVALIADO"
+    assert resultado.motivo_nao_avaliado is None
+    dumped = resultado.model_dump()
+    for legado in ("venda", "custo", "margem_pct", "status_margem", "balanco_ponto_equilibrio"):
+        assert legado not in dumped
+    assert canonical.ponto_equilibrio == []
+    for campo in LEGACY_FINANCIAL_ANALYTICS - {"ponto_equilibrio"}:
+        assert getattr(canonical, campo) is None, campo
+    assert set(canonical.analises_nao_avaliadas) == set(LEGACY_FINANCIAL_ANALYTICS)
+    assert {b["status"] for b in canonical.analises_nao_avaliadas.values()} == {"NOT_EVALUATED"}

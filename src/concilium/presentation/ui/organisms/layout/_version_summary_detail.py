@@ -6,7 +6,6 @@ import streamlit as st
 
 from ...helpers import financeiro_exato as fx
 from ...infra.api import api_call
-from ._charts import _format_int
 
 
 def _collect_last_run(base_url: str, project_id: str, actor: str) -> tuple[dict, dict]:
@@ -94,8 +93,9 @@ def render_version_summary(base_url: str, project: dict, actor: str) -> None:
     col_last.metric("Última execução", _ts_fmt)
     col_status.metric("Status", last_run.get("status", "-"))
     col_dur.metric("Versão da última run", last_run.get("version", "-"))
-    col_pe.metric("Ponto de Equilíbrio — itens em déficit", _format_int(summary.get("pe_deficit_items")))  # type: ignore[union-attr]
-    col_pe.caption(f"Alertas de P.E.: {_format_int(summary.get('pe_alerta_items'))}")  # type: ignore[union-attr]
+    # #223: o ponto de equilíbrio legado não é calculado — não avaliado (#227).
+    col_pe.metric("Ponto de Equilíbrio", "não avaliado")
+    col_pe.caption("Reconstrução exata em #227.")
     if last_run:
         certificate = _collect_run_certificate(base_url, project_id, last_run.get("run_id"), actor)
         _render_exact_financial(summary, certificate, key=f"summary-{project_id}")
@@ -134,7 +134,7 @@ def _render_version_last_run_metrics(last: dict) -> None:
     _ts = str(last.get("started_at") or "-")
     col_status.metric("Status", last.get("status", "-"))
     col_ts.metric("Última execução", _ts[:16].replace("T", " ") if len(_ts) > 10 else _ts)
-    col_pe.metric("Itens déficit P.E.", _format_int(summary.get("pe_deficit_items")))
+    col_pe.metric("Ponto de Equilíbrio", "não avaliado")  # #223 → #227
     _render_exact_financial(summary, None, key=f"detail-{last.get('run_id') or 'run'}")
 
 

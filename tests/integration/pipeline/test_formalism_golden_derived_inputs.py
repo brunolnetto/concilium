@@ -229,8 +229,7 @@ def test_profile_prices_the_exact_ledger_with_nothing_hand_written(tmp_path: Pat
     assert view["categories_below_floor"] == ["COMB", "MAT"]
     assert view["gates"]["regulatory_status"] == view["gates"]["profitability_status"] == "FAIL"
     assert view["certificate"]["decision"] != "GO"
-    legacy = canonical.resultado
-    assert Fraction(str(legacy.venda.total_custo_plus)) != price  # the legacy number is not what is shown
+    assert not hasattr(canonical.resultado, "venda")  # #223: no legacy number exists to be shown
     assert "margem_pct" not in build_summary(canonical) and "status_margem" not in build_summary(canonical)
 
 

@@ -71,11 +71,7 @@ from ._task import (
     _run_campaign_task,
 )
 from ._vetores import (
-    _acumular_custos_por_categoria,
-    _acumular_uma_celula_custo,
     _cronograma_utilizacao,
-    _cubo_analitico_agregado,
-    _fe_metrics_vetor_O,
     _fidelidade_gates,
     _idle_pool_pct,
     _montar_vetor_O,
@@ -88,8 +84,6 @@ from ._vetores import (
 
 __all__ = [
     "_CampaignTask",
-    "_acumular_custos_por_categoria",
-    "_acumular_uma_celula_custo",
     "_alertas_justificativa",
     "_apply_add",
     "_apply_cpu_alt_override",
@@ -105,13 +99,11 @@ __all__ = [
     "_construir_faces_cubo",
     "_construir_resumos_marginais_cubo",
     "_cronograma_utilizacao",
-    "_cubo_analitico_agregado",
     "_destaques_EF_justificativa",
     "_destaques_O_justificativa",
     "_domina_EF",
     "_domina_O",
     "_expand_sweep_dims",
-    "_fe_metrics_vetor_O",
     "_fidelidade_gates",
     "_get_metrica",
     "_grade_face_cubo",

@@ -225,17 +225,16 @@ class TestPipelineCompleto:
         canonical = projeto_terraplenagem.load_canonical()
         assert canonical.resultado is not None, "Skill 06 deve produzir resultado"
 
-        # Resultado deve ter valores financeiros calculados (não necessariamente positivos
-        # com dados seed não calibrados — o importante é que o pipeline rodou completo)
+        # #223: o Resultado só carrega a evidência exata do P21 (avaliada ou com motivo).
         res = canonical.resultado
-        assert isinstance(res.margem_pct, float)
-        assert isinstance(res.resultado_financeiro, float)
-        assert res.status_margem in ("VERDE", "AMARELO", "VERMELHO")
-        assert res.venda.total_com_bdi > 0
-        assert res.custo.total > 0
+        assert res.financeiro_exato in ("AVALIADO", "NAO_AVALIADO")
+        assert (res.financeiro_exato == "AVALIADO") == (res.motivo_nao_avaliado is None)
+        for legado in ("venda", "custo", "margem_pct", "status_margem", "resultado_financeiro"):
+            assert not hasattr(res, legado)
 
-        # Ponto de equilíbrio populado (mesmo que com ERROs de PE)
-        assert len(canonical.ponto_equilibrio) > 0
+        # #223: o PE legado não é calculado — vazio, com o motivo registrado
+        assert canonical.ponto_equilibrio == []
+        assert canonical.analises_nao_avaliadas["ponto_equilibrio"]["rebuild_issue"] == "#227"
 
         # Log de invocações deve ter 7 entradas (uma por skill invocada)
         lines = projeto_terraplenagem.read_lines(f"v1/{projeto_terraplenagem.INVOCATIONS_LOG}")
@@ -408,8 +407,9 @@ class TestValidacaoAgisComSeedData:
         can = _carregar_amostra_canonical(amostra_terraplenagem_path)
         assert can.projeto.nome.startswith("Terraplenagem")
         assert can.resultado is not None
-        assert can.resultado.margem_pct == pytest.approx(0.092)
-        assert can.resultado.status_margem == "VERDE"
+        # #223: a amostra persistida traz chaves legadas — descartadas na leitura.
+        assert not hasattr(can.resultado, "margem_pct")
+        assert can.resultado.financeiro_exato in ("AVALIADO", "NAO_AVALIADO")
         assert can.cronograma is not None
         assert len(can.cronograma.scheduled_activities) == 3
 
@@ -435,8 +435,10 @@ class TestValidacaoAgisComSeedData:
         # EQUIPE: 2 equipes diretas, sem ponto de equilíbrio no seed
         assert len(rel["EQUIPE"]) == 2
         eq_row = rel["EQUIPE"][0]
-        assert eq_row["delta_pct"] is None
-        assert eq_row["status_pe"] == "N/A"
+        # #223: sem campos do PE legado na linha nem análise composicional numérica
+        assert not {"delta_pct", "status_pe", "custo_venda_cpu"} & set(eq_row)
+        assert rel["analise_composicional"] == []
+        assert rel["analise_composicional_status"]["rebuild_issue"] == "#227"
 
     def test_relatorio_analitico_margens_e_razoes(self, _relatorio_seed):
         """#222: análises sobre campos legados ficam "não avaliado" com a issue de reconstrução."""

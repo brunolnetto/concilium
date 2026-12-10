@@ -180,3 +180,34 @@ Evidência: oráculo `not_evaluated_reason_reference.py` e vetor `economic_not_e
 **N11.1 — termo contratual ausente, por recurso (#224).** Um contrato sem testemunha P16 porque o recurso é `UNKNOWN_CONTRACT` (N8) grava, junto do contrato, **qual termo declarado está em falta** (`p16_contrato_desconhecido`: `origem` ∈ {`DECLARACAO`, `CATALOGO`}, `termos`, `motivo` literal). Os termos seguem a ordem de N8 e vale a primeira falha: (1) campos obrigatórios ausentes — `regime`, `mobilize`, `demobilize`, `max_idle_gap`, `source`, todos se o projeto não declara `contract_terms`; (2) `regime` fora de {`FULL_RATE_STANDBY`, `DISCOUNTED_STANDBY`}; (3) `max_idle_gap` não inteiro ≥ 0; (4) `source` vazio; (5) `active_week` declarada inexata; (6) `idle_week` — ausente ou não menor que a tarifa ativa em `DISCOUNTED_STANDBY`, diferente da ativa em `FULL_RATE_STANDBY`; (7) `gap_max_viavel` não inteiro ≥ 0; (8) `mobilize`/`demobilize` inexatos. Causas do catálogo (recurso ausente, tipo não contratual, unidade de preço) não nomeiam termo declarado (`origem = CATALOGO`). A causa estrutural `CONTRATO_SEM_TESTEMUNHA_P16` da visão exata nomeia, por tipo de recurso, esses termos na sua `action`; um canônico anterior, sem a causa gravada, mantém a ação genérica — nada se infere.
 
 Evidência: oráculo `missing_contract_terms` (`not_evaluated_reason_reference.py`) e vetor `economic_missing_contract_terms_v1.json`; paridade da derivação P16 de produção e da `action` da visão; E2E ouro com nenhum termo declarado (todos os termos, por recurso) e com um único recurso sem `idle_week`.
+
+## N12 — resultado só com a evidência exata; análises legadas não avaliadas (#223)
+
+**N12.1 — estado do resultado.** O resultado financeiro (`Resultado`) é exclusivamente a evidência exata do P21 (`pricing_diagnostics`, `pricing_gates`, `markup_layers`, `pricing_authority`, `p20_financial_reconciliation`, prévia P11, validações) mais o estado explícito `financeiro_exato`:
+
+| `pricing_diagnostics` | `financeiro_exato` | `motivo_nao_avaliado` |
+|---|---|---|
+| `status = UNKNOWN` | `NAO_AVALIADO` | o texto de `pricing_diagnostics.reason`, literal (N11) |
+| sem `status UNKNOWN`, com `operational_price` exato (preço, custo e camadas produzidos) | `AVALIADO` | nulo |
+| nenhum dos dois | rejeitado — não há estado por omissão | — |
+
+`AVALIADO` não significa aprovado: os estados dos gates P21 (`PASS`/`FAIL`) ficam em `pricing_gates`. Sem resultado registrado, não há estado (N11, `RESULTADO_AUSENTE`).
+
+**N12.2 — nada legado em ponto flutuante.** O resultado não tem venda, custo, resultado, margem, semáforo de margem, balanços nem limitação climática em ponto flutuante. Um canônico persistido antes desta norma que traga essas chaves é lido **sem elas** (descartadas, nunca convertidas); o estado lido é `NAO_AVALIADO` até que o P21 registre evidência.
+
+**N12.3 — análises sobre os campos legados.** As análises abaixo eram calculadas sobre os campos financeiros legados. Elas não são calculadas: o campo fica vazio e o canônico registra, em `analises_nao_avaliadas[campo]`, o bloco `NOT_EVALUATED` com a análise e a issue da reconstrução sobre os ledgers exatos. Canônicos persistidos com esses campos preenchidos são lidos com eles vazios. Nenhum leitor (relatório, MCP, REST, UI, campanha, benchmark) exibe número derivado deles.
+
+| Campo | Vazio | Análise | Reconstrução |
+|---|---|---|---|
+| `ponto_equilibrio` | `[]` | ponto de equilíbrio e diagnóstico PE por item | #227 |
+| `bridge_analysis` | nulo | ponte N1→N4 | #226 |
+| `diagnostico_pe` | nulo | diagnóstico e backtracking de PE | #227 |
+| `backtracking_pe` | nulo | diagnóstico e backtracking de PE | #227 |
+| `curva_abc_insumo` | nulo | curva ABC | #230 |
+| `s_curve` | nulo | curva S e fluxo de caixa | #231 |
+| `cubo_analitico` | nulo | cubo analítico (custos e margens) | #232 |
+| `memorial_calculo_bdi` | nulo | memorial de BDI | #233 |
+
+**N12.4 — faces do cubo.** Só as faces físicas são avaliadas: `diesel_temporal` (litros) e `recursos_ativos_tempo` (contagens). As faces monetárias são `NOT_EVALUATED`, sem linhas nem totais, e não reconstroem o cubo: `tempo_natureza`, `tempo_componente`, `categoria_componente` e `atividade_componente` → #232; `abc_curva` → #230; `s_curve_custo` → #231. Uma face fora do contrato é rejeitada.
+
+Evidência: oráculo `resultado_exact_only_reference.py` e vetor `economic_resultado_exact_only_v1.json`; paridade com o modelo `Resultado`, a leitura do canônico, o adaptador P21, a Skill 06 e o contrato de projeção do cubo; E2E ouro do canônico persistido.

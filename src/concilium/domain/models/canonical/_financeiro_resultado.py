@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ._base import StatusMargem, StatusValidacao, ValidacaoItem
+from ._base import StatusValidacao, ValidacaoItem
 
 
 class PrecoUnitarioCategoria(BaseModel):
@@ -205,42 +205,6 @@ class PontoEquilibrio(BaseModel):
     bdi_equivalente: float = 0.0
 
 
-class Venda(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    # Metodologia A (legado): precificação por catálogo (CPU_unit × qty × BDI)
-    total_sem_bdi: float  # sum(CPU_unit × qty)  — referência de mercado
-    total_com_bdi: float  # sum(CPU_unit × qty × (1+BDI))  — preco_venda catálogo
-
-    # Metodologia B (custo-mais-margem / alinhada com planilhas referência):
-    # preco_venda = (custo_direto_real + custo_indireto_real) × (1 + lucro + impostos)
-    total_custo_plus: float = 0.0  # preco_venda pelo modelo custo+margem usando custo real da equipe
-    total_custo_plus_catalogo: float = 0.0  # preco_venda pelo modelo custo+margem usando direto catálogo
-    bdi_lucro_impostos: float = 0.0  # fator aplicado (ex: 0.1433 = lucro 9% + trib 5.33%)
-    # Seção 28: β̄_proj = P_dir / C_dir − 1 (média ponderada dos BDIs por fração de custo do projeto)
-    bdi_equivalente_proj: float = 0.0
-    # Seção 28: pool direto = β̄_dir = P_dir / C_dir − 1 (agrega todas as equipes diretas)
-    bdi_equivalente_direto: float = 0.0
-    # Seção 28: pool indireto = β̄_ind = P_ind / C_ind − 1 (bottom-up das sub-categorias de indiretos)
-    bdi_equivalente_indireto: float = 0.0
-
-
-class CustoTotal(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    direto_equipes: float  # custo real das equipes no campo (MO+EQ×tempo + materiais cat)
-    indireto_adm: float = 0
-    indireto_top: float = 0
-    indireto_lab: float = 0
-    indireto_qsms: float = 0
-    indireto_mob: float = 0
-    # ADR-184 (continuação da ADR-151 D4): custo do déficit de estoque de consumível
-    # provisionado externamente (deficit × preço, quando precificado) — já incluído em
-    # `total`, exposto à parte para auditoria (mesmo padrão dos `indireto_*`).
-    deficit_estoque_externo: float = 0
-    total: float
-
-
 class LimitacaoClimaN4(BaseModel):
     """Issue #124 — visibiliza que o gap climático diagnosticado (N3) nunca é cobrado em N4.
 
@@ -268,38 +232,6 @@ class LimitacaoClimaN4(BaseModel):
     )
 
 
-class BalancoPontoEquilibrio(BaseModel):
-    """Visão macro do Custo Fixo Estrutural e Headcount do canteiro."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    total_hc_operacional: int = 0
-    total_hc_indireto: int = 0
-    total_hc: int = 0
-    custo_fixo_mensal: float = 0.0
-    custo_fixo_total: float = 0.0
-    numero_equipes_diretas: int = 0
-
-
-# ── ADR-028: Balanço de controle de margem ───────────────────────────────────
-
-ControleVariavel = Literal["TUNAVEL", "SEMI_TUNAVEL", "EXTERNO"]
-
-
-class BalancoControle(BaseModel):
-    """Decompõe o gap de margem em porções fecháveis vs estruturais (ADR-028)."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    gap_total_pp: float  # pontos percentuais: meta - margem_atual
-    gap_fechavel_pp: float  # redutível por variáveis TUNAVEL
-    gap_semi_tunavel_pp: float  # redutível por SEMI_TUNAVEL (procurement, BDI)
-    gap_externo_pp: float  # estrutural — SINAPI, impostos, praticabilidade
-    viavel_por_decisao: bool  # gap_fechavel + gap_semi_tunavel >= gap_total
-    principais_fatores_externos: list[str] = Field(default_factory=list)
-    fonte: Literal["ESTIMADO", "CALCULADO"] = "ESTIMADO"
-
-
 class MetricasRealizadasP11(BaseModel):
     """Exact, explicit P20×Skill04 diagnostic, NEVER a sale/cost authority.
 
@@ -320,21 +252,29 @@ class MetricasRealizadasP11(BaseModel):
     source: Literal["SKILL04_P20_EXCLUSIVE_POSTINGS"] = "SKILL04_P20_EXCLUSIVE_POSTINGS"
 
 
+FinanceiroExatoStatus = Literal["AVALIADO", "NAO_AVALIADO"]
+
+
 class Resultado(BaseModel):
+    """Resultado financeiro do projeto: só a evidência exata do P21 (#223).
+
+    Não há venda, custo, margem nem semáforo em ponto flutuante: preço, custos,
+    camadas de markup e gates vêm do ledger exato (``pricing_diagnostics``,
+    ``pricing_gates``, ``markup_layers``, ``p20_financial_reconciliation``), lidos
+    por ``exact_financial_view``. ``financeiro_exato`` diz explicitamente se o P21
+    avaliou o preço; quando não, ``motivo_nao_avaliado`` traz a razão registrada.
+
+    Canônicos persistidos antes de #223 ainda carregam ``venda``, ``custo``,
+    ``resultado_financeiro``, ``margem_pct``, ``status_margem`` etc.: essas chaves
+    são descartadas na leitura (``extra="ignore"``) e nunca chegam a um consumidor.
+    """
+
     model_config = ConfigDict(extra="ignore")
 
-    venda: Venda
-    custo: CustoTotal
+    financeiro_exato: FinanceiroExatoStatus = "NAO_AVALIADO"
+    motivo_nao_avaliado: str | None = None
+    validacoes: list[ValidacaoItem] = Field(default_factory=list)
     metricas_realizadas_p11: MetricasRealizadasP11 | None = None
-    resultado_financeiro: float
-    margem_pct: float
-    status_margem: StatusMargem
-    validacoes: list[ValidacaoItem]
-    balanco_de_controle: "BalancoControle | None" = None  # ADR-028
-    balanco_ponto_equilibrio: "BalancoPontoEquilibrio | None" = None
-    # Issue #124: limitação conhecida — gap climático diagnosticado na bridge (N3) mas
-    # nunca cobrado no custo operacional real (N4). Ver LimitacaoClimaN4.
-    limitacao_clima_n4: "LimitacaoClimaN4 | None" = None
     # P21-C: same pricing evidence is serialized by REST/MCP/UI and RFI/RFP paths.
     pricing_diagnostics: dict[str, str | None] = Field(default_factory=dict)
     pricing_gates: dict[str, str | None] = Field(default_factory=dict)

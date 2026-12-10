@@ -77,15 +77,16 @@ class RelatorioCriticidade(BaseModel):
 
 
 class ItemSensibilidade(BaseModel):
-    """Lever de margem individual (ADR-026 §D4)."""
+    """Lever de replanejamento individual (ADR-026 §D4).
+
+    #223: sem ``delta_margem``/``ratio_beneficio`` — o efeito exato de um lever é
+    NOT_EVALUATED até a reconstrução da Skill08 (#229).
+    """
 
     model_config = ConfigDict(extra="ignore")
 
     lever_tipo: Literal["EXPAND_POOL", "REDUCE_DURATION", "ADD_TEAMS", "REVIEW_BDI"]
     lever_checkpoint: str  # skill que implementa o lever
-    delta_margem: float  # incremento de margem estimado (fração)
-    custo_aplicacao: float | None = None  # custo adicional de aplicar o lever (R$)
-    ratio_beneficio: float = 0.0  # delta_margem / custo_aplicacao_normalizado
     confianca: Literal["ALTA", "MEDIA", "BAIXA"] = "MEDIA"
     atividades_afetadas: list[str] = Field(default_factory=list)
 
@@ -104,21 +105,31 @@ class ItemExposureCpu(BaseModel):
     recomendacao: str = ""  # ex: "CPU com alta exposição a combustível — considerar alternativa"
 
 
+FinanceiroExatoRelatorio = Literal["AVALIADO", "NAO_AVALIADO"]
+EfeitoLevers = Literal["NOT_EVALUATED"]
+MOTIVO_LEVERS_NAO_AVALIADOS = (
+    "Efeito exato das alavancas de replanejamento não avaliado até a reconstrução da Skill08 (#229)."
+)
+
+
 class RelatorioSensibilidade(BaseModel):
-    """Relatório analítico de sensibilidade de margem — artefato RELATORIO_SENSIBILIDADE (ADR-026 §D4)."""
+    """Relatório de sensibilidade — artefato RELATORIO_SENSIBILIDADE (ADR-026 §D4).
+
+    #223: sem semáforo nem margem. Carrega o estado do financeiro exato e dos gates
+    P21; o efeito das alavancas é ``NOT_EVALUATED`` até #229.
+    """
 
     model_config = ConfigDict(extra="ignore")
 
     projeto_id: str
     versao: str
     gerado_em: datetime
-    status_margem: Literal["VERDE", "AMARELO", "VERMELHO"]
-    margem_entrada: float
-    margem_alvo_min: float
-    repair_viavel: bool = False
+    financeiro_exato: FinanceiroExatoRelatorio = "NAO_AVALIADO"
+    gates_p21: str = "NAO_AVALIADO"  # PASS | FAIL | UNKNOWN | NAO_AVALIADO
+    efeito_levers: EfeitoLevers = "NOT_EVALUATED"
+    motivo_levers: str = MOTIVO_LEVERS_NAO_AVALIADOS
     passos_repair: list[ItemSensibilidade] = Field(default_factory=list)
     oportunidades: list[ItemSensibilidade] = Field(default_factory=list)
-    margem_pos_repair: float | None = None
     exposicao_por_cpu: list[ItemExposureCpu] = Field(default_factory=list)  # ADR-027
 
 
@@ -131,7 +142,6 @@ class EixoIntervencao(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     nome: str  # ex: "Custo vs Prazo"
-    margem_estimada: float
     prazo_delta_dias: int | None = None
     confianca: Literal["ALTA", "MEDIA", "BAIXA"] = "MEDIA"
     risco: Literal["BAIXO", "MEDIO", "ALTO"] = "MEDIO"
@@ -139,14 +149,20 @@ class EixoIntervencao(BaseModel):
 
 
 class RelatorioIntervencao(BaseModel):
-    """Relatório analítico de espaço de intervenção — artefato RELATORIO_INTERVENCAO (ADR-026 §D4)."""
+    """Relatório de espaço de intervenção — artefato RELATORIO_INTERVENCAO (ADR-026 §D4).
+
+    #223: sem ``status_entrada`` (semáforo) nem ``margem_estimada`` nos eixos.
+    """
 
     model_config = ConfigDict(extra="ignore")
 
     projeto_id: str
     versao: str
     gerado_em: datetime
-    status_entrada: Literal["VERDE", "AMARELO", "VERMELHO"]
+    financeiro_exato: FinanceiroExatoRelatorio = "NAO_AVALIADO"
+    gates_p21: str = "NAO_AVALIADO"  # PASS | FAIL | UNKNOWN | NAO_AVALIADO
+    efeito_levers: EfeitoLevers = "NOT_EVALUATED"
+    motivo_levers: str = MOTIVO_LEVERS_NAO_AVALIADOS
     eixos_intervencao: list[EixoIntervencao] = Field(default_factory=list)
     fronteira_pareto: list[EixoIntervencao] = Field(default_factory=list)
     recomendacao_primaria: EixoIntervencao | None = None

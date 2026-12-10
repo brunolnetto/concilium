@@ -20,7 +20,7 @@ class TestAddFerramentaData:
         confronto: dict = {}
         _add_ferramenta_data(confronto, projection)
         assert confronto["ferramenta"] == {"custo_direto": 100}
-        assert "ponto_equilibrio_ferramenta" in confronto
+        assert "ponto_equilibrio_ferramenta" not in confronto  # #223
         assert "ferramenta_breakdown_direto" in confronto
         assert "ferramenta_breakdown_indireto" in confronto
         assert "actionable_insights" in confronto

@@ -25,15 +25,20 @@ class _ArtifactsReferenceMixin(_Base):
         return self._dependencies.project_service.get_benchmark_reference(project_id)
 
     def get_diagnostico_pe(self, project_id: str) -> dict:
-        """ADR-060/061: Retorna diagnóstico de PE e backtracking do último run."""
-        canonical = self._dependencies.project_service.get_last_canonical(project_id)
-        if canonical is None:
-            return {"diagnostico_pe": None, "backtracking_pe": None}
-        diag = getattr(canonical, "diagnostico_pe", None)
-        back = getattr(canonical, "backtracking_pe", None)
+        """ADR-060/061: diagnóstico e backtracking de PE — NOT_EVALUATED (#223).
+
+        Os dois relatórios eram calculados sobre o ponto de equilíbrio legado; não há
+        números até a reconstrução exata (#227). As chaves seguem presentes e nulas.
+        """
+        from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
+
+        bloco = analise_nao_avaliada("diagnostico_pe")
         return {
-            "diagnostico_pe": diag.to_dict() if diag else None,
-            "backtracking_pe": back.to_dict() if back else None,
+            "diagnostico_pe": None,
+            "backtracking_pe": None,
+            "status": bloco["status"],
+            "motivo": bloco["motivo"],
+            "rebuild_issue": bloco["rebuild_issue"],
         }
 
     def get_calendario_operacional(self, project_id: str, version: str | None = None) -> dict[str, Any]:

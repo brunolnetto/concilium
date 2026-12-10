@@ -41,7 +41,6 @@ from concilium.domain.models.canonical import (
     RecursoConsumivelCanonical,
     ResumoEstoqueConsumivel,
 )
-from concilium.domain.models.canonical._financeiro_resultado import CustoTotal
 from concilium.domain.models.catalog.disponibilidade_consumivel import DisponibilidadeConsumivel
 from concilium.domain.models.project.escopo import LogisticaConsumivelConfig
 
@@ -335,14 +334,6 @@ class TestCategorialEVendaComBdi:
         assert venda_direto_eq == pytest.approx(10400.0)
 
 
-class TestCustoTotalDeficitEstoqueExterno:
-    def test_default_zero(self):
-        custo = CustoTotal(direto_equipes=100.0, total=100.0)
-        assert custo.deficit_estoque_externo == 0
-
-    def test_aceita_valor(self):
-        custo = CustoTotal(direto_equipes=100.0, total=20100.0, deficit_estoque_externo=20000.0)
-        assert custo.deficit_estoque_externo == 20000.0
 
 
 # ── LogisticaConsumivelConfig (Escopo, Pydantic) ──────────────────────────────

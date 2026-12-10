@@ -614,47 +614,6 @@ class TestExtrairVetorO:
 # ---------------------------------------------------------------------------
 
 
-class TestCuboAnaliticoAgregadoBranches:
-    def test_empty_atividade_id_not_counted(self):
-        """Line 384->370: aid='' is skipped (no entry in por_atividade)."""
-        from concilium.application.services.campaign.campaign_service import _cubo_analitico_agregado
-
-        canonical = {
-            "cubo_analitico": {
-                "celulas": [
-                    {
-                        "componente_bdi": "custo_direto",
-                        "valor_rs": 100.0,
-                        "categoria_insumo": "mao_obra",
-                        "propriedade": "",
-                        "atividade_id": "",
-                    },
-                ]
-            }
-        }
-        result = _cubo_analitico_agregado(canonical)
-        assert result["share_mo"] == pytest.approx(1.0)
-        assert result.get("hhi") is None  # por_atividade empty → hhi None
-
-    def test_total_zero_returns_empty_dict(self):
-        """Line 388: total <= 0 → return {} (no custo_direto celulas)."""
-        from concilium.application.services.campaign.campaign_service import _cubo_analitico_agregado
-
-        canonical = {
-            "cubo_analitico": {
-                "celulas": [
-                    {
-                        "valor_rs": 0.0,
-                        "componente_bdi": "bdi",
-                        "categoria_insumo": "",
-                        "propriedade": "",
-                        "atividade_id": "",
-                    }
-                ]
-            }
-        }
-        result = _cubo_analitico_agregado(canonical)
-        assert result == {}
 
 
 # ---------------------------------------------------------------------------

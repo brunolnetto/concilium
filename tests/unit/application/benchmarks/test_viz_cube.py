@@ -180,25 +180,6 @@ class TestCubeInit2:
         assert custo_indireto is None
         assert projection.ferramenta == {}
 
-    def test_populate_resultado_fills_ponto_equilibrio_when_balanco_present(self):
-        """Covers the true branch of `if balanco_pe:` (lines 300-308)."""
-        from concilium.application.benchmarks.report.projection import BenchmarkProjection
-
-        resultado = MagicMock()
-        resultado.custo = None
-        resultado.venda = None
-        balanco = MagicMock()
-        balanco.total_hc_operacional = 10
-        balanco.total_hc_indireto = 2
-        balanco.total_hc = 12
-        balanco.custo_fixo_mensal = 1000.0
-        balanco.custo_fixo_total = 5000.0
-        balanco.numero_equipes_diretas = 3
-        resultado.balanco_ponto_equilibrio = balanco
-        projection = BenchmarkProjection()
-        projection._populate_resultado(resultado)
-        assert projection.ponto_equilibrio_ferramenta["total_hc"] == 12
-        assert projection.ponto_equilibrio_ferramenta["equipes"] == 3
 
     def test_populate_breakdown_direto_uses_equipes_when_no_catalog(self):
         """Covers the `elif equipes_diretas:` branch (line 319-320): when
