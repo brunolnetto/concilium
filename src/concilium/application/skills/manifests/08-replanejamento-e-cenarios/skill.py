@@ -1,27 +1,103 @@
-"""Skill 11 — Replanejamento e Cenários (Consolidado, NEP-041 Fase 2).
+"""Skill 08 — Replanejamento e Cenários, guiada pelos gates P21 exatos (#221).
 
-Unifica o antigo 13-assessor-replanejamento (sugestões de reparo) e o
-14-explorador-cenarios (exploração do espaço de planos) em uma única skill.
+Decisão do proprietário (2026-12-10): até a reconstrução do motor de
+sugestões/alavancas (#229), a skill decide só pelos estados dos gates P21 da
+visão financeira exata (`build_exact_financial_view`):
 
-Ambos os estágios produzem seções canônicas disjuntas e complementares:
-- `replan_suggestions`  — sugestões priorizadas de reparo (assessor)
-- `plan_space_result`   — repair_path + oportunidades (explorador, ADR-021)
+* visão ``NAO_AVALIADO``      → replanejamento ``NAO_AVALIADO``, com os motivos da visão;
+* gates ``PASS``              → replanejamento ``NAO_NECESSARIO``;
+* gates ``FAIL``              → replanejamento ``NECESSARIO``, com os motivos dos gates;
+* gates ``UNKNOWN``/ausentes  → replanejamento ``NAO_AVALIADO``, com os motivos dos gates.
 
-A skill sempre roda; o status de entrada determina o comportamento interno de
-cada estágio (repair vs. scan de oportunidades), não a execução da skill.
+O motor legado (caminho guloso até VERDE, multiplicadores fixos de sugestão,
+alavancas medidas contra a venda legada) foi desligado: ele só existia em termos
+de faixas de margem e de ``(P − C)/P``. Sugestões e alavancas ficam
+``NOT_EVALUATED`` até #229; ``replan_suggestions`` e ``plan_space_result`` são
+limpos para não sobreviverem valores de uma execução legada. A skill nunca lê
+``venda``, ``custo``, ``margem_pct``, ``status_margem`` nem
+``resultado_reconciliado``.
+
+A skill sempre roda; o resultado vai para a seção ``replan_exato``.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
+from concilium.application.scheduling.exact_financial_view import (
+    AVALIADO,
+    build_exact_financial_view,
+    reason_lines,
+)
 from concilium.application.skills.base import SkillResult
-from concilium.domain.models.canonical import CanonicalModel
+from concilium.domain.models.canonical import CanonicalModel, ValidacaoItem
 
-# Hyphenated manifest dir: ty cannot resolve these relative imports statically
-# (only work at runtime via the synthetic package set up in skills/__init__.py).
-from ._skill_helpers._assessor import run_assessor_replanejamento  # ty: ignore[import-not-found]
-from ._skill_helpers._explorador import run_explorador_cenarios  # ty: ignore[import-not-found]
+SCHEMA = "concilium.replan-exato.v1"
+NECESSARIO = "NECESSARIO"
+NAO_NECESSARIO = "NAO_NECESSARIO"
+NAO_AVALIADO = "NAO_AVALIADO"
+NOT_EVALUATED = "NOT_EVALUATED"
+REBUILD_ISSUE = 229
+
+
+def decide_replan(view: Mapping[str, Any]) -> dict[str, Any]:
+    """Decisão de replanejamento a partir de uma visão financeira exata — função pura."""
+    engine = {
+        "status": NOT_EVALUATED,
+        "reason": "Sugestões e alavancas exatas ainda não existem; o motor legado de margem foi desligado.",
+        "rebuild_issue": REBUILD_ISSUE,
+    }
+    if view.get("status") != AVALIADO:
+        return {
+            "schema": SCHEMA,
+            "replanejamento": NAO_AVALIADO,
+            "financeiro_exato": view.get("status"),
+            "gates": None,
+            "motivos": reason_lines(view),
+            "sugestoes": engine,
+        }
+    gates = view.get("gates") or {}
+    status = gates.get("status")
+    decision = {"PASS": NAO_NECESSARIO, "FAIL": NECESSARIO}.get(status, NAO_AVALIADO)
+    motivos = list(gates.get("reasons") or [])
+    if decision == NAO_AVALIADO and not motivos:
+        motivos = [f"Estado dos gates P21 não conclusivo: {status!r}."]
+    return {
+        "schema": SCHEMA,
+        "replanejamento": decision,
+        "financeiro_exato": AVALIADO,
+        "gates": {key: gates.get(key) for key in ("status", "regulatory_status", "profitability_status")},
+        "profit_layer_share": view.get("profit_layer_share"),
+        "minimum_profit_margin": view.get("minimum_profit_margin"),
+        "motivos": motivos,
+        "sugestoes": engine,
+    }
+
+
+def _validacao(decisao: Mapping[str, Any]) -> ValidacaoItem:
+    estado = decisao["replanejamento"]
+    if estado == NAO_NECESSARIO:
+        return ValidacaoItem(
+            codigo="VAL-REPLAN-EXATO", status="OK", mensagem="Gates P21 PASS: replanejamento não necessário."
+        )
+    detalhe = "; ".join(decisao["motivos"]) or "sem motivo registrado"
+    if estado == NECESSARIO:
+        gates = decisao["gates"] or {}
+        return ValidacaoItem(
+            codigo="VAL-REPLAN-EXATO",
+            status="AVISO",
+            mensagem=(
+                "Gates P21 FAIL — replanejamento necessário "
+                f"(rentabilidade={gates.get('profitability_status')}, "
+                f"piso regulatório={gates.get('regulatory_status')}): {detalhe}"
+            ),
+        )
+    return ValidacaoItem(
+        codigo="VAL-REPLAN-EXATO",
+        status="AVISO",
+        mensagem=f"Replanejamento NAO_AVALIADO — financeiro exato sem decisão: {detalhe}",
+    )
 
 
 def run_replanejamento_e_cenarios(
@@ -29,22 +105,10 @@ def run_replanejamento_e_cenarios(
     inputs: dict[str, Any],
     perfil: dict[str, Any] | None = None,
 ) -> SkillResult:
-    """Executa exploração de cenários + assessoria de replanejamento em um passo.
-
-    Estágio 1 (explorador): popula `plan_space_result` (repair_path + oportunidades).
-    Estágio 2 (assessor): popula `replan_suggestions` (sugestões priorizadas).
-
-    As seções são disjuntas; a ordem não cria dependência de dados (ADR-021/NEP-041).
-    Validações de ambos os estágios são consolidadas no resultado final.
-    """
-    # Estágio 1 — Exploração do espaço de planos
-    res_exp = run_explorador_cenarios(canonical_in, inputs, perfil)
-    canonical = res_exp.canonical
-    validacoes = list(res_exp.validacoes)
-
-    # Estágio 2 — Assessoria de replanejamento (sobre o canônico já enriquecido)
-    res_ass = run_assessor_replanejamento(canonical, inputs, perfil)
-    canonical = res_ass.canonical
-    validacoes.extend(res_ass.validacoes)
-
-    return SkillResult(canonical, validacoes)
+    """Decide se o plano precisa de replanejamento pelos gates P21 exatos."""
+    del inputs, perfil  # metas de margem e faixas do perfil não decidem mais nada aqui
+    decisao = decide_replan(build_exact_financial_view(canonical_in))
+    canonical = canonical_in.model_copy(
+        update={"replan_exato": decisao, "replan_suggestions": None, "plan_space_result": None}
+    )
+    return SkillResult(canonical, [_validacao(decisao)])

@@ -68,9 +68,7 @@ def exact_financial_blockers(canonical: Any) -> list[str]:
         return [f"financeiro exato NAO_AVALIADO ({', '.join(codes) or 'sem motivo registrado'})"]
     gates = view.get("gates") or {}
     if gates.get("status") != "PASS":
-        detail = (
-            f"rentabilidade={gates.get('profitability_status')}, piso regulatório={gates.get('regulatory_status')}"
-        )
+        detail = f"rentabilidade={gates.get('profitability_status')}, piso regulatório={gates.get('regulatory_status')}"
         reasons = "; ".join(gates.get("reasons") or [])
         return [f"gates P21 {gates.get('status')} ({detail})" + (f": {reasons}" if reasons else "")]
     return []

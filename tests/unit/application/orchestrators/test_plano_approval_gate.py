@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+from fractions import Fraction as F
 from types import SimpleNamespace
 
 import pytest
-
-from fractions import Fraction as F
 
 from concilium.application.orchestrators.plano_approval_gate import (
     PlanoApprovalGateError,
@@ -138,4 +137,3 @@ class TestExactFinancialView:
         store = _plano_store([{"skill": "04-cronograma", "validacoes": [{"codigo": "ERR-X", "status": "ERRO"}]}])
         with pytest.raises(PlanoApprovalGateError, match="ERRO"):
             assert_pode_aprovar_plano(store, justificativa_override="x")
-

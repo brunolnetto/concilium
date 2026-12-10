@@ -134,6 +134,9 @@ class CanonicalModel(BaseModel):
 
     # ADR-021: Espaço combinatorial de planos (repair + otimização de VERDE)
     plan_space_result: "PlanSpaceResult | None" = None
+    # #221: decisão de replanejamento da Skill08 pelos gates P21 exatos
+    # (schema concilium.replan-exato.v1); substitui o motor legado por margem.
+    replan_exato: dict[str, object] | None = None
 
     # ADR-026: Relatórios analíticos da fase Saída-Analítica (skills 15/16/17)
     relatorio_criticidade: "RelatorioCriticidade | None" = None
