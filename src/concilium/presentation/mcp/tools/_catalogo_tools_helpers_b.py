@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from concilium.domain.datetimes import parse_utc
 from concilium.presentation.mcp._context import _config_root, _wrap_response
 
 
@@ -363,7 +364,7 @@ def _validar_preview_merge(
 
     if preview is None:
         return "merge_id não encontrado ou já aplicado/expirado. Gere um novo preview com dry_run=True."
-    criado_em = datetime.fromisoformat(preview["criado_em"])
+    criado_em = parse_utc(preview["criado_em"])
     if datetime.now(UTC) - criado_em > timedelta(hours=_MERGE_PREVIEW_TTL_HOURS):
         return f"Preview expirado (TTL {_MERGE_PREVIEW_TTL_HOURS}h) — gere um novo com dry_run=True."
     if (preview["destino"], preview["origem"], preview["tipo"]) != (destino, origem, tipo):

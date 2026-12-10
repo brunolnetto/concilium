@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
+import pytest
+
 from concilium.application.progress.models import ActivityProgress, WeeklyProgressReport
 from concilium.application.replanning.assessor import ImpactAssessor
 from concilium.application.replanning.detector import ReplannTriggerDetector
@@ -280,6 +282,14 @@ class TestReplannValidator:
         validacoes = self.validator.validate(c, canonical)
         codigos = [v.codigo for v in validacoes]
         assert "VAL-REPLAN-05" in codigos
+
+    @pytest.mark.parametrize("naive", [True, False], ids=["naive-string", "naive-datetime"])
+    def test_val_replan_05_naive_timestamp_is_read_as_utc(self, naive):
+        """A naive approved_at used to raise TypeError (naive - aware); it is read as UTC."""
+        recente = (datetime.now(UTC) - timedelta(days=1)).replace(tzinfo=None)
+        canonical = _canonical(replanning_history=[{"approved_at": recente.isoformat() if naive else recente}])
+        validacoes = self.validator.validate(_candidate(schedule_delta_weeks=1.0), canonical)
+        assert "VAL-REPLAN-05" in [v.codigo for v in validacoes]
 
     def test_val_replan_05_approved_at_string_invalida(self):
         canonical = _canonical(replanning_history=[{"approved_at": "nao-e-data"}])
