@@ -130,7 +130,9 @@ def register(server: FastMCP) -> None:
 
         Para entidade="plano":
           - acao="criar": cria plano no escopo. Requer nome.
-          - acao="aprovar": aprova plano. Requer plano_id.
+          - acao="aprovar": recusada — use `aprovar_versao`, que exige a permissão
+            `project:approve` e passa pelo gate de aprovação (visão financeira exata
+            AVALIADO com gates P21 PASS, ou justificativa_override).
           - acao="arquivar": arquiva plano. Requer plano_id.
         """
         store = _project(project_id)
@@ -177,10 +179,11 @@ def register(server: FastMCP) -> None:
                 ps = es.create_plan(nome=nome or "Novo Plano", hipotese=hipotese)
                 return _wrap_response({"plano_id": ps.plano_id})
             elif acao == "aprovar":
-                if not plano_id:
-                    return {"erro": "plano_id obrigatório para aprovar"}
-                arquivados = es.approve_plan(plano_id)
-                return _wrap_response({"plano_aprovado": plano_id, "arquivados": arquivados})
+                # Aprovar por aqui contornava o gate e a permissão project:approve.
+                return {
+                    "erro": "Aprovação de plano só por aprovar_versao (permissão project:approve e gate "
+                    "de aprovação: visão financeira exata AVALIADO com gates P21 PASS, ou justificativa_override)."
+                }
             elif acao == "arquivar":
                 if not plano_id:
                     return {"erro": "plano_id obrigatório para arquivar"}
