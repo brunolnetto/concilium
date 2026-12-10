@@ -349,3 +349,16 @@ Os filtros são `instancia` e `recurso` (igualdade exata, aplicada às instânci
 **N19.5 — sem testemunha exata.** Duas faces do pool não têm testemunha nos ledgers exatos e são sempre `NOT_EVALUATED`, sem linhas: `economia_pool` (o P16 exato não registra o custo contrafactual da execução autônoma; `CONTRAFACTUAL_AUTONOMO_AUSENTE`) e `causa_custo` (o resultado exato não registra a imputação do custo de cada instância às atividades; `IMPUTACAO_NAO_REGISTRADA`). As faces físicas (`utilizacao_temporal`, `atividade_instancia`, `cadeia_perpetuacao`) são contagens e não trazem valor monetário.
 
 Evidência: oráculo `pool_reference.py` e vetor `economic_pool_v1.json`; paridade com `build_exact_pool` e E2E ouro.
+
+## N20 — custo exato por atividade (#256)
+
+O custo de cada atividade é derivado **sob demanda** da reconciliação P17 (`p17_cost_reconciliation.activity_costs`, propriedade por cadeia de N4) e dos eventos atribuídos do P20 de escopo `ACTIVITY`; não é persistido. É a base exata das análises por item (#227) e da criticidade de custo (#228).
+
+**N20.1 — estado.** A visão é `AVALIADO` somente se o resultado exato está `AVALIADO` (N12.1) e o P17 está `RECONCILED` com a lista `activity_costs`. Caso contrário é `NOT_EVALUATED` com os motivos do resultado exato (N11) ou `P17_NAO_RECONCILIADO` (com os motivos do P17 no detalhe).
+
+**N20.2 — composição.** As atividades são as de `activity_costs` e as que possuem eventos de escopo `ACTIVITY`, em ordem crescente de identificador. Para cada atividade `i`: `contratual_ativo_i = exact_p16_active_k`; `standby_mobilizacao_i = allocated_p16_standby_and_mobility` (zero se a atividade não está no P17); `consumiveis_i` = `Σ amount` dos eventos `ACTIVITY` da atividade, por categoria (`MAT`, `COMB`); `C_i` = a soma dos três. A participação é `C_i / Σ_j C_j`. Os totais são `total_atividades = Σ_i C_i`, `fora_de_atividades` = `Σ amount` dos eventos de escopo diferente de `ACTIVITY` e `INSTANCE`, e `total = total_atividades + fora_de_atividades`.
+
+**N20.3 — coerência.** São incoerências — `NOT_EVALUATED` com `CUSTO_ATIVIDADE_INCOERENTE`, sem número algum: atividade repetida no P17; valor negativo; `Σ_i (contratual_ativo_i + standby_mobilizacao_i)` ≠ `Σ amount` dos eventos `INSTANCE`; evento `ACTIVITY` de categoria fora de `MAT`/`COMB`; `total` ≠ `p20_financial_reconciliation.totals.total`. Com `Σ_j C_j = 0` a visão é `NOT_EVALUATED` com `CUSTO_ATIVIDADES_ZERO`.
+
+Evidência: oráculo `activity_cost_view_reference.py` e vetor `economic_activity_cost_v1.json`; paridade com `build_exact_activity_costs` e E2E ouro.
+

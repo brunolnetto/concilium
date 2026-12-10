@@ -377,3 +377,15 @@ autônoma; `pool_economia.png` não é gerado e a "Origem da Economia do Pool" d
 o motivo) e `causa_custo` (a imputação do custo da instância às atividades não é registrada).
 A baseline homogênea de planejamento e as invariantes em ponto flutuante do cubo de pool legado
 foram removidas da projeção.
+
+## Custo exato por atividade (#256, W4)
+
+`application/scheduling/exact_activity_cost.build_exact_activity_costs(canonical)` (P23 N20)
+deriva sob demanda o custo de cada atividade: o contratual ativo e o standby/mobilização alocados
+da reconciliação P17 (propriedade por cadeia, N4) mais os consumíveis (`MAT`, `COMB`) que a
+atividade possui na atribuição de eventos do P20, com a participação exata de cada uma. Fica
+`NOT_EVALUATED` se o resultado exato não está avaliado, se o P17 não está `RECONCILED`
+(`P17_NAO_RECONCILIADO`), com custo zero (`CUSTO_ATIVIDADES_ZERO`) ou se não fecha
+(`CUSTO_ATIVIDADE_INCOERENTE`: atividade repetida, valor negativo, alocação do P17 diferente dos
+eventos de instância, evento de atividade fora de `MAT`/`COMB`, atividades + fora de atividades ≠
+total do P20). É a base da criticidade de custo do Skill07 (#228) e das análises por item (#227).
