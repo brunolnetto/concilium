@@ -307,7 +307,7 @@ Evidência: oráculo `cash_flow_reference.py` e vetor `economic_cash_flow_v1.jso
 
 ## N18 — cubo analítico exato (#232)
 
-O cubo é derivado **sob demanda** dos eventos exatos do P20 com a sua atribuição (`p20_financial_reconciliation.event_attribution`) e das camadas de preço do P21 (`markup_layers`); não é persistido (o `cubo_analitico` legado continua descartado na leitura, N12.3). A decomposição de pool (custos por instância/estado e economia de compartilhamento) não faz parte deste cubo.
+O cubo é derivado **sob demanda** dos eventos exatos do P20 com a sua atribuição (`p20_financial_reconciliation.event_attribution`) e das camadas de preço do P21 (`markup_layers`); não é persistido (o `cubo_analitico` legado continua descartado na leitura, N12.3). A decomposição de pool (custos por instância e estado) é a N19.
 
 **N18.1 — estado.** O cubo é `AVALIADO` somente se o resultado exato está `AVALIADO` (N12.1) e o resultado registra a atribuição dos eventos e as camadas por categoria. Caso contrário é `NOT_EVALUATED` com os motivos do resultado exato (N11) ou `CELULAS_AUSENTES`.
 
@@ -329,3 +329,23 @@ As três últimas faces alimentam só os gráficos do cubo (não fazem parte do 
 O período de uma semana segue N16.4. Os filtros são `categoria`, `componente` e `atividade` (igualdade exata, aplicada às células antes de agrupar). Componentes com soma zero não são listados, e só as primeiras `top_n` linhas aparecem. Fora do estado `AVALIADO` a face volta sem linhas, com os motivos.
 
 Evidência: oráculo `cube_reference.py` e vetor `economic_cube_v1.json`; paridade com `build_exact_cube` e E2E ouro.
+
+## N19 — decomposição exata do pool (#232)
+
+A decomposição do pool é derivada **sob demanda** dos mesmos eventos atribuídos do P20 que o cubo (N18) e não é persistida. Só custo: as camadas de preço não entram. O cubo de pool legado (custos de instância e de contrato gravados em ponto flutuante, baseline homogênea de planejamento) não é lido para nenhum valor monetário.
+
+**N19.1 — estado.** A decomposição é `AVALIADO` somente se o cubo exato está `AVALIADO` (N18.1, N18.3) e há ao menos um evento de escopo `INSTANCE`. Caso contrário é `NOT_EVALUATED` com os motivos do cubo ou `POOL_AUSENTE`.
+
+**N19.2 — instâncias e estados.** Os eventos do pool são os eventos atribuídos de escopo `INSTANCE`. A instância é o `owner_id` do evento (no P16: recurso, nível, semana inicial e final da cadeia), identificada por `instancia = ":".join(owner_id)`, com `recurso = owner_id[0]`. O estado do evento vem da sua natureza: `CONTRACTUAL_ACTIVE` → `ativo`, `CONTRACTUAL_IDLE` → `ocioso`, `MOBILIZATION_EVENT` → `mobilizacao`, `DEMOBILIZATION_EVENT` → `desmobilizacao`. Para cada instância: `Σ custo` por estado e por categoria, o total, `semanas_ativas` e `semanas_ociosas` (número de eventos ativos e ociosos), e a primeira e a última semana com evento. As instâncias são ordenadas pelas partes de `owner_id`, comparando as partes numéricas como números. Os totais são `total_pool`, `Σ custo` por estado e por `(estado, categoria)`.
+
+**N19.3 — coerência.** São incoerências — `NOT_EVALUATED` com `POOL_INCOERENTE`, sem número algum: um evento `INSTANCE` com natureza fora das quatro de N19.2; `owner_id` vazio ou `owner_id[0] ≠ source`; um evento `CONTRACTUAL_ACTIVE` ou `CONTRACTUAL_IDLE` fora do escopo `INSTANCE`; dois eventos ativos/ociosos da mesma instância na mesma semana.
+
+**N19.4 — faces.** Fora do estado `AVALIADO` as faces voltam sem linhas, com os motivos.
+- `custo_estado_componente`: `(estado, categoria)` → `Σ custo`, estados na ordem de N19.2 e categorias na ordem `MO, EQ, MAT, COMB, IND`; somas zero não são listadas;
+- `instancia_ciclo_vida`: uma linha por instância (ordem de N19.2) com recurso, primeira e última semana, semanas ativas e ociosas, custo por estado e total.
+
+Os filtros são `instancia` e `recurso` (igualdade exata, aplicada às instâncias antes de agregar); só as primeiras `top_n` linhas aparecem.
+
+**N19.5 — sem testemunha exata.** Duas faces do pool não têm testemunha nos ledgers exatos e são sempre `NOT_EVALUATED`, sem linhas: `economia_pool` (o P16 exato não registra o custo contrafactual da execução autônoma; `CONTRAFACTUAL_AUTONOMO_AUSENTE`) e `causa_custo` (o resultado exato não registra a imputação do custo de cada instância às atividades; `IMPUTACAO_NAO_REGISTRADA`). As faces físicas (`utilizacao_temporal`, `atividade_instancia`, `cadeia_perpetuacao`) são contagens e não trazem valor monetário.
+
+Evidência: oráculo `pool_reference.py` e vetor `economic_pool_v1.json`; paridade com `build_exact_pool` e E2E ouro.

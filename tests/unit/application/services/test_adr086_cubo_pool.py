@@ -226,54 +226,12 @@ def test_face_retorna_contrato_projecao(face):
     assert "natureza" in proj
 
 
-def test_ciclo_vida_narra_mob_e_custo():
-    canonical, _, _ = _build_pool([f"S{n:03d}" for n in range(13, 19)])
-    proj = resolve_cubo_pool_projection(canonical, face="instancia_ciclo_vida")
-    txt = " ".join(proj["narrativa"]).lower()
-    assert "mobilizada" in txt and ("mo " in txt or "integral" in txt)
 
 
-def test_economia_pool_cita_baseline_homogenea():
-    """H4: economia sempre apresentada contra baseline homogênea explícita."""
-    canonical, _, _ = _build_pool([f"S{n:03d}" for n in range(20, 26)])
-    canonical.planejamento = [
-        SimpleNamespace(item_id="eap-A", subtotal=SimpleNamespace(sem_bdi=SimpleNamespace(total=320.0))),
-        SimpleNamespace(item_id="eap-B", subtotal=SimpleNamespace(sem_bdi=SimpleNamespace(total=480.0))),
-    ]
-    proj = resolve_cubo_pool_projection(canonical, face="economia_pool")
-    assert any("baseline homogênea" in n.lower() for n in proj["narrativa"])
-    assert "economia_total" in proj["operator_meta"]
-    for r in proj["rows"]:
-        assert "custo_autonomo" in r and "custo_instancial" in r
 
 
-def test_economia_pool_fallback_operacional_expande_por_frentes():
-    canonical, _, _ = _build_pool([f"S{n:03d}" for n in range(20, 26)])
-    canonical.equipes_diretas = [
-        SimpleNamespace(item_id="eap-A", custo_total_autonomo=100.0, num_equipes_base=3),
-        SimpleNamespace(item_id="eap-B", custo_total_autonomo=200.0, num_equipes_base=2),
-    ]
-    proj = resolve_cubo_pool_projection(canonical, face="economia_pool")
-    rows = {r["atividade_id"]: r for r in proj["rows"]}
-    assert rows["eap-A"]["custo_autonomo"] == pytest.approx(300.0)
-    assert rows["eap-B"]["custo_autonomo"] == pytest.approx(400.0)
 
 
-def test_economia_pool_prefere_planejamento_sem_bdi_quando_disponivel():
-    canonical, _, _ = _build_pool([f"S{n:03d}" for n in range(20, 26)])
-    canonical.planejamento = [
-        SimpleNamespace(item_id="eap-A", subtotal=SimpleNamespace(sem_bdi=SimpleNamespace(total=900.0))),
-        SimpleNamespace(item_id="eap-B", subtotal=SimpleNamespace(sem_bdi=SimpleNamespace(total=700.0))),
-    ]
-    canonical.equipes_diretas = [
-        SimpleNamespace(item_id="eap-A", custo_total_autonomo=100.0, num_equipes_base=3),
-        SimpleNamespace(item_id="eap-B", custo_total_autonomo=200.0, num_equipes_base=2),
-    ]
-    proj = resolve_cubo_pool_projection(canonical, face="economia_pool")
-    rows = {r["atividade_id"]: r for r in proj["rows"]}
-    assert rows["eap-A"]["custo_autonomo"] == pytest.approx(900.0)
-    assert rows["eap-B"]["custo_autonomo"] == pytest.approx(700.0)
-    assert rows["eap-A"]["baseline_source"] == "planejamento_sem_bdi"
 
 
 def test_utilizacao_temporal_explica_eventos_mob_demob():
@@ -326,86 +284,16 @@ def test_filter_by_instancia_id_no_dash():
     assert proj is not None
 
 
-def test_truncation_when_rows_exceed_top_n():
-    """Lines 228-230: operator_meta.truncado = True when rows > top_n."""
-    canonical, _, _ = _build_pool([f"W{n:02d}" for n in range(1, 10)])
-    # economia_pool has 2 rows (eap-A + eap-B), so top_n=1 triggers truncation
-    proj = resolve_cubo_pool_projection(canonical, face="economia_pool", top_n=1)
-    assert proj["operator_meta"].get("truncado") is True
-    assert len(proj["rows"]) == 1
 
 
-def test_autonomo_total_zero_when_custo_zero():
-    """Line 87: _autonomo_total_por_item returns 0.0 when custo_total_autonomo == 0."""
-    from concilium.application.services.analytics.cubo_pool_projection import _autonomo_total_por_item
-
-    eq = SimpleNamespace(custo_total_autonomo=0.0, num_equipes_base=2)
-    result = _autonomo_total_por_item(eq)
-    assert result == 0.0
 
 
-def test_baseline_skips_empty_item_id():
-    """Line 105: item_id='' in planejamento is skipped (continue)."""
-    from concilium.application.services.analytics.cubo_pool_projection import _baseline_homogenea_por_item
-
-    empty_plan = SimpleNamespace(item_id="", subtotal=SimpleNamespace(sem_bdi=SimpleNamespace(total=500.0)))
-    canonical = SimpleNamespace(planejamento=[empty_plan], equipes_diretas=[])
-    baseline, _ = _baseline_homogenea_por_item(canonical)
-    assert "" not in baseline
 
 
-def test_economia_pool_sem_baseline_triggers_warning():
-    """Line 492, 545: atividade without baseline emits warning narrative."""
-    from unittest.mock import MagicMock
-
-    from concilium.application.services.analytics.cubo_pool_projection import _face_economia_pool
-
-    # Create a mock cubo and partition with custo_total_autonomo=0 → aut=0
-    mock_cubo = MagicMock()
-    mock_cubo.custo_total = 5000.0
-    mock_cubo.custo_por_estado.return_value = {}
-    mock_cubo.custo_por_componente.return_value = {}
-
-    mock_p = MagicMock()
-    mock_p.item_id = "A1"
-    mock_p.custo_total_autonomo = 0.0
-    mock_p.custo_total_particionado = 1000.0
-    mock_p.custo_produtivo_exclusivo = 1000.0
-    mock_p.custo_produtivo_compartilhado = 0.0
-    mock_p.custo_ocioso_imputado = 0.0
-    mock_p.custo_mob_imputado = 0.0
-    mock_p.custo_demob_imputado = 0.0
-
-    mock_c = MagicMock()
-    mock_c.particao_por_item = [mock_p]
-    contratos = [mock_c]
-
-    columns, rows, narrativa, _ = _face_economia_pool(
-        mock_cubo, contratos, [], baseline_por_item={}, baseline_source_by_item={}
-    )
-    assert any("sem baseline" in n for n in narrativa)
 
 
-def test_baseline_skips_planejamento_with_nonpositive_total():
-    """Line 124 false branch: planejamento total <= 0.0 is not added to baseline."""
-    from concilium.application.services.analytics.cubo_pool_projection import _baseline_homogenea_por_item
-
-    zero_plan = SimpleNamespace(item_id="eap-Z", subtotal=SimpleNamespace(sem_bdi=SimpleNamespace(total=0.0)))
-    canonical = SimpleNamespace(planejamento=[zero_plan], equipes_diretas=[])
-    baseline, source = _baseline_homogenea_por_item(canonical)
-    assert "eap-Z" not in baseline
-    assert "eap-Z" not in source
 
 
-def test_baseline_skips_equipe_fallback_with_zero_custo():
-    """Line 133 false branch: operational fallback total <= 0.0 is not added."""
-    from concilium.application.services.analytics.cubo_pool_projection import _baseline_homogenea_por_item
-
-    eq = SimpleNamespace(item_id="eap-Y", custo_total_autonomo=0.0, num_equipes_base=1)
-    canonical = SimpleNamespace(planejamento=[], equipes_diretas=[eq])
-    baseline, source = _baseline_homogenea_por_item(canonical)
-    assert "eap-Y" not in baseline
-    assert "eap-Y" not in source
 
 
 def test_count_mob_demob_bucket_empty_week_label():
@@ -480,3 +368,59 @@ def test_sum_mob_demob_skips_instance_without_contrato_id():
     inst_com_contrato = SimpleNamespace(contrato_id="c1", custo_mob_instancia=10.0, custo_demob_instancia=5.0)
     out = _sum_mob_demob_por_contrato([inst_sem_contrato, inst_com_contrato])
     assert out == {"c1": 15.0}
+
+
+# ─── #232 (P23 N19): faces monetárias sobre o pool exato ─────────────────────
+
+
+def _exact_canonical():
+    from tests.support.exact_financial import canonical, evaluated_resultado
+
+    return canonical(evaluated_resultado())
+
+
+@pytest.mark.parametrize("face", ["custo_estado_componente", "instancia_ciclo_vida"])
+def test_monetary_pool_faces_come_from_the_exact_pool(face):
+    from concilium.application.scheduling.exact_pool import build_exact_pool, pool_face
+
+    canonical = _exact_canonical()
+    proj = resolve_cubo_pool_projection(canonical, face=face)
+    expected = pool_face(build_exact_pool(canonical), face)
+    assert proj["status"] == "AVALIADO" and proj["rows"]
+    exact_key = "valor_exato" if face == "custo_estado_componente" else "custo_total_exato"
+    source_key = "valor" if face == "custo_estado_componente" else "total"
+    assert [r[exact_key] for r in proj["rows"]] == [r[source_key] for r in expected]
+    assert proj["totais"]["custo_total_pool_exato"] == "23"  # EQ 14 ativo + IND 9 mobilização
+
+
+@pytest.mark.parametrize("face", ["custo_estado_componente", "instancia_ciclo_vida"])
+def test_monetary_pool_faces_are_not_evaluated_without_the_exact_result(face):
+    canonical, _, _ = _build_pool([f"S{n:03d}" for n in range(13, 19)])
+    proj = resolve_cubo_pool_projection(canonical, face=face)
+    assert proj["status"] == "NOT_EVALUATED" and proj["rows"] == [] and proj["motivos"]
+    assert proj["totais"]["status"] == "NOT_EVALUATED" and "custo_total_pool" not in proj["totais"]
+
+
+@pytest.mark.parametrize(
+    ("face", "code"), [("economia_pool", "CONTRAFACTUAL_AUTONOMO_AUSENTE"), ("causa_custo", "IMPUTACAO_NAO_REGISTRADA")]
+)
+def test_faces_without_exact_witness_are_never_evaluated(face, code):
+    proj = resolve_cubo_pool_projection(_exact_canonical(), face=face)
+    assert proj["status"] == "NOT_EVALUATED" and proj["rows"] == []
+    assert [m["code"] for m in proj["motivos"]] == [code]
+
+
+def test_physical_faces_carry_no_money():
+    canonical, _, _ = _build_pool([f"S{n:03d}" for n in range(13, 19)])
+    for face in ("utilizacao_temporal", "atividade_instancia", "cadeia_perpetuacao"):
+        proj = resolve_cubo_pool_projection(canonical, face=face)
+        assert proj["status"] == "AVALIADO"
+        assert not any("custo" in c["id"] or c["id"].endswith("_rs") for c in proj["columns"]), face
+
+
+def test_truncation_when_rows_exceed_top_n():
+    from concilium.application.services.analytics.cubo_pool_projection import _truncar_rows_projection
+
+    rows, narrativa, meta = _truncar_rows_projection([{"a": 1}, {"a": 2}], [], {"status": "AVALIADO"}, 1)
+    assert rows == [{"a": 1}] and meta["truncado"] is True and meta["linhas_totais"] == 2
+    assert "truncado" in narrativa[-1]

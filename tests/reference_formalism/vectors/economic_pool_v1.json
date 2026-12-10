@@ -1,0 +1,6127 @@
+{
+  "protocol": "formalism-pool/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "1bec4a92beef1bfe58bb7b3e72aa982ad258bbf9",
+    "clauses": [
+      "N19",
+      "N19.1",
+      "N19.2",
+      "N19.3",
+      "N19.4",
+      "N19.5"
+    ],
+    "scope": "exact pool decomposition: INSTANCE-owned P20 events by instance x state x category, fail-closed",
+    "rounding": "none (exact rationals)"
+  },
+  "vectors": [
+    {
+      "case_id": "fixture_real_adapter_pool",
+      "hand_check": "fixture: the INSTANCE events are owned by R:ACTIVE (EQ 14, one active week) and R:MOB (IND 9 mobilization); MAT 5/2 is activity-owned and excluded; pool total 23 (N19.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "ACTIVE"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "14",
+            "source": "R",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R",
+              "ACTIVE"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "9",
+            "source": "R",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R",
+              "MOB"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "c1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5/2",
+            "source": "ORE",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "ACTIVE"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "14",
+            "source": "R",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "9",
+            "source": "R",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "c1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5/2",
+            "source": "ORE",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "EQ": {
+            "cost": "14",
+            "overhead_ac": "7/5",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "7/5",
+            "profit": "7/5",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "84/5"
+          },
+          "IND": {
+            "cost": "9",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "9/4",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "45/4"
+          },
+          "MAT": {
+            "cost": "5/2",
+            "overhead_ac": "5/8",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "5/8",
+            "profit": "5/8",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "15/4"
+          },
+          "MO": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "159/5",
+        "total_cost": "51/2"
+      },
+      "expected": {
+        "schema": "concilium.exact-pool.v1",
+        "status": "AVALIADO",
+        "total_pool": "23",
+        "por_estado": {
+          "ativo": "14",
+          "ocioso": "0",
+          "mobilizacao": "9",
+          "desmobilizacao": "0"
+        },
+        "por_estado_categoria": [
+          {
+            "estado": "ativo",
+            "categoria": "EQ",
+            "valor": "14"
+          },
+          {
+            "estado": "mobilizacao",
+            "categoria": "IND",
+            "valor": "9"
+          }
+        ],
+        "n_instancias": 2,
+        "instancias": [
+          {
+            "instancia": "R:ACTIVE",
+            "recurso": "R",
+            "primeira_semana": "2026-W01",
+            "ultima_semana": "2026-W01",
+            "semanas_ativas": 1,
+            "semanas_ociosas": 0,
+            "por_estado": {
+              "ativo": "14",
+              "ocioso": "0",
+              "mobilizacao": "0",
+              "desmobilizacao": "0"
+            },
+            "por_estado_categoria": [
+              {
+                "estado": "ativo",
+                "categoria": "EQ",
+                "valor": "14"
+              }
+            ],
+            "total": "14"
+          },
+          {
+            "instancia": "R:MOB",
+            "recurso": "R",
+            "primeira_semana": "2026-W01",
+            "ultima_semana": "2026-W01",
+            "semanas_ativas": 0,
+            "semanas_ociosas": 0,
+            "por_estado": {
+              "ativo": "0",
+              "ocioso": "0",
+              "mobilizacao": "9",
+              "desmobilizacao": "0"
+            },
+            "por_estado_categoria": [
+              {
+                "estado": "mobilizacao",
+                "categoria": "IND",
+                "valor": "9"
+              }
+            ],
+            "total": "9"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "base_decomposition",
+      "hand_check": "R1 level 1 [0,3): ativo 10+10, ocioso 4, mob 2, demob 3 = 29, 2 active / 1 idle week, W01..W03; R1 level 2: 10+2+3 = 15; M:9 and M:10 MO 6 each, M before R1 and 9 before 10 (numeric parts); pool 56 = 61 - MAT 5; by state 42/4/4/6 (N19.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "10",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "9",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "MO": {
+            "cost": "12",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "12"
+          },
+          "EQ": {
+            "cost": "34",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "34"
+          },
+          "MAT": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "IND": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "10"
+          }
+        },
+        "price": "61",
+        "total_cost": "61"
+      },
+      "expected": {
+        "schema": "concilium.exact-pool.v1",
+        "status": "AVALIADO",
+        "total_pool": "56",
+        "por_estado": {
+          "ativo": "42",
+          "ocioso": "4",
+          "mobilizacao": "4",
+          "desmobilizacao": "6"
+        },
+        "por_estado_categoria": [
+          {
+            "estado": "ativo",
+            "categoria": "MO",
+            "valor": "12"
+          },
+          {
+            "estado": "ativo",
+            "categoria": "EQ",
+            "valor": "30"
+          },
+          {
+            "estado": "ocioso",
+            "categoria": "EQ",
+            "valor": "4"
+          },
+          {
+            "estado": "mobilizacao",
+            "categoria": "IND",
+            "valor": "4"
+          },
+          {
+            "estado": "desmobilizacao",
+            "categoria": "IND",
+            "valor": "6"
+          }
+        ],
+        "n_instancias": 4,
+        "instancias": [
+          {
+            "instancia": "M:9:0:1",
+            "recurso": "M",
+            "primeira_semana": "2026-W01",
+            "ultima_semana": "2026-W01",
+            "semanas_ativas": 1,
+            "semanas_ociosas": 0,
+            "por_estado": {
+              "ativo": "6",
+              "ocioso": "0",
+              "mobilizacao": "0",
+              "desmobilizacao": "0"
+            },
+            "por_estado_categoria": [
+              {
+                "estado": "ativo",
+                "categoria": "MO",
+                "valor": "6"
+              }
+            ],
+            "total": "6"
+          },
+          {
+            "instancia": "M:10:0:1",
+            "recurso": "M",
+            "primeira_semana": "2026-W01",
+            "ultima_semana": "2026-W01",
+            "semanas_ativas": 1,
+            "semanas_ociosas": 0,
+            "por_estado": {
+              "ativo": "6",
+              "ocioso": "0",
+              "mobilizacao": "0",
+              "desmobilizacao": "0"
+            },
+            "por_estado_categoria": [
+              {
+                "estado": "ativo",
+                "categoria": "MO",
+                "valor": "6"
+              }
+            ],
+            "total": "6"
+          },
+          {
+            "instancia": "R1:1:0:3",
+            "recurso": "R1",
+            "primeira_semana": "2026-W01",
+            "ultima_semana": "2026-W03",
+            "semanas_ativas": 2,
+            "semanas_ociosas": 1,
+            "por_estado": {
+              "ativo": "20",
+              "ocioso": "4",
+              "mobilizacao": "2",
+              "desmobilizacao": "3"
+            },
+            "por_estado_categoria": [
+              {
+                "estado": "ativo",
+                "categoria": "EQ",
+                "valor": "20"
+              },
+              {
+                "estado": "ocioso",
+                "categoria": "EQ",
+                "valor": "4"
+              },
+              {
+                "estado": "mobilizacao",
+                "categoria": "IND",
+                "valor": "2"
+              },
+              {
+                "estado": "desmobilizacao",
+                "categoria": "IND",
+                "valor": "3"
+              }
+            ],
+            "total": "29"
+          },
+          {
+            "instancia": "R1:2:1:2",
+            "recurso": "R1",
+            "primeira_semana": "2026-W02",
+            "ultima_semana": "2026-W02",
+            "semanas_ativas": 1,
+            "semanas_ociosas": 0,
+            "por_estado": {
+              "ativo": "10",
+              "ocioso": "0",
+              "mobilizacao": "2",
+              "desmobilizacao": "3"
+            },
+            "por_estado_categoria": [
+              {
+                "estado": "ativo",
+                "categoria": "EQ",
+                "valor": "10"
+              },
+              {
+                "estado": "mobilizacao",
+                "categoria": "IND",
+                "valor": "2"
+              },
+              {
+                "estado": "desmobilizacao",
+                "categoria": "IND",
+                "valor": "3"
+              }
+            ],
+            "total": "15"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_cost_by_state_category",
+      "hand_check": "ativo MO 12, ativo EQ 30, ocioso EQ 4, mobilizacao IND 4, desmobilizacao IND 6 (N19.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "10",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "9",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "MO": {
+            "cost": "12",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "12"
+          },
+          "EQ": {
+            "cost": "34",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "34"
+          },
+          "MAT": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "IND": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "10"
+          }
+        },
+        "price": "61",
+        "total_cost": "61",
+        "face": {
+          "nome": "custo_estado_componente"
+        }
+      },
+      "expected": {
+        "pool": {
+          "schema": "concilium.exact-pool.v1",
+          "status": "AVALIADO",
+          "total_pool": "56",
+          "por_estado": {
+            "ativo": "42",
+            "ocioso": "4",
+            "mobilizacao": "4",
+            "desmobilizacao": "6"
+          },
+          "por_estado_categoria": [
+            {
+              "estado": "ativo",
+              "categoria": "MO",
+              "valor": "12"
+            },
+            {
+              "estado": "ativo",
+              "categoria": "EQ",
+              "valor": "30"
+            },
+            {
+              "estado": "ocioso",
+              "categoria": "EQ",
+              "valor": "4"
+            },
+            {
+              "estado": "mobilizacao",
+              "categoria": "IND",
+              "valor": "4"
+            },
+            {
+              "estado": "desmobilizacao",
+              "categoria": "IND",
+              "valor": "6"
+            }
+          ],
+          "n_instancias": 4,
+          "instancias": [
+            {
+              "instancia": "M:9:0:1",
+              "recurso": "M",
+              "primeira_semana": "2026-W01",
+              "ultima_semana": "2026-W01",
+              "semanas_ativas": 1,
+              "semanas_ociosas": 0,
+              "por_estado": {
+                "ativo": "6",
+                "ocioso": "0",
+                "mobilizacao": "0",
+                "desmobilizacao": "0"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "MO",
+                  "valor": "6"
+                }
+              ],
+              "total": "6"
+            },
+            {
+              "instancia": "M:10:0:1",
+              "recurso": "M",
+              "primeira_semana": "2026-W01",
+              "ultima_semana": "2026-W01",
+              "semanas_ativas": 1,
+              "semanas_ociosas": 0,
+              "por_estado": {
+                "ativo": "6",
+                "ocioso": "0",
+                "mobilizacao": "0",
+                "desmobilizacao": "0"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "MO",
+                  "valor": "6"
+                }
+              ],
+              "total": "6"
+            },
+            {
+              "instancia": "R1:1:0:3",
+              "recurso": "R1",
+              "primeira_semana": "2026-W01",
+              "ultima_semana": "2026-W03",
+              "semanas_ativas": 2,
+              "semanas_ociosas": 1,
+              "por_estado": {
+                "ativo": "20",
+                "ocioso": "4",
+                "mobilizacao": "2",
+                "desmobilizacao": "3"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "EQ",
+                  "valor": "20"
+                },
+                {
+                  "estado": "ocioso",
+                  "categoria": "EQ",
+                  "valor": "4"
+                },
+                {
+                  "estado": "mobilizacao",
+                  "categoria": "IND",
+                  "valor": "2"
+                },
+                {
+                  "estado": "desmobilizacao",
+                  "categoria": "IND",
+                  "valor": "3"
+                }
+              ],
+              "total": "29"
+            },
+            {
+              "instancia": "R1:2:1:2",
+              "recurso": "R1",
+              "primeira_semana": "2026-W02",
+              "ultima_semana": "2026-W02",
+              "semanas_ativas": 1,
+              "semanas_ociosas": 0,
+              "por_estado": {
+                "ativo": "10",
+                "ocioso": "0",
+                "mobilizacao": "2",
+                "desmobilizacao": "3"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "EQ",
+                  "valor": "10"
+                },
+                {
+                  "estado": "mobilizacao",
+                  "categoria": "IND",
+                  "valor": "2"
+                },
+                {
+                  "estado": "desmobilizacao",
+                  "categoria": "IND",
+                  "valor": "3"
+                }
+              ],
+              "total": "15"
+            }
+          ]
+        },
+        "linhas": [
+          {
+            "estado": "ativo",
+            "categoria": "MO",
+            "valor": "12"
+          },
+          {
+            "estado": "ativo",
+            "categoria": "EQ",
+            "valor": "30"
+          },
+          {
+            "estado": "ocioso",
+            "categoria": "EQ",
+            "valor": "4"
+          },
+          {
+            "estado": "mobilizacao",
+            "categoria": "IND",
+            "valor": "4"
+          },
+          {
+            "estado": "desmobilizacao",
+            "categoria": "IND",
+            "valor": "6"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_lifecycle_filtered_by_resource",
+      "hand_check": "recurso R1, top_n 1 -> only R1:1:0:3 (N19.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "10",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "9",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "MO": {
+            "cost": "12",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "12"
+          },
+          "EQ": {
+            "cost": "34",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "34"
+          },
+          "MAT": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "IND": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "10"
+          }
+        },
+        "price": "61",
+        "total_cost": "61",
+        "face": {
+          "nome": "instancia_ciclo_vida",
+          "recurso": "R1",
+          "top_n": 1
+        }
+      },
+      "expected": {
+        "pool": {
+          "schema": "concilium.exact-pool.v1",
+          "status": "AVALIADO",
+          "total_pool": "56",
+          "por_estado": {
+            "ativo": "42",
+            "ocioso": "4",
+            "mobilizacao": "4",
+            "desmobilizacao": "6"
+          },
+          "por_estado_categoria": [
+            {
+              "estado": "ativo",
+              "categoria": "MO",
+              "valor": "12"
+            },
+            {
+              "estado": "ativo",
+              "categoria": "EQ",
+              "valor": "30"
+            },
+            {
+              "estado": "ocioso",
+              "categoria": "EQ",
+              "valor": "4"
+            },
+            {
+              "estado": "mobilizacao",
+              "categoria": "IND",
+              "valor": "4"
+            },
+            {
+              "estado": "desmobilizacao",
+              "categoria": "IND",
+              "valor": "6"
+            }
+          ],
+          "n_instancias": 4,
+          "instancias": [
+            {
+              "instancia": "M:9:0:1",
+              "recurso": "M",
+              "primeira_semana": "2026-W01",
+              "ultima_semana": "2026-W01",
+              "semanas_ativas": 1,
+              "semanas_ociosas": 0,
+              "por_estado": {
+                "ativo": "6",
+                "ocioso": "0",
+                "mobilizacao": "0",
+                "desmobilizacao": "0"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "MO",
+                  "valor": "6"
+                }
+              ],
+              "total": "6"
+            },
+            {
+              "instancia": "M:10:0:1",
+              "recurso": "M",
+              "primeira_semana": "2026-W01",
+              "ultima_semana": "2026-W01",
+              "semanas_ativas": 1,
+              "semanas_ociosas": 0,
+              "por_estado": {
+                "ativo": "6",
+                "ocioso": "0",
+                "mobilizacao": "0",
+                "desmobilizacao": "0"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "MO",
+                  "valor": "6"
+                }
+              ],
+              "total": "6"
+            },
+            {
+              "instancia": "R1:1:0:3",
+              "recurso": "R1",
+              "primeira_semana": "2026-W01",
+              "ultima_semana": "2026-W03",
+              "semanas_ativas": 2,
+              "semanas_ociosas": 1,
+              "por_estado": {
+                "ativo": "20",
+                "ocioso": "4",
+                "mobilizacao": "2",
+                "desmobilizacao": "3"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "EQ",
+                  "valor": "20"
+                },
+                {
+                  "estado": "ocioso",
+                  "categoria": "EQ",
+                  "valor": "4"
+                },
+                {
+                  "estado": "mobilizacao",
+                  "categoria": "IND",
+                  "valor": "2"
+                },
+                {
+                  "estado": "desmobilizacao",
+                  "categoria": "IND",
+                  "valor": "3"
+                }
+              ],
+              "total": "29"
+            },
+            {
+              "instancia": "R1:2:1:2",
+              "recurso": "R1",
+              "primeira_semana": "2026-W02",
+              "ultima_semana": "2026-W02",
+              "semanas_ativas": 1,
+              "semanas_ociosas": 0,
+              "por_estado": {
+                "ativo": "10",
+                "ocioso": "0",
+                "mobilizacao": "2",
+                "desmobilizacao": "3"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "EQ",
+                  "valor": "10"
+                },
+                {
+                  "estado": "mobilizacao",
+                  "categoria": "IND",
+                  "valor": "2"
+                },
+                {
+                  "estado": "desmobilizacao",
+                  "categoria": "IND",
+                  "valor": "3"
+                }
+              ],
+              "total": "15"
+            }
+          ]
+        },
+        "linhas": [
+          {
+            "instancia": "R1:1:0:3",
+            "recurso": "R1",
+            "primeira_semana": "2026-W01",
+            "ultima_semana": "2026-W03",
+            "semanas_ativas": 2,
+            "semanas_ociosas": 1,
+            "por_estado": {
+              "ativo": "20",
+              "ocioso": "4",
+              "mobilizacao": "2",
+              "desmobilizacao": "3"
+            },
+            "por_estado_categoria": [
+              {
+                "estado": "ativo",
+                "categoria": "EQ",
+                "valor": "20"
+              },
+              {
+                "estado": "ocioso",
+                "categoria": "EQ",
+                "valor": "4"
+              },
+              {
+                "estado": "mobilizacao",
+                "categoria": "IND",
+                "valor": "2"
+              },
+              {
+                "estado": "desmobilizacao",
+                "categoria": "IND",
+                "valor": "3"
+              }
+            ],
+            "total": "29"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_cost_by_state_one_instance",
+      "hand_check": "instancia R1:2:1:2 -> ativo EQ 10, mobilizacao IND 2, desmobilizacao IND 3 (N19.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "10",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "9",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "MO": {
+            "cost": "12",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "12"
+          },
+          "EQ": {
+            "cost": "34",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "34"
+          },
+          "MAT": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "IND": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "10"
+          }
+        },
+        "price": "61",
+        "total_cost": "61",
+        "face": {
+          "nome": "custo_estado_componente",
+          "instancia": "R1:2:1:2"
+        }
+      },
+      "expected": {
+        "pool": {
+          "schema": "concilium.exact-pool.v1",
+          "status": "AVALIADO",
+          "total_pool": "56",
+          "por_estado": {
+            "ativo": "42",
+            "ocioso": "4",
+            "mobilizacao": "4",
+            "desmobilizacao": "6"
+          },
+          "por_estado_categoria": [
+            {
+              "estado": "ativo",
+              "categoria": "MO",
+              "valor": "12"
+            },
+            {
+              "estado": "ativo",
+              "categoria": "EQ",
+              "valor": "30"
+            },
+            {
+              "estado": "ocioso",
+              "categoria": "EQ",
+              "valor": "4"
+            },
+            {
+              "estado": "mobilizacao",
+              "categoria": "IND",
+              "valor": "4"
+            },
+            {
+              "estado": "desmobilizacao",
+              "categoria": "IND",
+              "valor": "6"
+            }
+          ],
+          "n_instancias": 4,
+          "instancias": [
+            {
+              "instancia": "M:9:0:1",
+              "recurso": "M",
+              "primeira_semana": "2026-W01",
+              "ultima_semana": "2026-W01",
+              "semanas_ativas": 1,
+              "semanas_ociosas": 0,
+              "por_estado": {
+                "ativo": "6",
+                "ocioso": "0",
+                "mobilizacao": "0",
+                "desmobilizacao": "0"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "MO",
+                  "valor": "6"
+                }
+              ],
+              "total": "6"
+            },
+            {
+              "instancia": "M:10:0:1",
+              "recurso": "M",
+              "primeira_semana": "2026-W01",
+              "ultima_semana": "2026-W01",
+              "semanas_ativas": 1,
+              "semanas_ociosas": 0,
+              "por_estado": {
+                "ativo": "6",
+                "ocioso": "0",
+                "mobilizacao": "0",
+                "desmobilizacao": "0"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "MO",
+                  "valor": "6"
+                }
+              ],
+              "total": "6"
+            },
+            {
+              "instancia": "R1:1:0:3",
+              "recurso": "R1",
+              "primeira_semana": "2026-W01",
+              "ultima_semana": "2026-W03",
+              "semanas_ativas": 2,
+              "semanas_ociosas": 1,
+              "por_estado": {
+                "ativo": "20",
+                "ocioso": "4",
+                "mobilizacao": "2",
+                "desmobilizacao": "3"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "EQ",
+                  "valor": "20"
+                },
+                {
+                  "estado": "ocioso",
+                  "categoria": "EQ",
+                  "valor": "4"
+                },
+                {
+                  "estado": "mobilizacao",
+                  "categoria": "IND",
+                  "valor": "2"
+                },
+                {
+                  "estado": "desmobilizacao",
+                  "categoria": "IND",
+                  "valor": "3"
+                }
+              ],
+              "total": "29"
+            },
+            {
+              "instancia": "R1:2:1:2",
+              "recurso": "R1",
+              "primeira_semana": "2026-W02",
+              "ultima_semana": "2026-W02",
+              "semanas_ativas": 1,
+              "semanas_ociosas": 0,
+              "por_estado": {
+                "ativo": "10",
+                "ocioso": "0",
+                "mobilizacao": "2",
+                "desmobilizacao": "3"
+              },
+              "por_estado_categoria": [
+                {
+                  "estado": "ativo",
+                  "categoria": "EQ",
+                  "valor": "10"
+                },
+                {
+                  "estado": "mobilizacao",
+                  "categoria": "IND",
+                  "valor": "2"
+                },
+                {
+                  "estado": "desmobilizacao",
+                  "categoria": "IND",
+                  "valor": "3"
+                }
+              ],
+              "total": "15"
+            }
+          ]
+        },
+        "linhas": [
+          {
+            "estado": "ativo",
+            "categoria": "EQ",
+            "valor": "10"
+          },
+          {
+            "estado": "mobilizacao",
+            "categoria": "IND",
+            "valor": "2"
+          },
+          {
+            "estado": "desmobilizacao",
+            "categoria": "IND",
+            "valor": "3"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "pool_absent",
+      "hand_check": "only an activity-owned MAT event: the cube is evaluated, no INSTANCE event -> POOL_AUSENTE (N19.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "MO": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "EQ": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "MAT": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "IND": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "5",
+        "total_cost": "5"
+      },
+      "expected": {
+        "schema": "concilium.exact-pool.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "POOL_AUSENTE",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "instance_nature_outside_pool_states",
+      "hand_check": "an INSTANCE event with nature INVENTORY_HOLDING -> POOL_INCOERENTE (N19.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "INVENTORY_HOLDING",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "10",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "9",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "INVENTORY_HOLDING",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "MO": {
+            "cost": "12",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "12"
+          },
+          "EQ": {
+            "cost": "34",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "34"
+          },
+          "MAT": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "IND": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "10"
+          }
+        },
+        "price": "61",
+        "total_cost": "61"
+      },
+      "expected": {
+        "schema": "concilium.exact-pool.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "POOL_INCOERENTE",
+            "detail": "nature INVENTORY_HOLDING"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "owner_differs_from_source",
+      "hand_check": "owner R1 but source R2 -> POOL_INCOERENTE (N19.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R2",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "10",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "9",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R2",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "MO": {
+            "cost": "12",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "12"
+          },
+          "EQ": {
+            "cost": "34",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "34"
+          },
+          "MAT": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "IND": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "10"
+          }
+        },
+        "price": "61",
+        "total_cost": "61"
+      },
+      "expected": {
+        "schema": "concilium.exact-pool.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "POOL_INCOERENTE",
+            "detail": "owner/source"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "contractual_event_outside_instance",
+      "hand_check": "a CONTRACTUAL_ACTIVE event owned by an activity -> POOL_INCOERENTE (N19.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "10",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "9",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "eap-9",
+              "CONTRACTUAL_ACTIVE",
+              "9"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "1",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "eap-9"
+            ],
+            "activity_id": "eap-9"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "eap-9",
+              "CONTRACTUAL_ACTIVE",
+              "9"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "1",
+            "source": "R1",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "MO": {
+            "cost": "12",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "12"
+          },
+          "EQ": {
+            "cost": "35",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "35"
+          },
+          "MAT": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "IND": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "10"
+          }
+        },
+        "price": "62",
+        "total_cost": "62"
+      },
+      "expected": {
+        "schema": "concilium.exact-pool.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "POOL_INCOERENTE",
+            "detail": "contractual event outside INSTANCE"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "two_contractual_events_same_week",
+      "hand_check": "R1:1:0:3 gets a second active event in 2026-W01 -> POOL_INCOERENTE (N19.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "10",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "9",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "9"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "9"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "MO": {
+            "cost": "12",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "12"
+          },
+          "EQ": {
+            "cost": "44",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "44"
+          },
+          "MAT": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "IND": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "10"
+          }
+        },
+        "price": "71",
+        "total_cost": "71"
+      },
+      "expected": {
+        "schema": "concilium.exact-pool.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "POOL_INCOERENTE",
+            "detail": "two contractual events in one week"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "cube_incoherent_passes_reasons",
+      "hand_check": "certified price 62 but cells sum 61 -> the cube's CUBO_INCOERENTE (N19.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "10",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "9",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "MO": {
+            "cost": "12",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "12"
+          },
+          "EQ": {
+            "cost": "34",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "34"
+          },
+          "MAT": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "IND": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "10"
+          }
+        },
+        "price": "62",
+        "total_cost": "61"
+      },
+      "expected": {
+        "schema": "concilium.exact-pool.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUBO_INCOERENTE",
+            "detail": "totals"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "not_evaluated_result_passes_reasons",
+      "hand_check": "exact result NAO_AVALIADO -> NOT_EVALUATED with its reasons, face without rows (N19.1/N19.4).",
+      "case": {
+        "financeiro": {
+          "status": "NAO_AVALIADO",
+          "motivos": [
+            {
+              "code": "P21_NAO_AVALIADO",
+              "detail": "missing p21_pricing_evidence"
+            }
+          ]
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "1",
+              "0",
+              "3"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1",
+              "2",
+              "1",
+              "2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "10",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M",
+              "9",
+              "0",
+              "1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_IDLE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "CONTRACTUAL_ACTIVE",
+              "2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "1",
+              "0",
+              "3",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W03"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "CONTRACTUAL_ACTIVE",
+              "1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R1",
+              "2",
+              "1",
+              "2",
+              "DEMOB"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "10",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "M",
+              "9",
+              "0",
+              "1",
+              "CONTRACTUAL_ACTIVE",
+              "0"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "MA-X",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "MO": {
+            "cost": "12",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "12"
+          },
+          "EQ": {
+            "cost": "34",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "34"
+          },
+          "MAT": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "IND": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "10"
+          }
+        },
+        "price": "61",
+        "total_cost": "61",
+        "face": {
+          "nome": "instancia_ciclo_vida"
+        }
+      },
+      "expected": {
+        "pool": {
+          "schema": "concilium.exact-pool.v1",
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "P21_NAO_AVALIADO",
+              "detail": "missing p21_pricing_evidence"
+            }
+          ]
+        },
+        "linhas": []
+      }
+    }
+  ]
+}
