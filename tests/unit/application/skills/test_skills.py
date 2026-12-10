@@ -772,7 +772,8 @@ class TestSkillAdapterSaidaAgis:
     pytestmark = [pytest.mark.slow]
 
     @pytest.fixture(scope="class")
-    def _relatorio(self):
+    @classmethod
+    def _relatorio(cls):
         """Executa run_relatorio_e_artefatos uma vez para toda a classe (margem_pct=0.20)."""
         return run_relatorio_e_artefatos(_canonical_com_resultado(margem_pct=0.20), {})
 
@@ -1157,12 +1158,14 @@ class TestAdapterSaidaAgisBranches:
     pytestmark = [pytest.mark.slow]
 
     @pytest.fixture(scope="class")
-    def _result_sem_pe(self):
+    @classmethod
+    def _result_sem_pe(cls):
         """run_relatorio_e_artefatos sem ponto_equilibrio — uma vez por classe."""
         return run_relatorio_e_artefatos(_canonical_com_resultado(), {})
 
     @pytest.fixture(scope="class")
-    def _result_com_pe(self):
+    @classmethod
+    def _result_com_pe(cls):
         """run_relatorio_e_artefatos com ponto_equilibrio — uma vez por classe."""
         from concilium.domain.models.canonical import PontoEquilibrio as PE
 

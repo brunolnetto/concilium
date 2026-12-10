@@ -887,7 +887,8 @@ class TestBuildPreProcessamentoMissingBranches:
 class TestDetectarOportunidadesParaleloMissingBranches:
     """Lines 498, 504, 510, 525-528, 534, 559 in _detectar_oportunidades_paralelo."""
 
-    def _make_helpers(self):
+    @staticmethod
+    def _make_helpers():
         import importlib.util
         import sys
         from pathlib import Path
@@ -905,8 +906,9 @@ class TestDetectarOportunidadesParaleloMissingBranches:
         return mod
 
     @pytest.fixture(scope="class")
-    def h(self):
-        return self._make_helpers()
+    @classmethod
+    def h(cls):
+        return cls._make_helpers()
 
     def _sched(self, activities, makespan):
         from concilium.application.scheduling.models import ScheduleMetrics, ScheduleOutput

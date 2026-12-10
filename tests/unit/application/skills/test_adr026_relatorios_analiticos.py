@@ -185,14 +185,16 @@ class TestSkill07CriticidadeEnrichment:
     pytestmark = [pytest.mark.slow]
 
     @pytest.fixture(scope="class")
-    def _result_crit(self):
+    @classmethod
+    def _result_crit(cls):
         """Roda skill 10 com criticidade uma vez para toda a classe."""
         can = TestSkill07CriticidadeEnrichment._make_canonical(with_criticidade=True)
         mod = _load_skill("09-relatorio-e-artefatos")
         return mod.run_relatorio_e_artefatos(canonical_in=can, inputs={}, perfil={})
 
     @pytest.fixture(scope="class")
-    def _result_no_crit(self):
+    @classmethod
+    def _result_no_crit(cls):
         """Roda skill 10 sem criticidade uma vez para toda a classe."""
         can = TestSkill07CriticidadeEnrichment._make_canonical(with_criticidade=False)
         mod = _load_skill("09-relatorio-e-artefatos")

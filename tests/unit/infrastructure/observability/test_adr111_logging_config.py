@@ -16,11 +16,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-# LoggingHandler OTel: mesmo fallback usado em telemetry/__init__.py
-try:
-    from opentelemetry.instrumentation.logging.handler import LoggingHandler as _OtelLoggingHandler
-except ImportError:
-    from opentelemetry.sdk._logs._internal import LoggingHandler as _OtelLoggingHandler
+# LoggingHandler OTel: o mesmo de telemetry/__init__.py (opentelemetry-instrumentation-logging)
+from opentelemetry.instrumentation.logging.handler import LoggingHandler as _OtelLoggingHandler
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Fixtures de limpeza do root logger
@@ -80,7 +77,7 @@ def reset_telemetry():
     except Exception:
         pass
     try:
-        import opentelemetry._logs._internal as _l_internal
+        import opentelemetry.logs._internal as _l_internal
 
         _l_internal._LOGGER_PROVIDER_SET_ONCE._done = False
         _l_internal._LOGGER_PROVIDER = None
@@ -445,8 +442,8 @@ class TestSetupLogging:
 
     def test_setup_logging_sets_logger_provider(self, monkeypatch):
         """setup_telemetry() em modo console configura um LoggerProvider não-noop."""
-        from opentelemetry._logs import get_logger_provider
-        from opentelemetry.sdk._logs import LoggerProvider
+        from opentelemetry.logs import get_logger_provider
+        from opentelemetry.sdk.logs import LoggerProvider
 
         monkeypatch.setenv("CONCILIUM__OTEL_CONSOLE", "true")
         monkeypatch.setenv("OTEL_SDK_DISABLED", "false")

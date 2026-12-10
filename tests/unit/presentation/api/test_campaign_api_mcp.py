@@ -250,7 +250,8 @@ class TestGetCampaignRunReport:
 
 class TestMcpCampaignTools:
     @pytest.fixture(scope="class")
-    def _server(self):
+    @classmethod
+    def _server(cls):
         """FastMCP com campaign tools — criado uma vez por classe (~2s)."""
         from mcp.server.fastmcp import FastMCP
 

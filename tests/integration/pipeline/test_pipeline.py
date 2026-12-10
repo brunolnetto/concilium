@@ -394,7 +394,8 @@ class TestValidacaoAgisComSeedData:
     """
 
     @pytest.fixture(scope="class")
-    def _relatorio_seed(self):
+    @classmethod
+    def _relatorio_seed(cls):
         """Executa run_relatorio_e_artefatos UMA VEZ para TestValidacaoAgisComSeedData.
 
         Compartilhada pelos dois testes que validam o relatório analítico;

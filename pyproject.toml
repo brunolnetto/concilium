@@ -34,11 +34,11 @@ dependencies = [
     # ADR-098: Rate limiting
     "slowapi>=0.1.9",
     # ADR-095: OpenTelemetry observability layer
-    "opentelemetry-api>=1.27.0",
-    "opentelemetry-sdk>=1.27.0",
-    "opentelemetry-instrumentation-fastapi>=0.48b0",
-    "opentelemetry-exporter-otlp-proto-http>=1.27.0",
-    "opentelemetry-instrumentation-logging>=0.48b0",
+    "opentelemetry-api>=1.46.0",
+    "opentelemetry-sdk>=1.46.0",
+    "opentelemetry-instrumentation-fastapi>=0.67b0",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.0",
+    "opentelemetry-instrumentation-logging>=0.67b0",
     # ADR-134: templates de email (herança + autoescape HTML)
     "jinja2>=3.1.6",
 ]
@@ -80,6 +80,8 @@ gdrive = [
 dev = [
     "codebase-stats>=0.0.3",
     "httpx>=0.28.1",
+    # starlette>=1.10 TestClient runs on httpx2 (httpx is deprecated there).
+    "httpx2>=2.18.1",
     "pre-commit>=4.3.0",
     "jmespath>=1.1.0",
     "pytest>=9.0.3",

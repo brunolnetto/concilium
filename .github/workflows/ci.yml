@@ -208,6 +208,7 @@ jobs:
             pytest-cov \
             requests \
             httpx \
+            httpx2 \
             jmespath \
             import-linter
 
@@ -244,6 +245,7 @@ jobs:
             pytest-cov \
             requests \
             httpx \
+            httpx2 \
             jmespath \
             import-linter
 
@@ -283,6 +285,7 @@ jobs:
             pytest-cov \
             requests \
             httpx \
+            httpx2 \
             jmespath \
             import-linter
 
