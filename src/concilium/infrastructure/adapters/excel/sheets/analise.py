@@ -314,3 +314,73 @@ def render_s_curve(wb, canonical) -> None:
     ws.cell(row=row + 1, column=1, value="Valores aproximados para exibição dos racionais exatos.").font = _font(
         italic=True, size=9
     )
+
+
+def render_fluxo_caixa(wb, canonical) -> None:
+    """ANALISE.FC_CAIXA — fluxo de caixa exato (P23 N17, #231).
+
+    Despesa = curva S exata por mês; receita = parcelas iguais do preço certificado com um
+    mês de defasagem. Fora do estado ``AVALIADO`` só o aviso.
+    """
+    from concilium.application.scheduling.exact_cash_flow import build_exact_cash_flow
+    from concilium.application.scheduling.exact_financial_view import display_float
+
+    fluxo = build_exact_cash_flow(canonical)
+    ws = wb.create_sheet("ANALISE.FC_CAIXA")
+    NCOLS = 8
+    _set_col_widths(ws, [10, 16, 16, 16, 18, 18, 18, 22])
+    row = 1
+    _title_row(ws, row, "FLUXO DE CAIXA EXATO — PARCELAS DO PREÇO CERTIFICADO (P23 N17)", NCOLS)
+    row += 2
+    if fluxo["status"] != "AVALIADO":
+        ws.cell(row=row, column=1, value="NÃO AVALIADO — nenhum valor é exibido (P23 N17).").font = _font(bold=True)
+        for motivo in fluxo.get("motivos") or [{"message": "Motivo não registrado."}]:
+            row += 1
+            detalhe = f" ({motivo['detail']})" if motivo.get("detail") else ""
+            ws.cell(row=row, column=1, value=f"{motivo.get('message') or motivo.get('code')}{detalhe}")
+        return
+    metricas = [
+        ("Preço certificado (exato)", fluxo["preco"]),
+        ("Custo total (exato)", fluxo["custo_total"]),
+        ("Meses de execução", fluxo["n_meses_execucao"]),
+        ("Parcela mensal (meses 2 a n+1, exata)", fluxo["parcela"]),
+        ("Exposição máxima (exata)", fluxo["exposicao_maxima"]),
+        ("Mês da exposição máxima", fluxo["mes_exposicao_maxima"] or "—"),
+        ("Saldo final (exato)", fluxo["saldo_final"]),
+    ]
+    for label, valor in metricas:
+        ws.cell(row=row, column=1, value=label).font = _font(bold=True)
+        ws.cell(row=row, column=4, value=valor)
+        row += 1
+    row += 1
+    _header_row(
+        ws,
+        row,
+        ["Mês", "Receita (R$)", "Despesa (R$)", "Saldo (R$)", "Rec. acum. (R$)", "Saldo acum. (R$)",
+         "Exposição (R$)", "Exposição exata"],
+    )
+    row += 1
+    ws.freeze_panes = f"A{row}"
+    fills = [_fill(_C["white"]), _fill(_C["row_alt"])]
+    for i, mes in enumerate(fluxo["meses"]):
+        fill = fills[i % 2]
+        valores = [
+            mes["mes"],
+            display_float(mes["receita"]),
+            display_float(mes["despesa"]),
+            display_float(mes["saldo"]),
+            display_float(mes["receita_acumulada"]),
+            display_float(mes["saldo_acumulado"]),
+            display_float(mes["exposicao"]),
+            mes["exposicao"],
+        ]
+        for j, v in enumerate(valores, 1):
+            cell = ws.cell(row=row, column=j, value=v)
+            cell.fill = fill
+            cell.border = _border()
+            if 2 <= j <= 7:
+                cell.number_format = "R$ #,##0.00"
+        row += 1
+    ws.cell(row=row + 1, column=1, value="Valores aproximados para exibição dos racionais exatos.").font = _font(
+        italic=True, size=9
+    )

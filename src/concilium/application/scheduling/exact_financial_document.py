@@ -213,8 +213,6 @@ ANALISES_W4: dict[str, tuple[str, str]] = {
     "ponto_equilibrio": ("Ponto de equilíbrio e diagnóstico PE por item", "#227"),
     "alavancas_equilibrio": ("Alavancas de equilíbrio", "#225"),
     "ponte_n1_n4": ("Ponte N1→N4", "#226"),
-    # #231: a curva S de custo é exata (N16); o fluxo de caixa depende da regra de receita.
-    "fluxo_caixa": ("Fluxo de caixa (receita, saldo e exposição)", "#231"),
     "cubo_analitico": ("Cubo analítico (custos e margens)", "#232"),
     "diagnostico_pe": ("Diagnóstico e backtracking de ponto de equilíbrio", "#227"),
 }

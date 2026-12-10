@@ -18,7 +18,6 @@ from ..styles import _align, _font, _title_row
 ABAS_NAO_AVALIADAS: dict[str, str] = {
     "CUBO.COMP": "cubo_analitico",
     "EQUILIBRIO": "ponto_equilibrio",
-    "ANALISE.FC_CAIXA": "fluxo_caixa",
 }
 
 
