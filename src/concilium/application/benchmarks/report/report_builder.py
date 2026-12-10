@@ -16,6 +16,7 @@ Used by: ETL pipeline reporting, NEP-041 stakeholder dashboards.
 from __future__ import annotations
 
 import importlib
+from fractions import Fraction
 from math import isfinite
 from typing import Any, TypeGuard
 
@@ -66,26 +67,51 @@ def _is_finite_number(value: Any) -> TypeGuard[int | float]:
         return False
 
 
-def _build_deltas_from_confronto(ref_vals: dict[str, Any], fer_vals: dict[str, Any]) -> dict[str, Any]:
-    """Compute delta (absolute, percentual) for key metrics: custo_direto, indireto, preco_venda.
+def _exact_number(value: Any) -> Fraction | None:
+    """Racional exato de uma string exata da ferramenta ou de um número finito da referência.
 
-    For preco_venda: includes fonte and homogeneo flag (source == 'total_custo_plus', ADR-183).
-    Returns dict keyed by metric with {absoluto, percentual, fonte, homogeneo} entries.
+    A referência (orçamento externo) é registrada em decimal; ``Fraction(str(x))`` a lê
+    exatamente como escrita, sem o erro binário do float.
     """
+    if isinstance(value, str):
+        try:
+            return Fraction(value)
+        except (ValueError, ZeroDivisionError):
+            return None
+    if _is_finite_number(value):
+        return Fraction(str(value))
+    return None
+
+
+def _build_deltas_from_confronto(ref_vals: dict[str, Any], fer_vals: dict[str, Any]) -> dict[str, Any]:
+    """Deltas ferramenta − referência para custo_direto, custo_indireto e preco_venda (#221).
+
+    O cálculo é exato: o lado da ferramenta vem de ``ferramenta["exato"]`` (visão financeira
+    exata) e a referência é lida como decimal exato. ``percentual_exato`` (string racional)
+    é o que o gate classifica; ``absoluto``/``percentual`` são aproximações de exibição.
+    Uma ferramenta sem visão exata não produz delta (o gate fica NOT_EVALUATED).
+    """
+    raw_exato = fer_vals.get("exato")
+    exato: dict[str, Any] = raw_exato if isinstance(raw_exato, dict) else {}
     deltas: dict[str, Any] = {}
     for key in ("custo_direto", "custo_indireto", "preco_venda"):
-        ref_v = ref_vals.get(key)
-        tool_v = fer_vals.get(key)
-        if _is_finite_number(ref_v) and _is_finite_number(tool_v):
-            entry: dict[str, Any] = {
-                "absoluto": round(tool_v - ref_v, 2),
-                "percentual": round((tool_v - ref_v) / ref_v * 100, 2) if ref_v != 0 else None,
-            }
-            if key == "preco_venda":
-                fonte = fer_vals.get("preco_venda_fonte", "indisponivel")
-                entry["fonte"] = fonte
-                entry["homogeneo"] = fonte == "total_custo_plus"
-            deltas[key] = entry
+        ref_v = _exact_number(ref_vals.get(key))
+        tool_v = _exact_number(exato.get(key))
+        if ref_v is None or tool_v is None:
+            continue
+        absoluto = tool_v - ref_v
+        percentual = absoluto / ref_v * 100 if ref_v != 0 else None
+        entry: dict[str, Any] = {
+            "absoluto": round(float(absoluto), 2),
+            "percentual": round(float(percentual), 2) if percentual is not None else None,
+            "absoluto_exato": str(absoluto),
+            "percentual_exato": str(percentual) if percentual is not None else None,
+        }
+        if key == "preco_venda":
+            fonte = fer_vals.get("preco_venda_fonte", "indisponivel")
+            entry["fonte"] = fonte
+            entry["homogeneo"] = fonte == "financeiro_exato"
+        deltas[key] = entry
     return deltas
 
 
@@ -149,7 +175,7 @@ def _build_rcpsp_schedule(canonical: Any, spec: ProjectSpec) -> dict[str, Any]:
 def _bq_get_cause(metric: str) -> str:
     """Map metric name to cause category for quality gate action routing.
 
-    Routing: custo_direto → CATALOGO, indireto/margem → CONSOLIDACAO,
+    Routing: custo_direto → CATALOGO, indireto → CONSOLIDACAO,
     preco_venda → PARAMETRIZACAO_BDI, else OUTROS.
     """
     if metric == "custo_direto":
@@ -158,8 +184,6 @@ def _bq_get_cause(metric: str) -> str:
         return "CONSOLIDACAO"
     if metric == "preco_venda":
         return "PARAMETRIZACAO_BDI"
-    if metric == "margem_pct":
-        return "CONSOLIDACAO"
     return "OUTROS"
 
 
@@ -187,6 +211,7 @@ def _bq_build_gate_item(
         "valor_calculado": (confronto.get("ferramenta") or {}).get(metric),
         "delta_absoluto": delta.get("absoluto"),
         "delta_percentual": pct,
+        "delta_percentual_exato": delta.get("percentual_exato"),
         "classe": classe,
         "severidade": severity,
         "causa_categoria": cause,
@@ -203,14 +228,22 @@ def _bq_compute_worst(gate_items: list) -> str:
     return max((item["severidade"] for item in gate_items), key=lambda s: worst_rank.get(s, 0), default="S0")
 
 
+def _item_percent(item: dict) -> Fraction | float | None:
+    """Percentual exato do item quando registrado; senão o valor numérico informado."""
+    exato = item.get("delta_percentual_exato")
+    if isinstance(exato, str):
+        return Fraction(exato)
+    pct = item.get("delta_percentual")
+    return float(pct) if pct is not None else None
+
+
 def _bq_check_critical_over_10(gate_items: list, critical_metrics: set) -> bool:
-    """Check if any critical metric exceeds 10% delta threshold (absolute value)."""
-    return any(
-        item["metric"] in critical_metrics
-        and item["delta_percentual"] is not None
-        and abs(float(item["delta_percentual"])) > 10
-        for item in gate_items
-    )
+    """Check if any critical metric exceeds 10% delta threshold (absolute value, exact when recorded)."""
+    for item in gate_items:
+        pct = _item_percent(item)
+        if item["metric"] in critical_metrics and pct is not None and abs(pct) > 10:
+            return True
+    return False
 
 
 def _bq_get_decision(worst: str, has_critical: bool) -> str:
@@ -226,16 +259,6 @@ def _bq_get_decision(worst: str, has_critical: bool) -> str:
     if worst == "S1":
         return "APROVADO_COM_RESSALVAS"
     return "APROVADO"
-
-
-def _fallback_custo_total(ferramenta: dict) -> dict:
-    """Compute custo_total as sum of direto + indireto if not already set."""
-    if ferramenta.get("custo_total") is None:
-        direto = ferramenta.get("custo_direto")
-        indireto = ferramenta.get("custo_indireto")
-        if direto is not None and indireto is not None:
-            return {**ferramenta, "custo_total": round(direto + indireto, 2)}
-    return ferramenta
 
 
 def _build_composicao_item(ref_value, tool_value) -> dict | None:
@@ -266,7 +289,6 @@ _ACTION_TABLE: dict[tuple[str, str], tuple[str, str]] = {
     ("S2", "custo_direto"): ("Investigar derivacao da engine e reconciliar custo direto", "engenharia-benchmarks"),
     ("S2", "custo_total"): ("Investigar derivacao da engine e reconciliar custo direto", "engenharia-benchmarks"),
     ("S2", "preco_venda"): ("Revalidar BDI, tributacao e consolidacao financeira", "engenharia-bdi"),
-    ("S2", "margem_pct"): ("Recalcular consolidacao e checar inconsistencias de margem", "engenharia-financeira"),
     ("S2", "*"): ("Investigar divergencia com evidencia do benchmark", "engenharia-benchmarks"),
     ("S1", "custo_direto"): ("Revisar baseline e confirmar arredondamento/derivacao", "engenharia-benchmarks"),
     ("S1", "custo_total"): ("Revisar baseline e confirmar arredondamento/derivacao", "engenharia-benchmarks"),
@@ -281,14 +303,13 @@ class BenchmarkReportBuilder:
         "custo_indireto": "06-resultado-financeiro",
         "custo_total": "06-consolidacao",
         "preco_venda": "06-resultado-financeiro",
-        "margem_pct": "06-consolidacao",
     }
 
-    _CRITICAL_METRICS = {"custo_direto", "custo_total", "preco_venda", "margem_pct", "bdi_efetivo"}
+    _CRITICAL_METRICS = {"custo_direto", "custo_total", "preco_venda"}
     _REQUIRED_COMPARABLE_METRICS = ("custo_direto", "custo_indireto", "preco_venda")
 
     @staticmethod
-    def _classify_delta(delta_pct: float | None) -> tuple[str, str]:
+    def _classify_delta(delta_pct: Fraction | float | None) -> tuple[str, str]:
         if delta_pct is None:
             return "N/A", "S0"
         abs_delta = abs(delta_pct)
@@ -325,7 +346,8 @@ class BenchmarkReportBuilder:
             # comparison. This includes a zero reference denominator.
             if not _is_finite_number(percentual) or not _is_finite_number(absoluto):
                 continue
-            classe, severity = self._classify_delta(percentual)
+            exato = delta.get("percentual_exato")
+            classe, severity = self._classify_delta(Fraction(exato) if isinstance(exato, str) else percentual)
             phase = self._format_phase(metric)
             action, owner = self._recommend_action(metric, severity)
             gate_items.append(
@@ -343,22 +365,19 @@ class BenchmarkReportBuilder:
             )
 
         comparable_metrics = {item["metric"] for item in gate_items}
-        missing_metrics = [
-            metric for metric in self._REQUIRED_COMPARABLE_METRICS
-            if metric not in comparable_metrics
-        ]
+        missing_metrics = [metric for metric in self._REQUIRED_COMPARABLE_METRICS if metric not in comparable_metrics]
         reference = confronto.get("referencia")
         tool = confronto.get("ferramenta")
         if not isinstance(reference, dict):
             reason_code = "REFERENCE_PROJECTION_UNAVAILABLE"
-            reason = (
-                "Benchmark fidelity was not evaluated: reference projection is unavailable."
-            )
+            reason = "Benchmark fidelity was not evaluated: reference projection is unavailable."
         elif not isinstance(tool, dict):
             reason_code = "TOOL_PROJECTION_UNAVAILABLE"
-            reason = (
-                "Benchmark fidelity was not evaluated: calculated projection is unavailable."
-            )
+            reason = "Benchmark fidelity was not evaluated: calculated projection is unavailable."
+        elif tool.get("financeiro_exato") != "AVALIADO":
+            reason_code = "EXACT_FINANCIAL_VIEW_NOT_EVALUATED"
+            motivos = "; ".join(tool.get("motivos") or []) or "no reason recorded"
+            reason = f"Benchmark fidelity was not evaluated: the exact financial view is not evaluated ({motivos})."
         elif missing_metrics:
             reason_code = "INSUFFICIENT_COMPARABLE_METRICS"
             reason = (
@@ -370,10 +389,7 @@ class BenchmarkReportBuilder:
             reason = None
 
         worst = _bq_compute_worst(gate_items) if gate_items else None
-        has_critical = (
-            _bq_check_critical_over_10(gate_items, self._CRITICAL_METRICS)
-            if gate_items else None
-        )
+        has_critical = _bq_check_critical_over_10(gate_items, self._CRITICAL_METRICS) if gate_items else None
         if reason_code is not None:
             return {
                 "decision": "NOT_EVALUATED",
@@ -408,7 +424,6 @@ class BenchmarkReportBuilder:
     ) -> dict[str, Any] | None:
         if referencia is None or ferramenta is None:
             return None
-        ferramenta = _fallback_custo_total(ferramenta)
         itens = ["custo_direto", "custo_indireto", "custo_total", "preco_venda"]
         composicao: dict[str, Any] = {}
         for item in itens:
@@ -418,10 +433,7 @@ class BenchmarkReportBuilder:
         return composicao or None
 
     def _finalize_confronto(self, confronto: dict[str, Any], ref: dict[str, Any] | None) -> None:
-        if (
-            isinstance(confronto.get("referencia"), dict)
-            and isinstance(confronto.get("ferramenta"), dict)
-        ):
+        if isinstance(confronto.get("referencia"), dict) and isinstance(confronto.get("ferramenta"), dict):
             confronto["deltas"] = _build_deltas_from_confronto(confronto["referencia"], confronto["ferramenta"])
             composicao_final = self._build_composicao_final(confronto.get("referencia"), confronto.get("ferramenta"))
             if composicao_final is not None:

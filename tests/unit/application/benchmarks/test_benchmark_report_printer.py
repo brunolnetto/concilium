@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from concilium.application.benchmarks.report.report_printer import (
     BenchmarkReportPrinter,
     _print_pe_ferramenta,
@@ -244,79 +246,42 @@ class TestPrintFerramenta:
         out = capsys.readouterr().out
         assert out == ""
 
-    def test_custo_direto_shown(self, capsys):
-        confronto = {"ferramenta": {"custo_direto": 100000.0}}
-        self.printer._print_ferramenta(confronto)
-        out = capsys.readouterr().out
-        assert "100,000.00" in out
+    @staticmethod
+    def _evaluated(**fields):
+        return {"ferramenta": {"financeiro_exato": "AVALIADO", **fields}}
 
-    def test_custo_direto_none_shows_not_available(self, capsys):
-        confronto = {"ferramenta": {"custo_direto": None}}
-        self.printer._print_ferramenta(confronto)
-        out = capsys.readouterr().out
-        assert "nao disponivel" in out
+    @pytest.mark.parametrize(
+        ("field", "value", "shown"),
+        [
+            ("custo_direto", 100000.0, "100,000.00"),
+            ("custo_direto_operacional", 55000.0, "55,000.00"),
+            ("custo_indireto", 20000.0, "20,000.00"),
+            ("custo_total", 120000.0, "120,000.00"),
+            ("preco_venda", 130000.0, "130,000.00"),
+            ("bdi_sobre_catalogo", "34/125", "34/125"),
+            ("gates_p21", "PASS", "gates P21: PASS"),
+        ],
+    )
+    def test_evaluated_fields_shown(self, capsys, field, value, shown):
+        self.printer._print_ferramenta(self._evaluated(**{field: value}))
+        assert shown in capsys.readouterr().out
 
-    def test_custo_execucao_pool_shown(self, capsys):
-        confronto = {"ferramenta": {"custo_execucao_pool": 55000.0}}
-        self.printer._print_ferramenta(confronto)
+    def test_missing_value_shows_not_available(self, capsys):
+        self.printer._print_ferramenta(self._evaluated(custo_direto=None))
         out = capsys.readouterr().out
-        assert "55,000.00" in out
+        assert "nao disponivel" in out and "N/A" in out
 
-    def test_custo_execucao_pool_none(self, capsys):
-        confronto = {"ferramenta": {"custo_execucao_pool": None}}
+    def test_not_evaluated_prints_reasons_and_no_number(self, capsys):
+        confronto = {"ferramenta": {"financeiro_exato": "NAO_AVALIADO", "motivos": ["Sem P21."], "custo_direto": None}}
         self.printer._print_ferramenta(confronto)
         out = capsys.readouterr().out
-        assert "nao disponivel" in out
+        assert "NAO AVALIADO" in out and "Sem P21." in out and "R$" not in out
 
-    def test_custo_indireto_shown(self, capsys):
-        confronto = {"ferramenta": {"custo_indireto": 20000.0}}
-        self.printer._print_ferramenta(confronto)
+    def test_legacy_shaped_tool_is_not_printed_as_numbers(self, capsys):
+        """A dict without the exact status (legacy report on disk) prints as not evaluated."""
+        self.printer._print_ferramenta({"ferramenta": {"custo_direto": 100000.0, "bdi_lucro_impostos": 0.25}})
         out = capsys.readouterr().out
-        assert "20,000.00" in out
-
-    def test_custo_indireto_none(self, capsys):
-        confronto = {"ferramenta": {"custo_indireto": None}}
-        self.printer._print_ferramenta(confronto)
-        out = capsys.readouterr().out
-        assert "nao disponivel" in out
-
-    def test_preco_venda_shown(self, capsys):
-        confronto = {"ferramenta": {"preco_venda": 130000.0}}
-        self.printer._print_ferramenta(confronto)
-        out = capsys.readouterr().out
-        assert "130,000.00" in out
-
-    def test_preco_venda_none(self, capsys):
-        confronto = {"ferramenta": {"preco_venda": None}}
-        self.printer._print_ferramenta(confronto)
-        out = capsys.readouterr().out
-        assert "nao disponivel" in out
-
-    def test_bdi_shown_as_percent(self, capsys):
-        confronto = {"ferramenta": {"bdi_lucro_impostos": 0.25}}
-        self.printer._print_ferramenta(confronto)
-        out = capsys.readouterr().out
-        assert "25.00%" in out
-
-    def test_bdi_none_shows_na(self, capsys):
-        confronto = {"ferramenta": {"bdi_lucro_impostos": None}}
-        self.printer._print_ferramenta(confronto)
-        out = capsys.readouterr().out
-        assert "N/A" in out
-
-    def test_preco_venda_catalogo_shown_when_present(self, capsys):
-        confronto = {"ferramenta": {"preco_venda_catalogo": 150000.0}}
-        self.printer._print_ferramenta(confronto)
-        out = capsys.readouterr().out
-        assert "150,000.00" in out
-        assert "PUxQ" in out
-
-    def test_preco_venda_catalogo_none_not_shown(self, capsys):
-        confronto = {"ferramenta": {"preco_venda_catalogo": None}}
-        self.printer._print_ferramenta(confronto)
-        out = capsys.readouterr().out
-        # The conditional preco_venda (PUxQ) line should NOT appear when preco_venda_catalogo is None
-        assert "preco_venda (PUxQ)" not in out
+        assert "NAO AVALIADO" in out and "100,000.00" not in out
 
 
 # ---------------------------------------------------------------------------

@@ -54,7 +54,7 @@ METRIC_LABEL_STATUS = "status"
 _skill_duration_histogram = None
 _tool_calls_counter = None
 _rate_limit_exceeded_counter = None
-_project_margin_gauge = None
+_project_financial_status_counter = None
 
 # ── Provider references (para shutdown em testes e em shutdown_telemetry) ─────
 _active_meter_providers: list = []
@@ -294,9 +294,7 @@ def record_skill_duration(skill_id: str, status: str, duration_ms: int) -> None:
                 unit="ms",
                 description="Duration of individual skill executions",
             )
-        _skill_duration_histogram.record(
-            duration_ms, {METRIC_LABEL_SKILL: skill_id, METRIC_LABEL_STATUS: status}
-        )
+        _skill_duration_histogram.record(duration_ms, {METRIC_LABEL_SKILL: skill_id, METRIC_LABEL_STATUS: status})
     except Exception:
         pass
 
@@ -342,46 +340,35 @@ def record_tool_call(tool_name: str, status: str, project_id: Any | None = None)
         pass
 
 
-def record_project_margin(
+def record_project_financial_status(
     project_id: str,
-    margem_pct: float,
-    custo_direto: float | None = None,
+    financeiro_exato: str,
+    gates_status: str | None = None,
     pipeline_mode: str = "unknown",
 ) -> None:
-    """Emite métricas de negócio (margem, custo direto) por projeto — ADR-095.
+    """Conta o status financeiro exato do projeto após o pipeline (#221; antes: gauge de margem).
 
-    Privacidade: apenas IDs e indicadores financeiros agregados.
-    Nenhum dado de insumo, preço unitário ou atividade é enviado.
+    Só status, nunca valores: ``financeiro_exato`` (AVALIADO/NAO_AVALIADO) e o status
+    dos gates P21 (PASS/FAIL/UNKNOWN). A margem saiu da telemetria com o financeiro legado.
     """
-    global _project_margin_gauge
+    global _project_financial_status_counter
     if not _OTEL_AVAILABLE:
         return
     try:
-        if _project_margin_gauge is None:
-            _project_margin_gauge = get_meter().create_gauge(
-                "concilium.project.margem_pct",
-                description="Margem percentual do projeto após pipeline completo",
-                unit="%",
+        if _project_financial_status_counter is None:
+            _project_financial_status_counter = get_meter().create_counter(
+                "concilium.project.financeiro_exato",
+                description="Status do financeiro exato (e dos gates P21) após pipeline completo",
             )
-        attrs = {METRIC_LABEL_PROJECT: project_id, "pipeline.mode": pipeline_mode}
-        _project_margin_gauge.set(round(margem_pct * 100, 4), attrs)
-        if custo_direto is not None:
-            _log_business_metric(project_id, "custo_direto", custo_direto, pipeline_mode)
+        attrs = {
+            METRIC_LABEL_PROJECT: project_id,
+            METRIC_LABEL_STATUS: financeiro_exato,
+            "gates.status": gates_status or "UNKNOWN",
+            "pipeline.mode": pipeline_mode,
+        }
+        _project_financial_status_counter.add(1, attrs)
     except Exception:
         pass
-
-
-def _log_business_metric(project_id: str, metric: str, value: float, pipeline_mode: str) -> None:
-    import logging
-
-    _biz_log = logging.getLogger("concilium.business_metrics")
-    _biz_log.info(
-        "business_metric project_id=%s metric=%s value=%.2f pipeline_mode=%s",
-        project_id,
-        metric,
-        value,
-        pipeline_mode,
-    )
 
 
 # ── MCP tool decorator ────────────────────────────────────────────────────────

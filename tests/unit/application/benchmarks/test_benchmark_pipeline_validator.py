@@ -276,43 +276,41 @@ class TestBetBuildIndiretos:
 # ---------------------------------------------------------------------------
 
 
+def _exact_canonical_json(catalog: str | None = None) -> dict:
+    """Canonical JSON with an evaluated exact view (catalog 25, price 159/5) and absurd legacy fields."""
+    from tests.support.exact_financial import evaluated_resultado
+
+    exact = evaluated_resultado()
+    diagnostics = dict(exact.pricing_diagnostics)
+    if catalog is not None:
+        diagnostics["catalog_benchmark"] = catalog
+    return {
+        "resultado": {
+            "pricing_diagnostics": diagnostics,
+            "pricing_gates": dict(exact.pricing_gates),
+            "markup_layers": exact.markup_layers,
+            "venda": {"total_sem_bdi": 9e9, "total_com_bdi": 9e9},
+            "margem_pct": 0.99,
+        },
+        "contratos_recurso": [],
+    }
+
+
 class TestBetExtractResultado:
-    def test_missing_keys_default_to_none(self):
-        resultado = {}
-        consolidacao = _bet_extract_resultado(resultado)
-        assert consolidacao["venda"]["total_sem_bdi"] is None
-        assert consolidacao["venda"]["total_com_bdi"] is None
-        assert consolidacao["venda"]["total_custo_plus_catalogo"] is None
-        assert consolidacao["venda"]["total_custo_plus"] is None
-        assert consolidacao["custo"]["total"] is None
-        assert consolidacao["custo"]["direto_equipes"] is None
-        assert consolidacao["margem_pct"] is None
+    """#221: consolidation (06) comes from the exact view only."""
 
-    def test_full_dict_produced_correctly(self):
-        resultado = {
-            "venda": {
-                "total_sem_bdi": 1000.0,
-                "total_com_bdi": 1200.0,
-                "total_custo_plus_catalogo": 1150.0,
-                "total_custo_plus": 1100.0,
-            },
-            "custo": {"total": 800.0, "direto_equipes": 600.0},
-            "margem_pct": 20.0,
-        }
-        consolidacao = _bet_extract_resultado(resultado)
-        assert consolidacao["venda"]["total_sem_bdi"] == 1000.0
-        assert consolidacao["venda"]["total_com_bdi"] == 1200.0
-        assert consolidacao["venda"]["total_custo_plus_catalogo"] == 1150.0
-        assert consolidacao["venda"]["total_custo_plus"] == 1100.0
-        assert consolidacao["custo"]["total"] == 800.0
-        assert consolidacao["custo"]["direto_equipes"] == 600.0
-        assert consolidacao["margem_pct"] == 20.0
+    def test_not_evaluated_carries_reasons_and_no_number(self):
+        consolidacao = _bet_extract_resultado({})
+        assert consolidacao["financeiro_exato"] == "NAO_AVALIADO" and consolidacao["motivos"]
+        assert "venda" not in consolidacao and "margem_pct" not in consolidacao
 
-    def test_returns_dict_not_tuple(self):
-        # Function signature says it returns tuple but actually returns dict
-        resultado = {"venda": {"total_sem_bdi": 500.0}, "custo": {}, "margem_pct": 10.0}
-        result = _bet_extract_resultado(resultado)
-        assert isinstance(result, dict)
+    def test_evaluated_has_exact_catalog_price_cost_and_layers(self):
+        consolidacao = _bet_extract_resultado(_exact_canonical_json())
+        assert consolidacao["financeiro_exato"] == "AVALIADO"
+        assert consolidacao["catalog_benchmark"] == "25" and consolidacao["price"] == "159/5"
+        assert consolidacao["cost"]["total"] == "51/2"
+        assert consolidacao["layers"]["price"] == "159/5"
+        assert "margem_pct" not in consolidacao
 
 
 # ---------------------------------------------------------------------------
@@ -356,7 +354,7 @@ class TestBuildEtapasFromCanonical:
         assert etapas["04_planejamento_bdi"]["itens_planejamento"] == 2
         assert etapas["05_indiretos"]["total_sem_bdi"] == 400.0
         assert "BDI" in etapas["05_indiretos"]["por_categoria"]
-        assert etapas["06_consolidacao"]["resultado"]["margem_pct"] == 5.0
+        assert etapas["06_consolidacao"]["resultado"]["financeiro_exato"] == "NAO_AVALIADO"
 
     def test_counts_planejamento_itens(self):
         canonical = {"planejamento": [{}, {}, {}]}
@@ -504,67 +502,33 @@ class TestVpiPartitionRef:
 
 
 class TestVpiBuildCheckpoints:
-    def _make_e4(self, sem_bdi=0.0, com_bdi=0.0):
-        return {"subtotal_sem_bdi_total": sem_bdi, "subtotal_com_bdi_total": com_bdi}
+    @staticmethod
+    def _e6(catalog: str | None = None) -> dict:
+        return _bet_extract_resultado(_exact_canonical_json(catalog))
 
-    def _make_e6(self, sem_bdi=0.0, com_bdi=0.0, catalogo=0.0):
-        return {
-            "resultado": {
-                "venda": {
-                    "total_sem_bdi": sem_bdi,
-                    "total_com_bdi": com_bdi,
-                    "total_custo_plus_catalogo": catalogo,
-                }
-            }
-        }
+    def test_checkpoints_ok_when_catalog_matches_and_layers_close(self):
+        checkpoints = _vpi_build_checkpoints({"subtotal_sem_bdi_total": 25.0}, self._e6())
+        assert [c["status"] for c in checkpoints] == ["OK", "OK"]
+        assert checkpoints[0]["delta_exato"] == "0"
 
-    def _e6_flat(self, sem_bdi=0.0, com_bdi=0.0, catalogo=0.0):
-        return {
-            "venda": {
-                "total_sem_bdi": sem_bdi,
-                "total_com_bdi": com_bdi,
-                "total_custo_plus_catalogo": catalogo,
-            }
-        }
+    def test_catalog_divergence_is_reported_exactly(self):
+        checkpoints = _vpi_build_checkpoints({"subtotal_sem_bdi_total": 15.0}, self._e6())
+        assert checkpoints[0]["status"] == "DIVERGENTE" and checkpoints[0]["delta_exato"] == "10"
 
-    def test_checkpoint_ok_when_delta_below_threshold(self):
-        e4 = self._make_e4(sem_bdi=100.0, com_bdi=120.0)
-        e6 = self._e6_flat(sem_bdi=100.0, com_bdi=120.0, catalogo=120.0)
-        checkpoints = _vpi_build_checkpoints(e4, e6)
-        assert checkpoints[0]["status"] == "OK"
-        assert checkpoints[1]["status"] == "OK"
-
-    def test_checkpoint_divergente_when_delta_at_or_above_threshold(self):
-        e4 = self._make_e4(sem_bdi=100.0, com_bdi=100.0)
-        # delta = 200 - 100 = 100 >= 0.05
-        e6 = self._e6_flat(sem_bdi=200.0, com_bdi=100.0, catalogo=200.0)
-        checkpoints = _vpi_build_checkpoints(e4, e6)
-        assert checkpoints[0]["status"] == "DIVERGENTE"
-
-    def test_second_checkpoint_divergente(self):
-        e4 = self._make_e4(sem_bdi=100.0, com_bdi=100.0)
-        # com_bdi != catalogo => divergente for checkpoint 2
-        e6 = self._e6_flat(sem_bdi=100.0, com_bdi=150.0, catalogo=100.0)
-        checkpoints = _vpi_build_checkpoints(e4, e6)
-        assert checkpoints[1]["status"] == "DIVERGENTE"
+    def test_layers_not_closing_the_price_diverge(self):
+        e6 = self._e6()
+        e6["layers"] = {**e6["layers"], "taxes": "1"}
+        assert _vpi_build_checkpoints({"subtotal_sem_bdi_total": 25.0}, e6)[1]["status"] == "DIVERGENTE"
 
     def test_returns_two_checkpoints(self):
-        e4 = self._make_e4()
-        e6 = self._e6_flat()
-        checkpoints = _vpi_build_checkpoints(e4, e6)
-        assert len(checkpoints) == 2
+        assert len(_vpi_build_checkpoints({}, self._e6())) == 2
 
-    def test_delta_fields_calculated(self):
-        e4 = self._make_e4(sem_bdi=100.0, com_bdi=120.0)
-        e6 = self._e6_flat(sem_bdi=110.0, com_bdi=120.0, catalogo=120.0)
-        checkpoints = _vpi_build_checkpoints(e4, e6)
-        assert checkpoints[0]["delta"] == 10.0
-
-    def test_none_values_treated_as_zero(self):
-        e4 = {"subtotal_sem_bdi_total": None, "subtotal_com_bdi_total": None}
-        e6 = {"venda": {"total_sem_bdi": None, "total_com_bdi": None, "total_custo_plus_catalogo": None}}
-        checkpoints = _vpi_build_checkpoints(e4, e6)
-        assert checkpoints[0]["status"] == "OK"
+    def test_not_evaluated_or_pre_exact_consolidation_is_not_evaluated(self):
+        legacy_e6 = {"venda": {"total_sem_bdi": 100.0}, "margem_pct": 5.0}
+        for e6 in (legacy_e6, _bet_extract_resultado({})):
+            checkpoints = _vpi_build_checkpoints({"subtotal_sem_bdi_total": 100.0}, e6)
+            assert [c["status"] for c in checkpoints] == ["NAO_AVALIADO", "NAO_AVALIADO"]
+            assert all(c["motivos"] for c in checkpoints)
 
 
 # ---------------------------------------------------------------------------
@@ -582,7 +546,7 @@ class TestVpiBuildOutput:
         e3 = {"agregados": {"custo_direto_total_equipes": 1000.0}, "equipes": [{"item_id": "eq1"}]}
         e4 = {"subtotal_sem_bdi_total": 500.0, "subtotal_com_bdi_total": 600.0, "itens_planejamento": 2}
         e5 = {"total_sem_bdi": 100.0, "por_categoria": {"BDI": 100.0}}
-        e6 = {"venda": {"total_sem_bdi": 500.0, "total_com_bdi": 700.0}, "custo": {"total": 900.0}, "margem_pct": 5.0}
+        e6 = _bet_extract_resultado(_exact_canonical_json())
         checkpoints = [{"checkpoint": "04→06", "status": "OK"}]
         return ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e5, e6, checkpoints
 
@@ -606,9 +570,10 @@ class TestVpiBuildOutput:
         assert pi["04_planejamento"]["subtotal_sem_bdi_total"] == 500.0
         assert pi["05_indiretos"]["total_sem_bdi"] == 100.0
         assert "BDI" in pi["05_indiretos"]["categorias"]
-        assert pi["06_consolidacao"]["venda_total_sem_bdi"] == 500.0
-        assert pi["06_consolidacao"]["custo_total"] == 900.0
-        assert pi["06_consolidacao"]["margem_pct"] == 5.0
+        assert pi["06_consolidacao"]["financeiro_exato"] == "AVALIADO"
+        assert pi["06_consolidacao"]["catalogo_exato"] == "25"
+        assert pi["06_consolidacao"]["custo_total_exato"] == "51/2"
+        assert "margem_pct" not in pi["06_consolidacao"]
 
     def test_validacoes_fechamento_included(self):
         ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e5, e6, checkpoints = self._make_inputs()
@@ -759,7 +724,16 @@ class TestValidatePipelineIntegrity:
         self._write_json(data_dir / "extracao_intermediarios.json", extracao)
         result = validate_pipeline_integrity(slug, root=tmp_path)
         checkpoints = result["validacoes_fechamento"]
-        # checkpoint 0: e4.sem_bdi=500 vs e6.sem_bdi=500 → OK
-        assert checkpoints[0]["status"] == "OK"
-        # checkpoint 1: e6.com_bdi=800 vs e6.catalogo=800 → OK
-        assert checkpoints[1]["status"] == "OK"
+        # #221: an extraction recorded before the exact view has no exact consolidation.
+        assert [c["status"] for c in checkpoints] == ["NAO_AVALIADO", "NAO_AVALIADO"]
+
+    def test_checkpoints_ok_with_an_exact_extraction(self, tmp_path):
+        slug = "EXACT"
+        data_dir = tmp_path / "benchmarks" / "data" / slug
+        self._write_json(data_dir / "referencia.json", self._make_referencia(projeto="EXACT", slug=slug))
+        extracao = self._make_extracao()
+        extracao["etapas"]["04_planejamento_bdi"]["subtotal_sem_bdi_total"] = 25.0
+        extracao["etapas"]["06_consolidacao"]["resultado"] = _bet_extract_resultado(_exact_canonical_json())
+        self._write_json(data_dir / "extracao_intermediarios.json", extracao)
+        checkpoints = validate_pipeline_integrity(slug, root=tmp_path)["validacoes_fechamento"]
+        assert [c["status"] for c in checkpoints] == ["OK", "OK"]

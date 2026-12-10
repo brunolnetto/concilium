@@ -67,30 +67,25 @@ class BenchmarkReportPrinter:
         if not ferramenta:  # pragma: no cover
             print("     (sem resultado computado)")
             return
-        custo_direto = ferramenta.get("custo_direto")
-        fmt_direto = f"R$ {custo_direto:>14,.2f}" if custo_direto is not None else "  (nao disponivel)"
-        instancial = ferramenta.get("custo_execucao_pool")
-        fmt_inst = f"R$ {instancial:>14,.2f}" if instancial is not None else "  (nao disponivel)"
-        indireto = ferramenta.get("custo_indireto")
-        preco_venda = ferramenta.get("preco_venda")
-        bdi = ferramenta.get("bdi_lucro_impostos")
-        fmt_indireto = f"R$ {indireto:>14,.2f}" if indireto is not None else "  (nao disponivel)"
-        fmt_venda = f"R$ {preco_venda:>14,.2f}" if preco_venda is not None else "  (nao disponivel)"
-        bdi_pct = f"{bdi * 100:.2f}%" if bdi is not None else "N/A"
-        # Preço operacional honesto (total_custo_plus = custo instancial × BDI, ADR-183)
-        preco_venda_cat = ferramenta.get("preco_venda_catalogo")
-        fmt_venda_cat = f"R$ {preco_venda_cat:>14,.2f}" if preco_venda_cat is not None else ""
-        print("     base metodologia           : Operacional (custo execucao pool x BDI)")
-        print(f"     custo_direto (PUxQ)        : {fmt_direto}   <- preco de mercado, comparavel c/ Referencia")
-        print(f"     custo_execucao_pool        : {fmt_inst}   <- custo real de execucao via pool (PU_pool x Q + idle)")
-        print(f"     custo_indireto          : {fmt_indireto}")
+        if ferramenta.get("financeiro_exato") != "AVALIADO":
+            print("     financeiro exato: NAO AVALIADO — sem confronto numerico")
+            for motivo in ferramenta.get("motivos") or []:
+                print(f"       - {motivo}")
+            return
+
+        def _fmt(value: float | None) -> str:
+            return f"R$ {value:>14,.2f}" if value is not None else "  (nao disponivel)"
+
+        bdi = ferramenta.get("bdi_sobre_catalogo")
+        print("     base: financeiro exato (valores aproximados para exibicao; o gate usa os racionais exatos)")
         print(
-            f"     preco_venda (operac.)   : {fmt_venda}   <- custo instancial x BDI + indireto x BDI = markup efetivo {bdi_pct}"  # noqa: E501
+            f"     custo_direto (catalogo PUxQ): {_fmt(ferramenta.get('custo_direto'))}   <- comparavel c/ Referencia"
         )
-        if fmt_venda_cat:
-            print(
-                f"     preco_venda (PUxQ)      : {fmt_venda_cat}   <- PUxQ x BDI (ref. mercado)"  # noqa: E501
-            )
+        print(f"     custo_direto (operacional)  : {_fmt(ferramenta.get('custo_direto_operacional'))}")
+        print(f"     custo_indireto              : {_fmt(ferramenta.get('custo_indireto'))}")
+        print(f"     custo_total                 : {_fmt(ferramenta.get('custo_total'))}")
+        print(f"     preco_venda                 : {_fmt(ferramenta.get('preco_venda'))}")
+        print(f"     BDI s/ catalogo (exato)     : {bdi or 'N/A'}   gates P21: {ferramenta.get('gates_p21') or 'N/A'}")
 
     def _print_composicao_final(self, confronto: dict) -> None:
         if not confronto.get("composicao_final"):

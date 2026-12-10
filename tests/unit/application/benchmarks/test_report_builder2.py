@@ -45,10 +45,11 @@ class TestBuildDeltasFromConfronto:
         from concilium.application.benchmarks.report.report_builder import _build_deltas_from_confronto
 
         ref = {"custo_direto": 1000.0, "custo_indireto": 200.0, "preco_venda": 1500.0}
-        fer = {"custo_direto": 1100.0, "custo_indireto": 200.0, "preco_venda": 1600.0}
+        fer = {"exato": {"custo_direto": "1100", "custo_indireto": "200", "preco_venda": "1600"}}
         deltas = _build_deltas_from_confronto(ref, fer)
         assert deltas["custo_direto"]["absoluto"] == 100.0
         assert deltas["custo_direto"]["percentual"] == pytest.approx(10.0)
+        assert deltas["custo_direto"]["percentual_exato"] == "10"
         assert deltas["custo_indireto"]["absoluto"] == 0.0
 
     def test_missing_key_skipped(self):
@@ -60,7 +61,7 @@ class TestBuildDeltasFromConfronto:
     def test_zero_ref_percentual_is_none(self):
         from concilium.application.benchmarks.report.report_builder import _build_deltas_from_confronto
 
-        deltas = _build_deltas_from_confronto({"preco_venda": 0}, {"preco_venda": 100})
+        deltas = _build_deltas_from_confronto({"preco_venda": 0}, {"exato": {"preco_venda": "100"}})
         assert deltas["preco_venda"]["percentual"] is None
 
 
@@ -91,7 +92,7 @@ class TestBqHelpers:
         assert _bq_get_cause("custo_direto") == "CATALOGO"
         assert _bq_get_cause("custo_indireto") == "CONSOLIDACAO"
         assert _bq_get_cause("preco_venda") == "PARAMETRIZACAO_BDI"
-        assert _bq_get_cause("margem_pct") == "CONSOLIDACAO"
+        assert _bq_get_cause("margem_pct") == "OUTROS"  # #221: no margin metric in the gate
 
     def test_get_cause_unknown(self):
         from concilium.application.benchmarks.report.report_builder import _bq_get_cause
@@ -167,26 +168,6 @@ class TestBqHelpers:
         from concilium.application.benchmarks.report.report_builder import _bq_get_decision
 
         assert _bq_get_decision("S0", False) == "APROVADO"
-
-
-class TestFallbackCustoTotal:
-    def test_no_custo_total_computes_from_parts(self):
-        from concilium.application.benchmarks.report.report_builder import _fallback_custo_total
-
-        result = _fallback_custo_total({"custo_direto": 1000.0, "custo_indireto": 200.0})
-        assert result["custo_total"] == 1200.0
-
-    def test_existing_custo_total_unchanged(self):
-        from concilium.application.benchmarks.report.report_builder import _fallback_custo_total
-
-        result = _fallback_custo_total({"custo_total": 999.0, "custo_direto": 1000.0, "custo_indireto": 200.0})
-        assert result["custo_total"] == 999.0
-
-    def test_missing_parts_no_override(self):
-        from concilium.application.benchmarks.report.report_builder import _fallback_custo_total
-
-        result = _fallback_custo_total({"custo_direto": 1000.0})  # no indireto
-        assert "custo_total" not in result
 
 
 class TestBuildRcpspSchedule:

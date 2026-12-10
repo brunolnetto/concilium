@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -264,24 +265,48 @@ def _normalize_ref_indiretos(ref_indir_raw: Any) -> dict[str, dict[str, float]]:
     return out
 
 
-def compare_resultado_skill06(canonical_result: dict, ref_result: dict) -> list[dict[str, Any]]:
-    """Compare financial result metrics (price, costs, margin) across canonical vs. ref.
+def compare_resultado_skill06(canonical: Any, ref_result: dict) -> list[dict[str, Any]]:
+    """Compare o resultado financeiro exato com a referência: preço e custo total (#221).
 
-    Checks: venda (sales), custo (cost), margem_pct via _normalize_resultado_pairs.
-    Severity: CRITICA for venda/custo mismatches, else ALTA.
+    O lado Concilium vem só da visão financeira exata do canônico; a referência é lida
+    como decimal exato. Não há comparação de margem. Sem visão exata avaliada, a etapa
+    registra uma única entrada NAO_AVALIADO com os motivos.
     """
+    from concilium.application.scheduling.exact_financial_view import (
+        AVALIADO,
+        build_exact_financial_view,
+        reason_lines,
+    )
+
+    view = build_exact_financial_view(canonical)
+    if view.get("status") != AVALIADO:
+        return [
+            {
+                "campo": "financeiro_exato",
+                "canonical": None,
+                "referencia": None,
+                "delta": None,
+                "pct_diff": None,
+                "severidade": "NAO_AVALIADO",
+                "motivos": reason_lines(view),
+            }
+        ]
+    ours = {"venda": view.get("price"), "custo": (view.get("cost") or {}).get("total")}
     discrepancias: list[dict[str, Any]] = []
-    for campo, can_val, ref_val in _normalize_resultado_pairs(canonical_result, ref_result):
-        if abs(can_val - ref_val) > 0.01:
-            pct_diff = abs((can_val - ref_val) / (ref_val + 0.01)) * 100
+    for campo, ref_val in _normalize_resultado_pairs(ref_result):
+        can_val = Fraction(str(ours[campo]))
+        ref_q = Fraction(str(ref_val))
+        delta = can_val - ref_q
+        if abs(delta) > Fraction(1, 100):
+            pct = abs(delta / ref_q) * 100 if ref_q != 0 else None
             discrepancias.append(
                 {
                     "campo": campo,
-                    "canonical": can_val,
+                    "canonical": ours[campo],
                     "referencia": ref_val,
-                    "delta": can_val - ref_val,
-                    "pct_diff": round(pct_diff, 2),
-                    "severidade": "CRÃTICA" if campo in ("venda", "custo") else "ALTA",
+                    "delta": str(delta),
+                    "pct_diff": round(float(pct), 2) if pct is not None else None,
+                    "severidade": "CRÃTICA",
                 }
             )
     return discrepancias
@@ -303,42 +328,24 @@ def _to_float(val: Any, keys: tuple[str, ...] = ()) -> float:
     return 0.0
 
 
-def _normalize_resultado_pairs(
-    canonical_result: dict | None, ref_result: dict | None
-) -> list[tuple[str, float, float]]:
-    """Extract comparable (field, canonical_value, ref_value) tuples from result dicts.
+def _normalize_resultado_pairs(ref_result: dict | None) -> list[tuple[str, float]]:
+    """(campo, valor_referência) para venda e custo total — sem margem (#221).
 
-    Handles nested result formats: benchmark_confronto_ferramenta, benchmark_confronto_referencia.
-    Returns list of (venda, custo, margem_pct) tuples for comparison.
+    Aceita o formato rico de iteracao_referencias (``benchmark_confronto_ferramenta``),
+    o confronto da referência (``benchmark_confronto_referencia``) ou ``venda``/``custo``.
     """
-    canonical_result = canonical_result or {}
     ref_result = ref_result or {}
-    can_venda = _to_float(canonical_result.get("venda"), ("total_custo_plus", "total_com_bdi", "total"))
-    can_custo = _to_float(canonical_result.get("custo"), ("total",))
-    can_margem = _to_float(canonical_result.get("margem_pct")) or _to_float(canonical_result.get("margem"))
-
     ref_venda = _to_float(ref_result.get("venda"), ("total_custo_plus", "total_com_bdi", "total"))
     ref_custo = _to_float(ref_result.get("custo"), ("total",))
-    ref_margem = _to_float(ref_result.get("margem_pct")) or _to_float(ref_result.get("margem"))
-
-    # Formato rico de iteracao_referencias (CTC): usar confronto da ferramenta
-    # para comparar canonical vs. saída do engine na mesma base.
     if isinstance(ref_result.get("benchmark_confronto_ferramenta"), dict):
         confronto_ref = ref_result["benchmark_confronto_ferramenta"]
         ref_venda = _to_float(confronto_ref.get("preco_venda"))
         ref_custo = _to_float(confronto_ref.get("custo_indireto")) + _to_float(confronto_ref.get("custo_direto"))
-        ref_margem = (ref_venda - ref_custo) / ref_venda if ref_venda > 0 else 0.0
     elif isinstance(ref_result.get("benchmark_confronto_referencia"), dict):
         confronto_ref = ref_result["benchmark_confronto_referencia"]
         ref_venda = _to_float(confronto_ref.get("preco_venda"))
         ref_custo = _to_float(confronto_ref.get("custo_total"))
-        ref_margem = (ref_venda - ref_custo) / ref_venda if ref_venda > 0 else 0.0
-
-    return [
-        ("venda", can_venda, ref_venda),
-        ("custo", can_custo, ref_custo),
-        ("margem", can_margem, ref_margem),
-    ]
+    return [("venda", ref_venda), ("custo", ref_custo)]
 
 
 def _summarize(diffs: list[dict], *, label_key: str = "campo") -> str:
@@ -543,10 +550,7 @@ def generate_diffs_for_benchmark(slug: str, root: Path | None = None) -> dict[st
         "resumo": _summarize(d05),
     }
 
-    d06 = compare_resultado_skill06(
-        canonical.get("resultado") or {},
-        extracted.get("resultado") or {},
-    )
+    d06 = compare_resultado_skill06(canonical, extracted.get("resultado") or {})
     por_etapa["06-consolidacao-resultado"] = {
         "total_discrepancias": len(d06),
         "discrepancias": d06,

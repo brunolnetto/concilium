@@ -22,19 +22,15 @@ if TYPE_CHECKING:
 
 
 def _emit_business_telemetry(spec: Any, report: dict, mode: Any) -> None:
-    """Emite métricas de negócio (margem, custo direto) ao OTel após pipeline completo."""
+    """Emite o status financeiro exato (#221) ao OTel após pipeline completo; nunca valores."""
     try:
-        from concilium.infrastructure.telemetry import record_project_margin
+        from concilium.infrastructure.telemetry import record_project_financial_status
 
-        ferramenta = (report.get("resultado") or {}).get("ferramenta") or {}
-        margem_raw = ferramenta.get("margem_pct")
-        custo_direto = ferramenta.get("custo_direto")
-        if margem_raw is None:
-            return
-        record_project_margin(
+        ferramenta = (report.get("confronto") or {}).get("ferramenta") or {}
+        record_project_financial_status(
             project_id=getattr(spec, "benchmark_id", None) or str(getattr(spec, "project_slug", "unknown")),
-            margem_pct=float(margem_raw),
-            custo_direto=float(custo_direto) if custo_direto is not None else None,
+            financeiro_exato=str(ferramenta.get("financeiro_exato") or "NAO_AVALIADO"),
+            gates_status=ferramenta.get("gates_p21"),
             pipeline_mode=getattr(mode, "value", str(mode)),
         )
     except Exception:

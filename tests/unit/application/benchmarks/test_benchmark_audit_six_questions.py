@@ -18,7 +18,6 @@ from concilium.application.benchmarks.analysis.audit_six_questions import (
     _aq1_resolve_ref_equipes,
     _aq3_build_cur_items,
     _aq3_resolve_ref_planejamento,
-    _aq4_indireto_fallback,
     _aq4_resolve_ref_resultado,
     _aq5_build_pe_map,
     _audit_q1_insumos_equipes,
@@ -27,12 +26,8 @@ from concilium.application.benchmarks.analysis.audit_six_questions import (
     _audit_q4_indiretos,
     _audit_q5_ponto_equilibrio,
     _audit_q6_resultado,
-    _brt_custo_triple,
-    _brt_preco_venda_triple,
     _build_pe_mismatch,
-    _build_resultado_triples,
     _extract_ref_item_subtotal,
-    _resolve_cur_custo_direto,
     _resolve_ref_custo_direto,
     _resolve_ref_indireto,
     run_audit,
@@ -41,6 +36,27 @@ from concilium.application.benchmarks.analysis.audit_six_questions import (
 # ---------------------------------------------------------------------------
 # Answer dataclass
 # ---------------------------------------------------------------------------
+
+
+def _exact_cur(**diagnostics_overrides) -> dict:
+    """Canonical JSON whose exact view is AVALIADO (#221): catalog 25, cost 51/2
+    (direct 33/2, indirect 9), price 159/5. Legacy fields are absurd and must be ignored."""
+    from tests.support.exact_financial import evaluated_resultado
+
+    exact = evaluated_resultado()
+    diagnostics = {**dict(exact.pricing_diagnostics), **diagnostics_overrides}
+    return {
+        "resultado": {
+            "pricing_diagnostics": diagnostics,
+            "pricing_gates": dict(exact.pricing_gates),
+            "markup_layers": exact.markup_layers,
+            "custo": {"direto_equipes": 9e9, "total": 9e9},
+            "custo_indireto_total": 9e9,
+            "preco_venda_total": 9e9,
+            "margem_bruta": 0.99,
+        },
+        "contratos_recurso": [],
+    }
 
 
 class TestAnswerDataclass:
@@ -303,52 +319,31 @@ class TestResolveCustoDireto:
     def test_resolve_ref_all_zero(self):
         assert _resolve_ref_custo_direto({}, {}) == 0.0
 
-    def test_resolve_cur_from_direto_equipes(self):
-        cur_res = {"custo": {"direto_equipes": 800.0}}
-        assert _resolve_cur_custo_direto(cur_res) == 800.0
-
-    def test_resolve_cur_fallback_custo_direto_total_equipes(self):
-        cur_res = {"custo_direto_total_equipes": 600.0}
-        assert _resolve_cur_custo_direto(cur_res) == 600.0
-
-    def test_resolve_cur_zero(self):
-        assert _resolve_cur_custo_direto({}) == 0.0
-
 
 class TestAuditQ2CustoDireto:
+    """#221 Q17: Concilium side = exact catalog benchmark (PU×Q), never direto_equipes."""
+
     def test_passa_exact_match(self):
-        ref = {"resultado": {"custo_direto_total": 1000.0}}
-        cur = {"resultado": {"custo": {"direto_equipes": 1000.0}}}
-        answer = _audit_q2_custo_direto(ref, cur)
+        answer = _audit_q2_custo_direto({"resultado": {"custo_direto_total": 25.0}}, _exact_cur())
         assert answer.status == "PASSA"
-        assert answer.evidencia["delta"] == 0.0
+        assert answer.evidencia["concilium_exato"] == "25" and answer.evidencia["delta_exato"] == "0"
 
     def test_passa_within_tolerance(self):
-        ref = {"resultado": {"custo_direto_total": 1000.0}}
-        cur = {"resultado": {"custo": {"direto_equipes": 1000.03}}}
-        answer = _audit_q2_custo_direto(ref, cur)
+        answer = _audit_q2_custo_direto({"resultado": {"custo_direto_total": 25.03}}, _exact_cur())
         assert answer.status == "PASSA"
 
     def test_falha_beyond_tolerance(self):
-        ref = {"resultado": {"custo_direto_total": 1000.0}}
-        cur = {"resultado": {"custo": {"direto_equipes": 1200.0}}}
-        answer = _audit_q2_custo_direto(ref, cur)
+        answer = _audit_q2_custo_direto({"resultado": {"custo_direto_total": 20.0}}, _exact_cur())
         assert answer.status == "FALHA"
-        assert answer.evidencia["delta"] == pytest.approx(200.0)
+        assert answer.evidencia["delta_exato"] == "5"
 
-    def test_zero_both(self):
-        answer = _audit_q2_custo_direto({}, {})
-        assert answer.status == "PASSA"
+    def test_not_evaluated_without_exact_view(self):
+        answer = _audit_q2_custo_direto({"resultado": {"custo_direto_total": 25.0}}, {})
+        assert answer.status == "NAO_AVALIADO" and answer.evidencia["motivos"]
 
     def test_canonical_ref_format(self):
-        ref = {
-            "resultado": {
-                "canonical": {"custo_direto_total": 900.0},
-            }
-        }
-        cur = {"resultado": {"custo": {"direto_equipes": 900.0}}}
-        answer = _audit_q2_custo_direto(ref, cur)
-        assert answer.status == "PASSA"
+        ref = {"resultado": {"canonical": {"custo_direto_total": 25.0}}}
+        assert _audit_q2_custo_direto(ref, _exact_cur()).status == "PASSA"
 
 
 # ---------------------------------------------------------------------------
@@ -510,53 +505,23 @@ class TestAq4ResolveRefResultado:
         assert _aq4_resolve_ref_resultado({}) == {}
 
 
-class TestAq4IndiretoFallback:
-    def test_sums_prefixed_keys(self):
-        cur = {"resultado": {"custo": {"indireto_x": 100.0, "indireto_y": 50.0, "direto": 999.0}}}
-        assert _aq4_indireto_fallback(cur) == pytest.approx(150.0)
-
-    def test_no_indireto_keys(self):
-        cur = {"resultado": {"custo": {"direto": 100.0}}}
-        assert _aq4_indireto_fallback(cur) == 0.0
-
-    def test_empty(self):
-        assert _aq4_indireto_fallback({}) == 0.0
-
-
 class TestAuditQ4Indiretos:
     def test_passa_exact(self):
-        ref = {"resultado": {"canonical": {"custo_indireto_total": 200.0}}}
-        cur = {"resultado": {"custo_indireto_total": 200.0}}
-        answer = _audit_q4_indiretos(ref, cur)
-        assert answer.status == "PASSA"
+        ref = {"resultado": {"canonical": {"custo_indireto_total": 9.0}}}
+        assert _audit_q4_indiretos(ref, _exact_cur()).status == "PASSA"
 
     def test_falha_beyond_tolerance(self):
         ref = {"resultado": {"canonical": {"custo_indireto_total": 200.0}}}
-        cur = {"resultado": {"custo_indireto_total": 300.0}}
-        answer = _audit_q4_indiretos(ref, cur)
+        answer = _audit_q4_indiretos(ref, _exact_cur())
         assert answer.status == "FALHA"
-        assert answer.evidencia["delta"] == pytest.approx(100.0)
+        assert answer.evidencia["delta_exato"] == "-191"
 
-    def test_fallback_prefix_sum(self):
-        ref = {"resultado": {"canonical": {}}}
-        cur = {"resultado": {"custo": {"indireto_adm": 100.0}}}
-        answer = _audit_q4_indiretos(ref, cur)
-        # ref=0, cur=100 → beyond tol
-        assert answer.status == "FALHA"
-
-    def test_zero_both_passa(self):
-        answer = _audit_q4_indiretos({}, {})
-        assert answer.status == "PASSA"
+    def test_not_evaluated_without_exact_view(self):
+        assert _audit_q4_indiretos({}, {"resultado": {"custo_indireto_total": 0.0}}).status == "NAO_AVALIADO"
 
     def test_uses_confronto_for_ref(self):
-        ref = {
-            "resultado": {
-                "benchmark_confronto_referencia": {"custo_indireto": 500.0},
-            }
-        }
-        cur = {"resultado": {"custo_indireto_total": 500.0}}
-        answer = _audit_q4_indiretos(ref, cur)
-        assert answer.status == "PASSA"
+        ref = {"resultado": {"benchmark_confronto_referencia": {"custo_indireto": 9.0}}}
+        assert _audit_q4_indiretos(ref, _exact_cur()).status == "PASSA"
 
 
 # ---------------------------------------------------------------------------
@@ -677,176 +642,23 @@ class TestAuditQ5PontoEquilibrio:
 # ---------------------------------------------------------------------------
 
 
-class TestBrtPrecoVendaTriple:
-    def test_from_confronto(self):
-        ref_confronto = {"preco_venda": 5000.0}
-        ref_resultado = {}
-        cur_res = {"preco_venda_total": 4800.0}
-        ref_pv, cur_pv = _brt_preco_venda_triple(ref_resultado, ref_confronto, cur_res)
-        assert ref_pv == 5000.0
-        assert cur_pv == 4800.0
-
-    def test_fallback_ref_preco_venda_total(self):
-        ref_resultado = {"preco_venda_total": 3000.0}
-        ref_confronto = {}
-        cur_res = {}
-        ref_pv, cur_pv = _brt_preco_venda_triple(ref_resultado, ref_confronto, cur_res)
-        assert ref_pv == 3000.0
-
-    def test_fallback_ref_venda_total_com_bdi(self):
-        ref_resultado = {"venda": {"total_com_bdi": 2500.0}}
-        ref_confronto = {}
-        cur_res = {}
-        ref_pv, _ = _brt_preco_venda_triple(ref_resultado, ref_confronto, cur_res)
-        assert ref_pv == 2500.0
-
-    def test_cur_venda_total_custo_plus_catalogo(self):
-        ref_resultado = {}
-        ref_confronto = {}
-        cur_res = {"venda": {"total_custo_plus_catalogo": 1500.0}}
-        _, cur_pv = _brt_preco_venda_triple(ref_resultado, ref_confronto, cur_res)
-        assert cur_pv == 1500.0
-
-    def test_zeros(self):
-        ref_pv, cur_pv = _brt_preco_venda_triple({}, {}, {})
-        assert ref_pv == 0.0
-        assert cur_pv == 0.0
-
-
-class TestBrtCustoTriple:
-    def test_from_confronto(self):
-        ref_confronto = {"custo_total": 4000.0}
-        ref_resultado = {}
-        cur_res = {"custo_total": 4000.0}
-        ref_ct, cur_ct = _brt_custo_triple(ref_resultado, ref_confronto, cur_res)
-        assert ref_ct == 4000.0
-        assert cur_ct == 4000.0
-
-    def test_fallback_ref_custo_total(self):
-        ref_resultado = {"custo_total": 3500.0}
-        ref_confronto = {}
-        cur_res = {}
-        ref_ct, _ = _brt_custo_triple(ref_resultado, ref_confronto, cur_res)
-        assert ref_ct == 3500.0
-
-    def test_fallback_custo_total_nested(self):
-        ref_resultado = {"custo": {"total": 2500.0}}
-        ref_confronto = {}
-        cur_res = {"custo": {"total": 2000.0}}
-        ref_ct, cur_ct = _brt_custo_triple(ref_resultado, ref_confronto, cur_res)
-        assert ref_ct == 2500.0
-        assert cur_ct == 2000.0
-
-    def test_zeros(self):
-        ref_ct, cur_ct = _brt_custo_triple({}, {}, {})
-        assert ref_ct == 0.0
-        assert cur_ct == 0.0
-
-
-class TestBuildResultadoTriples:
-    def test_basic_structure(self):
-        ref_resultado = {
-            "margem_bruta": 0.25,
-        }
-        ref_confronto = {
-            "preco_venda": 1000.0,
-            "custo_total": 750.0,
-        }
-        cur_res = {
-            "preco_venda_total": 1000.0,
-            "custo_total": 750.0,
-            "margem_bruta": 0.25,
-        }
-        triples = _build_resultado_triples(ref_resultado, ref_confronto, cur_res)
-        assert "preco_venda_total" in triples
-        assert "custo_total" in triples
-        assert "margem_bruta" in triples
-        assert triples["preco_venda_total"] == (1000.0, 1000.0)
-        assert triples["custo_total"] == (750.0, 750.0)
-
-    def test_derived_margem_when_no_explicit(self):
-        """Margem derivada de (preco_venda - custo_total)/preco_venda."""
-        ref_resultado = {}
-        ref_confronto = {"preco_venda": 1000.0, "custo_total": 800.0}
-        cur_res = {"margem_pct": 0.2}
-        triples = _build_resultado_triples(ref_resultado, ref_confronto, cur_res)
-        ref_margem, _ = triples["margem_bruta"]
-        assert ref_margem == pytest.approx(0.2)
-
-    def test_zero_preco_venda_no_division(self):
-        ref_resultado = {}
-        ref_confronto = {"preco_venda": 0.0, "custo_total": 0.0}
-        cur_res = {}
-        triples = _build_resultado_triples(ref_resultado, ref_confronto, cur_res)
-        ref_margem, cur_margem = triples["margem_bruta"]
-        assert ref_margem == 0.0
-        assert cur_margem == 0.0
-
-
 class TestAuditQ6Resultado:
+    """#221: price and total cost only, exact; the margin left the question."""
+
     def test_passa_when_all_match(self):
-        ref = {
-            "resultado": {
-                "canonical": {
-                    "preco_venda_total": 1000.0,
-                    "custo_total": 750.0,
-                    "margem_bruta": 0.25,
-                }
-            }
-        }
-        cur = {
-            "resultado": {
-                "preco_venda_total": 1000.0,
-                "custo_total": 750.0,
-                "margem_bruta": 0.25,
-            }
-        }
-        answer = _audit_q6_resultado(ref, cur)
+        ref = {"resultado": {"canonical": {"preco_venda_total": 31.8, "custo_total": 25.5, "margem_bruta": 0.5}}}
+        answer = _audit_q6_resultado(ref, _exact_cur())
         assert answer.status == "PASSA"
+        assert set(answer.evidencia["deltas_exatos"]) == {"preco_venda_total", "custo_total"}
 
     def test_falha_when_preco_venda_differs(self):
-        ref = {
-            "resultado": {
-                "benchmark_confronto_referencia": {
-                    "preco_venda": 1000.0,
-                    "custo_total": 750.0,
-                },
-                "margem_bruta": 0.25,
-            }
-        }
-        cur = {
-            "resultado": {
-                "preco_venda_total": 1200.0,
-                "custo_total": 750.0,
-                "margem_bruta": 0.25,
-            }
-        }
-        answer = _audit_q6_resultado(ref, cur)
+        ref = {"resultado": {"benchmark_confronto_referencia": {"preco_venda": 40.0, "custo_total": 25.5}}}
+        answer = _audit_q6_resultado(ref, _exact_cur())
         assert answer.status == "FALHA"
+        assert answer.evidencia["deltas_exatos"]["preco_venda_total"] == "-41/5"
 
-    def test_zero_all_passes(self):
-        answer = _audit_q6_resultado({}, {})
-        assert answer.status == "PASSA"
-
-    def test_evidencia_has_deltas(self):
-        ref = {
-            "resultado": {
-                "benchmark_confronto_referencia": {
-                    "preco_venda": 1000.0,
-                    "custo_total": 800.0,
-                }
-            }
-        }
-        cur = {
-            "resultado": {
-                "preco_venda_total": 1000.0,
-                "custo_total": 800.0,
-                "margem_bruta": 0.2,
-            }
-        }
-        answer = _audit_q6_resultado(ref, cur)
-        assert "deltas" in answer.evidencia
-        assert "preco_venda_total" in answer.evidencia["deltas"]
+    def test_not_evaluated_without_exact_view(self):
+        assert _audit_q6_resultado({}, {}).status == "NAO_AVALIADO"
 
 
 # ---------------------------------------------------------------------------
@@ -867,11 +679,10 @@ def _make_complete_ref():
             }
         ],
         "resultado": {
-            "custo_direto_total": 1000.0,
-            "custo_indireto_total": 200.0,
-            "preco_venda_total": 1500.0,
-            "custo_total": 1200.0,
-            "margem_bruta": 0.2,
+            "custo_direto_total": 25.0,
+            "custo_indireto_total": 9.0,
+            "preco_venda_total": 31.8,
+            "custo_total": 25.5,
         },
         "planejamento_detalhado": [
             {"item_id": "eap-01", "subtotal_com_bdi": {"total": 1000.0}},
@@ -898,13 +709,7 @@ def _make_complete_cur():
                 "equipamentos": [],
             }
         ],
-        "resultado": {
-            "custo": {"direto_equipes": 1000.0},
-            "custo_indireto_total": 200.0,
-            "preco_venda_total": 1500.0,
-            "custo_total": 1200.0,
-            "margem_bruta": 0.2,
-        },
+        "resultado": _exact_cur()["resultado"],
         "planejamento": [
             {"item_id": "eap-01", "subtotal": {"sem_bdi": {"total": 1000.0}}},
         ],
@@ -1036,7 +841,7 @@ class TestRunAudit:
         ref = _make_complete_ref()
         # Make cur have very different custo_direto to force Q2 FALHA
         cur = _make_complete_cur()
-        cur["resultado"]["custo"]["direto_equipes"] = 9999999.0
+        cur["resultado"] = _exact_cur(catalog_benchmark="9999999")["resultado"]
 
         result = self._patch_run_audit(ref, cur)
         assert result["resumo"]["falha"] >= 1

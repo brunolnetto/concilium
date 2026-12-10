@@ -313,13 +313,16 @@ class AlgorithmComparisonRunner:
             entry.is_feasible = bool(getattr(cron, "is_feasible", False))
             entry.was_relaxed = bool(getattr(cron, "was_relaxed", False))
 
-        # ── Financial metrics (skill-08) — canonical.resultado.custo.total ─
-        resultado = getattr(canonical, "resultado", None)
-        if resultado is not None:
-            custo = getattr(resultado, "custo", None)
-            if custo is not None:
-                total = getattr(custo, "total", None)
-                entry.cost_total = float(total) if total is not None else None
+        # ── Financial metrics — exact total cost from the exact view (#221); display only ─
+        from concilium.application.scheduling.exact_financial_view import (
+            AVALIADO,
+            build_exact_financial_view,
+            display_float,
+        )
+
+        view = build_exact_financial_view(canonical)
+        if view.get("status") == AVALIADO:
+            entry.cost_total = display_float((view.get("cost") or {}).get("total"))
 
         # ── Perpetuation/mob metrics (skill-05) — contratos_recurso ────────
         # custo_mob_desmob_contrato = n_cadeias × (mob + demob) × pool_size
