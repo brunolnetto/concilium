@@ -14,7 +14,6 @@ from __future__ import annotations
 from typing import Any
 
 from concilium.domain.models.canonical import (
-    CanonicalModel,
     ValidacaoItem,
 )
 from concilium.domain.models.financial.bdi import (
@@ -50,28 +49,6 @@ def _blend_equipamentos_bdi(tabela: TabelaBdi, frac_locacao: float) -> float:
     return round(f * float(tabela.material.bdi_total) + (1.0 - f) * float(tabela.mao_obra.bdi_total), 6)
 
 
-def _build_abc_analytics(
-    canonical_in: CanonicalModel, inputs: dict, bdi_tabela: Any, bdi_regime: str, validacoes: list
-) -> tuple:
-    try:
-        from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
-        from concilium.domain.services.analytics.curva_abc_builder import CurvaABCBuilder
-        from concilium.domain.services.analytics.s_curve_builder import SCurveBuilder
-
-        curva_abc = CurvaABCBuilder().build(canonical_in)
-        s_curve = SCurveBuilder().build(canonical_in)
-        _regime = (
-            inputs.get("tax_scenario", {}).get("regime_version", "pre_reforma")
-            if isinstance(inputs.get("tax_scenario"), dict)
-            else bdi_regime
-        )
-        cubo_analitico = CuboAnaliticoBuilder(tabela_bdi=bdi_tabela, regime_version=_regime).build(canonical_in)
-        return curva_abc, s_curve, cubo_analitico
-    except Exception as exc:
-        import logging
-
-        logging.getLogger(__name__).warning("CurvaABC/SCurve/Cubo falhou (best-effort): %s", exc)
-        return None, None, None
 
 
 def _get_bdi_value(manual: dict[str, Any], *keys: str, default: float = 0.0) -> float:

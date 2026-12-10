@@ -14,9 +14,12 @@ else:
 
 
 # #223: faces físicas (litros de diesel, recursos ativos) seguem; as monetárias ficam
-# NOT_EVALUATED até a reconstrução exata (#230 ABC, #231 curva S, #232 cubo).
+# NOT_EVALUATED até a reconstrução exata (#231 curva S, #232 cubo).
 FACES_FISICAS = frozenset({"diesel_temporal", "recursos_ativos_tempo"})
-_ANALISE_POR_FACE = {"abc_curva": "curva_abc", "s_curve_custo": "curva_s"}
+# Faces reconstruídas sobre os ledgers exatos (P23 N15.4): avaliadas por requisição
+# a partir do resultado exato — sem linhas e com motivos quando ele não está avaliado.
+FACES_EXATAS = frozenset({"abc_curva"})
+_ANALISE_POR_FACE = {"s_curve_custo": "curva_s"}
 
 
 def _cubo_nao_avaliado(face: str | None = None) -> dict[str, Any]:
@@ -138,13 +141,13 @@ class _CuboAnaliticoMixin(_Base):
             },
         }
         for nome, spec in faces.items():
-            spec["status"] = "AVALIADO" if nome in FACES_FISICAS else "NOT_EVALUATED"
+            spec["status"] = "AVALIADO" if nome in FACES_FISICAS | FACES_EXATAS else "NOT_EVALUATED"
         return {
             "faces": faces,
             "granularidades": ["semana", "mes", "bimestre", "trimestre", "semestre", "ano"],
             "measure_profiles": ["financial_default", "abc_custo_direto", "recursos_ativos"],
             "aggregation_modes": ["sum", "count_distinct", "cumulative", "pareto"],
-            "abc_defaults": {"threshold_a": 0.80, "threshold_b": 0.95},
+            "abc_defaults": {"threshold_a": 0.80, "threshold_b": 0.95},  # = 4/5, 19/20 exatos (N15.3)
         }
 
     @staticmethod
@@ -242,8 +245,9 @@ class _CuboAnaliticoMixin(_Base):
             raise ValueError(f"Categoria inválida: {categoria}")
         if componente_bdi is not None and componente_bdi not in allowed_componentes:
             raise ValueError(f"Componente BDI inválido: {componente_bdi}")
-        if not (0.0 < abc_threshold_a < abc_threshold_b < 1.0):
-            raise ValueError("Thresholds ABC inválidos: use 0 < a < b < 1")
+        from concilium.application.scheduling.exact_abc_curve import abc_thresholds
+
+        abc_thresholds(abc_threshold_a, abc_threshold_b)  # N15.3: 0 < a < b <= 1, exatos
 
     def _resolve_measure_and_aggregation(
         self,
@@ -369,6 +373,27 @@ class _CuboAnaliticoMixin(_Base):
         resolved_measure_profile, resolved_aggregation_mode = self._resolve_measure_and_aggregation(
             contract, face_specs, face, measure_profile, aggregation_mode
         )
+
+        if face in FACES_EXATAS:
+            canonical, resolved_version = self._load_canonical_for_version(project_id, version)
+            rows, columns, chart_hint, unit_type, operator_meta = self._resolve_abc_curva_rows(
+                canonical, top_n, abc_threshold_a, abc_threshold_b
+            )
+            return {
+                "version": resolved_version,
+                "face": face,
+                "granularidade": granularidade,
+                "measure_profile": resolved_measure_profile,
+                "aggregation_mode": resolved_aggregation_mode,
+                "rows": rows,
+                "columns": columns,
+                "chart_hint": chart_hint,
+                "unit_type": unit_type,
+                "operator_meta": operator_meta,
+                "filtros_aplicados": {},
+                "status": operator_meta["status"],
+                "motivos": operator_meta.get("motivos", []),
+            }
 
         if face not in FACES_FISICAS:
             # #223: faces monetárias (custo/BDI/margem/tributos, ABC, curva S) vinham do

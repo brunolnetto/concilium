@@ -120,7 +120,7 @@ class TestConciliumProjectionValidationErrors:
     def test_invalid_abc_thresholds_raises(self):
         """Line 843: abc_threshold_a >= abc_threshold_b → ValueError."""
         svc = self._svc_with_contract()
-        with pytest.raises(ValueError, match="Thresholds ABC inválidos"):
+        with pytest.raises(ValueError, match="limiares ABC inválidos"):
             svc.get_cubo_analitico_projection(
                 "proj-01",
                 face="tempo_natureza",

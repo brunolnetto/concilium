@@ -10,7 +10,11 @@ import pytest
 
 from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
 from concilium.application.services.concilium_service import ConciliumService
-from concilium.application.services.concilium_service._cubo_analitico import FACES_FISICAS, _cubo_nao_avaliado
+from concilium.application.services.concilium_service._cubo_analitico import (
+    FACES_EXATAS,
+    FACES_FISICAS,
+    _cubo_nao_avaliado,
+)
 from concilium.domain.models.canonical import CanonicalModel, Resultado
 from concilium.domain.models.canonical._canonical_model import LEGACY_FINANCIAL_ANALYTICS
 from tests.reference_formalism.resultado_exact_only_reference import (
@@ -18,6 +22,7 @@ from tests.reference_formalism.resultado_exact_only_reference import (
     MONETARY_FACES,
     PHYSICAL_FACES,
     REBUILT_ANALYTICS,
+    REBUILT_FACES,
     RESULTADO_KEYS,
     exact_state,
     read_analytic,
@@ -91,4 +96,5 @@ def test_cube_contract_matches_the_vector(case: dict) -> None:
     if case["expected"]["status"] == "NOT_EVALUATED":
         assert _cubo_nao_avaliado(face)["rebuild_issue"] == case["expected"]["rebuild_issue"]
     assert set(FACES_FISICAS) == PHYSICAL_FACES
-    assert set(contract) == PHYSICAL_FACES | set(MONETARY_FACES)
+    assert set(FACES_EXATAS) == set(REBUILT_FACES)
+    assert set(contract) == PHYSICAL_FACES | set(MONETARY_FACES) | set(REBUILT_FACES)

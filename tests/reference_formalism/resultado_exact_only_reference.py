@@ -34,7 +34,6 @@ LEGACY_ANALYTICS: dict[str, tuple[Any, str]] = {
     "bridge_analysis": (None, "#226"),
     "diagnostico_pe": (None, "#227"),
     "backtracking_pe": (None, "#227"),
-    "curva_abc_insumo": (None, "#230"),
     "s_curve": (None, "#231"),
     "cubo_analitico": (None, "#232"),
 }
@@ -43,6 +42,7 @@ LEGACY_ANALYTICS: dict[str, tuple[Any, str]] = {
 # read, but the analytic is derived on demand from the exact result (no block recorded).
 REBUILT_ANALYTICS: dict[str, str] = {
     "memorial_calculo_bdi": "N14",
+    "curva_abc_insumo": "N15",
 }
 
 # N12.4: cube faces.
@@ -52,7 +52,6 @@ MONETARY_FACES = {
     "tempo_componente": "#232",
     "categoria_componente": "#232",
     "atividade_componente": "#232",
-    "abc_curva": "#230",
     "s_curve_custo": "#231",
 }
 
@@ -83,10 +82,18 @@ def read_analytic(field: str, persisted: Any) -> dict[str, Any]:
     return {"value": empty, "status": "NOT_EVALUATED", "rebuild_issue": issue}
 
 
+# N12.4 faces whose rebuild has landed: evaluated per request from the exact result.
+REBUILT_FACES: dict[str, str] = {
+    "abc_curva": "N15",
+}
+
+
 def cube_face(face: str) -> dict[str, Any]:
     """N12.4: evaluation state of a cube projection face."""
     if face in PHYSICAL_FACES:
         return {"status": "AVALIADO"}
+    if face in REBUILT_FACES:
+        return {"status": "AVALIADO", "norm": REBUILT_FACES[face]}
     if face in MONETARY_FACES:
         return {"status": "NOT_EVALUATED", "rebuild_issue": MONETARY_FACES[face], "rows": [], "totais": None}
     raise ResultadoError(f"unsupported cube face: {face}")

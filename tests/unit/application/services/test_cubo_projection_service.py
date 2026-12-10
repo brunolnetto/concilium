@@ -114,7 +114,6 @@ def test_projection_uses_precomputed_cubo_analitico_without_rebuilding(monkeypat
         ("tempo_componente", "#232"),
         ("categoria_componente", "#232"),
         ("atividade_componente", "#232"),
-        ("abc_curva", "#230"),
         ("s_curve_custo", "#231"),
     ],
 )
@@ -138,7 +137,28 @@ def test_monetary_faces_are_not_evaluated(monkeypatch, face, issue):
 def test_contract_marks_face_status():
     faces = ConciliumService.get_cubo_projection_contract()["faces"]
     avaliadas = {f for f, spec in faces.items() if spec["status"] == "AVALIADO"}
-    assert avaliadas == {"diesel_temporal", "recursos_ativos_tempo"}
+    assert avaliadas == {"diesel_temporal", "recursos_ativos_tempo", "abc_curva"}
+
+
+def test_abc_face_is_the_exact_curve_without_the_legacy_cube(monkeypatch):
+    """#230 (P23 N15.4): a face ABC vem dos lançamentos exatos; nunca do cubo legado."""
+    from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
+    from tests.support.exact_financial import canonical, evaluated_resultado, unknown_resultado
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("o cubo legado não pode ser construído para a face ABC")
+
+    monkeypatch.setattr(CuboAnaliticoBuilder, "build", _boom)
+    payload = _make_service(canonical(evaluated_resultado())).get_cubo_analitico_projection(
+        "proj-123", face="abc_curva"
+    )
+    assert payload["status"] == "AVALIADO" and payload["motivos"] == []
+    assert [r["valor_exato"] for r in payload["rows"]] == ["14", "5/2"]
+    payload = _make_service(canonical(unknown_resultado())).get_cubo_analitico_projection(
+        "proj-123", face="abc_curva"
+    )
+    assert payload["status"] == "NOT_EVALUATED" and payload["rows"] == [] and payload["motivos"]
+    assert "totais" not in payload
 
 
 def test_projection_recursos_ativos_tempo_supports_count_distinct_mode():

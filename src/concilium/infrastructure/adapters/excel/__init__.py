@@ -76,7 +76,7 @@ class ExcelRenderer:
         render_campanha_frota(self.wb, self.canonical)
         render_calendario_operacional(self.wb, self.canonical)
         render_nao_avaliado(self.wb, "CUBO.COMP")  # #232
-        render_nao_avaliado(self.wb, "ANALISE.CURVA_ABC")  # #230
+        render_curva_abc(self.wb, self.canonical)  # #230: curva ABC exata (P23 N15)
         render_nao_avaliado(self.wb, "ANALISE.S_CURVE")  # #231
         diretos_total_row = render_diretos(self.wb, self.canonical)
         render_diretos_res(self.wb, self.canonical)

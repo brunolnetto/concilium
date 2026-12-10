@@ -9,7 +9,7 @@ Covers:
   - _indireto_component_shares: normal + zero total guard
   - resolve_cubo_projection_rows: tempo_componente, categoria_componente,
       atividade_componente, diesel_temporal, tempo_natureza, invalid face
-  - resolve_abc_curva_rows: class A/B/C classification, operator_meta keys
+  - resolve_abc_curva_rows: exact ABC curve rows (P23 N15.4)
   - resolve_s_curve_rows: row structure, pct_acumulado, zero total_projeto guard
   - resolve_recursos_ativos_rows: row structure, operator_meta keys
   - build_cube_projection_payload: routing to each branch, returned dict keys
@@ -22,9 +22,6 @@ from unittest.mock import patch
 
 import pytest
 
-# ---------------------------------------------------------------------------
-# Imports under test
-# ---------------------------------------------------------------------------
 from concilium.application.services.analytics.cube_projection_views import (
     FACE_UNIT_TYPES,
     _build_bdi_multipliers_from_cubo,
@@ -39,6 +36,11 @@ from concilium.application.services.analytics.cube_projection_views import (
     resolve_recursos_ativos_rows,
     resolve_s_curve_rows,
 )
+
+# ---------------------------------------------------------------------------
+# Imports under test
+# ---------------------------------------------------------------------------
+from tests.support.exact_financial import canonical, evaluated_resultado, unknown_resultado
 
 # ===========================================================================
 # Helpers
@@ -633,95 +635,34 @@ class TestResolveCuboProjectionRows:
 
 
 # ===========================================================================
-# resolve_abc_curva_rows
+# resolve_abc_curva_rows — curva ABC exata (P23 N15.4); paridade completa em
+# tests/unit/application/scheduling/test_exact_abc_curve_parity.py
 # ===========================================================================
 
 
 class TestResolveAbcCurvaRows:
-    def _make_curva(self, n_items: int = 5):
-        """Return a stub CurvaABC with n_items, pct_acumulado 0..100."""
-        items = []
-        for i in range(n_items):
-            pct_acc = (i + 1) * (100.0 / n_items)
-            items.append(
-                SimpleNamespace(
-                    insumo_id=f"INS-{i:03d}",
-                    descricao=f"Insumo {i}",
-                    categoria="MAO_OBRA",
-                    custo_total=1000.0 - i * 100,
-                    pct_custo=100.0 / n_items,
-                    pct_custo_acumulado=pct_acc,
-                )
-            )
-        return SimpleNamespace(itens=items)
+    def test_evaluated_rows_carry_exact_values(self):
+        rows, columns, chart_hint, unit_type, meta = resolve_abc_curva_rows(
+            canonical(evaluated_resultado()), top_n=200, threshold_a=0.80, threshold_b=0.95
+        )
+        assert chart_hint == "bar" and unit_type == "currency_brl"
+        assert {c["id"] for c in columns} >= {"insumo_id", "custo_total_rs", "classe_abc", "valor_exato"}
+        got = [(r["insumo_id"], r["valor_exato"], r["classe_abc"]) for r in rows]
+        assert got == [("R", "14", "B"), ("ORE", "5/2", "C")]
+        assert meta["status"] == "AVALIADO" and meta["thresholds"] == {"a": "4/5", "b": "19/20"}
+        assert sum(meta["class_counts"].values()) == meta["n_itens"] == 2
 
-    def test_rows_contain_expected_keys(self):
-        with patch("concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder") as MockABC:
-            MockABC.return_value.build.return_value = self._make_curva(5)
-            rows, columns, chart_hint, unit_type, operator_meta = resolve_abc_curva_rows(
-                SimpleNamespace(), top_n=200, threshold_a=0.80, threshold_b=0.95
-            )
-        required_keys = {
-            "insumo_id",
-            "descricao",
-            "categoria",
-            "custo_total_rs",
-            "pct_custo",
-            "pct_custo_acumulado",
-            "classe_abc",
-        }
-        assert all(required_keys.issubset(r.keys()) for r in rows)
+    def test_top_n_truncates_rows_only(self):
+        rows, _, _, _, meta = resolve_abc_curva_rows(
+            canonical(evaluated_resultado()), top_n=1, threshold_a=0.80, threshold_b=0.95
+        )
+        assert len(rows) == 1 and meta["n_itens"] == 2
 
-    def test_chart_hint_is_bar(self):
-        with patch("concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder") as MockABC:
-            MockABC.return_value.build.return_value = self._make_curva(3)
-            _, _, chart_hint, _, _ = resolve_abc_curva_rows(
-                SimpleNamespace(), top_n=200, threshold_a=0.80, threshold_b=0.95
-            )
-        assert chart_hint == "bar"
-
-    def test_unit_type_is_currency_brl(self):
-        with patch("concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder") as MockABC:
-            MockABC.return_value.build.return_value = self._make_curva(3)
-            _, _, _, unit_type, _ = resolve_abc_curva_rows(
-                SimpleNamespace(), top_n=200, threshold_a=0.80, threshold_b=0.95
-            )
-        assert unit_type == "currency_brl"
-
-    def test_operator_meta_keys(self):
-        with patch("concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder") as MockABC:
-            MockABC.return_value.build.return_value = self._make_curva(5)
-            _, _, _, _, operator_meta = resolve_abc_curva_rows(
-                SimpleNamespace(), top_n=200, threshold_a=0.80, threshold_b=0.95
-            )
-        assert "thresholds" in operator_meta
-        assert "class_counts" in operator_meta
-        assert "coverage_a" in operator_meta
-
-    def test_class_abc_classification(self):
-        """Items below threshold_a are A, between A and B are B, else C."""
-        with patch("concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder") as MockABC:
-            MockABC.return_value.build.return_value = self._make_curva(10)
-            rows, _, _, _, _ = resolve_abc_curva_rows(SimpleNamespace(), top_n=200, threshold_a=50.0, threshold_b=90.0)
-        classes = {r["classe_abc"] for r in rows}
-        assert "A" in classes
-        assert "C" in classes
-
-    def test_top_n_limits_rows(self):
-        with patch("concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder") as MockABC:
-            MockABC.return_value.build.return_value = self._make_curva(10)
-            rows, _, _, _, _ = resolve_abc_curva_rows(SimpleNamespace(), top_n=3, threshold_a=0.80, threshold_b=0.95)
-        assert len(rows) <= 3
-
-    def test_class_counts_in_operator_meta(self):
-        with patch("concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder") as MockABC:
-            MockABC.return_value.build.return_value = self._make_curva(10)
-            _, _, _, _, operator_meta = resolve_abc_curva_rows(
-                SimpleNamespace(), top_n=200, threshold_a=50.0, threshold_b=80.0
-            )
-        counts = operator_meta["class_counts"]
-        assert set(counts.keys()) == {"A", "B", "C"}
-        assert sum(counts.values()) == 10
+    def test_not_evaluated_has_no_rows(self):
+        rows, _, _, _, meta = resolve_abc_curva_rows(
+            canonical(unknown_resultado()), top_n=200, threshold_a=0.80, threshold_b=0.95
+        )
+        assert rows == [] and meta["status"] == "NOT_EVALUATED" and meta["motivos"]
 
 
 # ===========================================================================
@@ -982,27 +923,13 @@ class TestBuildCubeProjectionPayload:
     # -- abc_curva branch --------------------------------------------------
 
     def test_abc_curva_payload_keys(self):
-        curva = SimpleNamespace(
-            itens=[
-                SimpleNamespace(
-                    insumo_id="INS-001",
-                    descricao="Test",
-                    categoria="MAO_OBRA",
-                    custo_total=1000.0,
-                    pct_custo=100.0,
-                    pct_custo_acumulado=100.0,
-                )
-            ]
+        payload = build_cube_projection_payload(
+            canonical=canonical(evaluated_resultado()),
+            cubo=_make_cubo(),
+            face="abc_curva",
+            granularidade="mes",
+            top_n=200,
         )
-        with patch("concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder") as MockABC:
-            MockABC.return_value.build.return_value = curva
-            payload = build_cube_projection_payload(
-                canonical=SimpleNamespace(),
-                cubo=_make_cubo(),
-                face="abc_curva",
-                granularidade="mes",
-                top_n=200,
-            )
         assert EXPECTED_PAYLOAD_KEYS.issubset(payload.keys())
         assert payload["face"] == "abc_curva"
         assert payload["granularidade"] == "mes"
@@ -1110,17 +1037,13 @@ class TestBuildCubeProjectionPayload:
     # -- abc_threshold custom values --------------------------------------
 
     def test_abc_curva_custom_thresholds(self):
-        curva = SimpleNamespace(itens=[])
-        with patch("concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder") as MockABC:
-            MockABC.return_value.build.return_value = curva
-            payload = build_cube_projection_payload(
-                canonical=SimpleNamespace(),
-                cubo=_make_cubo(),
-                face="abc_curva",
-                granularidade="mes",
-                top_n=200,
-                abc_threshold_a=0.70,
-                abc_threshold_b=0.90,
-            )
-        assert payload["operator_meta"]["thresholds"]["a"] == 0.70
-        assert payload["operator_meta"]["thresholds"]["b"] == 0.90
+        payload = build_cube_projection_payload(
+            canonical=canonical(evaluated_resultado()),
+            cubo=_make_cubo(),
+            face="abc_curva",
+            granularidade="mes",
+            top_n=200,
+            abc_threshold_a=0.70,
+            abc_threshold_b=0.90,
+        )
+        assert payload["operator_meta"]["thresholds"] == {"a": "7/10", "b": "9/10"}
