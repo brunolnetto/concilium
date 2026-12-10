@@ -11,7 +11,7 @@ import pytest
 from tests.reference_formalism.pool_reference import STATE_ORDER, VERSION, evaluate
 
 PATH = Path(__file__).parent / "vectors" / "economic_pool_v1.json"
-BLOB_PINNED = "03a00898e5bd3ed2288edaea7ebe6781c7adba86"
+BLOB_PINNED = "94528e5ec7d2470234a5e091dd602d111ca29eee"
 
 
 def goldens() -> list[dict]:
