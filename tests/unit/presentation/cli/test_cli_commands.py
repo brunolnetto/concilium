@@ -336,7 +336,18 @@ def test_cli_approve(env_with_config, tmp_path):
             ],
         },
     )
-    result = runner.invoke(app, ["project", "approve", "ApproveProj", "--as", "eng_senior"])
+    result = runner.invoke(
+        app,
+        [
+            "project",
+            "approve",
+            "ApproveProj",
+            "--as",
+            "eng_senior",
+            "--justificativa-override",
+            "teste sem financeiro exato",
+        ],
+    )
     assert result.exit_code == 0
     assert "aprovada" in result.output.lower() or "approved" in result.output.lower()
 
@@ -422,7 +433,16 @@ def test_cli_approve_allows_pending_overrides_with_explicit_flag(env_with_config
 
     result = runner.invoke(
         app,
-        ["project", "approve", "ApproveWithPendingOverrides", "--as", "eng_senior", "--allow-pending-overrides"],
+        [
+            "project",
+            "approve",
+            "ApproveWithPendingOverrides",
+            "--as",
+            "eng_senior",
+            "--allow-pending-overrides",
+            "--justificativa-override",
+            "teste sem financeiro exato",
+        ],
     )
     assert result.exit_code == 0
 
@@ -490,6 +510,15 @@ def test_cli_approve_flat_model_blocks_on_blocking_aviso(env_with_config):
     result = runner.invoke(app, ["project", "approve", "FlatGateBlock", "--as", "eng_senior"])
     assert result.exit_code != 0
     assert "VAL-PROD-04" in result.output
+
+
+def test_cli_approve_blocks_when_exact_financial_view_not_evaluated(env_with_config):
+    """#221: without an exact view AVALIADO with P21 gates PASS, approval needs a justification."""
+    _approve_project_with_canonical(env_with_config, "FlatGateNaoAvaliado")
+
+    result = runner.invoke(app, ["project", "approve", "FlatGateNaoAvaliado", "--as", "eng_senior"])
+    assert result.exit_code != 0
+    assert "NAO_AVALIADO" in result.output
 
 
 def test_cli_approve_flat_model_erro_blocks_even_with_justificativa(env_with_config):

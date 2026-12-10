@@ -279,7 +279,18 @@ def test_approve_invalid_status_transition(env_cfg):
         },
     )
     # First approve works
-    runner.invoke(app, ["project", "approve", "AlreadyApproved", "--as", "eng_senior"])
+    runner.invoke(
+        app,
+        [
+            "project",
+            "approve",
+            "AlreadyApproved",
+            "--as",
+            "eng_senior",
+            "--justificativa-override",
+            "teste sem financeiro exato",
+        ],
+    )
     # Now make with_status raise ValueError by mocking
     mock_projeto = MagicMock()
     mock_projeto.with_status.side_effect = ValueError("Transição inválida")
@@ -290,7 +301,18 @@ def test_approve_invalid_status_transition(env_cfg):
     # então patchar a classe legada ProjectStore não teria efeito nenhum aqui.
     store.load_canonical = MagicMock(return_value=mock_canonical)
     with patch("concilium.presentation.cli.commands_run.resolve_project", return_value=store):
-        result2 = runner.invoke(app, ["project", "approve", "AlreadyApproved", "--as", "eng"])
+        result2 = runner.invoke(
+            app,
+            [
+                "project",
+                "approve",
+                "AlreadyApproved",
+                "--as",
+                "eng",
+                "--justificativa-override",
+                "teste sem financeiro exato",
+            ],
+        )
     assert result2.exit_code == 1
 
 
@@ -330,7 +352,17 @@ def test_approve_with_motivo_prints_motivo_line(env_cfg):
     )
     result = runner.invoke(
         app,
-        ["project", "approve", "ApprovedWithMotivo", "--as", "eng_senior", "--motivo", "revisado em campo"],
+        [
+            "project",
+            "approve",
+            "ApprovedWithMotivo",
+            "--as",
+            "eng_senior",
+            "--motivo",
+            "revisado em campo",
+            "--justificativa-override",
+            "teste sem financeiro exato",
+        ],
     )
     assert result.exit_code == 0, result.output
     assert "Motivo: revisado em campo" in result.output
@@ -519,8 +551,6 @@ def test_main_module_dunder_main(monkeypatch, tmp_path):
             sys.modules[_mod] = _saved
 
 
-
-
 # main.py: Path.exists() OSError (lines 251-252)
 # ────────────────────────────────────────────────────────────────
 
@@ -536,4 +566,3 @@ class TestMainOSError:
 
 
 # ────────────────────────────────────────────────────────────────
-
