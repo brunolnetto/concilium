@@ -85,12 +85,6 @@ def _do_compare(project_id: str, left: str, right: str, base_url: str, actor: st
             st.error(f"Erro ao comparar versões: {exc}")
         return
     deltas = result.get("deltas", {})
-    st.metric(
-        "Delta PE deficit",
-        f"{deltas.get('pe_deficit_items', 0.0):,.0f}",
-        delta=f"{deltas.get('pe_deficit_items', 0.0):,.0f}",
-        delta_color="inverse",
-    )
     st.subheader("Deltas do financeiro exato (direita − esquerda)")
     not_evaluated = fx.delta_not_evaluated_lines(deltas)
     if not_evaluated:

@@ -5,43 +5,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ._base import StatusMargem, ValidacaoItem
-from ._financeiro_resultado import ControleVariavel
 
-
-class ItemCustoAquisicao(BaseModel):
-    """Custo de aquisição/contratação derivado de uma recomendação BUY/HIRE de 03C."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    conflito_idx: int
-    recurso_id: str
-    tipo_recurso_id: str
-    tipo_nome: str
-    acao: Literal["BUY", "HIRE"]
-    quantidade: float
-    custo_unitario_dia: float
-    dias: int
-    custo_total: float
-    categoria_bdi: Literal["EQUIPAMENTO", "MAO_OBRA"]
-
-
-class ResultadoReconciliado(BaseModel):
-    """LEGADO — resultado após delta de aquisição de recurso (skill 06A, removida).
-
-    Todos os campos são populados com zeros pela skill-08 atual. Mantido apenas para
-    retrocompatibilidade de serialização e fixtures de testes. Não usar em código novo.
-    Candidato a remoção quando os fixtures de teste forem migrados.
-    """
-
-    model_config = ConfigDict(extra="ignore")
-
-    itens_aquisicao: list[ItemCustoAquisicao] = Field(default_factory=list)
-    delta_custo_total: float = 0.0
-    venda_total_com_bdi: float = 0.0
-    custo_total_reconciliado: float = 0.0
-    margem_reconciliada_pct: float = 0.0
-    status_margem_reconciliado: StatusMargem = "VERDE"
-    delta_status: str | None = None
+# ADR-028: controlabilidade de uma alavanca de replanejamento.
+ControleVariavel = Literal["TUNAVEL", "SEMI_TUNAVEL", "EXTERNO"]
 
 
 class ReplanSugestao(BaseModel):

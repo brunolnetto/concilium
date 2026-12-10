@@ -253,14 +253,13 @@ def _bai_fill_intervencao(insights: dict, canonical: Any) -> None:
 @dataclass
 class BenchmarkProjection:
     ferramenta: dict[str, Any] = field(default_factory=dict)
-    ponto_equilibrio_ferramenta: dict[str, Any] | None = None
     ferramenta_breakdown_direto: dict[str, Any] | None = None
     ferramenta_breakdown_indireto: dict[str, Any] | None = None
     actionable_insights: dict[str, Any] | None = None
     preco_venda_fonte: str | None = None  # #221: "financeiro_exato" | "indisponivel"
 
     def _populate_resultado(self, resultado: Any) -> tuple[Any, Any]:
-        """Popula ferramenta, breakdown_indireto e PE. Retorna (custo_direto, custo_indireto)."""
+        """Popula ferramenta e breakdown_indireto. Retorna (custo_direto, custo_indireto)."""
         custo = getattr(resultado, "custo", None)
         custo_direto = self.ferramenta.get("custo_direto")
         custo_indireto = None
@@ -268,16 +267,6 @@ class BenchmarkProjection:
             # Detalhamento exibido (#222 documentos); não entra no gate.
             custo_indireto = _bfc_custo_indireto(custo)
             self.ferramenta_breakdown_indireto = _build_breakdown_indireto(custo, custo_indireto)
-        balanco_pe = getattr(resultado, "balanco_ponto_equilibrio", None)
-        if balanco_pe:
-            self.ponto_equilibrio_ferramenta = {
-                "total_hc_operacional": getattr(balanco_pe, "total_hc_operacional", None),
-                "total_hc_indireto": getattr(balanco_pe, "total_hc_indireto", None),
-                "total_hc": getattr(balanco_pe, "total_hc", None),
-                "custo_fixo_mensal": getattr(balanco_pe, "custo_fixo_mensal", None),
-                "custo_fixo_total": getattr(balanco_pe, "custo_fixo_total", None),
-                "equipes": getattr(balanco_pe, "numero_equipes_diretas", None),
-            }
         return custo_direto, custo_indireto
 
     def _populate_breakdown_direto(self, canonical: Any, custo_direto: Any) -> None:

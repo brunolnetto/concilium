@@ -38,19 +38,12 @@ class TestRreHelpers:
     def _load(self):
         return _load_executivo_mod()
 
-    def test_rre_get_margin_status_with_resultado(self):
-        mod = self._load()
-        # NEP-041: Resultado.margem_pct é o campo real (margem não existe em Resultado).
-        resultado = MagicMock(status_margem="VERMELHO", margem_pct=0.02)
-        status, margem = mod._rre_get_margin_status(resultado)
-        assert status == "VERMELHO"
-        assert margem == 0.02
+    def test_rre_estado_exato_sem_visao_avaliada(self):
+        """#223: sem evidência exata o estado é NAO_AVALIADO — nunca um semáforo default."""
+        from types import SimpleNamespace
 
-    def test_rre_get_margin_status_no_resultado(self):
         mod = self._load()
-        status, margem = mod._rre_get_margin_status(None)
-        assert status == "VERDE"
-        assert margem == 0.0
+        assert mod._rre_estado_exato(SimpleNamespace(resultado=None)) == ("NAO_AVALIADO", "NAO_AVALIADO")
 
     def test_rre_build_criticidade_none_ccr(self):
         mod = self._load()
@@ -78,76 +71,68 @@ class TestRreHelpers:
 
     def test_rre_build_sensibilidade_no_rp(self):
         mod = self._load()
-        relatorio, artifact, validacao = mod._rre_build_sensibilidade(None, _make_proj(), _NOW, "VERDE", 0.15)
-        assert relatorio.status_margem == "VERDE"
+        relatorio, artifact, validacao = mod._rre_build_sensibilidade(
+            None, _make_proj(), _NOW, "NAO_AVALIADO", "NAO_AVALIADO"
+        )
+        assert relatorio.financeiro_exato == "NAO_AVALIADO"
+        assert relatorio.efeito_levers == "NOT_EVALUATED"
+        assert artifact.meta.schema_version == "2.0.0"
         assert validacao.status == "OK"
+        dumped = relatorio.model_dump()
+        assert not any(k.startswith("margem") or k in {"status_margem", "repair_viavel"} for k in dumped)
 
-    def test_rre_build_sensibilidade_with_rp(self):
-        mod = self._load()
+    @staticmethod
+    def _rp(tipo: str):
         rp = MagicMock()
         sugestao = MagicMock()
-        sugestao.tipo = "CRONOGRAMA"
+        sugestao.tipo = tipo
         sugestao.checkpoint = "CP1"
-        sugestao.delta_margem = 0.05
-        sugestao.custo_aplicacao = None
         sugestao.confianca = "ALTA"
         sugestao.atividades_afetadas = []
         rp.sugestoes = [sugestao]
-        rp.margem_alvo_min = 0.10
-        rp.repair_viavel = True
-        rp.margem_projetada = 0.12
-        relatorio, artifact, validacao = mod._rre_build_sensibilidade(rp, _make_proj(), _NOW, "VERMELHO", 0.02)
-        assert relatorio.status_margem == "VERMELHO"
-        assert len(relatorio.passos_repair) == 1  # VERMELHO → passos
+        return rp
 
-    def test_rre_build_sensibilidade_status_verde_adds_oportunidade(self):
-        """Branch 101->104: status_margem fora de (AMARELO,VERMELHO) → item vai
-        para `oportunidades`, não `passos_repair`."""
+    def test_rre_build_sensibilidade_gates_fail_vira_passo_de_repair(self):
         mod = self._load()
-        rp = MagicMock()
-        sugestao = MagicMock()
-        sugestao.tipo = "BDI"
-        sugestao.checkpoint = "CP2"
-        sugestao.delta_margem = 0.02
-        sugestao.custo_aplicacao = None
-        sugestao.confianca = "MEDIA"
-        sugestao.atividades_afetadas = []
-        rp.sugestoes = [sugestao]
-        rp.margem_alvo_min = 0.10
-        rp.repair_viavel = False
-        rp.margem_projetada = None
-        relatorio, artifact, validacao = mod._rre_build_sensibilidade(rp, _make_proj(), _NOW, "VERDE", 0.15)
+        relatorio, _a, _v = mod._rre_build_sensibilidade(self._rp("CRONOGRAMA"), _make_proj(), _NOW, "AVALIADO", "FAIL")
+        assert relatorio.gates_p21 == "FAIL"
+        assert len(relatorio.passos_repair) == 1
+        assert relatorio.passos_repair[0].lever_tipo == "REDUCE_DURATION"
+        assert relatorio.oportunidades == []
+
+    def test_rre_build_sensibilidade_gates_pass_vira_oportunidade(self):
+        mod = self._load()
+        relatorio, _a, _v = mod._rre_build_sensibilidade(self._rp("BDI"), _make_proj(), _NOW, "AVALIADO", "PASS")
         assert relatorio.passos_repair == []
         assert len(relatorio.oportunidades) == 1
 
     def test_rre_build_intervencao_sem_repair_path_com_oportunidades(self):
-        """Branch 160->171 e 171->172: psr sem repair_path mas com
-        oportunidades não vazio → loop de oportunidades é exercitado."""
         mod = self._load()
         psr = MagicMock()
         psr.repair_path = None
         oport = MagicMock()
         oport.lever.tipo = "EQUIPES"
-        oport.margem_adicional_estimada = 0.03
         oport.confianca = "ALTA"
         oport.risco = "BAIXO"
         psr.oportunidades = [oport]
-        psr.status_entrada = "AMARELO"
-        relatorio, artifact, validacao = mod._rre_build_intervencao(psr, _make_proj(), _NOW, "AMARELO")
+        relatorio, _a, _v = mod._rre_build_intervencao(psr, _make_proj(), _NOW, "AVALIADO", "PASS")
         assert len(relatorio.eixos_intervencao) == 1
         assert "EQUIPES" in relatorio.eixos_intervencao[0].nome
 
     def test_rre_build_intervencao_no_psr(self):
         mod = self._load()
-        relatorio, artifact, validacao = mod._rre_build_intervencao(None, _make_proj(), _NOW, "VERDE")
-        assert relatorio.status_entrada == "VERDE"
+        relatorio, artifact, validacao = mod._rre_build_intervencao(
+            None, _make_proj(), _NOW, "NAO_AVALIADO", "NAO_AVALIADO"
+        )
+        assert relatorio.financeiro_exato == "NAO_AVALIADO"
+        assert relatorio.efeito_levers == "NOT_EVALUATED"
+        assert artifact.meta.schema_version == "2.0.0"
         assert validacao.status == "OK"
 
     def test_rre_build_intervencao_with_psr(self):
         mod = self._load()
         psr = MagicMock()
         repair_path = MagicMock()
-        repair_path.margem_projetada = 0.12
         repair_path.prazo_delta_dias = 30
         repair_path.confianca = "ALTA"
         repair_path.risco = "BAIXO"
@@ -156,9 +141,10 @@ class TestRreHelpers:
         repair_path.steps = [step]
         psr.repair_path = repair_path
         psr.oportunidades = []
-        psr.status_entrada = "VERMELHO"
-        relatorio, artifact, validacao = mod._rre_build_intervencao(psr, _make_proj(), _NOW, "VERMELHO")
-        assert len(relatorio.eixos_intervencao) >= 1
+        relatorio, _a, validacao = mod._rre_build_intervencao(psr, _make_proj(), _NOW, "AVALIADO", "FAIL")
+        assert relatorio.gates_p21 == "FAIL"
+        assert len(relatorio.eixos_intervencao) == 1
+        assert not hasattr(relatorio.eixos_intervencao[0], "margem_estimada")
         assert validacao.status == "OK"
 
     def test_rre_build_bridge_no_data(self):

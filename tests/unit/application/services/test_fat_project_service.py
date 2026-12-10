@@ -531,10 +531,6 @@ class TestCompareVersions:
                 "concilium.application.services.project.project_service._versions_artifacts.build_summary",
                 return_value={"total": 0},
             ),
-            patch(
-                "concilium.application.services.project.project_service._versions_artifacts.calculate_deltas",
-                return_value={},
-            ),
         ):
             repo.get_project.return_value = p
             result = svc.compare_versions("p1", "v1", "v2")

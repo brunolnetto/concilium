@@ -196,30 +196,20 @@
           const el = document.getElementById(id); el.textContent = ev.gates[key] ?? '—'; el.className = gateCls(ev.gates[key]);
         }
       }
-      const pes = data?.ponto_equilibrio??[];
-      if (pes.length>0) {
-        const a = pes[0];
-        document.getElementById('m-gap-escala').textContent = fmt(a.gap_escala_abs);
-        document.getElementById('m-gap-pool').textContent = fmt(a.gap_pool_overhead);
-        document.getElementById('m-eco-pool').textContent = fmt(a.economia_pool_abs);
-        document.getElementById('m-eta').textContent = num(a.eta_real);
-        const fn = a.frentes_equivalentes_necessarias;
-        const fnEl = document.getElementById('m-frentes');
-        fnEl.textContent = num(fn); fnEl.className = 'metric-value '+(fn==null?'':fn<=1.25?'ok':fn<=1.5?'warn':'crit');
-        document.getElementById('pe-tbody').innerHTML = pes.map(p => {
-          const fn = p.frentes_equivalentes_necessarias;
-          const cls = fn==null?'':fn<=1.25?'badge-ok':fn<=1.5?'badge-warn':'badge-crit';
-          return `<tr><td><strong>${p.item_id}</strong></td><td>${fmt(p.custo_fixo_equipe)}</td><td>${fmt(p.custo_venda_cpu)}</td><td>${fmt(p.pu_catalogo_unitario)}</td><td>${fmt(p.pu_operacional_unitario)}</td><td><span class="badge ${cls}">${num(fn)}</span></td><td>${p.status_frentes??'—'}</td><td>${fmt(p.gap_escala_abs)}</td></tr>`;
-        }).join('');
-        document.getElementById('btn-apply').disabled = false;
-        document.getElementById('btn-copy-comando').disabled = false;
-        BASE.horas = data?.projeto?.regime_trabalho?.horas_dia ?? 8;
-        BASE.dias  = data?.projeto?.regime_trabalho?.dias_semana ?? 6;
-        document.getElementById('l-horas').value = BASE.horas;
-        document.getElementById('l-dias').value  = BASE.dias;
-        document.getElementById('lv-horas').textContent = BASE.horas+' h';
-        document.getElementById('lv-dias').textContent  = BASE.dias+' d';
+      // #223: ponto de equilíbrio legado (custos, PUs, gaps, frentes) não avaliado até #227.
+      document.getElementById('pe-tbody').innerHTML =
+        '<tr><td colspan="8"><em>NÃO AVALIADO</em> — ponto de equilíbrio calculado sobre campos financeiros legados; reconstrução exata em #227.</td></tr>';
+      for (const id of ['m-gap-escala','m-gap-pool','m-eco-pool','m-eta','m-frentes']) {
+        document.getElementById(id).textContent = 'não avaliado';
       }
+      document.getElementById('btn-apply').disabled = false;
+      document.getElementById('btn-copy-comando').disabled = false;
+      BASE.horas = data?.projeto?.regime_trabalho?.horas_dia ?? 8;
+      BASE.dias  = data?.projeto?.regime_trabalho?.dias_semana ?? 6;
+      document.getElementById('l-horas').value = BASE.horas;
+      document.getElementById('l-dias').value  = BASE.dias;
+      document.getElementById('lv-horas').textContent = BASE.horas+' h';
+      document.getElementById('lv-dias').textContent  = BASE.dias+' d';
     }
 
     function updateLevers() {
@@ -230,33 +220,12 @@
       document.getElementById('lv-horas').textContent   = hor+' h';
       document.getElementById('lv-dias').textContent    = dia+' d';
 
-      const prodFactor = (eq * hor * dia) / (BASE.equipes * BASE.horas * BASE.dias);
       setDelta('ld-equipes', eq, BASE.equipes, '×');
       setDelta('ld-horas',   hor, BASE.horas, ' h');
       setDelta('ld-dias',    dia, BASE.dias, ' d');
 
-      const pes = _canonical?.ponto_equilibrio??[];
-      if (!pes.length) { document.getElementById('sim-impact').style.display='none'; return; }
-
-      const feList = pes.map(p => p.frentes_equivalentes_necessarias??1);
-      const feMed  = feList.reduce((a,b)=>a+b,0)/feList.length;
-      const feNovo = feList.map(f => f/prodFactor);
-      const feNovMed = feNovo.reduce((a,b)=>a+b,0)/feNovo.length;
-
-      const critAtual = feList.filter(f=>f>1.25).length;
-      const critNovo  = feNovo.filter(f=>f>1.25).length;
-
-      const custoAtual = pes.reduce((s,p)=>s+(p.custo_operacional_real??0),0);
-      const custoNovo  = custoAtual * prodFactor;
-      const deltaCusto = custoNovo - custoAtual;
-
-      document.getElementById('si-fe-atual').textContent   = feMed.toFixed(2);
-      document.getElementById('si-fe-novo').textContent    = feNovMed.toFixed(2);
-      document.getElementById('si-items-crit').textContent = critAtual;
-      document.getElementById('si-items-novo').textContent = critNovo;
-      document.getElementById('si-delta-custo').textContent= (deltaCusto>=0?'+':'')+fmt(deltaCusto);
-      document.getElementById('si-delta-custo').className  = 'strong '+(deltaCusto<0?'ok':deltaCusto>0?'crit':'neu');
-      document.getElementById('sim-impact').style.display='';
+      // #223: o impacto em frentes equivalentes e custo vinha do PE legado — não avaliado (#227/#229).
+      document.getElementById('sim-impact').style.display='none';
     }
 
     function setDelta(id, val, base, unit) {

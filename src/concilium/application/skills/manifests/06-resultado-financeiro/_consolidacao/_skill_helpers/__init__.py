@@ -81,7 +81,6 @@ from ._ponto_equilibrio import (  # ty: ignore[import-not-found]
 )
 from ._resultado import (  # ty: ignore[import-not-found]
     _build_diagnostico_lesao,
-    _build_resultado,
     _lesao_aggregates,
     _lesao_from_sched,
 )
@@ -138,7 +137,6 @@ __all__ = [
     "_build_pe_for_equipe",
     "_build_ponto_equilibrio",
     "enrich_pe_bdi_equivalente",
-    "_build_resultado",
     "_bvc_apply_fallback",
     "_bvc_totais_planejamento",
     "_calc_venda_com_bdi",

@@ -6,7 +6,6 @@ import pytest
 
 from concilium.application.benchmarks.report.report_printer import (
     BenchmarkReportPrinter,
-    _print_pe_ferramenta,
     _print_pe_referencia,
 )
 
@@ -62,52 +61,6 @@ class TestPrintPeReferencia:
 # ---------------------------------------------------------------------------
 
 
-class TestPrintPeFerramenta:
-    def test_none_returns_early(self, capsys):
-        _print_pe_ferramenta(None)
-        assert capsys.readouterr().out == ""
-
-    def test_empty_dict_returns_early(self, capsys):
-        _print_pe_ferramenta({})
-        assert capsys.readouterr().out == ""
-
-    def test_prints_header(self, capsys):
-        _print_pe_ferramenta({"total_hc": 5})
-        out = capsys.readouterr().out
-        assert "Ponto de Equilibrio Estrutural (Ferramenta)" in out
-
-    def test_prints_hc_fields(self, capsys):
-        _print_pe_ferramenta(
-            {
-                "total_hc_operacional": 10,
-                "total_hc_indireto": 2,
-                "total_hc": 12,
-            }
-        )
-        out = capsys.readouterr().out
-        assert "10" in out
-        assert "2" in out
-        assert "12" in out
-
-    def test_prints_custo_fixo_mensal(self, capsys):
-        _print_pe_ferramenta({"custo_fixo_mensal": 9999.99})
-        out = capsys.readouterr().out
-        assert "9,999.99" in out
-
-    def test_prints_custo_fixo_total(self, capsys):
-        _print_pe_ferramenta({"custo_fixo_total": 199999.00})
-        out = capsys.readouterr().out
-        assert "199,999.00" in out
-
-    def test_prints_equipes(self, capsys):
-        _print_pe_ferramenta({"equipes": 4})
-        out = capsys.readouterr().out
-        assert "4" in out
-
-    def test_missing_custo_fixo_defaults_to_zero(self, capsys):
-        _print_pe_ferramenta({"custo_fixo_mensal": None, "custo_fixo_total": None})
-        out = capsys.readouterr().out
-        assert "0.00" in out
 
 
 # ---------------------------------------------------------------------------
@@ -453,7 +406,7 @@ class TestPrintPontoEquilibrio:
         self.printer._print_ponto_equilibrio(confronto)
         out = capsys.readouterr().out
         assert "Ponto de Equilibrio (referencia)" in out
-        assert "Ponto de Equilibrio Estrutural (Ferramenta)" in out
+        assert "Ponto de Equilibrio Estrutural (Ferramenta)" not in out  # #223
 
     def test_both_none_no_output(self, capsys):
         confronto = {}
@@ -694,7 +647,7 @@ class TestPrint:
         assert "DIRETO" in out
         assert "INDIRETO" in out
         assert "Ponto de Equilibrio (referencia)" in out
-        assert "Ponto de Equilibrio Estrutural (Ferramenta)" in out
+        assert "Ponto de Equilibrio Estrutural (Ferramenta)" not in out  # #223
         assert "MEDIA" in out
         assert "Monitorar" in out
 

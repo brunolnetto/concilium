@@ -11,10 +11,11 @@ from datetime import UTC, datetime
 from typing import Any
 
 from concilium.domain.models.artifact import ArtifactEnvelope, ArtifactKind
-from concilium.domain.models.canonical import Resultado, StatusMargem, ValidacaoItem
+from concilium.domain.models.canonical import ValidacaoItem
 from concilium.domain.models.reports import (
     BridgeWaterfall,
     EixoIntervencao,
+    FinanceiroExatoRelatorio,
     ItemCriticidadeRelatorio,
     ItemSensibilidade,
     RelatorioCriticidade,
@@ -25,16 +26,14 @@ from concilium.domain.models.reports import (
 _CREATED_BY = "09-relatorio-e-artefatos"
 
 
-_STATUS_MARGEM_VALIDOS: tuple[StatusMargem, ...] = ("VERDE", "AMARELO", "VERMELHO")
+def _rre_estado_exato(canonical_in: Any) -> tuple[FinanceiroExatoRelatorio, str]:
+    """(financeiro_exato, gates_p21) da visão exata (#223) — sem semáforo nem margem."""
+    from concilium.application.scheduling.exact_financial_view import AVALIADO, build_exact_financial_view
 
-
-def _rre_get_margin_status(resultado: Resultado | None) -> tuple[StatusMargem, float]:
-    """Returns (status_margem, margem_entrada) from resultado, defaulting safely."""
-    raw_status = resultado.status_margem if resultado else "VERDE"
-    status_margem: StatusMargem = raw_status if raw_status in _STATUS_MARGEM_VALIDOS else "VERDE"
-    # NEP-041: Resultado não possui atributo `margem` — o campo correto é `margem_pct`.
-    margem_entrada = resultado.margem_pct if resultado else 0.0
-    return status_margem, margem_entrada
+    view = build_exact_financial_view(canonical_in)
+    if view.get("status") != AVALIADO:
+        return "NAO_AVALIADO", "NAO_AVALIADO"
+    return "AVALIADO", str((view.get("gates") or {}).get("status") or "UNKNOWN")
 
 
 def _rre_build_criticidade(ccr, proj, now) -> tuple:
@@ -77,64 +76,49 @@ def _rre_build_criticidade(ccr, proj, now) -> tuple:
     return relatorio, artifact, validacao
 
 
-def _rre_build_sensibilidade(rp, proj, now, status_margem: StatusMargem, margem_entrada: float) -> tuple:
-    """Builds RelatorioSensibilidade, its artifact and validation."""
-    if rp:
-        passos = []
-        oportunidades = []
-        _TIPO_TO_LEVER = {
-            "CRONOGRAMA": "REDUCE_DURATION",
-            "EQUIPES": "ADD_TEAMS",
-            "RECURSOS": "EXPAND_POOL",
-            "ESCOPO": "REVIEW_BDI",
-            "BDI": "REVIEW_BDI",
-        }
-        for sugestao in getattr(rp, "sugestoes", []):
-            raw_tipo = getattr(sugestao, "tipo", "BDI")
-            item = ItemSensibilidade(
-                lever_tipo=_TIPO_TO_LEVER.get(raw_tipo, raw_tipo),
-                lever_checkpoint=str(getattr(sugestao, "checkpoint", "")),
-                delta_margem=float(getattr(sugestao, "delta_margem", 0.0)),
-                custo_aplicacao=getattr(sugestao, "custo_aplicacao", None),
-                confianca=getattr(sugestao, "confianca", "MEDIA"),
-                atividades_afetadas=list(getattr(sugestao, "atividades_afetadas", [])),
-            )
-            if status_margem in ("AMARELO", "VERMELHO"):
-                passos.append(item)
-            else:
-                oportunidades.append(item)
-        relatorio = RelatorioSensibilidade(
-            projeto_id=str(proj.id),
-            versao=str(proj.revisao),
-            gerado_em=now,
-            status_margem=status_margem,
-            margem_entrada=margem_entrada,
-            margem_alvo_min=float(getattr(rp, "margem_alvo_min", 0.0)),
-            repair_viavel=bool(getattr(rp, "repair_viavel", False)),
-            passos_repair=passos,
-            oportunidades=oportunidades,
-            margem_pos_repair=getattr(rp, "margem_projetada", None),
+def _rre_build_sensibilidade(rp, proj, now, financeiro_exato: FinanceiroExatoRelatorio, gates_p21: str) -> tuple:
+    """Builds RelatorioSensibilidade (#223: estado exato; efeito dos levers NOT_EVALUATED até #229)."""
+    passos = []
+    oportunidades = []
+    _TIPO_TO_LEVER = {
+        "CRONOGRAMA": "REDUCE_DURATION",
+        "EQUIPES": "ADD_TEAMS",
+        "RECURSOS": "EXPAND_POOL",
+        "ESCOPO": "REVIEW_BDI",
+        "BDI": "REVIEW_BDI",
+    }
+    for sugestao in getattr(rp, "sugestoes", []) if rp else []:
+        raw_tipo = getattr(sugestao, "tipo", "BDI")
+        item = ItemSensibilidade(
+            lever_tipo=_TIPO_TO_LEVER.get(raw_tipo, raw_tipo),
+            lever_checkpoint=str(getattr(sugestao, "checkpoint", "")),
+            confianca=getattr(sugestao, "confianca", "MEDIA"),
+            atividades_afetadas=list(getattr(sugestao, "atividades_afetadas", [])),
         )
-    else:
-        relatorio = RelatorioSensibilidade(
-            projeto_id=str(proj.id),
-            versao=str(proj.revisao),
-            gerado_em=now,
-            status_margem=status_margem,
-            margem_entrada=margem_entrada,
-            margem_alvo_min=0.0,
-        )
+        (passos if gates_p21 == "FAIL" else oportunidades).append(item)
+    relatorio = RelatorioSensibilidade(
+        projeto_id=str(proj.id),
+        versao=str(proj.revisao),
+        gerado_em=now,
+        financeiro_exato=financeiro_exato,
+        gates_p21=gates_p21,
+        passos_repair=passos,
+        oportunidades=oportunidades,
+    )
     artifact = ArtifactEnvelope.create(
         payload=relatorio,
         kind=ArtifactKind.RELATORIO_SENSIBILIDADE,
         schema_name="RelatorioSensibilidade",
-        schema_version="1.0.0",
+        schema_version="2.0.0",
         created_by=_CREATED_BY,
     )
     validacao = ValidacaoItem(
         codigo="VAL-REX-SENS",
         status="OK",
-        mensagem=f"Sensibilidade: {len(relatorio.passos_repair)} repair, {len(relatorio.oportunidades)} oport.",
+        mensagem=(
+            f"Sensibilidade: {len(relatorio.passos_repair)} repair, {len(relatorio.oportunidades)} oport. "
+            f"(financeiro {financeiro_exato}, gates P21 {gates_p21}; efeito dos levers não avaliado — #229)."
+        ),
     )
     return relatorio, artifact, validacao
 
@@ -145,55 +129,45 @@ def _rre_oport_eixo(oport) -> EixoIntervencao:
     confianca = getattr(oport, "confianca", "MEDIA") if hasattr(oport, "confianca") else "MEDIA"
     return EixoIntervencao(
         nome=f"Oportunidade {l_tipo}",
-        margem_estimada=float(getattr(oport, "margem_adicional_estimada", 0.0)),
         confianca=confianca,
         risco=getattr(oport, "risco", "BAIXO"),
         levers_combinados=[l_tipo] if l_tipo else [],
     )
 
 
-def _rre_build_intervencao(psr, proj, now, status_margem: StatusMargem) -> tuple:
-    """Builds RelatorioIntervencao, its artifact and validation."""
-    if psr:
-        eixos = []
-        fronteira = []
-        repair_path = getattr(psr, "repair_path", None)
-        if repair_path:
-            e_rep = EixoIntervencao(
-                nome="Repair (AMARELO/VERMELHO->VERDE)",
-                margem_estimada=float(getattr(repair_path, "margem_projetada", 0.0)),
-                prazo_delta_dias=getattr(repair_path, "prazo_delta_dias", None),
-                confianca=getattr(repair_path, "confianca", "MEDIA"),
-                risco=getattr(repair_path, "risco", "MEDIO"),
-                levers_combinados=[str(getattr(s, "tipo", "")) for s in getattr(repair_path, "steps", [])],
-            )
-            eixos.append(e_rep)
-            fronteira.append(e_rep)
-        for oport in getattr(psr, "oportunidades", []):
-            eixos.append(_rre_oport_eixo(oport))
-        recomendacao = fronteira[0] if fronteira else (eixos[0] if eixos else None)
-        relatorio = RelatorioIntervencao(
-            projeto_id=str(proj.id),
-            versao=str(proj.revisao),
-            gerado_em=now,
-            status_entrada=getattr(psr, "status_entrada", "VERDE"),
-            eixos_intervencao=eixos,
-            fronteira_pareto=fronteira,
-            recomendacao_primaria=recomendacao,
+def _rre_build_intervencao(psr, proj, now, financeiro_exato: FinanceiroExatoRelatorio, gates_p21: str) -> tuple:
+    """Builds RelatorioIntervencao (#223: estado exato; sem semáforo nem margem estimada)."""
+    eixos = []
+    fronteira = []
+    repair_path = getattr(psr, "repair_path", None) if psr else None
+    if repair_path:
+        e_rep = EixoIntervencao(
+            nome="Repair (gates P21 FAIL → PASS)",
+            prazo_delta_dias=getattr(repair_path, "prazo_delta_dias", None),
+            confianca=getattr(repair_path, "confianca", "MEDIA"),
+            risco=getattr(repair_path, "risco", "MEDIO"),
+            levers_combinados=[str(getattr(s, "tipo", "")) for s in getattr(repair_path, "steps", [])],
         )
-    else:
-        relatorio = RelatorioIntervencao(
-            projeto_id=str(proj.id),
-            versao=str(proj.revisao),
-            gerado_em=now,
-            status_entrada=status_margem,
-        )
-        recomendacao = relatorio.recomendacao_primaria
+        eixos.append(e_rep)
+        fronteira.append(e_rep)
+    for oport in getattr(psr, "oportunidades", []) if psr else []:
+        eixos.append(_rre_oport_eixo(oport))
+    recomendacao = fronteira[0] if fronteira else (eixos[0] if eixos else None)
+    relatorio = RelatorioIntervencao(
+        projeto_id=str(proj.id),
+        versao=str(proj.revisao),
+        gerado_em=now,
+        financeiro_exato=financeiro_exato,
+        gates_p21=gates_p21,
+        eixos_intervencao=eixos,
+        fronteira_pareto=fronteira,
+        recomendacao_primaria=recomendacao,
+    )
     artifact = ArtifactEnvelope.create(
         payload=relatorio,
         kind=ArtifactKind.RELATORIO_INTERVENCAO,
         schema_name="RelatorioIntervencao",
-        schema_version="1.0.0",
+        schema_version="2.0.0",
         created_by=_CREATED_BY,
     )
     rec_nome = recomendacao.nome if recomendacao else "Nenhuma"
@@ -319,18 +293,20 @@ def build_relatorio_executivo(canonical_in: Any) -> tuple[dict, list, list]:
     resultado = canonical_in.resultado
     artifacts: list = []
     validacoes: list[ValidacaoItem] = []
-    status_margem, margem_entrada = _rre_get_margin_status(resultado)
+    financeiro_exato, gates_p21 = _rre_estado_exato(canonical_in)
 
     relatorio_crit, art_crit, val_crit = _rre_build_criticidade(canonical_in.cost_criticality_report, proj, now)
     if art_crit is not None:
         artifacts.append(art_crit)
         validacoes.append(val_crit)
     relatorio_sens, art_sens, val_sens = _rre_build_sensibilidade(
-        canonical_in.replan_suggestions, proj, now, status_margem, margem_entrada
+        canonical_in.replan_suggestions, proj, now, financeiro_exato, gates_p21
     )
     artifacts.append(art_sens)
     validacoes.append(val_sens)
-    relatorio_int, art_int, val_int = _rre_build_intervencao(canonical_in.plan_space_result, proj, now, status_margem)
+    relatorio_int, art_int, val_int = _rre_build_intervencao(
+        canonical_in.plan_space_result, proj, now, financeiro_exato, gates_p21
+    )
     artifacts.append(art_int)
     validacoes.append(val_int)
     _limitacao_clima_n4 = getattr(resultado, "limitacao_clima_n4", None) if resultado else None

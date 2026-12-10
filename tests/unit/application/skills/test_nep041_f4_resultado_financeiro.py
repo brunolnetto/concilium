@@ -159,9 +159,10 @@ class TestParidadeComPipelineSeparado:
 
         assert uni.resultado is not None
         assert sep.resultado is not None
-        assert uni.resultado.custo.total == pytest.approx(sep.resultado.custo.total, abs=0.01)
-        assert uni.resultado.venda.total_com_bdi == pytest.approx(sep.resultado.venda.total_com_bdi, abs=0.01)
-        assert uni.resultado.resultado_financeiro == pytest.approx(sep.resultado.resultado_financeiro, abs=0.01)
+        # #223: o Resultado só carrega a evidência exata do P21 — paridade exata.
+        assert uni.resultado.financeiro_exato == sep.resultado.financeiro_exato
+        assert uni.resultado.pricing_diagnostics == sep.resultado.pricing_diagnostics
+        assert uni.resultado.pricing_gates == sep.resultado.pricing_gates
         assert len(uni.planejamento) == len(sep.planejamento)
         assert len(uni.indiretos) == len(sep.indiretos)
 
@@ -341,8 +342,6 @@ class TestSemResiduosLegados:
             "concilium.application.skills.manifests.06-resultado-financeiro._consolidacao.skill"
         )
         assert hasattr(mod, "run_consolidacao_financeira")
-        assert hasattr(mod, "_build_abc_analytics")
-        assert hasattr(mod, "_build_bridge_from_pe")
 
     def test_indiretos_skill_module_loads_via_real_package_dotted_path(self):
         """A pasta '_indiretos' possui __init__.py, então importlib.import_module

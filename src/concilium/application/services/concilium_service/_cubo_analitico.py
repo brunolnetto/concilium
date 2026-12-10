@@ -12,20 +12,31 @@ else:
     _Base = object
 
 
+
+# #223: faces físicas (litros de diesel, recursos ativos) seguem; as monetárias ficam
+# NOT_EVALUATED até a reconstrução exata (#230 ABC, #231 curva S, #232 cubo).
+FACES_FISICAS = frozenset({"diesel_temporal", "recursos_ativos_tempo"})
+_ANALISE_POR_FACE = {"abc_curva": "curva_abc", "s_curve_custo": "curva_s"}
+
+
+def _cubo_nao_avaliado(face: str | None = None) -> dict[str, Any]:
+    from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
+
+    bloco = analise_nao_avaliada(_ANALISE_POR_FACE.get(face or "", "cubo_analitico"))
+    return {"status": bloco["status"], "motivo": bloco["motivo"], "rebuild_issue": bloco["rebuild_issue"]}
+
 class _CuboAnaliticoMixin(_Base):
     """Métodos de cubo_analitico de ConciliumService."""
 
     def get_cubo_analitico(self, project_id: str, version: str | None = None) -> dict[str, Any]:
-        """ADR-058/NEP-024: Retorna o cubo analítico e seus agregados derivados."""
-        canonical, resolved_version = self._load_canonical_for_version(project_id, version)
-        if canonical is None:
-            return {"version": resolved_version, "cubo_analitico": None}
-        cubo = getattr(canonical, "cubo_analitico", None)
-        if cubo is None:
-            from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
+        """Cubo analítico completo — NOT_EVALUATED (#223).
 
-            cubo = CuboAnaliticoBuilder().build(canonical)
-        return {"version": resolved_version, "cubo_analitico": cubo.to_dict() if cubo else None}
+        Suas células são valoradas pelo construtor legado (custo, overhead, margem e
+        tributos sobre campos financeiros legados); não é reconstruído na leitura. Volta
+        nulo com o motivo e a issue de reconstrução (#232).
+        """
+        _canonical, resolved_version = self._load_canonical_for_version(project_id, version)
+        return {"version": resolved_version, "cubo_analitico": None, **_cubo_nao_avaliado()}
 
     @staticmethod
     def get_cubo_pool_projection_contract() -> dict[str, Any]:
@@ -126,6 +137,8 @@ class _CuboAnaliticoMixin(_Base):
                 "aggregation_modes": ["sum", "count_distinct"],
             },
         }
+        for nome, spec in faces.items():
+            spec["status"] = "AVALIADO" if nome in FACES_FISICAS else "NOT_EVALUATED"
         return {
             "faces": faces,
             "granularidades": ["semana", "mes", "bimestre", "trimestre", "semestre", "ano"],
@@ -324,14 +337,8 @@ class _CuboAnaliticoMixin(_Base):
                 "atividade_id": atividade_id,
                 "top_n": bounded_top_n,
             },
-            "totais": {
-                "total_preco_venda": float(cubo_filtrado.total_preco_venda),
-                "total_custo_direto": float(cubo_filtrado.total_custo_direto),
-                "total_overhead": float(cubo_filtrado.total_overhead),
-                "total_margem": float(cubo_filtrado.total_margem),
-                "total_tributos": float(cubo_filtrado.total_tributos),
-                "total_consumo_diesel_L": float(cubo_filtrado.total_consumo_diesel_L),
-            },
+            # #223: só o total físico; os totais monetários do cubo legado não são expostos.
+            "totais": {"total_consumo_diesel_L": float(cubo_filtrado.total_consumo_diesel_L)},
             "rows": rows,
         }
 
@@ -362,6 +369,22 @@ class _CuboAnaliticoMixin(_Base):
         resolved_measure_profile, resolved_aggregation_mode = self._resolve_measure_and_aggregation(
             contract, face_specs, face, measure_profile, aggregation_mode
         )
+
+        if face not in FACES_FISICAS:
+            # #223: faces monetárias (custo/BDI/margem/tributos, ABC, curva S) vinham do
+            # construtor legado — sem linhas nem totais até #230/#231/#232.
+            _canonical, resolved_version = self._load_canonical_for_version(project_id, version)
+            return {
+                "version": resolved_version,
+                "face": face,
+                "granularidade": granularidade,
+                "measure_profile": resolved_measure_profile,
+                "aggregation_mode": resolved_aggregation_mode,
+                "rows": [],
+                "columns": [],
+                "filtros_aplicados": {},
+                **_cubo_nao_avaliado(face),
+            }
 
         canonical, resolved_version, cubo = self._load_canonical_and_cubo(project_id, version)
         if canonical is None:

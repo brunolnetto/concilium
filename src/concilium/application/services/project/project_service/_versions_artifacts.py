@@ -7,10 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from concilium.application.scheduling.exact_financial_view import exact_deltas, view_from_summary
-from concilium.domain.services.project_rules import (
-    calculate_deltas,
-    resolve_compare_version,
-)
+from concilium.domain.services.project_rules import resolve_compare_version
 
 from ...service_support import build_summary
 
@@ -92,7 +89,8 @@ class _VersionsArtifactsMixin(_Base):
 
         left_summary = build_summary(left)
         right_summary = build_summary(right)
-        deltas: dict[str, Any] = dict(calculate_deltas(left_summary, right_summary))
+        # #223: only exact deltas — the break-even counter delta came from the legacy PE.
+        deltas: dict[str, Any] = {}
         # Exact deltas exist only when both versions are evaluated; otherwise
         # they are None with the reasons (never a difference against zero).
         deltas["financeiro_exato"] = exact_deltas(

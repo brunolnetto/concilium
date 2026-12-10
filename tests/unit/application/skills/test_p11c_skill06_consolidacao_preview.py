@@ -20,7 +20,6 @@ from concilium.domain.models.canonical import (
     CanonicalModel,
     Cronograma,
     DistribuicaoSemanal,
-    Resultado,
     ScheduledActivityCanonical,
 )
 
@@ -104,19 +103,9 @@ def test_stage_persists_only_separately_labeled_exact_p11_preview(
 ) -> None:
     mod = stage()
     can, recon = snapshot()
-    result = Resultado.model_construct()
-    supplied = (
-        result, {}, None, "", "", False,
-        0.0, 0.0, 0.2, 0.0, "VERDE", 0.0, 0.0, 0.0, [],
-    )
-    monkeypatch.setattr(mod, "_build_resultado", lambda *args: supplied)
-    monkeypatch.setattr(mod, "_build_ponto_equilibrio", lambda *args: [])
-    monkeypatch.setattr(mod, "enrich_pe_bdi_equivalente", lambda *args: None)
-    monkeypatch.setattr(mod, "_build_bridge_from_pe", lambda *args: ({}, None))
-    monkeypatch.setattr(mod, "_build_diagnostico_pe", lambda *args: (None, None))
-    monkeypatch.setattr(mod, "_build_abc_analytics", lambda *args: (None, None, None))
-    monkeypatch.setattr(mod, "_build_memorial_bdi", lambda *args: None)
-
+    # The snapshot carries opaque contract stand-ins: the P17 per-activity cost input
+    # is out of scope here (only the P11 preview persistence is under test).
+    monkeypatch.setattr(mod, "_build_custos_atividades", lambda *args: [])
     response = mod.run_consolidacao_financeira(can, params(recon), {})
     assert not response.has_errors
     preview = response.canonical.resultado.metricas_realizadas_p11

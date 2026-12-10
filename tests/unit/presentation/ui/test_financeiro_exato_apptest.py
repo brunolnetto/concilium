@@ -93,9 +93,11 @@ def _run(monkeypatch, app, target: str, api) -> AppTest:
 
 
 def test_evaluated_run_shows_layers_and_gate_states_without_margin(monkeypatch) -> None:
-    summary = {"financeiro_exato": _view(evaluated_resultado()), "pe_deficit_items": 0, "pe_alerta_items": 0}
+    summary = {"financeiro_exato": _view(evaluated_resultado())}
     at = _run(monkeypatch, _summary_app, _SUMMARY_API, _fake_api(summary, GO))
-    text = _page_text(at)
+    # #223: o ponto de equilíbrio legado aparece sempre como não avaliado (#227); o resto da
+    # página é o financeiro exato avaliado, sem nenhum "não avaliado".
+    text = "\n".join(line for line in _page_text(at).splitlines() if not line.startswith("Ponto de Equilíbrio"))
 
     for expected in ("Custo total=R$ 25,50", "Overhead=R$ 2,02", "Lucro=R$ 4,28", "Tributos=R$ 0,00", "Preço=R$ 31,80"):
         assert expected in text
@@ -125,14 +127,14 @@ def test_compare_shows_exact_deltas_or_not_evaluated(monkeypatch) -> None:
     left = _view(evaluated_resultado())
     right = json.loads(json.dumps(left))
     right["cost"]["total"] = "53/2"
-    compare = {"deltas": {"pe_deficit_items": 0.0, "financeiro_exato": exact_deltas(left, right)}}
+    compare = {"deltas": {"financeiro_exato": exact_deltas(left, right)}}
     at = _run(monkeypatch, _compare_app, _COMPARE_API, _fake_api({}, compare=compare))
     at.button[0].click().run()
     assert not at.exception, at.exception
     text = _page_text(at)
     assert "Custo total" in text and "R$ 1,00" in text and "Delta margem" not in text and not at.warning
 
-    compare = {"deltas": {"pe_deficit_items": 0.0, "financeiro_exato": exact_deltas(left, _view(unknown_resultado()))}}
+    compare = {"deltas": {"financeiro_exato": exact_deltas(left, _view(unknown_resultado()))}}
     at = _run(monkeypatch, _compare_app, _COMPARE_API, _fake_api({}, compare=compare))
     at.button[0].click().run()
     assert not at.exception, at.exception

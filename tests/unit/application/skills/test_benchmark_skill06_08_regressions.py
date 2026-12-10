@@ -204,4 +204,7 @@ def test_skill08_does_not_raise_when_ponto_equilibrio_has_no_custo_realizado():
     result = run_consolidacao_financeira(can, {}, perfil)
 
     assert not result.has_errors
-    assert any(v.codigo == "VAL-PONTO-EQUILIBRIO-PARTICAO" for v in result.validacoes)
+    # #223: a Skill06 não calcula mais o PE legado — nem o PE nem sua validação de partição.
+    assert result.canonical.ponto_equilibrio == []
+    assert not any(v.codigo == "VAL-PONTO-EQUILIBRIO-PARTICAO" for v in result.validacoes)
+    assert result.canonical.analises_nao_avaliadas["ponto_equilibrio"]["status"] == "NOT_EVALUATED"

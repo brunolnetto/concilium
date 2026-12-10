@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from concilium.domain.models.financial.resultado import BreakdownEscopo, ResultadoConsolidadoProjeto
 from concilium.infrastructure.storage.store_factory import build_project_repository
 
 # ── Fixtures ────────────────────────────────────────────────────────────────
@@ -257,72 +256,3 @@ class TestPlanos:
 # ── ResultadoConsolidadoProjeto ───────────────────────────────────────────────
 
 
-class TestResultadoConsolidado:
-    def _make_breakdown(self, escopo_id: str, nome: str, venda: float, custo: float) -> BreakdownEscopo:
-        resultado = venda - custo
-        margem = resultado / venda if venda > 0 else 0.0
-        return BreakdownEscopo(
-            escopo_id=escopo_id,
-            nome=nome,
-            plano_id="plano-abc",
-            status_plano="APROVADO",
-            venda_com_bdi=venda,
-            custo_total=custo,
-            resultado_financeiro=resultado,
-            margem_pct=margem,
-            status_margem="VERDE" if margem >= 0.08 else ("AMARELO" if margem >= 0.04 else "VERMELHO"),
-            peso_relativo=0.0,
-        )
-
-    def test_calcular_agregacao_basica(self):
-        b1 = self._make_breakdown("lote-a", "Lote A", 1_000_000, 900_000)
-        b2 = self._make_breakdown("lote-b", "Lote B", 500_000, 450_000)
-        rc = ResultadoConsolidadoProjeto.calcular("proj-x", [b1, b2])
-        assert rc.venda_total_com_bdi == 1_500_000
-        assert rc.custo_total == 1_350_000
-        assert rc.resultado_financeiro == 150_000
-
-    def test_calcular_margem_pct(self):
-        b1 = self._make_breakdown("lote-a", "Lote A", 1_000_000, 900_000)
-        rc = ResultadoConsolidadoProjeto.calcular("proj-x", [b1])
-        assert abs(rc.margem_pct - 0.10) < 0.0001
-
-    def test_calcular_status_verde(self):
-        b = self._make_breakdown("lote-a", "A", 100, 90)
-        rc = ResultadoConsolidadoProjeto.calcular("p", [b])
-        assert rc.status_margem == "VERDE"
-
-    def test_calcular_status_amarelo(self):
-        b = self._make_breakdown("lote-a", "A", 100, 95)
-        rc = ResultadoConsolidadoProjeto.calcular("p", [b])
-        assert rc.status_margem == "AMARELO"
-
-    def test_calcular_status_vermelho(self):
-        b = self._make_breakdown("lote-a", "A", 100, 98)
-        rc = ResultadoConsolidadoProjeto.calcular("p", [b])
-        assert rc.status_margem == "VERMELHO"
-
-    def test_calcular_peso_relativo(self):
-        b1 = self._make_breakdown("lote-a", "A", 1_000_000, 900_000)
-        b2 = self._make_breakdown("lote-b", "B", 1_000_000, 900_000)
-        rc = ResultadoConsolidadoProjeto.calcular("p", [b1, b2])
-        for item in rc.breakdown:
-            assert abs(item.peso_relativo - 0.5) < 0.001
-
-    def test_calcular_com_escopos_excluidos(self):
-        b = self._make_breakdown("lote-a", "A", 500_000, 450_000)
-        rc = ResultadoConsolidadoProjeto.calcular(
-            "p",
-            [b],
-            escopos_excluidos=["lote-b"],
-            avisos=["lote-b sem pipeline completo"],
-        )
-        assert "lote-b" in rc.escopos_excluidos
-        assert len(rc.avisos) == 1
-
-    def test_calcular_lista_vazia_retorna_zero(self):
-        rc = ResultadoConsolidadoProjeto.calcular("p", [])
-        assert rc.venda_total_com_bdi == 0
-        assert rc.custo_total == 0
-        assert rc.margem_pct == 0.0
-        assert rc.status_margem == "VERMELHO"

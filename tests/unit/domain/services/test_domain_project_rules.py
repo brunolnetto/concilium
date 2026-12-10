@@ -5,7 +5,6 @@ from unittest.mock import MagicMock
 import pytest
 
 from concilium.domain.services.project_rules import (
-    calculate_deltas,
     resolve_compare_version,
     validate_delete_version,
 )
@@ -139,40 +138,3 @@ class TestResolveCompareVersion:
 # ---------------------------------------------------------------------------
 
 
-class TestCalculateDeltas:
-    """#206: the domain delta covers only the break-even counter.
-
-    The former float deltas of the legacy summary keys (preco_venda_total,
-    custo_total, margem_pct, resultado_bruto) were removed with those keys;
-    their exact replacements are tested with the exact financial view
-    (tests/unit/application/scheduling/test_exact_financial_view.py).
-    """
-
-    LEGACY_KEYS = ["preco_venda_total", "custo_total", "margem_pct", "resultado_bruto"]
-
-    def test_only_the_break_even_counter_is_compared(self):
-        assert set(calculate_deltas({}, {}).keys()) == {"pe_deficit_items"}
-
-    def test_legacy_financial_keys_produce_no_delta(self):
-        left = {key: 100.0 for key in self.LEGACY_KEYS}
-        right = {key: 150.0 for key in self.LEGACY_KEYS}
-        result = calculate_deltas(left, right)
-        assert not set(self.LEGACY_KEYS) & set(result)
-
-    def test_missing_or_none_counter_defaults_to_zero(self):
-        assert calculate_deltas({}, {"pe_deficit_items": 2})["pe_deficit_items"] == pytest.approx(2.0)
-        assert calculate_deltas({"pe_deficit_items": None}, {})["pe_deficit_items"] == pytest.approx(0.0)
-
-    def test_integer_values_are_cast_to_float(self):
-        result = calculate_deltas({"pe_deficit_items": 1}, {"pe_deficit_items": 3})
-        assert isinstance(result["pe_deficit_items"], float)
-
-    def test_extra_keys_in_summaries_are_ignored(self):
-        result = calculate_deltas({"extra_key": 999.0}, {"financeiro_exato": {"status": "AVALIADO"}})
-        assert set(result) == {"pe_deficit_items"}
-
-    def test_pe_deficit_items_delta(self):
-        left = {"pe_deficit_items": 5.0}
-        right = {"pe_deficit_items": 2.0}
-        result = calculate_deltas(left, right)
-        assert result["pe_deficit_items"] == pytest.approx(-3.0)

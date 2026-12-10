@@ -7,8 +7,6 @@ from typing import Any
 
 from concilium.domain.models.canonical import CanonicalModel
 
-from ._cash_flow import _cash_flow_rows  # ty: ignore[import-not-found]
-
 
 def _bgs_get_equipe(act, equipes_diretas: list):
     """Finds the equipe_direta matching act.activity_id."""
@@ -129,29 +127,6 @@ def _bgs_build_graficos_dict(
     }
 
 
-def _bgs_add_financeiro(graficos: dict, canonical_in, project_months: list) -> None:
-    """Adds 'financeiro' key to graficos dict if cash_flow_rows are available.
-
-    Usa a versão proporcional ao cronograma físico (_b),
-    não a distribuição uniforme (_cash_flow_rows local).
-    """
-    try:
-        from ._b import (  # ty: ignore[import-not-found]  # runtime-only: sibling loaded via importlib in skill.py
-            _cash_flow_rows as _cash_flow_rows_proportional,
-        )
-
-        cash_flow_rows = _cash_flow_rows_proportional(canonical_in, project_months)
-    except Exception:
-        cash_flow_rows = _cash_flow_rows(canonical_in, project_months)
-    if not cash_flow_rows:
-        return
-    graficos["financeiro"] = {
-        "labels": [row["mes_label"] for row in cash_flow_rows],
-        "receita": [row["receita"] for row in cash_flow_rows],
-        "despesa": [row["despesa"] for row in cash_flow_rows],
-        "saldo": [row["saldo"] for row in cash_flow_rows],
-        "exposicao": [row["exposicao"] for row in cash_flow_rows],
-    }
 
 
 def _build_graficos_section(canonical_in: CanonicalModel, eap_by_item_id: dict, project_months: list) -> dict:
@@ -183,118 +158,15 @@ def _build_graficos_section(canonical_in: CanonicalModel, eap_by_item_id: dict, 
     return graficos
 
 
-def _mbec_is_minimal(levers: list[dict], combo: tuple[int, ...], size: int, target: float) -> bool:
-    """Verifica se nenhum subconjunto próprio de `combo` já cobre o target (minimalidade)."""
-    from itertools import combinations as _combns
-
-    return not any(
-        sum(levers[j]["delta_margin_total"] for j in sub) >= target
-        for sub_size in range(1, size)
-        for sub in _combns(combo, sub_size)
-    )
 
 
-def _mbec_combo_entry(levers: list[dict], combo: tuple[int, ...], size: int, soma: float, target: float) -> dict:
-    """Constrói a entrada de resultado (tier, levers_ids, cobertura) para uma combinação minimal."""
-    return {
-        "tier": size,
-        "levers_ids": [levers[i]["id"] for i in combo],
-        "delta_disponivel": round(soma, 2),
-        "cobertura_pct": round(soma / target * 100, 1),
-    }
 
 
-def _minimal_break_even_combinations(levers: list[dict], deficit: float) -> list[dict]:
-    """Retorna todos os subconjuntos minimais de levers suficientes para cobrir o deficit.
-
-    Um subconjunto é *minimal* se nenhum subconjunto próprio seu também cobre o deficit.
-    Resulta em uma hierarquia por tier (1 = ação individual, 2 = par, …).
-    Ordenado por (tier ASC, cobertura_pct ASC) — caminho mais enxuto primeiro.
-    """
-    if deficit >= 0 or not levers:
-        return []
-    from itertools import combinations as _combns
-
-    target = abs(deficit)
-    result: list[dict] = []
-    n = len(levers)
-    for size in range(1, n + 1):
-        for combo in _combns(range(n), size):
-            soma = sum(levers[i]["delta_margin_total"] for i in combo)
-            if soma < target:
-                continue
-            if _mbec_is_minimal(levers, combo, size, target):
-                result.append(_mbec_combo_entry(levers, combo, size, soma, target))
-    return sorted(result, key=lambda x: (x["tier"], x["cobertura_pct"]))
 
 
-def _bgs_aggregate_levers(pe_list: list) -> dict[str, dict]:
-    """Agrega levers_equilibrio de todos os itens somando delta_margin_total e item_count."""
-    levers_agg: dict[str, dict] = {}
-    for pe in pe_list:
-        for lever in getattr(pe, "levers_equilibrio", []):
-            if lever.id not in levers_agg:
-                levers_agg[lever.id] = {
-                    "id": lever.id,
-                    "tipo": lever.tipo,
-                    "descricao": lever.descricao,
-                    "restricoes": list(lever.restricoes),
-                    "delta_margin_total": 0.0,
-                    "item_count": 0,
-                }
-            levers_agg[lever.id]["delta_margin_total"] = round(
-                levers_agg[lever.id]["delta_margin_total"] + lever.delta_margin, 2
-            )
-            levers_agg[lever.id]["item_count"] += 1
-    return levers_agg
 
 
-def _bgs_mark_combinacoes(levers_sorted: list[dict], combinacoes: list[dict]) -> None:
-    """Marca cada lever (in-place) com sua participação nas combinações minimais de break-even."""
-    levers_em_combinacoes_tier1: set[str] = {lid for c in combinacoes if c["tier"] == 1 for lid in c["levers_ids"]}
-    levers_em_qualquer_combo: set[str] = {lid for c in combinacoes for lid in c["levers_ids"]}
-    for lv in levers_sorted:
-        lv["break_even_solo"] = lv["id"] in levers_em_combinacoes_tier1
-        lv["participa_combo"] = lv["id"] in levers_em_qualquer_combo
 
 
-def _bgs_frentes_nec_media(pe_list: list) -> float:
-    """Multiplicador médio de PU ponderado por custo_venda (frentes_nec media)."""
-    total_venda = sum(pe.custo_venda_cpu for pe in pe_list if pe.custo_venda_cpu > 0)
-    return (
-        (
-            sum(pe.frentes_equivalentes_necessarias * pe.custo_venda_cpu for pe in pe_list if pe.custo_venda_cpu > 0)
-            / total_venda
-        )
-        if total_venda > 0
-        else 1.0
-    )
 
 
-def _bgs_add_painel_equilibrio(graficos: dict, canonical_in: CanonicalModel) -> None:
-    """ADR-082: Agrega levers_equilibrio de todos os itens de ponto_equilibrio no graficos dict."""
-    pe_list = canonical_in.ponto_equilibrio or []
-    if not pe_list:
-        return
-
-    delta_total = round(sum(pe.delta for pe in pe_list), 2)
-    levers_agg = _bgs_aggregate_levers(pe_list)
-
-    # "fechar_gap_escala" representa serializacao/paralelismo de frentes e tende a
-    # gerar leitura ambigua no painel executivo. Mantemos foco em praticabilidade/pool.
-    levers_visiveis = [lv for lv in levers_agg.values() if lv.get("id") != "fechar_gap_escala"]
-    levers_sorted = sorted(levers_visiveis, key=lambda x: -x["delta_margin_total"])
-    soma_levers = round(sum(lv["delta_margin_total"] for lv in levers_sorted), 2)
-    combinacoes = _minimal_break_even_combinations(levers_sorted, delta_total)
-
-    _bgs_mark_combinacoes(levers_sorted, combinacoes)
-    frentes_nec_media = _bgs_frentes_nec_media(pe_list)
-
-    graficos["painel_equilibrio"] = {
-        "delta_total": delta_total,
-        "soma_levers": soma_levers,
-        "break_even_alcancavel": soma_levers >= abs(delta_total) if delta_total < 0 else True,
-        "levers": levers_sorted,
-        "combinacoes_break_even": combinacoes,
-        "frentes_nec_media": round(frentes_nec_media, 3),
-    }

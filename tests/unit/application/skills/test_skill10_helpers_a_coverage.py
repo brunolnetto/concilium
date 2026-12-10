@@ -22,19 +22,15 @@ _PATCH_PREFIX = "_concilium_skillpkg_09_relatorio_e_artefatos._skill_helpers"
 _bgs_normalize_funcao_label = _MOD._bgs_normalize_funcao_label
 _bgs_min_units = _MOD._bgs_min_units
 _bgs_accumulate_week = _MOD._bgs_accumulate_week
-_minimal_break_even_combinations = _MOD._minimal_break_even_combinations
 _gerar_excel_bytes = _MOD._gerar_excel_bytes
 _gerar_memorial_json_bytes = _MOD._gerar_memorial_json_bytes
 _rra_build_criticidade_lookup = _MOD._rra_build_criticidade_lookup
 _rra_build_actionable_insights = _MOD._rra_build_actionable_insights
-_bgs_add_painel_equilibrio = _MOD._bgs_add_painel_equilibrio
-_cash_flow_rows = _MOD._cash_flow_rows
 _week_to_month = _MOD._week_to_month
 _fmt_mes = _MOD._fmt_mes
 _next_month = _MOD._next_month
 _bgs_gantt_task = _MOD._bgs_gantt_task
 _add_criticidade_validacoes = _MOD._add_criticidade_validacoes
-_bgs_add_financeiro = _MOD._bgs_add_financeiro
 _rra_build_compressao_cronograma = _MOD._rra_build_compressao_cronograma
 _rra_build_decomposicao_pool = _MOD._rra_build_decomposicao_pool
 _gerar_live_model = _MOD._gerar_live_model
@@ -271,51 +267,6 @@ class TestBgsAccumulateWeek:
 # ---------------------------------------------------------------------------
 
 
-class TestMinimalBreakEvenCombinations:
-    def test_no_deficit_returns_empty(self):
-        levers = [{"id": "A", "delta_margin_total": 100.0}]
-        result = _minimal_break_even_combinations(levers, 10.0)
-        assert result == []
-
-    def test_empty_levers_returns_empty(self):
-        result = _minimal_break_even_combinations([], -50.0)
-        assert result == []
-
-    def test_single_lever_covers(self):
-        levers = [{"id": "A", "delta_margin_total": 60.0}]
-        result = _minimal_break_even_combinations(levers, -50.0)
-        assert len(result) == 1
-        assert result[0]["tier"] == 1
-        assert result[0]["levers_ids"] == ["A"]
-
-    def test_single_lever_not_sufficient(self):
-        levers = [{"id": "A", "delta_margin_total": 30.0}, {"id": "B", "delta_margin_total": 30.0}]
-        result = _minimal_break_even_combinations(levers, -50.0)
-        # neither alone covers, combo covers
-        tiers = [r["tier"] for r in result]
-        assert all(t == 2 for t in tiers)
-
-    def test_minimality_respected(self):
-        # A alone covers the deficit, so AB is NOT minimal
-        levers = [{"id": "A", "delta_margin_total": 60.0}, {"id": "B", "delta_margin_total": 60.0}]
-        result = _minimal_break_even_combinations(levers, -50.0)
-        tier1 = [r for r in result if r["tier"] == 1]
-        tier2 = [r for r in result if r["tier"] == 2]
-        assert len(tier1) == 2
-        assert tier2 == []
-
-    def test_sorted_by_tier_then_coverage(self):
-        levers = [
-            {"id": "A", "delta_margin_total": 80.0},
-            {"id": "B", "delta_margin_total": 60.0},
-            {"id": "C", "delta_margin_total": 10.0},
-        ]
-        result = _minimal_break_even_combinations(levers, -50.0)
-        for i in range(len(result) - 1):
-            assert (result[i]["tier"], result[i]["cobertura_pct"]) <= (
-                result[i + 1]["tier"],
-                result[i + 1]["cobertura_pct"],
-            )
 
 
 # ---------------------------------------------------------------------------
@@ -465,41 +416,8 @@ class TestBgsAddPainelEquilibrio:
         lever.delta_margin = delta_margin
         return lever
 
-    def test_empty_pe_list_no_modification(self):
-        canonical = _make_canonical(ponto_equilibrio=None)
-        graficos = {}
-        _bgs_add_painel_equilibrio(graficos, canonical)
-        assert "painel_equilibrio" not in graficos
 
-    def test_pe_with_levers(self):
-        pe = MagicMock()
-        pe.delta = -100.0
-        pe.custo_venda_cpu = 1000.0
-        pe.frentes_equivalentes_necessarias = 1.5
-        lever = self._make_lever("fechar_gap_preco", "preco", "Ajustar preço", 150.0)
-        pe.levers_equilibrio = [lever]
-        canonical = _make_canonical(ponto_equilibrio=[pe])
-        graficos = {}
-        _bgs_add_painel_equilibrio(graficos, canonical)
-        assert "painel_equilibrio" in graficos
-        p = graficos["painel_equilibrio"]
-        assert "delta_total" in p
-        assert "levers" in p
 
-    def test_fechar_gap_escala_filtered(self):
-        pe = MagicMock()
-        pe.delta = -100.0
-        pe.custo_venda_cpu = 1000.0
-        pe.frentes_equivalentes_necessarias = 1.0
-        lever_escala = self._make_lever("fechar_gap_escala", "escala", "Escala", 150.0)
-        lever_preco = self._make_lever("ajustar_preco", "preco", "Preço", 80.0)
-        pe.levers_equilibrio = [lever_escala, lever_preco]
-        canonical = _make_canonical(ponto_equilibrio=[pe])
-        graficos = {}
-        _bgs_add_painel_equilibrio(graficos, canonical)
-        levers_ids = [lv["id"] for lv in graficos["painel_equilibrio"]["levers"]]
-        assert "fechar_gap_escala" not in levers_ids
-        assert "ajustar_preco" in levers_ids
 
 
 # ---------------------------------------------------------------------------
@@ -507,40 +425,6 @@ class TestBgsAddPainelEquilibrio:
 # ---------------------------------------------------------------------------
 
 
-class TestCashFlowRows:
-    def test_empty_project_months_returns_empty(self):
-        canonical = _make_canonical()
-        result = _cash_flow_rows(canonical, [])
-        assert result == []
-
-    def test_single_month(self):
-        res = MagicMock()
-        res.venda.total_com_bdi = 1200.0
-        res.custo.total = 1000.0
-        canonical = _make_canonical(resultado=res)
-        result = _cash_flow_rows(canonical, [(2025, 1)])
-        assert len(result) == 1
-        row = result[0]
-        assert row["receita"] == pytest.approx(1200.0)
-        assert row["despesa"] == pytest.approx(1000.0)
-        assert row["saldo"] == pytest.approx(200.0)
-        assert row["exposicao"] == pytest.approx(200.0)
-
-    def test_multiple_months_accumulate(self):
-        res = MagicMock()
-        res.venda.total_com_bdi = 600.0
-        res.custo.total = 400.0
-        canonical = _make_canonical(resultado=res)
-        result = _cash_flow_rows(canonical, [(2025, 1), (2025, 2)])
-        assert len(result) == 2
-        assert result[0]["saldo"] == pytest.approx(100.0)
-        assert result[1]["exposicao"] == pytest.approx(200.0)
-
-    def test_no_resultado(self):
-        canonical = _make_canonical(resultado=None)
-        result = _cash_flow_rows(canonical, [(2025, 1)])
-        assert len(result) == 1
-        assert result[0]["receita"] == 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -758,39 +642,6 @@ class TestGerarLiveModel:
 # ---------------------------------------------------------------------------
 
 
-class TestBgsAddFinanceiro:
-    def test_no_cash_flow_rows_no_modification(self):
-        """When _cash_flow_rows returns empty, 'financeiro' not added."""
-        canonical = _make_canonical(resultado=None)
-        graficos = {}
-        _bgs_add_financeiro(graficos, canonical, [])
-        assert "financeiro" not in graficos
-
-    def test_with_cash_flow_rows_adds_financeiro(self):
-        """When cash flow rows are returned, 'financeiro' key is added (fallback path)."""
-        res = MagicMock()
-        res.venda.total_com_bdi = 1200.0
-        res.custo.total = 1000.0
-        canonical = _make_canonical(resultado=res)
-
-        # Patch so _skill_helpers_b import fails and falls back to local _cash_flow_rows
-        graficos = {}
-        with patch(
-            f"{_PATCH_PREFIX}._graficos._cash_flow_rows",
-            return_value=[
-                {
-                    "mes": (2025, 1),
-                    "mes_label": "Jan/25",
-                    "receita": 1200.0,
-                    "despesa": 1000.0,
-                    "saldo": 200.0,
-                    "exposicao": 200.0,
-                }
-            ],
-        ):
-            _bgs_add_financeiro(graficos, canonical, [(2025, 1)])
-        assert "financeiro" in graficos
-        assert "labels" in graficos["financeiro"]
 
 
 # ---------------------------------------------------------------------------
@@ -1245,98 +1096,29 @@ class TestRunRelatorioBenchmarkReferenceProjectionDict:
         assert captured["benchmark_reference_projection"] == ref
 
 
-class TestBuildEquipeRows:
-    """Cobre _acao_sugerida (Diesel/Materiais), _componentes_referencia (None) e
-    _componente_dominante (sem referência / sem economias) em _build_equipe_rows."""
 
-    def test_sem_planejamento_dominante_diesel_gera_acao_logistica(self):
-        """Sem referência (planejamento vazio) → fallback por maior componente absoluto.
-        Diesel dominante + gap<0 → 'Rever logística e consumo de combustível' (linha 156)."""
-        eq = _make_equipe_direta(
-            custo_mao_obra_mensal=100.0,
-            custo_equipamentos_mensal=100.0,
-            custo_material_mensal=100.0,
-            custo_combustivel_total_mensal=10_000.0,
-            custo_total=10_300.0,
+
+
+
+class TestBuildEquipeRowsSemPE:
+    """#223: linhas EQUIPE sem campos do PE legado; análise composicional vazia."""
+
+    def test_rows_have_no_legacy_pe_field_and_no_composicional(self):
+        from types import SimpleNamespace
+
+        eq = SimpleNamespace(
+            equipe_id="E1", item_id="I1", cpu_id="C1", custo_fixo_mensal=10.0, permanencia_meses=2.0, custo_total=50.0
         )
-        canonical = _make_canonical(equipes_diretas=[eq], ponto_equilibrio=None, planejamento=[])
-        equipe_rows, analise = _build_equipe_rows(canonical)
-        assert len(equipe_rows) == 1
-        assert analise[0]["dominante"] == "Diesel"
-        assert analise[0]["acao_sugerida"] == "Rever logística e consumo de combustível"
-
-    def test_sem_planejamento_dominante_materiais_gera_acao_traco(self):
-        """Materiais dominante + gap<0 → 'Rever traço e perdas de material' (linha 162)."""
-        eq = _make_equipe_direta(
-            custo_mao_obra_mensal=100.0,
-            custo_equipamentos_mensal=100.0,
-            custo_material_mensal=10_000.0,
-            custo_combustivel_total_mensal=100.0,
-            custo_total=10_300.0,
-        )
-        canonical = _make_canonical(equipes_diretas=[eq], ponto_equilibrio=None, planejamento=[])
-        equipe_rows, analise = _build_equipe_rows(canonical)
-        assert analise[0]["dominante"] == "Materiais"
-        assert analise[0]["acao_sugerida"] == "Rever traço e perdas de material"
-
-    def test_sem_referencia_planejamento_vazio_usa_fallback(self):
-        """planejamento=[] → _componentes_referencia retorna None (linha 182) →
-        _componente_dominante usa o ramo fallback (branch 194->207)."""
-        eq = _make_equipe_direta()
-        canonical = _make_canonical(equipes_diretas=[eq], ponto_equilibrio=None, planejamento=[])
-        _, analise = _build_equipe_rows(canonical)
-        assert analise[0]["dominante"] in {"Mão de Obra", "Equipamentos", "Materiais", "Diesel", "Encargos Sociais"}
-
-    def test_superavit_sem_economias_usa_fallback(self):
-        """gap_operacional >= 0 (superávit) mas nenhum componente economizou vs
-        referência → economias vazio → fallback (branch 204->207)."""
-        from concilium.domain.models.canonical import (
-            PontoEquilibrio,
-        )
-
-        eq = _make_equipe_direta(
-            custo_mao_obra_mensal=100.0,
-            custo_equipamentos_mensal=100.0,
-            custo_material_mensal=100.0,
-            custo_combustivel_total_mensal=100.0,
-            custo_total=400.0,
-        )
-        pe = PontoEquilibrio(
-            item_id="eap-01",
-            custo_fixo_equipe=100.0,
-            custo_venda_cpu=1000.0,  # superávit: venda >> custo operacional
-            delta=600.0,
-            delta_pct=1.5,
-            status_validacao="OK",
-        )
-        plan = MagicMock()
-        plan.item_id = "eap-01"
-        plan.subtotal.sem_bdi.mao_obra = 0.0
-        plan.subtotal.sem_bdi.equipamentos = 0.0
-        plan.subtotal.sem_bdi.material = 0.0
-        plan.subtotal.sem_bdi.diesel = 0.0
-        canonical = _make_canonical(equipes_diretas=[eq], ponto_equilibrio=[pe], planejamento=[plan])
-        _, analise = _build_equipe_rows(canonical)
-        # referência toda-zero e componentes operacionais positivos → delta_comp todo >= 0
-        # → economias vazio → cai no fallback (maior componente absoluto)
-        assert analise[0]["gap_operacional"] >= 0
-        assert analise[0]["dominante"] in {"Mão de Obra", "Equipamentos", "Materiais", "Diesel"}
-
-
-class TestBuildGraficosSectionEmptyWeeks:
-    """Cobre `if weeks:` falso em _build_graficos_section (branch 412->414) quando
-    uma atividade agendada não tem nenhuma semana em distribuicao_semanal."""
-
-    def test_atividade_sem_distribuicao_semanal_pula_gantt(self, monkeypatch):
-        eq = _make_equipe_direta(item_id="eap-01")
-        act = MagicMock()
-        act.activity_id = "eap-01"
-        act.distribuicao_semanal = {}
-        cronograma = MagicMock()
-        cronograma.scheduled_activities = [act]
-        canonical = _make_canonical(equipes_diretas=[eq], cronograma=cronograma)
-        # Evita depender de estruturas financeiras/painel completas — não é o foco deste teste.
-        monkeypatch.setattr(_MOD, "_bgs_add_financeiro", lambda *a, **k: None)
-        monkeypatch.setattr(_MOD, "_bgs_add_painel_equilibrio", lambda *a, **k: None)
-        result = _build_graficos_section(canonical, {}, [])
-        assert result["cronograma"]["tasks"] == []
+        canonical = SimpleNamespace(equipes_diretas=[eq], ponto_equilibrio=[SimpleNamespace(item_id="I1")])
+        rows, analise = _build_equipe_rows(canonical)
+        assert analise == []
+        assert rows == [
+            {
+                "equipe_id": "E1",
+                "item_id": "I1",
+                "cpu_id": "C1",
+                "custo_fixo_total": 20.0,
+                "custo_total": 50.0,
+                "permanencia_meses": 2.0,
+            }
+        ]

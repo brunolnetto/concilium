@@ -10,51 +10,6 @@ from concilium.application.scheduling.exact_financial_view import build_exact_fi
 from concilium.infrastructure.auth.permission_guard import permission
 
 
-def _nomes_por_item(canonical: Any) -> dict[str, str]:
-    """Mapa item_id -> descrição legível (EAP), com fallback para o próprio item_id."""
-    eap = list(getattr(canonical, "eap", []) or [])
-    return {item.item_id: (item.descricao or item.item_id) for item in eap}
-
-
-def _build_tabela_ponto_equilibrio(canonical: Any) -> list[dict[str, Any]]:
-    """Tabela equipe-a-equipe: Equipe | Custo de Venda | Custo Operacional | PU Catálogo |
-    PU Operacional (ADR-162 P1).
-
-    Fonte única: ``canonical.ponto_equilibrio`` (mesmo dado que alimenta o app
-    interativo ``diagnostico-pe`` — ver ADR-101/ADR-162). Não simula nada, é o
-    estado atual (pós-cronograma) do projeto.
-
-    ATENÇÃO — armadilha de nomenclatura em ``PontoEquilibrio``: o campo
-    ``custo_fixo_equipe`` (apesar do nome) é o custo operacional agregado real
-    (integral semana-a-semana, pool-aware — ``_resolve_custo_equipe_agregado``)
-    que efetivamente compõe ``delta = custo_venda_cpu − custo_fixo_equipe``
-    (comentário explícito em ``_build_pe_for_equipe``, `_ponto_equilibrio.py`).
-    O campo ``custo_operacional_real`` é uma grandeza *diferente*
-    (``equipe.custo_total``, usada só para ``frentes_equivalentes``) que diverge
-    de ``custo_fixo_equipe`` sempre que há overhead de pool/rampa (ADR-083/172).
-    Usar ``custo_operacional_real`` aqui produziria uma diferença que NÃO bate
-    com o ``delta``/``causa_dominante`` já validados — por isso a coluna abaixo
-    usa ``custo_fixo_equipe``, não ``custo_operacional_real``.
-
-    Mesma cautela vale para os PUs: ``pu_catalogo_unitario`` (= custo_venda_cpu/Q)
-    e ``pu_operacional_unitario`` (= custo_fixo_equipe/Q, ADR-162) já vêm calculados
-    do domínio — não usar ``pu_operacional_autonomo`` (custo_total_autonomo/Q, uma
-    grandeza diferente, de diagnóstico de pool).
-    """
-    nomes = _nomes_por_item(canonical)
-    pes = list(getattr(canonical, "ponto_equilibrio", []) or [])
-    return [
-        {
-            "equipe": nomes.get(pe.item_id, pe.item_id),
-            "custo_venda": round(float(getattr(pe, "custo_venda_cpu", 0.0) or 0.0), 2),
-            "custo_operacional": round(float(getattr(pe, "custo_fixo_equipe", 0.0) or 0.0), 2),
-            "pu_catalogo": round(float(getattr(pe, "pu_catalogo_unitario", 0.0) or 0.0), 4),
-            "pu_operacional": round(float(getattr(pe, "pu_operacional_unitario", 0.0) or 0.0), 4),
-        }
-        for pe in pes
-    ]
-
-
 def _lever_prod_factor(canonical: Any, parametros: dict) -> tuple[float, float, float, float]:
     """Resolve fator_equipes, novos horas/dia e dias/semana, e o prod_factor resultante."""
     fator_eq = float(parametros.get("fator_equipes", 1.0))
@@ -73,68 +28,27 @@ def _lever_prod_factor(canonical: Any, parametros: dict) -> tuple[float, float, 
     return fator_eq, horas_novo, dias_novo, prod_factor
 
 
-def _lever_status_frentes(fe_novo: float) -> str:
-    if fe_novo <= 1.25:
-        return "OK"
-    return "AVISO" if fe_novo <= 1.5 else "CRITICO"
 
 
-def _lever_simulate_item(pe: Any, prod_factor: float) -> tuple[dict[str, Any], float, float, float, float]:
-    fe_atual = float(getattr(pe, "frentes_equivalentes_necessarias", 1.0) or 1.0)
-    fe_novo = fe_atual / prod_factor if prod_factor > 0 else fe_atual
-    c_atual = float(getattr(pe, "custo_operacional_real", 0.0) or 0.0)
-    c_novo = c_atual * prod_factor
-    item = {
-        "item_id": pe.item_id,
-        "fe_nec_atual": round(fe_atual, 3),
-        "fe_nec_estimado": round(fe_novo, 3),
-        "custo_atual": round(c_atual, 2),
-        "custo_estimado": round(c_novo, 2),
-        "status_frentes_estimado": _lever_status_frentes(fe_novo),
-    }
-    return item, round(fe_atual, 3), round(fe_novo, 3), c_atual, c_novo
 
 
-def _lever_simulate_items(
-    pes: list[Any], prod_factor: float
-) -> tuple[list[dict[str, Any]], list[float], list[float], float, float]:
-    itens_sim: list[dict[str, Any]] = []
-    fe_atuais: list[float] = []
-    fe_novos: list[float] = []
-    total_custo_atual = 0.0
-    total_custo_novo = 0.0
 
-    for pe in pes:
-        item, fe_atual, fe_novo, c_atual, c_novo = _lever_simulate_item(pe, prod_factor)
-        itens_sim.append(item)
-        fe_atuais.append(fe_atual)
-        fe_novos.append(fe_novo)
-        total_custo_atual += c_atual
-        total_custo_novo += c_novo
 
-    return itens_sim, fe_atuais, fe_novos, total_custo_atual, total_custo_novo
+def _pe_nao_avaliado() -> dict[str, Any]:
+    """Bloco NOT_EVALUATED do ponto de equilíbrio (#223): sem custos, PUs, gaps nem frentes."""
+    from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
+
+    bloco = analise_nao_avaliada("ponto_equilibrio")
+    return {"status": bloco["status"], "reason": bloco["motivo"], "rebuild_issue": bloco["rebuild_issue"]}
 
 
 def _simular_lever_adjust(canonical: Any, parametros: dict) -> dict:
-    """Estimativa linear do impacto de levers sobre os PEs sem re-executar o pipeline.
+    """Parâmetros aplicados de um ajuste de levers, sem estimativa financeira (#223).
 
-    Modela o efeito de mudanças de regime (horas/dia, dias/semana) e
-    de capacidade (fator_equipes) sobre frentes_equivalentes_necessarias.
-
-    Não substitui a execução do pipeline — fornece feedback imediato ao
-    engenheiro antes de decidir se vale re-planejar formalmente.
+    O efeito sobre custos e frentes equivalentes (razão de custo sobre o catálogo)
+    vinha do ponto de equilíbrio legado: NOT_EVALUATED até #227/#229.
     """
     fator_eq, horas_novo, dias_novo, prod_factor = _lever_prod_factor(canonical, parametros)
-
-    pes = list(getattr(canonical, "ponto_equilibrio", []) or [])
-
-    itens_sim, fe_atuais, fe_novos, total_custo_atual, total_custo_novo = _lever_simulate_items(pes, prod_factor)
-
-    n_crit_atual = sum(1 for fe in fe_atuais if fe > 1.25)
-    n_crit_novo = sum(1 for fe in fe_novos if fe > 1.25)
-    fe_med_atual = (sum(fe_atuais) / len(fe_atuais)) if fe_atuais else 0
-    fe_med_novo = (sum(fe_novos) / len(fe_novos)) if fe_novos else 0
-
     return {
         "tipo": "lever_adjust",
         "parametros_aplicados": {
@@ -143,28 +57,14 @@ def _simular_lever_adjust(canonical: Any, parametros: dict) -> dict:
             "dias_semana_novo": dias_novo,
             "prod_factor": round(prod_factor, 4),
         },
-        "resumo": {
-            "fe_nec_medio_atual": round(fe_med_atual, 3),
-            "fe_nec_medio_estimado": round(fe_med_novo, 3),
-            "itens_criticos_atual": n_crit_atual,
-            "itens_criticos_estimado": n_crit_novo,
-            "custo_direto_atual": round(total_custo_atual, 2),
-            "custo_direto_estimado": round(total_custo_novo, 2),
-            "delta_custo": round(total_custo_novo - total_custo_atual, 2),
-        },
-        # #221: nenhuma margem (P − C)/P nem "meta atingida". O estado financeiro é o da
-        # visão exata do plano atual; o efeito exato de um lever é NOT_EVALUATED até #229.
+        "ponto_equilibrio": _pe_nao_avaliado(),
         "financeiro_exato_atual": compact_view(build_exact_financial_view(canonical)),
         "financeiro_exato_estimado": {
             "status": "NOT_EVALUATED",
             "reason": "A simulação linear de levers não produz preço nem gates exatos; reexecute o pipeline.",
             "rebuild_issue": 229,
         },
-        "itens": itens_sim,
-        "nota": (
-            "Estimativa linear sem re-execução do pipeline. "
-            "Para resultado definitivo use disparar_pipeline após aplicar parâmetros."
-        ),
+        "nota": "Para resultado definitivo use disparar_pipeline após aplicar parâmetros.",
     }
 
 
@@ -174,12 +74,11 @@ def register(server: FastMCP) -> None:
     @server.tool()
     @permission("project:read")
     def consultar_ponto_equilibrio(project_id: str) -> dict[str, Any]:
-        """Tabela equipe-a-equipe: Custo de Venda × Custo Operacional (ADR-162 P1).
+        """Ponto de equilíbrio do plano atual (ADR-162 P1).
 
-        Consulta não-interativa e não-simulada — retorna o estado atual do
-        projeto (pós-cronograma), a mesma fonte (``canonical.ponto_equilibrio``)
-        que alimenta o app interativo ``diagnostico-pe``. Substitui o uso de
-        ``simular_cenario_replan`` para leitura de baseline (sem ajuste de levers).
+        #223: o ponto de equilíbrio legado (custo de venda × custo operacional, PUs)
+        não é calculado — devolve ``NOT_EVALUATED`` com a issue de reconstrução (#227)
+        e a visão financeira exata do plano.
         """
         try:
             from concilium.presentation.mcp._context import _project
@@ -200,7 +99,11 @@ def register(server: FastMCP) -> None:
             if canonical is None:
                 return {"erro": f"Canonical não encontrado para projeto '{project_id}'."}
 
-            return {"equipes": _build_tabela_ponto_equilibrio(canonical)}
+            # #223: o ponto de equilíbrio legado não é calculado — sem números, só o motivo.
+            return {
+                "ponto_equilibrio": _pe_nao_avaliado(),
+                "financeiro_exato": compact_view(build_exact_financial_view(canonical)),
+            }
         except Exception as exc:
             return {"erro": f"Erro ao consultar ponto de equilíbrio: {exc}"}
 

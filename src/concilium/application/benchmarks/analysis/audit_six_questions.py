@@ -202,54 +202,28 @@ def _audit_q4_indiretos(ref: dict[str, Any], cur: dict[str, Any]) -> Answer:
     )
 
 
-def _build_pe_mismatch(ref_pe: dict, cur_pe: dict) -> dict[str, Any]:
-    pe_mismatch: dict[str, Any] = {}
-    for item_id in sorted(set(ref_pe) & set(cur_pe)):
-        deltas = {}
-        for key in ("custo_fixo_equipe", "custo_venda_cpu", "delta"):
-            rv = _norm_float(ref_pe[item_id].get(key))
-            cv = _norm_float(cur_pe[item_id].get(key))
-            d = round(cv - rv, 2)
-            if abs(d) > _TOL:
-                deltas[key] = d
-        if deltas:
-            pe_mismatch[item_id] = deltas
-    return pe_mismatch
 
 
-def _aq5_build_pe_map(items: list | None) -> dict:
-    """Constroi mapa item_id -> item para ponto de equilibrio."""
-    return {str(i.get("item_id")): i for i in (items or []) if i.get("item_id")}
+
+
 
 
 def _audit_q5_ponto_equilibrio(ref: dict[str, Any], cur: dict[str, Any]) -> Answer:
-    """Q5: Ponto de equilibrio por EAP coincide?"""
-    ref_pe_src = _extract_ref_ponto_equilibrio(ref)
-    ref_pe = _aq5_build_pe_map(ref_pe_src)
-    cur_pe = _aq5_build_pe_map(cur.get("ponto_equilibrio"))
-    if not ref_pe:
-        return Answer(
-            pergunta="5) Ponto de equilibrio por EAP coincide?",
-            status="N/A",
-            evidencia={
-                "motivo": "Referencia nao possui dados de ponto_equilibrio (nem C_FIXO) para confronto",
-                "ref_count": 0,
-                "concilium_count": len(cur_pe),
-            },
-        )
-    missing_ref = sorted(set(ref_pe) - set(cur_pe))
-    missing_cur = sorted(set(cur_pe) - set(ref_pe))
-    pe_mismatch = _build_pe_mismatch(ref_pe, cur_pe)
-    pe_ok = not missing_ref and not missing_cur and not pe_mismatch
+    """Q5: Ponto de equilibrio por EAP coincide?
+
+    #223: o lado Concilium do ponto de equilíbrio era calculado sobre campos financeiros
+    legados e não existe mais; a pergunta fica NAO_AVALIADO até a reconstrução exata (#227).
+    """
+    from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
+
+    bloco = analise_nao_avaliada("ponto_equilibrio")
     return Answer(
         pergunta="5) Ponto de equilibrio por EAP coincide?",
-        status="PASSA" if pe_ok else "FALHA",
+        status="NAO_AVALIADO",
         evidencia={
-            "ref_count": len(ref_pe),
-            "concilium_count": len(cur_pe),
-            "missing_ref": missing_ref,
-            "missing_cur": missing_cur,
-            "mismatch": pe_mismatch,
+            "motivos": [bloco["motivo"]],
+            "rebuild_issue": bloco["rebuild_issue"],
+            "ref_count": len(_extract_ref_ponto_equilibrio(ref)),
         },
     )
 

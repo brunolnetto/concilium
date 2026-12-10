@@ -360,9 +360,10 @@ def test_extrair_vetor_O_from_makespan():
     v = extrair_vetor_O(canonical, prazo_contratual=56)
     assert v.prazo_semanas == 42
     assert v.folga_semanas == 14.0
-    assert abs(v.fe_nec_medio - 1.0) < 0.01
-    assert v.itens_criticos_pct == 0.0  # neither > 1.25
-    assert v.gap_pool_total == 300.0
+    # #223: frentes equivalentes e gap de pool vinham do PE legado — None, mesmo com a chave.
+    assert v.fe_nec_medio is None
+    assert v.itens_criticos_pct is None
+    assert v.gap_pool_total is None
     assert v.custo_mob_window_total == 5000.0
 
 
@@ -551,7 +552,6 @@ class TestApplyPostLoadOverrides:
 
 from concilium.application.services.campaign.campaign_service import (  # noqa: E402
     _cronograma_utilizacao,
-    _cubo_analitico_agregado,
 )
 
 
@@ -559,107 +559,11 @@ class TestCuboAnaliticoAgregado:
     def _canonical(self, celulas):
         return {"cubo_analitico": {"celulas": celulas}}
 
-    def test_vazio_retorna_dict_vazio(self):
-        assert _cubo_analitico_agregado({}) == {}
-        assert _cubo_analitico_agregado({"cubo_analitico": {"celulas": []}}) == {}
 
-    def test_share_mo_eq_comb(self):
-        celulas = [
-            {
-                "componente_bdi": "custo_direto",
-                "categoria_insumo": "mao_obra",
-                "propriedade": "salario_encargos",
-                "atividade_id": "a1",
-                "valor_rs": 100.0,
-            },
-            {
-                "componente_bdi": "custo_direto",
-                "categoria_insumo": "equipamento",
-                "propriedade": "aluguel",
-                "atividade_id": "a2",
-                "valor_rs": 200.0,
-            },
-            {
-                "componente_bdi": "custo_direto",
-                "categoria_insumo": "material",
-                "propriedade": "combustivel",
-                "atividade_id": "a3",
-                "valor_rs": 100.0,
-            },
-        ]
-        r = _cubo_analitico_agregado(self._canonical(celulas))
-        assert r["share_mo"] == pytest.approx(0.25, abs=0.01)
-        assert r["share_eq"] == pytest.approx(0.50, abs=0.01)
-        assert r["share_comb"] == pytest.approx(0.25, abs=0.01)
 
-    def test_ic1_shares_somam_no_maximo_1(self):
-        celulas = [
-            {
-                "componente_bdi": "custo_direto",
-                "categoria_insumo": "mao_obra",
-                "propriedade": "salario_encargos",
-                "atividade_id": "a1",
-                "valor_rs": 60.0,
-            },
-            {
-                "componente_bdi": "custo_direto",
-                "categoria_insumo": "equipamento",
-                "propriedade": "aluguel",
-                "atividade_id": "a2",
-                "valor_rs": 40.0,
-            },
-        ]
-        r = _cubo_analitico_agregado(self._canonical(celulas))
-        assert r["share_mo"] + r["share_eq"] + r["share_comb"] <= 1.0 + 1e-6
 
-    def test_hhi_uniforme(self):
-        # 4 atividades com mesmo custo → HHI = 4 × (0.25)² = 0.25
-        celulas = [
-            {
-                "componente_bdi": "custo_direto",
-                "categoria_insumo": "equipamento",
-                "propriedade": "aluguel",
-                "atividade_id": f"a{i}",
-                "valor_rs": 100.0,
-            }
-            for i in range(4)
-        ]
-        r = _cubo_analitico_agregado(self._canonical(celulas))
-        assert r["hhi"] == pytest.approx(0.25, abs=0.01)
 
-    def test_hhi_monopolio(self):
-        # Só 1 atividade → HHI = 1.0
-        celulas = [
-            {
-                "componente_bdi": "custo_direto",
-                "categoria_insumo": "equipamento",
-                "propriedade": "aluguel",
-                "atividade_id": "a1",
-                "valor_rs": 100.0,
-            }
-        ]
-        r = _cubo_analitico_agregado(self._canonical(celulas))
-        assert r["hhi"] == pytest.approx(1.0, abs=0.01)
 
-    def test_ignora_celulas_nao_custo_direto(self):
-        celulas = [
-            {
-                "componente_bdi": "margem_l",
-                "categoria_insumo": "mao_obra",
-                "propriedade": "salario_encargos",
-                "atividade_id": "a1",
-                "valor_rs": 9999.0,
-            },
-            {
-                "componente_bdi": "custo_direto",
-                "categoria_insumo": "equipamento",
-                "propriedade": "aluguel",
-                "atividade_id": "a2",
-                "valor_rs": 100.0,
-            },
-        ]
-        r = _cubo_analitico_agregado(self._canonical(celulas))
-        assert r["share_eq"] == pytest.approx(1.0, abs=0.01)
 
 
 class TestCronogramaUtilizacao:

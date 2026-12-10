@@ -282,74 +282,9 @@ class TestSkillConsolidar:
             indiretos=[ind],
         )
 
-    def test_pe_ok_quando_delta_baixo(self):
-        # custo_fixo_mensal=102 (permanencia=1), venda_com_bdi=102*1.27=129.54 >= 102 → OK
-        canonical = self._fake_canonical_com_planejamento(custo_fixo=102, custo_venda=102, indiretos=10)
-        perfil = {
-            "limiar_ponto_equilibrio": 0.05,
-            "faixa_margem_alvo": {"min": 0.08, "max": 0.10},
-            "faixa_margem_aceitavel": {"min": 0.06, "max": 0.12},
-        }
-        result = run_consolidacao_financeira(canonical, {}, perfil)
-        # Skill emite VAL-PONTO-EQUILIBRIO (summary) e popula canonical.ponto_equilibrio
-        pe_items = [p for p in result.canonical.ponto_equilibrio if p.item_id == "i1"]
-        assert len(pe_items) == 1
-        assert pe_items[0].status_validacao == "OK"
 
-    def test_pe_erro_quando_delta_alto(self):
-        # custo_fixo_mensal=200 (> venda_com_bdi=80*1.27=101.6) → ERRO
-        canonical = self._fake_canonical_com_planejamento(custo_fixo=200, custo_venda=80, indiretos=10)
-        perfil = {
-            "limiar_ponto_equilibrio": 0.05,
-            "faixa_margem_alvo": {"min": 0.08, "max": 0.10},
-            "faixa_margem_aceitavel": {"min": 0.06, "max": 0.12},
-        }
-        result = run_consolidacao_financeira(canonical, {}, perfil)
-        pe_items = [p for p in result.canonical.ponto_equilibrio if p.item_id == "i1"]
-        assert len(pe_items) == 1
-        assert pe_items[0].status_validacao == "ERRO"
 
-    def test_classificacao_margem_verde_amarelo_vermelho(self):
-        import sys
 
-        from concilium.application.skills import load_skill_stage
-
-        fn = load_skill_stage("06-resultado-financeiro", "_consolidacao", "run_consolidacao_financeira")
-        mod = sys.modules[fn.__module__]
-        _classificar_margem = mod._classificar_margem
-
-        perfil_alvo = {"min": 0.08, "max": 0.10}
-        perfil_acept = {"min": 0.06, "max": 0.12}
-        assert _classificar_margem(0.09, perfil_alvo, perfil_acept) == "VERDE"
-        assert _classificar_margem(0.07, perfil_alvo, perfil_acept) == "AMARELO"
-        assert _classificar_margem(0.11, perfil_alvo, perfil_acept) == "AMARELO"
-        assert _classificar_margem(0.05, perfil_alvo, perfil_acept) == "VERMELHO"
-        assert _classificar_margem(0.15, perfil_alvo, perfil_acept) == "VERMELHO"
-
-    def test_resultado_agregado_correto(self):
-        canonical = self._fake_canonical_com_planejamento(custo_fixo=100, custo_venda=102, indiretos=10)
-        perfil = {
-            "limiar_ponto_equilibrio": 0.05,
-            "faixa_margem_alvo": {"min": 0.08, "max": 0.10},
-            "faixa_margem_aceitavel": {"min": 0.06, "max": 0.12},
-        }
-        result = run_consolidacao_financeira(canonical, {}, perfil)
-        res = result.canonical.resultado
-        assert res is not None
-        # venda sem BDI = 102 (direto catálogo)
-        assert res.venda.total_sem_bdi == 102
-        # total_com_bdi = direto×BDI + indireto×BDI_indireto
-        # BDI calibrado AGIS (fórmula multiplicativa TCU):
-        #   BDI_indireto ≈ 25.23%  →  10 × 1.2523 = 12.523
-        #   BDI_direto depende da composição da categoria no canonical fake
-        #   Resultado observado com DEFAULT calibrado: ≈ 142.06
-        # Tolerância de 0.50 para absorver variações de arredondamento da fórmula multiplicativa.
-        assert abs(res.venda.total_com_bdi - 142.06) < 0.50
-        # custo.total agora é custo operacional real: custo_direto_equipe + indireto = 100 + 10 = 110
-        assert res.custo.total == 110
-        # resultado_financeiro = venda_plus - custo_op = total_custo_plus(≈122.82) - 110 ≈ 12.82
-        # (margem sobre preço operacional real, não sobre preço de catálogo)
-        assert abs(res.resultado_financeiro - 12.82) < 1.50
 
 
 # ─────────────────────── Skills 02-05 ───────────────────────
@@ -733,10 +668,8 @@ from concilium.domain.models.canonical import (
     ArestaActivityDag,
     Atividade,
     CronogramaItem,
-    CustoTotal,
     Resultado,
     ScheduledActivityCanonical,
-    Venda,
 )
 
 
@@ -830,11 +763,11 @@ def _cronograma_01() -> CronogramaItem:
 def _canonical_com_resultado(margem_pct: float = 0.20) -> CanonicalModel:
     """Canônico com resultado consolidado — pré-condição para skill 07."""
     resultado = Resultado(
-        venda=Venda(total_sem_bdi=800_000.0, total_com_bdi=1_000_000.0),
-        custo=CustoTotal(direto_equipes=500_000.0, total=800_000.0),
-        resultado_financeiro=200_000.0,
-        margem_pct=margem_pct,
-        status_margem="VERDE",
+        
+        
+        
+        
+        
         validacoes=[],
     )
     return CanonicalModel(
@@ -1086,48 +1019,8 @@ class TestConsolidarCoberturaBranches:
             indiretos=[ind],
         )
 
-    def test_pe_aviso_quando_delta_entre_limiar_metade_e_limiar(self):
-        """Verifica PE: custo_fixo_mensal < venda_com_bdi → OK (delta positivo)."""
-        # custo_fixo_mensal=97 (permanencia=1), venda_com_bdi=100*1.27=127 >= 97 → OK
-        can = self._fake_canonical(custo_fixo=97, custo_venda=100, indiretos=10)
-        perfil = {
-            "limiar_ponto_equilibrio": 0.05,
-            "faixa_margem_alvo": {"min": 0.08, "max": 0.10},
-            "faixa_margem_aceitavel": {"min": 0.06, "max": 0.12},
-        }
-        result = run_consolidacao_financeira(can, {}, perfil)
-        pe_items = [p for p in result.canonical.ponto_equilibrio if p.item_id == "i1"]
-        assert pe_items and pe_items[0].status_validacao == "OK"
 
-    def test_margem_amarelo_path(self):
-        """Cobre branch elif status_margem == 'AMARELO'."""
-        # Para forçar AMARELO: margem fora do alvo mas dentro do aceitável
-        # A skill calcula margem sobre (venda_catalogo_plus - custo_total_catalogo) / venda_catalogo_plus
-        # custo_fixo_mensal=100, custo_venda=100, indiretos=10
-        can = self._fake_canonical(custo_fixo=100, custo_venda=100, indiretos=10)
-        perfil = {
-            "limiar_ponto_equilibrio": 0.05,
-            "faixa_margem_alvo": {"min": 0.16, "max": 0.20},
-            "faixa_margem_aceitavel": {"min": 0.10, "max": 0.25},
-        }
-        result = run_consolidacao_financeira(can, {}, perfil)
-        # Skill emite VAL-CONSOL-MARGEM com status baseado na classificação
-        pol_margem = [v for v in result.validacoes if v.codigo == "VAL-CONSOL-MARGEM"]
-        assert pol_margem and pol_margem[0].status in ("OK", "AVISO")
 
-    def test_margem_verde_path(self):
-        """Cobre branch else (status_margem == 'VERDE')."""
-        # custo_fixo_mensal=100, custo_venda=100, indiretos=10
-        can = self._fake_canonical(custo_fixo=100, custo_venda=100, indiretos=10)
-        perfil = {
-            "limiar_ponto_equilibrio": 0.05,
-            "faixa_margem_alvo": {"min": 0.10, "max": 0.20},
-            "faixa_margem_aceitavel": {"min": 0.05, "max": 0.25},
-        }
-        result = run_consolidacao_financeira(can, {}, perfil)
-        # Skill emite VAL-CONSOL-MARGEM com status OK quando margem está dentro da faixa alvo
-        pol_margem = [v for v in result.validacoes if v.codigo == "VAL-CONSOL-MARGEM"]
-        assert pol_margem and pol_margem[0].status == "OK"
 
     def test_precondicao_sem_equipes(self):
         """Cobre branch VAL-CONSOL-PRECONDICAO (sem equipes_diretas)."""
@@ -1341,13 +1234,14 @@ class TestAdapterSaidaAgisBranches:
         """Cobre path quando pe (PontoEquilibrio) não existe para equipe."""
         assert not _result_sem_pe.has_errors
         equipe_rows = _result_sem_pe.relatorio["EQUIPE"]
-        assert equipe_rows[0]["custo_venda_cpu"] is None
+        assert "custo_venda_cpu" not in equipe_rows[0]  # #223
 
     def test_adapter_com_ponto_equilibrio(self, _result_com_pe):
-        """Cobre path quando pe existe (custo_venda_cpu preenchido)."""
+        """#223: mesmo com PE em memória, a linha EQUIPE não expõe o custo de venda legado."""
         assert not _result_com_pe.has_errors
         equipe_rows = _result_com_pe.relatorio["EQUIPE"]
-        assert equipe_rows[0]["custo_venda_cpu"] == 640_000
+        assert "custo_venda_cpu" not in equipe_rows[0]
+        assert _result_com_pe.relatorio["analise_composicional"] == []
 
 
 class TestPraticabilidadeBranches:

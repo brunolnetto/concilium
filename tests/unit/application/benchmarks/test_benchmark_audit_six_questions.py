@@ -19,14 +19,11 @@ from concilium.application.benchmarks.analysis.audit_six_questions import (
     _aq3_build_cur_items,
     _aq3_resolve_ref_planejamento,
     _aq4_resolve_ref_resultado,
-    _aq5_build_pe_map,
     _audit_q1_insumos_equipes,
     _audit_q2_custo_direto,
     _audit_q3_orcamento,
     _audit_q4_indiretos,
-    _audit_q5_ponto_equilibrio,
     _audit_q6_resultado,
-    _build_pe_mismatch,
     _extract_ref_item_subtotal,
     _resolve_ref_custo_direto,
     _resolve_ref_indireto,
@@ -533,49 +530,11 @@ class TestBuildPeMismatch:
     def _make_pe_item(self, custo_fixo, custo_venda, delta):
         return {"custo_fixo_equipe": custo_fixo, "custo_venda_cpu": custo_venda, "delta": delta}
 
-    def test_no_mismatch(self):
-        ref_pe = {"eap-01": self._make_pe_item(100.0, 200.0, 100.0)}
-        cur_pe = {"eap-01": self._make_pe_item(100.0, 200.0, 100.0)}
-        result = _build_pe_mismatch(ref_pe, cur_pe)
-        assert result == {}
-
-    def test_mismatch_on_delta(self):
-        ref_pe = {"eap-01": self._make_pe_item(100.0, 200.0, 100.0)}
-        cur_pe = {"eap-01": self._make_pe_item(100.0, 200.0, 50.0)}
-        result = _build_pe_mismatch(ref_pe, cur_pe)
-        assert "eap-01" in result
-        assert "delta" in result["eap-01"]
-
-    def test_no_common_items(self):
-        ref_pe = {"eap-01": self._make_pe_item(100.0, 200.0, 100.0)}
-        cur_pe = {"eap-02": self._make_pe_item(100.0, 200.0, 100.0)}
-        result = _build_pe_mismatch(ref_pe, cur_pe)
-        assert result == {}
-
-    def test_within_tol_not_reported(self):
-        ref_pe = {"eap-01": self._make_pe_item(100.0, 200.0, 100.0)}
-        # delta within _TOL (0.05)
-        cur_pe = {"eap-01": self._make_pe_item(100.0, 200.0, 100.04)}
-        result = _build_pe_mismatch(ref_pe, cur_pe)
-        assert result == {}
 
 
-class TestAq5BuildPeMap:
-    def test_basic(self):
-        items = [{"item_id": "eap-01", "delta": 100.0}, {"item_id": "eap-02", "delta": 50.0}]
-        result = _aq5_build_pe_map(items)
-        assert set(result.keys()) == {"eap-01", "eap-02"}
 
-    def test_skip_missing_item_id(self):
-        items = [{"delta": 100.0}, {"item_id": "eap-01", "delta": 50.0}]
-        result = _aq5_build_pe_map(items)
-        assert list(result.keys()) == ["eap-01"]
 
-    def test_none_input(self):
-        assert _aq5_build_pe_map(None) == {}
 
-    def test_empty_list(self):
-        assert _aq5_build_pe_map([]) == {}
 
 
 class TestAuditQ5PontoEquilibrio:
@@ -587,54 +546,11 @@ class TestAuditQ5PontoEquilibrio:
             "delta": delta,
         }
 
-    def test_na_when_no_ref_pe(self):
-        answer = _audit_q5_ponto_equilibrio({}, {})
-        assert answer.status == "N/A"
-        assert "motivo" in answer.evidencia
 
-    def test_passa_full_match(self):
-        item = self._make_pe_item("eap-01")
-        ref = {"ponto_equilibrio": [item]}
-        cur = {"ponto_equilibrio": [item]}
-        answer = _audit_q5_ponto_equilibrio(ref, cur)
-        assert answer.status == "PASSA"
-        assert answer.evidencia["mismatch"] == {}
 
-    def test_falha_missing_ref_items(self):
-        """Ref has items that cur doesn't have."""
-        item = self._make_pe_item("eap-01")
-        ref = {"ponto_equilibrio": [item]}
-        cur = {"ponto_equilibrio": []}
-        answer = _audit_q5_ponto_equilibrio(ref, cur)
-        assert answer.status == "FALHA"
-        assert "eap-01" in answer.evidencia["missing_ref"]
 
-    def test_falha_extra_cur_items(self):
-        """Cur has items that ref doesn't have."""
-        item_ref = self._make_pe_item("eap-01")
-        item_cur_extra = self._make_pe_item("eap-02")
-        ref = {"ponto_equilibrio": [item_ref]}
-        cur = {"ponto_equilibrio": [item_ref, item_cur_extra]}
-        answer = _audit_q5_ponto_equilibrio(ref, cur)
-        assert answer.status == "FALHA"
-        assert "eap-02" in answer.evidencia["missing_cur"]
 
-    def test_falha_numeric_mismatch(self):
-        item_ref = self._make_pe_item("eap-01", custo_fixo=100.0, custo_venda=200.0, delta=100.0)
-        item_cur = self._make_pe_item("eap-01", custo_fixo=100.0, custo_venda=200.0, delta=50.0)
-        ref = {"ponto_equilibrio": [item_ref]}
-        cur = {"ponto_equilibrio": [item_cur]}
-        answer = _audit_q5_ponto_equilibrio(ref, cur)
-        assert answer.status == "FALHA"
-        assert "eap-01" in answer.evidencia["mismatch"]
 
-    def test_ref_count_in_evidencia(self):
-        items = [self._make_pe_item("eap-01"), self._make_pe_item("eap-02")]
-        ref = {"ponto_equilibrio": items}
-        cur = {"ponto_equilibrio": items}
-        answer = _audit_q5_ponto_equilibrio(ref, cur)
-        assert answer.evidencia["ref_count"] == 2
-        assert answer.evidencia["concilium_count"] == 2
 
 
 # ---------------------------------------------------------------------------
@@ -770,13 +686,15 @@ class TestRunAudit:
         assert "na" in result["resumo"]
         assert "total" in result["resumo"]
 
-    def test_resumo_na_count(self):
-        """With no ponto_equilibrio, Q5 should be N/A."""
+    def test_q5_ponto_equilibrio_nao_avaliado(self):
+        """#223: o lado Concilium do PE é legado — Q5 é NAO_AVALIADO, nunca PASSA/FALHA."""
         ref = _make_complete_ref()
-        del ref["ponto_equilibrio"]
         cur = _make_complete_cur()
         result = self._patch_run_audit(ref, cur)
-        assert result["resumo"]["na"] >= 1
+        assert result["resumo"]["nao_avaliado"] >= 1
+        q5 = next(r for r in result["respostas"] if r["pergunta"].startswith("5)"))
+        assert q5["status"] == "NAO_AVALIADO"
+        assert q5["evidencia"]["rebuild_issue"] == "#227"
 
     def test_respostas_length(self):
         ref = _make_complete_ref()

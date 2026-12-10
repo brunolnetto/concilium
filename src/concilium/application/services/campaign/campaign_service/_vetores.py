@@ -21,18 +21,6 @@ def _prazo_semanas_vetor_O(canonical: dict) -> int | None:
     return prazo
 
 
-def _fe_metrics_vetor_O(canonical: dict) -> tuple[float | None, float | None]:
-    """Retorna (fe_nec_medio, itens_criticos_pct) a partir de ponto_equilibrio."""
-    pes = canonical.get("ponto_equilibrio") or []
-    fe_list = [
-        pe.get("frentes_equivalentes_necessarias")
-        for pe in pes
-        if pe.get("frentes_equivalentes_necessarias") is not None
-    ]
-    fe_med = sum(fe_list) / len(fe_list) if fe_list else None
-    n_crit = sum(1 for fe in fe_list if fe > 1.25) if fe_list else 0
-    itens_crit_pct = n_crit / len(fe_list) if fe_list else None
-    return fe_med, itens_crit_pct
 
 
 def _montar_vetor_O(
@@ -40,7 +28,7 @@ def _montar_vetor_O(
     folga: float | None,
     fe_med: float | None,
     itens_crit_pct: float | None,
-    gap_pool: float,
+    gap_pool: float | None,
     mob_window: float,
     util: dict[str, Any],
 ) -> VetorEspacoO:
@@ -61,10 +49,9 @@ def extrair_vetor_O(canonical: dict, prazo_contratual: int | None) -> VetorEspac
     prazo = _prazo_semanas_vetor_O(canonical)
     folga = (prazo_contratual - prazo) if (prazo is not None and prazo_contratual) else None
 
-    fe_med, itens_crit_pct = _fe_metrics_vetor_O(canonical)
-
-    pes = canonical.get("ponto_equilibrio") or []
-    gap_pool = round(sum(pe.get("gap_pool_overhead") or 0 for pe in pes), 2)
+    # #223: frentes equivalentes (razão de custo sobre o catálogo) e gap de pool vinham
+    # do ponto de equilíbrio legado — não avaliados até #227 (None, nunca zero).
+    fe_med, itens_crit_pct, gap_pool = None, None, None
 
     eqs = canonical.get("equipes_diretas") or []
     mob_window = round(sum(e.get("custo_inst_mob_demob") or 0 for e in eqs), 2)
@@ -75,64 +62,10 @@ def extrair_vetor_O(canonical: dict, prazo_contratual: int | None) -> VetorEspac
     return _montar_vetor_O(prazo, folga, fe_med, itens_crit_pct, gap_pool, mob_window, util)
 
 
-def _cubo_analitico_agregado(canonical: dict) -> dict[str, Any]:
-    """Agrega cubo_analitico.celulas por categoria/propriedade (ADR-108).
-
-    Retorna {share_mo, share_eq, share_comb, hhi} em [0,1].
-    Retorna {} quando cubo vazio — caller atribui None (IC-4: sem falha silenciosa).
-    """
-    cubo = canonical.get("cubo_analitico") or {}
-    celulas = cubo.get("celulas") or []
-    if not celulas:
-        return {}
-
-    total, mo, eq, comb, por_atividade = _acumular_custos_por_categoria(celulas)
-
-    if total <= 0:
-        return {}
-
-    hhi = round(sum((v / total) ** 2 for v in por_atividade.values()), 4) if por_atividade else None
-    return {
-        "share_mo": round(mo / total, 4),
-        "share_eq": round(eq / total, 4),
-        "share_comb": round(comb / total, 4),
-        "hhi": hhi,
-    }
 
 
-def _acumular_uma_celula_custo(
-    c: dict,
-    acc: tuple[float, float, float, float, dict[str, float]],
-) -> tuple[float, float, float, float, dict[str, float]]:
-    total, mo, eq, comb, por_atividade = acc
-    v = float(c.get("valor_rs") or 0.0)
-    total += v
-    cat = (c.get("categoria_insumo") or "").lower()
-    prop = (c.get("propriedade") or "").lower()
-    aid = c.get("atividade_id") or ""
-    if cat == "mao_obra":
-        mo += v
-    elif cat == "equipamento":
-        eq += v
-    if prop == "combustivel":
-        comb += v
-    if aid:
-        por_atividade[aid] = por_atividade.get(aid, 0.0) + v
-    return total, mo, eq, comb, por_atividade
 
 
-def _acumular_custos_por_categoria(
-    celulas: list[dict],
-) -> tuple[float, float, float, float, dict[str, float]]:
-    """Acumula total/mao_obra/equipamento/combustivel e custo por atividade_id."""
-    acc: tuple[float, float, float, float, dict[str, float]] = (0.0, 0.0, 0.0, 0.0, {})
-
-    for c in celulas:
-        if c.get("componente_bdi") != "custo_direto":
-            continue
-        acc = _acumular_uma_celula_custo(c, acc)
-
-    return acc
 
 
 def _cronograma_utilizacao(canonical: dict) -> dict[str, Any]:
@@ -204,7 +137,8 @@ def extrair_vetor_EF(canonical: dict, report: dict) -> VetorEspacoEF:
     """Vetor EF a partir da visão financeira exata do canônico (#221).
 
     Nada vem de ``resultado.margem_pct``/``custo``/``venda``. Sem visão avaliada, o vetor
-    sai NAO_AVALIADO com os motivos e sem números; a composição do cubo (ADR-108) segue.
+    sai NAO_AVALIADO com os motivos e sem números. A composição do cubo (ADR-108) e as
+    métricas do ponto de equilíbrio no vetor O ficam ``None`` até #232/#227 (#223).
     """
     from concilium.application.scheduling.exact_financial_view import (
         AVALIADO,
@@ -213,14 +147,9 @@ def extrair_vetor_EF(canonical: dict, report: dict) -> VetorEspacoEF:
         reason_lines,
     )
 
-    comp = _cubo_analitico_agregado(canonical)
-    vetor = VetorEspacoEF(
-        fidelidade_gates=_fidelidade_gates(report),
-        share_mo_pct=comp.get("share_mo"),
-        share_eq_pct=comp.get("share_eq"),
-        share_comb_pct=comp.get("share_comb"),
-        concentracao_atividade=comp.get("hhi"),
-    )
+    # #223: participações de custo e concentração por atividade vinham do cubo analítico
+    # legado — não avaliadas até #232 (None).
+    vetor = VetorEspacoEF(fidelidade_gates=_fidelidade_gates(report))
     view = build_exact_financial_view(canonical)
     if view.get("status") != AVALIADO:
         vetor.financeiro_exato = str(view.get("status") or "NAO_AVALIADO")

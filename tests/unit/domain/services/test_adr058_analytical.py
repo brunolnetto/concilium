@@ -398,14 +398,16 @@ class TestSCurveBuilder:
         assert row.n_equipamentos_unicos == 1
 
         TypeAdapter(SCurve).dump_python(scurve, mode="json", warnings="error")
-        serialized = canonical.model_copy(update={"s_curve": scurve}).model_dump_json(
-            warnings="error"
+        restored_curve = TypeAdapter(SCurve).validate_json(
+            TypeAdapter(SCurve).dump_json(scurve, warnings="error")
         )
-        restored = type(canonical).model_validate_json(serialized)
         restored_row = next(
-            item for item in restored.s_curve.agregacao_semanal
+            item for item in restored_curve.agregacao_semanal
             if item.semana_iso == "2026-W24"
         )
+        # #223: a curva S legada (custo) não sobrevive à leitura do canônico.
+        serialized = canonical.model_copy(update={"s_curve": scurve}).model_dump_json(warnings="error")
+        assert type(canonical).model_validate_json(serialized).s_curve is None
         assert type(restored_row.n_equipes_totais) is int
         assert restored_row.n_equipes_totais == 2
         assert type(restored_row.equipamentos_ativos["EQ-ESCAV-38T"]) is int

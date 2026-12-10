@@ -17,13 +17,11 @@ import pytest
 from concilium.domain.models.canonical import (
     CanonicalModel,
     Coordenadas,
-    CustoTotal,
     Meta,
     Projeto,
     RegimeTrabalho,
     Resultado,
     ValidacaoItem,
-    Venda,
 )
 from concilium.infrastructure.adapters.excel_adapter import ExcelRenderer, coerce_to_cell_value
 
@@ -56,11 +54,11 @@ def _canonical_com_resultado():
         meta=_make_meta(),
         projeto=_make_proj(),
         resultado=Resultado(
-            venda=Venda(total_sem_bdi=800_000.0, total_com_bdi=1_000_000.0),
-            custo=CustoTotal(direto_equipes=500_000.0, total=800_000.0),
-            resultado_financeiro=200_000.0,
-            margem_pct=0.25,
-            status_margem="VERDE",
+            
+            
+            
+            
+            
             validacoes=[ValidacaoItem(codigo="V1", status="OK")],
         ),
     )
@@ -74,15 +72,11 @@ def _canonical_com_resultado_operacional_distinto():
         meta=_make_meta(),
         projeto=_make_proj(),
         resultado=Resultado(
-            venda=Venda(
-                total_sem_bdi=800_000.0,
-                total_com_bdi=1_000_000.0,  # catálogo — NÃO deve alimentar a margem
-                total_custo_plus=900_000.0,  # operacional — deve alimentar a margem
-            ),
-            custo=CustoTotal(direto_equipes=500_000.0, total=800_000.0),
-            resultado_financeiro=100_000.0,  # 900_000 - 800_000
-            margem_pct=100_000.0 / 900_000.0,
-            status_margem="VERDE",
+            
+            
+              # 900_000 - 800_000
+            
+            
             validacoes=[ValidacaoItem(codigo="V1", status="OK")],
         ),
     )

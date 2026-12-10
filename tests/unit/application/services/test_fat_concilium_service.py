@@ -1133,38 +1133,19 @@ class TestArtifacts:
 
 
 class TestGetDiagnosticoPe:
-    def test_returns_none_when_no_canonical(self):
-        svc, deps = _make_svc()
-        deps.project_service.get_last_canonical.return_value = None
-        result = svc.get_diagnostico_pe("p1")
-        assert result == {"diagnostico_pe": None, "backtracking_pe": None}
+    """#223: diagnóstico/backtracking de PE não avaliados — nunca serializa o canônico."""
 
-    def test_returns_dict_when_canonical_has_no_diag(self):
+    def test_returns_not_evaluated_without_reading_canonical(self):
         svc, deps = _make_svc()
-        canonical = MagicMock()
-        canonical.diagnostico_pe = None
-        canonical.backtracking_pe = None
-        deps.project_service.get_last_canonical.return_value = canonical
-        # Simulate no project in repository (triggers fallback path)
-        deps.repository.get_project.side_effect = Exception("not found")
+        diag = MagicMock()
+        diag.to_dict.return_value = {"gap_total_rs": 1.0}
+        deps.project_service.get_last_canonical.return_value = MagicMock(diagnostico_pe=diag)
         result = svc.get_diagnostico_pe("p1")
         assert result["diagnostico_pe"] is None
         assert result["backtracking_pe"] is None
-
-    def test_returns_serialized_diag(self):
-        svc, deps = _make_svc()
-        diag = MagicMock()
-        diag.to_dict.return_value = {"status": "ok"}
-        back = MagicMock()
-        back.to_dict.return_value = {"steps": []}
-        canonical = MagicMock()
-        canonical.diagnostico_pe = diag
-        canonical.backtracking_pe = back
-        deps.project_service.get_last_canonical.return_value = canonical
-        deps.repository.get_project.side_effect = Exception("not found")
-        result = svc.get_diagnostico_pe("p1")
-        assert result["diagnostico_pe"] == {"status": "ok"}
-        assert result["backtracking_pe"] == {"steps": []}
+        assert result["status"] == "NOT_EVALUATED"
+        assert result["rebuild_issue"] == "#227"
+        diag.to_dict.assert_not_called()
 
 
 # ─── mobilizacao methods ──────────────────────────────────────────────────────
@@ -1279,36 +1260,26 @@ class TestGetCuboAnalitico:
         result = svc.get_cubo_analitico("p1")
         assert result["cubo_analitico"] is None
 
-    def test_returns_cubo_from_canonical(self):
+    def test_never_serializes_or_rebuilds_the_cube(self):
+        """#223: o cubo é valorado pelo construtor legado — NOT_EVALUATED, sem rebuild."""
+        from unittest.mock import patch
+
         svc, deps = _make_svc()
         cubo = MagicMock()
-        cubo.to_dict.return_value = {"rows": []}
         canonical = MagicMock()
         canonical.cubo_analitico = cubo
         project = _make_project_mock()
         project.load_canonical.return_value = canonical
         deps.repository.get_project.return_value = project
-        result = svc.get_cubo_analitico("p1", version="v1")
-        assert result["cubo_analitico"] == {"rows": []}
-
-    def test_builds_cubo_when_canonical_has_none(self):
-        """Lines 622-624: CuboAnaliticoBuilder is invoked when canonical.cubo_analitico is None."""
-        svc, deps = _make_svc()
-        canonical = MagicMock()
-        canonical.cubo_analitico = None  # force builder path
-        project = _make_project_mock()
-        project.load_canonical.return_value = canonical
-        deps.repository.get_project.return_value = project
-        from unittest.mock import patch
-
-        mock_cubo = MagicMock()
-        mock_cubo.to_dict.return_value = {"built": True}
         with patch(
-            "concilium.domain.services.analytics.cubo_analitico_builder.CuboAnaliticoBuilder.build",
-            return_value=mock_cubo,
-        ):
-            result = svc.get_cubo_analitico("p1")
-        assert result["cubo_analitico"] is not None
+            "concilium.domain.services.analytics.cubo_analitico_builder.CuboAnaliticoBuilder.build"
+        ) as build:
+            result = svc.get_cubo_analitico("p1", version="v1")
+        assert result["cubo_analitico"] is None
+        assert result["status"] == "NOT_EVALUATED"
+        assert result["rebuild_issue"] == "#232"
+        build.assert_not_called()
+        cubo.to_dict.assert_not_called()
 
 
 # ─── get_cubo_projection_contract (static) ───────────────────────────────────
