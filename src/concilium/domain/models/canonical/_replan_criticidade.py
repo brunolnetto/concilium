@@ -40,6 +40,10 @@ class ReplanSuggestions(BaseModel):
 # ── ADR-020: Criticidade multi-dimensional sem score sintético ───────────────
 
 
+# P23 N21 (#228): esquema do relatório exato de criticidade de custo.
+EXACT_COST_CRITICALITY_SCHEMA = "concilium.exact-cost-criticality.v1"
+
+
 class DimensaoCriticidade(BaseModel):
     """Raw value + rank para uma única dimensão de criticidade."""
 
@@ -48,6 +52,8 @@ class DimensaoCriticidade(BaseModel):
     valor_raw: float
     rank: int  # 1 = mais crítico
     percentil: float  # 0.0–1.0, 1.0 = mais crítico
+    # #228 (P23 N21): valor exato (racional); ``valor_raw``/``percentil`` são exibição.
+    valor_exato: str | None = None
 
 
 class CriticidadeProfile(BaseModel):
@@ -59,7 +65,9 @@ class CriticidadeProfile(BaseModel):
     custo: DimensaoCriticidade
     duracao: DimensaoCriticidade
     recurso: DimensaoCriticidade
-    sensibilidade: DimensaoCriticidade
+    # #228: removida (decisão do dono, 2026-12-10) — sem fração exata de MO por atividade.
+    sensibilidade: DimensaoCriticidade | None = None
+    escore_exato: str | None = None  # P23 N21.3
     pareto_frontier: bool
     rank_lexicografico: int  # 1 = mais crítico
     classe: Literal["A+", "A", "B", "C"]
@@ -75,6 +83,32 @@ class CostCriticalityResult(BaseModel):
     n_pareto_frontier: int = 0
     criterio_primario: Literal["custo", "duracao", "recurso"] = "custo"
     n_atividades: int = 0
+    # #228 (P23 N21): só o relatório exato carrega o esquema; fora de AVALIADO, sem classes.
+    schema_exato: str | None = None
+    status: Literal["AVALIADO", "NOT_EVALUATED"] = "NOT_EVALUATED"
+    motivos: list[dict] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_legacy_classification(cls, values: object) -> object:
+        """N21.1: um relatório persistido sem o esquema exato foi classificado sobre o custo
+        de equipe legado — é descartado na leitura, sem classe alguma."""
+        if isinstance(values, dict) and values.get("schema_exato") != EXACT_COST_CRITICALITY_SCHEMA:
+            return {
+                "atividades": [],
+                "n_pareto_frontier": 0,
+                "n_atividades": 0,
+                "status": "NOT_EVALUATED",
+                "motivos": [
+                    {
+                        "code": "CRITICIDADE_LEGADA_DESCARTADA",
+                        "message": "Relatório de criticidade sem o esquema exato (custo de equipe legado) — "
+                        "descartado na leitura (P23 N21.1).",
+                        "detail": None,
+                    }
+                ],
+            }
+        return values
 
 
 # ── ADR-021: Espaço combinatorial de planos ──────────────────────────────────

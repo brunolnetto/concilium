@@ -51,23 +51,46 @@ class TestRreHelpers:
         assert result == (None, None, None)
 
     def test_rre_build_criticidade_with_ccr(self):
+        """#228: o relatório vem das ``atividades`` do relatório exato (P23 N21)."""
+        from concilium.domain.models.canonical import (
+            EXACT_COST_CRITICALITY_SCHEMA,
+            CostCriticalityResult,
+            CriticidadeProfile,
+            DimensaoCriticidade,
+        )
+
         mod = self._load()
-        ccr = MagicMock()
-        item = MagicMock()
-        item.atividade_id = "A1"
-        item.descricao = "Test"
-        item.classificacao = "A"
-        item.pareto_frontier = True
-        item.custo_share = 0.3
-        item.duracao_share = 0.2
-        item.sensibilidade = 0.5
-        item.recurso_status = "LIVRE"
-        item.decisoes_vinculadas = []
-        ccr.itens = [item]
+        dim = DimensaoCriticidade(valor_raw=0.3, rank=1, percentil=1.0, valor_exato="3/10")
+        ccr = CostCriticalityResult(
+            atividades=[
+                CriticidadeProfile(
+                    atividade_id="A1", custo=dim, duracao=dim,
+                    recurso=DimensaoCriticidade(valor_raw=1.0, rank=1, percentil=0.0, valor_exato="1"),
+                    escore_exato="1/2", pareto_frontier=True, rank_lexicografico=1, classe="A+", interpretacao="x",
+                )
+            ],
+            n_pareto_frontier=1, n_atividades=1, schema_exato=EXACT_COST_CRITICALITY_SCHEMA, status="AVALIADO",
+        )
         relatorio, artifact, validacao = mod._rre_build_criticidade(ccr, _make_proj(), _NOW)
-        assert relatorio is not None
-        assert artifact is not None
-        assert validacao.status == "OK"
+        assert artifact is not None and validacao.status == "OK"
+        item = relatorio.itens[0]
+        assert (item.atividade_id, item.classificacao, item.custo_share_exato, item.recurso_status) == (
+            "A1", "A+", "3/10", "CONSTRANGIDO"
+        )
+        assert item.sensibilidade is None
+        assert relatorio.total_A_mais == 1 and relatorio.custo_A_mais_exato == "3/10"
+
+    def test_rre_build_criticidade_not_evaluated(self):
+        from concilium.domain.models.canonical import EXACT_COST_CRITICALITY_SCHEMA, CostCriticalityResult
+
+        mod = self._load()
+        ccr = CostCriticalityResult(
+            schema_exato=EXACT_COST_CRITICALITY_SCHEMA, status="NOT_EVALUATED",
+            motivos=[{"code": "P17_NAO_RECONCILIADO", "message": "sem P17"}],
+        )
+        relatorio, _artifact, validacao = mod._rre_build_criticidade(ccr, _make_proj(), _NOW)
+        assert relatorio.status == "NOT_EVALUATED" and relatorio.itens == [] and relatorio.motivos
+        assert "não avaliada" in validacao.mensagem
 
     def test_rre_build_sensibilidade_no_rp(self):
         mod = self._load()

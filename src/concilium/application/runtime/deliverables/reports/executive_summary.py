@@ -71,6 +71,16 @@ def _res_header_lines(relatorio: dict[str, Any]) -> list[str]:
 
 def _res_criticas_lines(canonical: Any | None) -> list[str]:
     """Monta a seção de atividades críticas do cronograma, ou [] se não houver."""
+    report = _get(canonical, "cost_criticality_report")
+    if report is not None and _get(report, "status") == "NOT_EVALUATED":
+        motivos = _get(report, "motivos", []) or []
+        texto = "; ".join(str(_get(m, "message") or _get(m, "code")) for m in motivos) or "motivo não registrado."
+        return [
+            "## Atividades Críticas do Cronograma",
+            "",
+            f"_Não avaliado_ (criticidade de custo exata, P23 N21): {texto}",
+            "",
+        ]
     criticas = _top_criticas(canonical, 3)
     if not criticas:
         return []

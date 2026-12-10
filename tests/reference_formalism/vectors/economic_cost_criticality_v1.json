@@ -1,0 +1,621 @@
+{
+  "protocol": "formalism-cost-criticality/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "dcfe32f0c1539765bf0e932a7d1f990da510de36",
+    "clauses": [
+      "N21",
+      "N21.1",
+      "N21.2",
+      "N21.3"
+    ],
+    "scope": "exact cost criticality: N20 cost share + physical duration and resource, renormalized weights, integer class thresholds, fail-closed",
+    "rounding": "none (exact rationals)"
+  },
+  "vectors": [
+    {
+      "case_id": "three_activities",
+      "hand_check": "scores: A 5/9*11/20 + 5/18*2/4 = 4/9; B 5/9*2/5 + 5/18*3/4 + 1/6 = 43/72; C 5/9*1/20 + 5/18*1/4 = 7/72; ranks B, A, C; n=3: ceil(3/5)=1 -> B A+, ceil(6/5)=2 -> A A, ceil(21/10)=3 -> C B (N21.2/N21.3).",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "A",
+              "participacao": "11/20"
+            },
+            {
+              "atividade": "B",
+              "participacao": "2/5"
+            },
+            {
+              "atividade": "C",
+              "participacao": "1/20"
+            }
+          ]
+        },
+        "timings": {
+          "A": 2,
+          "B": 3,
+          "C": 1
+        },
+        "D": 4,
+        "constrangidas": [
+          "B"
+        ]
+      },
+      "expected": {
+        "schema": "concilium.exact-cost-criticality.v1",
+        "status": "AVALIADO",
+        "n_atividades": 3,
+        "n_pareto_frontier": 1,
+        "atividades": [
+          {
+            "atividade": "A",
+            "custo": {
+              "valor": "11/20",
+              "rank": 1,
+              "percentil": "1"
+            },
+            "duracao": {
+              "valor": "1/2",
+              "rank": 2,
+              "percentil": "1/2"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 2,
+              "percentil": "0"
+            },
+            "escore": "4/9",
+            "rank_lexicografico": 2,
+            "classe": "A",
+            "pareto_frontier": false
+          },
+          {
+            "atividade": "B",
+            "custo": {
+              "valor": "2/5",
+              "rank": 2,
+              "percentil": "1/2"
+            },
+            "duracao": {
+              "valor": "3/4",
+              "rank": 1,
+              "percentil": "1"
+            },
+            "recurso": {
+              "valor": "1",
+              "rank": 1,
+              "percentil": "1"
+            },
+            "escore": "43/72",
+            "rank_lexicografico": 1,
+            "classe": "A+",
+            "pareto_frontier": true
+          },
+          {
+            "atividade": "C",
+            "custo": {
+              "valor": "1/20",
+              "rank": 3,
+              "percentil": "0"
+            },
+            "duracao": {
+              "valor": "1/4",
+              "rank": 3,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 3,
+              "percentil": "0"
+            },
+            "escore": "7/72",
+            "rank_lexicografico": 3,
+            "classe": "B",
+            "pareto_frontier": false
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "score_tie_broken_by_id",
+      "hand_check": "equal shares 1/2 and durations: equal scores 5/18 + 5/18 = 5/9, A ranks before B; n=2: A A+, B is B (ceil(4/5)=1, ceil(14/10)=2); both percentiles 0 (first ascending position) (N21.3).",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "B",
+              "participacao": "1/2"
+            },
+            {
+              "atividade": "A",
+              "participacao": "1/2"
+            }
+          ]
+        },
+        "timings": {
+          "A": 1,
+          "B": 1
+        },
+        "D": 1,
+        "constrangidas": []
+      },
+      "expected": {
+        "schema": "concilium.exact-cost-criticality.v1",
+        "status": "AVALIADO",
+        "n_atividades": 2,
+        "n_pareto_frontier": 1,
+        "atividades": [
+          {
+            "atividade": "A",
+            "custo": {
+              "valor": "1/2",
+              "rank": 1,
+              "percentil": "0"
+            },
+            "duracao": {
+              "valor": "1",
+              "rank": 1,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 1,
+              "percentil": "0"
+            },
+            "escore": "5/9",
+            "rank_lexicografico": 1,
+            "classe": "A+",
+            "pareto_frontier": true
+          },
+          {
+            "atividade": "B",
+            "custo": {
+              "valor": "1/2",
+              "rank": 2,
+              "percentil": "0"
+            },
+            "duracao": {
+              "valor": "1",
+              "rank": 2,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 2,
+              "percentil": "0"
+            },
+            "escore": "5/9",
+            "rank_lexicografico": 2,
+            "classe": "B",
+            "pareto_frontier": false
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "ten_activities_integer_thresholds",
+      "hand_check": "shares 10/55..1/55, no duration, no constraint: ceil(10/5)=2 A+, ceil(20/5)=4 A, ceil(70/10)=7 B, then 3 C (N21.3).",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "a01",
+              "participacao": "2/11"
+            },
+            {
+              "atividade": "a02",
+              "participacao": "9/55"
+            },
+            {
+              "atividade": "a03",
+              "participacao": "8/55"
+            },
+            {
+              "atividade": "a04",
+              "participacao": "7/55"
+            },
+            {
+              "atividade": "a05",
+              "participacao": "6/55"
+            },
+            {
+              "atividade": "a06",
+              "participacao": "1/11"
+            },
+            {
+              "atividade": "a07",
+              "participacao": "4/55"
+            },
+            {
+              "atividade": "a08",
+              "participacao": "3/55"
+            },
+            {
+              "atividade": "a09",
+              "participacao": "2/55"
+            },
+            {
+              "atividade": "a10",
+              "participacao": "1/55"
+            }
+          ]
+        },
+        "timings": {},
+        "D": 1,
+        "constrangidas": []
+      },
+      "expected": {
+        "schema": "concilium.exact-cost-criticality.v1",
+        "status": "AVALIADO",
+        "n_atividades": 10,
+        "n_pareto_frontier": 2,
+        "atividades": [
+          {
+            "atividade": "a01",
+            "custo": {
+              "valor": "2/11",
+              "rank": 1,
+              "percentil": "1"
+            },
+            "duracao": {
+              "valor": "0",
+              "rank": 1,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 1,
+              "percentil": "0"
+            },
+            "escore": "10/99",
+            "rank_lexicografico": 1,
+            "classe": "A+",
+            "pareto_frontier": true
+          },
+          {
+            "atividade": "a02",
+            "custo": {
+              "valor": "9/55",
+              "rank": 2,
+              "percentil": "8/9"
+            },
+            "duracao": {
+              "valor": "0",
+              "rank": 2,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 2,
+              "percentil": "0"
+            },
+            "escore": "1/11",
+            "rank_lexicografico": 2,
+            "classe": "A+",
+            "pareto_frontier": true
+          },
+          {
+            "atividade": "a03",
+            "custo": {
+              "valor": "8/55",
+              "rank": 3,
+              "percentil": "7/9"
+            },
+            "duracao": {
+              "valor": "0",
+              "rank": 3,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 3,
+              "percentil": "0"
+            },
+            "escore": "8/99",
+            "rank_lexicografico": 3,
+            "classe": "A",
+            "pareto_frontier": false
+          },
+          {
+            "atividade": "a04",
+            "custo": {
+              "valor": "7/55",
+              "rank": 4,
+              "percentil": "2/3"
+            },
+            "duracao": {
+              "valor": "0",
+              "rank": 4,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 4,
+              "percentil": "0"
+            },
+            "escore": "7/99",
+            "rank_lexicografico": 4,
+            "classe": "A",
+            "pareto_frontier": false
+          },
+          {
+            "atividade": "a05",
+            "custo": {
+              "valor": "6/55",
+              "rank": 5,
+              "percentil": "5/9"
+            },
+            "duracao": {
+              "valor": "0",
+              "rank": 5,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 5,
+              "percentil": "0"
+            },
+            "escore": "2/33",
+            "rank_lexicografico": 5,
+            "classe": "B",
+            "pareto_frontier": false
+          },
+          {
+            "atividade": "a06",
+            "custo": {
+              "valor": "1/11",
+              "rank": 6,
+              "percentil": "4/9"
+            },
+            "duracao": {
+              "valor": "0",
+              "rank": 6,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 6,
+              "percentil": "0"
+            },
+            "escore": "5/99",
+            "rank_lexicografico": 6,
+            "classe": "B",
+            "pareto_frontier": false
+          },
+          {
+            "atividade": "a07",
+            "custo": {
+              "valor": "4/55",
+              "rank": 7,
+              "percentil": "1/3"
+            },
+            "duracao": {
+              "valor": "0",
+              "rank": 7,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 7,
+              "percentil": "0"
+            },
+            "escore": "4/99",
+            "rank_lexicografico": 7,
+            "classe": "B",
+            "pareto_frontier": false
+          },
+          {
+            "atividade": "a08",
+            "custo": {
+              "valor": "3/55",
+              "rank": 8,
+              "percentil": "2/9"
+            },
+            "duracao": {
+              "valor": "0",
+              "rank": 8,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 8,
+              "percentil": "0"
+            },
+            "escore": "1/33",
+            "rank_lexicografico": 8,
+            "classe": "C",
+            "pareto_frontier": false
+          },
+          {
+            "atividade": "a09",
+            "custo": {
+              "valor": "2/55",
+              "rank": 9,
+              "percentil": "1/9"
+            },
+            "duracao": {
+              "valor": "0",
+              "rank": 9,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 9,
+              "percentil": "0"
+            },
+            "escore": "2/99",
+            "rank_lexicografico": 9,
+            "classe": "C",
+            "pareto_frontier": false
+          },
+          {
+            "atividade": "a10",
+            "custo": {
+              "valor": "1/55",
+              "rank": 10,
+              "percentil": "0"
+            },
+            "duracao": {
+              "valor": "0",
+              "rank": 10,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 10,
+              "percentil": "0"
+            },
+            "escore": "1/99",
+            "rank_lexicografico": 10,
+            "classe": "C",
+            "pareto_frontier": false
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "activity_without_execution",
+      "hand_check": "C without scheduled execution has duration 0 (N21.2).",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "A",
+              "participacao": "11/20"
+            },
+            {
+              "atividade": "B",
+              "participacao": "2/5"
+            },
+            {
+              "atividade": "C",
+              "participacao": "1/20"
+            }
+          ]
+        },
+        "timings": {
+          "A": 2,
+          "B": 3
+        },
+        "D": 4,
+        "constrangidas": [
+          "B"
+        ]
+      },
+      "expected": {
+        "schema": "concilium.exact-cost-criticality.v1",
+        "status": "AVALIADO",
+        "n_atividades": 3,
+        "n_pareto_frontier": 1,
+        "atividades": [
+          {
+            "atividade": "A",
+            "custo": {
+              "valor": "11/20",
+              "rank": 1,
+              "percentil": "1"
+            },
+            "duracao": {
+              "valor": "1/2",
+              "rank": 2,
+              "percentil": "1/2"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 2,
+              "percentil": "0"
+            },
+            "escore": "4/9",
+            "rank_lexicografico": 2,
+            "classe": "A",
+            "pareto_frontier": false
+          },
+          {
+            "atividade": "B",
+            "custo": {
+              "valor": "2/5",
+              "rank": 2,
+              "percentil": "1/2"
+            },
+            "duracao": {
+              "valor": "3/4",
+              "rank": 1,
+              "percentil": "1"
+            },
+            "recurso": {
+              "valor": "1",
+              "rank": 1,
+              "percentil": "1"
+            },
+            "escore": "43/72",
+            "rank_lexicografico": 1,
+            "classe": "A+",
+            "pareto_frontier": true
+          },
+          {
+            "atividade": "C",
+            "custo": {
+              "valor": "1/20",
+              "rank": 3,
+              "percentil": "0"
+            },
+            "duracao": {
+              "valor": "0",
+              "rank": 3,
+              "percentil": "0"
+            },
+            "recurso": {
+              "valor": "0",
+              "rank": 3,
+              "percentil": "0"
+            },
+            "escore": "1/36",
+            "rank_lexicografico": 3,
+            "classe": "B",
+            "pareto_frontier": false
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "cost_view_not_evaluated",
+      "hand_check": "per-activity cost view NOT_EVALUATED (P17_NAO_RECONCILIADO) -> NOT_EVALUATED with its reasons, no classes (N21.1).",
+      "case": {
+        "custo": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "P17_NAO_RECONCILIADO",
+              "detail": null
+            }
+          ]
+        },
+        "timings": {
+          "A": 2,
+          "B": 3,
+          "C": 1
+        },
+        "D": 4,
+        "constrangidas": [
+          "B"
+        ]
+      },
+      "expected": {
+        "schema": "concilium.exact-cost-criticality.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "P17_NAO_RECONCILIADO",
+            "detail": null
+          }
+        ]
+      }
+    }
+  ]
+}

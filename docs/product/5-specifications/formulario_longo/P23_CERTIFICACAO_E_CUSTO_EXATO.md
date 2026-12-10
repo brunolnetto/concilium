@@ -362,3 +362,15 @@ O custo de cada atividade é derivado **sob demanda** da reconciliação P17 (`p
 
 Evidência: oráculo `activity_cost_view_reference.py` e vetor `economic_activity_cost_v1.json`; paridade com `build_exact_activity_costs` e E2E ouro.
 
+## N21 — criticidade de custo exata (#228)
+
+O Skill 07 classifica as atividades em `A+`/`A`/`B`/`C` sobre o custo exato por atividade (N20) e as dimensões físicas do cronograma; nenhum custo de equipe legado é lido. Decisões do dono do produto (2026-12-10): a dimensão de sensibilidade de margem (fração de mão de obra) é removida — o P17 registra MO e EQ somados por atividade — e, sem custo exato, a criticidade de custo inteira não é avaliada.
+
+**N21.1 — estado.** A criticidade de custo é `AVALIADO` somente se a visão de custo por atividade (N20) está `AVALIADO`. Caso contrário é `NOT_EVALUATED` com os motivos da visão, sem classe alguma. A duração do projeto e o caminho crítico (físicos) são produzidos em qualquer caso. Um relatório de criticidade de custo persistido sem o esquema exato é descartado na leitura.
+
+**N21.2 — dimensões.** As atividades são as da visão N20, em ordem crescente de identificador. Para cada atividade `i`: `custo_i` = a participação `C_i / Σ_j C_j` de N20; `duracao_i = d_i / D`, com `d_i` o número de períodos do primeiro ao último período com execução da atividade no cronograma (zero sem execução) e `D` o mesmo para o projeto; `recurso_i = 1` se a alocação da atividade é `CONSTRANGIDO`, senão `0`. Todas são racionais exatos.
+
+**N21.3 — escore e classes.** `escore_i = 5/9·custo_i + 5/18·duracao_i + 1/6·recurso_i` (os pesos 0,50/0,25/0,15 renormalizados após a remoção da sensibilidade). O rank lexicográfico ordena por escore decrescente e, no empate, por identificador crescente. Com `n` atividades e rank `r`: `A+` se `r ≤ ⌈n/5⌉` (fronteira de Pareto), `A` se `r ≤ ⌈2n/5⌉`, `B` se `r ≤ ⌈7n/10⌉`, senão `C` — limites em aritmética inteira exata. Por dimensão, o rank é a posição na ordem decrescente do valor (empates pela ordem das atividades) e o percentil é `p / max(n − 1, 1)`, com `p` a primeira posição (base zero) do valor na ordem crescente.
+
+Evidência: oráculo `cost_criticality_reference.py` e vetor `economic_cost_criticality_v1.json`; paridade com o Skill 07 e E2E ouro.
+

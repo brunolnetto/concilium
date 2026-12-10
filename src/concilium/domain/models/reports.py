@@ -30,7 +30,9 @@ class ItemCriticidadeRelatorio(BaseModel):
     pareto_frontier: bool
     custo_share: float = Field(ge=0, le=1)
     duracao_share: float = Field(ge=0, le=1)
-    sensibilidade: float = Field(ge=0)
+    # #228 (P23 N21): sensibilidade removida; participação de custo exata ao lado da exibição.
+    sensibilidade: float | None = Field(default=None, ge=0)
+    custo_share_exato: str | None = None
     recurso_status: Literal["CONSTRANGIDO", "LIVRE"]
     decisoes_vinculadas: list[str] = Field(default_factory=list)  # IDs de DecisionLogEntry
 
@@ -52,17 +54,24 @@ class RelatorioCriticidade(BaseModel):
     total_B: int = 0
     total_C: int = 0
     custo_A_mais_pct: float = Field(default=0.0, ge=0, le=1)  # soma custo_share dos A+
+    custo_A_mais_exato: str | None = None  # #228: soma exata das participações dos A+
+    status: Literal["AVALIADO", "NOT_EVALUATED"] = "AVALIADO"
+    motivos: list[dict] = Field(default_factory=list)
 
     notas_engenheiro: str | None = None  # nota manual do engenheiro (opcional)
 
     def calcular_estatisticas(self) -> RelatorioCriticidade:
         """Recalcula contadores a partir dos itens. Retorna nova instância."""
         from collections import Counter
+        from fractions import Fraction
 
         c = Counter(item.classificacao for item in self.itens)
         custo_Aplus = sum(i.custo_share for i in self.itens if i.classificacao == "A+")
+        exatos = [i.custo_share_exato for i in self.itens if i.classificacao == "A+"]
+        exato = str(sum((Fraction(x) for x in exatos if x), Fraction(0))) if all(exatos) else None
         return self.model_copy(
             update={
+                "custo_A_mais_exato": exato,
                 "total_atividades": len(self.itens),
                 "total_A_mais": c["A+"],
                 "total_A": c["A"],
