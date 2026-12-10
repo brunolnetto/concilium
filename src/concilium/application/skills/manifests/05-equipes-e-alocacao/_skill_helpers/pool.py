@@ -82,8 +82,11 @@ def _resolve_rcpsp_spec(
         )
         if tariffs:
             exact_spec["p16_exact_tariffs"] = tariffs
+        if unknown:
+            # #224: which declared term is missing, per resource type, persisted with the contract.
+            exact_spec["p16_unknown_contracts"] = unknown
         if unknown and validacoes is not None:
-            sample = "; ".join(f"{k}: {v}" for k, v in list(sorted(unknown.items()))[:4])
+            sample = "; ".join(f"{k}: {v['motivo']}" for k, v in list(sorted(unknown.items()))[:4])
             validacoes.append(
                 ValidacaoItem(
                     codigo="VAL-P16-CONTRATO-DESCONHECIDO",
@@ -202,5 +205,3 @@ def _processar_pool_contratos(
         _validar_pool_contrato_ok(contratos_recurso, cadeias_perpetuacao, rcpsp_spec, rcpsp_derivado, validacoes)
         _validar_estagio3_inst_none(equipes, atribuicao, validacoes)
     return contratos_recurso, cadeias_perpetuacao
-
-

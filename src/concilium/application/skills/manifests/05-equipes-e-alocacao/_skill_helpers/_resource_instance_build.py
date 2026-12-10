@@ -230,12 +230,7 @@ def _build_p16_global_assignment_witness(
     )
     if not isinstance(source_id, str) or not source_id.strip():
         raise ValueError(f"P16-E {tipo_id}: tariff source_id is required")
-    if (
-        not isinstance(currency, str)
-        or len(currency) != 3
-        or not currency.isalpha()
-        or currency != currency.upper()
-    ):
+    if not isinstance(currency, str) or len(currency) != 3 or not currency.isalpha() or currency != currency.upper():
         raise ValueError(f"P16-E {tipo_id}: currency must be an explicit uppercase three-letter code")
     if not isinstance(category, str) or category not in {"MO", "EQ"}:
         raise ValueError(f"P16-E {tipo_id}: homogeneous resource category must be MO or EQ")
@@ -328,11 +323,7 @@ def _build_p16_global_assignment_witness(
 
     assignments: dict[int, dict[int, str]] = {chain.level: {} for chain in physical.chains}
     for index, week in enumerate(weeks):
-        events = [
-            item_id
-            for item_id, series in sorted(series_by_item.items())
-            for _ in range(series[index])
-        ]
+        events = [item_id for item_id, series in sorted(series_by_item.items()) for _ in range(series[index])]
         active_chains = sorted(
             (chain for chain in physical.chains if index in chain.active_week_indices),
             key=lambda chain: chain.level,
@@ -345,26 +336,31 @@ def _build_p16_global_assignment_witness(
     chains = []
     for chain in sorted(physical.chains, key=lambda entry: entry.level):
         assigned = assignments[chain.level]
-        chains.append({
-            "instance_id": chain.level,
-            "start_index": chain.start,
-            "end_exclusive_index": chain.end,
-            "start_week": weeks[chain.start],
-            "end_week": weeks[chain.end - 1],
-            "active_week_indices": list(chain.active_week_indices),
-            "active_weeks": chain.active_weeks,
-            "idle_weeks": chain.idle_weeks,
-            "active_weeks_iso": [weeks[index] for index in chain.active_week_indices],
-            "activity_by_week": {weeks[index]: item_id for index, item_id in sorted(assigned.items())},
-        })
-    postings = [{
-        "event_id": list(post.event_id),
-        "nature": post.nature.value,
-        "category": post.category,
-        "amount": _fraction_text(post.amount),
-        "source": post.source,
-        "week": post.week,
-    } for post in booked.postings]
+        chains.append(
+            {
+                "instance_id": chain.level,
+                "start_index": chain.start,
+                "end_exclusive_index": chain.end,
+                "start_week": weeks[chain.start],
+                "end_week": weeks[chain.end - 1],
+                "active_week_indices": list(chain.active_week_indices),
+                "active_weeks": chain.active_weeks,
+                "idle_weeks": chain.idle_weeks,
+                "active_weeks_iso": [weeks[index] for index in chain.active_week_indices],
+                "activity_by_week": {weeks[index]: item_id for index, item_id in sorted(assigned.items())},
+            }
+        )
+    postings = [
+        {
+            "event_id": list(post.event_id),
+            "nature": post.nature.value,
+            "category": post.category,
+            "amount": _fraction_text(post.amount),
+            "source": post.source,
+            "week": post.week,
+        }
+        for post in booked.postings
+    ]
 
     return {
         "schema": "p16-global-instance-assignment/v1",
@@ -408,12 +404,20 @@ def _build_p16_global_assignment_witness(
 
 
 def _build_instancias_for_tipo(
-    tipo_id: str, contrato, item_tipo_required: dict, item_total_peak: dict, sched_lookup: dict, validacoes: list,
+    tipo_id: str,
+    contrato,
+    item_tipo_required: dict,
+    item_total_peak: dict,
+    sched_lookup: dict,
+    validacoes: list,
     p16_tariff_spec: dict | None = None,
+    p16_unknown: dict | None = None,
 ) -> tuple:
     """Builds instancias/composicoes/resumo for a single tipo_id contrato."""
     n = contrato.quantidade_contratada
     contrato.p16_global_assignment = None
+    # #224: an unknown contract keeps the declared terms at fault next to the missing witness.
+    contrato.p16_contrato_desconhecido = dict(p16_unknown) if p16_tariff_spec is None and p16_unknown else None
     if n <= 0:
         return [], [], []
     # Lightweight legacy contracts may predate these optional provenance fields.
@@ -448,7 +452,10 @@ def _build_instancias_for_tipo(
             )
         )
     items_data = _collect_items_data_for_tipo(
-        tipo_id, item_tipo_required, item_total_peak, sched_lookup,
+        tipo_id,
+        item_tipo_required,
+        item_total_peak,
+        sched_lookup,
         demand_by_item=exact,
         fronts_by_item=front_provenance if exact is not None else None,
     )
@@ -464,7 +471,10 @@ def _build_instancias_for_tipo(
         if not items_data:
             raise ValueError(f"P16-E {tipo_id}: exact tariff declared without active physical demand")
         contrato.p16_global_assignment = _build_p16_global_assignment_witness(
-            tipo_id, contrato, items_data, p16_tariff_spec,
+            tipo_id,
+            contrato,
+            items_data,
+            p16_tariff_spec,
         )
     if not items_data:
         return [], [], []
@@ -575,6 +585,8 @@ def _build_instancias_recurso(
     if raw_p16_tariffs is not None and not isinstance(raw_p16_tariffs, dict):
         raise ValueError("P16-E p16_exact_tariffs must be a resource-type mapping")
     p16_tariffs = raw_p16_tariffs or {}
+    raw_unknown = rcpsp_spec.get("p16_unknown_contracts")
+    p16_unknown = raw_unknown if isinstance(raw_unknown, dict) else {}
     if any(not isinstance(resource, str) or not resource for resource in p16_tariffs):
         raise ValueError("P16-E tariff resource identifiers must be nonempty strings")
 
@@ -605,6 +617,7 @@ def _build_instancias_recurso(
             contrato,
             contrato.p16_global_assignment,
             dict(contrato.mobilizacao_por_instancia),
+            contrato.p16_contrato_desconhecido,
         )
         for contrato in contrato_map.values()
     ]
@@ -612,8 +625,14 @@ def _build_instancias_recurso(
     try:
         for tipo_id, contrato in contrato_map.items():
             insts, comps, resumos = _build_instancias_for_tipo(
-                tipo_id, contrato, item_tipo_required, item_total_peak, sched_lookup, validacoes,
+                tipo_id,
+                contrato,
+                item_tipo_required,
+                item_total_peak,
+                sched_lookup,
+                validacoes,
                 p16_tariff_spec=p16_tariffs.get(tipo_id),
+                p16_unknown=p16_unknown.get(tipo_id),
             )
             all_instancias.extend(insts)
             all_composicoes.extend(comps)
@@ -621,12 +640,11 @@ def _build_instancias_recurso(
     except Exception:
         # A multi-type P16 call is atomic: failure of one resource must not
         # persist a partial global witness or lifecycle projection for another.
-        for contrato, prior_witness, prior_mobilizations in previous_contract_state:
+        for contrato, prior_witness, prior_mobilizations, prior_unknown in previous_contract_state:
             contrato.p16_global_assignment = prior_witness
             contrato.mobilizacao_por_instancia = prior_mobilizations
+            contrato.p16_contrato_desconhecido = prior_unknown
         del validacoes[validation_count_before_p16:]
         raise
 
     return all_instancias, all_composicoes, all_resumos
-
-

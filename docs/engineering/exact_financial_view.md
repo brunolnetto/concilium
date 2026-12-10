@@ -65,7 +65,7 @@ Derivados apenas do que o canônico registra, em ordem determinística:
 |---|---|
 | `SEM_CANONICO`, `RESULTADO_AUSENTE` | canônico/`resultado` ausente |
 | `SEM_CONTRATOS_DE_POOL` | `contratos_recurso` vazio (N8) |
-| `CONTRATO_SEM_TESTEMUNHA_P16` | contratos sem `p16_global_assignment` (N8); `detail` lista os ids |
+| `CONTRATO_SEM_TESTEMUNHA_P16` | contratos sem `p16_global_assignment` (N8); `detail` lista os ids; `action` nomeia, por tipo de recurso, o termo declarado em falta gravado em `p16_contrato_desconhecido` (N11.1, #224), ou a causa de catálogo |
 | `CONSUMO_P18_AUSENTE` | pool testemunhado, mas `p18_consumption_preview` ausente |
 | `ESCOPO_INDIRETOS_CANTEIRO` | `pricing_diagnostics.reason` cita o escopo de indiretos de canteiro (N10) |
 | `BDI_PROJETO_NAO_EXATO` | `reason` cita `bdi_projeto_exato` / ponto flutuante (N9.1) |

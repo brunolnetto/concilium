@@ -17,6 +17,7 @@ def _finite_numeric_equals(value: object, expected: int) -> bool:
         return False
     return numeric.is_finite() and numeric == Decimal(expected)
 
+
 CategoriaRecurso = Literal["EQUIPAMENTO", "MAQUINARIO", "EQUIPE", "MATERIAL"]
 CriticidadeRecurso = Literal["CRITICA", "NORMAL", "OPCIONAL"]
 StatusAlocacao = Literal["PLANEJADA", "ATIVA", "COMPLETADA", "CANCELADA"]
@@ -45,9 +46,7 @@ class RecursoPool(BaseModel):
     quantidade_disponivel: int = Field(ge=0)
     data_aquisicao: date | None = None
     custo_aquisicao_total: float = Field(ge=0, default=0.0)
-    proveniencia: Literal[
-        "CONFIGURADO", "DERIVADO_SKILL03", "DERIVADO_SKILL05", "LEGACY_UNVERIFIED"
-    ] = "CONFIGURADO"
+    proveniencia: Literal["CONFIGURADO", "DERIVADO_SKILL03", "DERIVADO_SKILL05", "LEGACY_UNVERIFIED"] = "CONFIGURADO"
 
     @model_validator(mode="before")
     @classmethod
@@ -180,6 +179,10 @@ class RecursoContrato(BaseModel):
     # P16-E opt-in witness: exact assignment for fixed, verified physical demand.
     # It is deliberately separate from legacy cost projections and is not PROJECT_GO.
     p16_global_assignment: dict[str, object] | None = None
+    # #224: when P16 has no witness because the contract is UNKNOWN_CONTRACT, why:
+    # {"origem": "DECLARACAO"|"CATALOGO", "termos": [declared term fields at fault], "motivo": text}.
+    # None when the contract is witnessed or the cause was not recorded (older canonicals).
+    p16_contrato_desconhecido: dict[str, object] | None = None
     # ADR-080: semana de mobilização por instância (número → semana ISO).
     # {} = todas as instâncias são mobilizadas desde semana_inicio (comportamento legado).
     mobilizacao_por_instancia: dict[int, str] = Field(default_factory=dict)
@@ -202,9 +205,7 @@ class RecursoContrato(BaseModel):
     custo_unit_semanal_mat: float = 0.0  # taxa material por unidade×semana (apenas ativa)
     rho_idle_eq: float = 1.0  # fração da taxa EQ cobrada em standby (idle/ativa)
     # P13-B: explicit commercial selector; None is legacy/NOT_EVALUATED, never baseline.
-    regime_economico_p13: Literal[
-        "FULL_RATE_STANDBY", "DISCOUNTED_STANDBY", "EXPLICIT_OFF_HIRE"
-    ] | None = None
+    regime_economico_p13: Literal["FULL_RATE_STANDBY", "DISCOUNTED_STANDBY", "EXPLICIT_OFF_HIRE"] | None = None
     origem_regime_p13: str | None = None  # independently declared contract provenance
     moeda_regime_p13: str | None = None  # no implicit BRL/USD fallback
     # ADR-088: sub-decomposição de EQ (locacao | manutencao)
@@ -476,5 +477,3 @@ class ConflitoPico(BaseModel):
 
 
 # ── ADR-009: Indirect Costs as First-Class Models ─────────────────────────────
-
-

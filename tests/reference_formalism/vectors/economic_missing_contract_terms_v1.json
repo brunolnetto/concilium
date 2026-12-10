@@ -1,0 +1,233 @@
+{
+  "protocol": "formalism-contract-missing-terms/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "0fa24c6d50d1f2584f167066b421351fb44ed56b",
+    "clauses": [
+      "N8",
+      "N11",
+      "N11.1"
+    ],
+    "scope": "which declared contract term (N8) is at fault for an UNKNOWN_CONTRACT resource, in N8 order; the not-evaluated view names it per resource type in its action (N11.1, #224)",
+    "rounding": "n/a (exact rationals; floats are not exact)"
+  },
+  "vectors": [
+    {
+      "case_id": "no_terms_declared",
+      "hand_check": "The project declares no contract_terms: every required N8 term is missing.",
+      "case": {
+        "declared": false
+      },
+      "expected": [
+        "regime",
+        "mobilize",
+        "demobilize",
+        "max_idle_gap",
+        "source"
+      ]
+    },
+    {
+      "case_id": "default_without_mob_demob",
+      "hand_check": "Default lacks mobilize and demobilize; no override: both missing, in N8 order.",
+      "case": {
+        "default": {
+          "regime": "FULL_RATE_STANDBY",
+          "max_idle_gap": 1,
+          "source": "contrato-locacao-2026"
+        }
+      },
+      "expected": [
+        "mobilize",
+        "demobilize"
+      ]
+    },
+    {
+      "case_id": "override_completes_default",
+      "hand_check": "Default lacks demobilize; the resource override declares it: merged field by field, complete.",
+      "case": {
+        "default": {
+          "regime": "FULL_RATE_STANDBY",
+          "mobilize": "500",
+          "max_idle_gap": 1,
+          "source": "contrato-locacao-2026"
+        },
+        "override": {
+          "demobilize": "0"
+        },
+        "catalog_active_week": "1000"
+      },
+      "expected": []
+    },
+    {
+      "case_id": "source_not_declared",
+      "hand_check": "Only the provenance is absent: source missing.",
+      "case": {
+        "default": {
+          "regime": "FULL_RATE_STANDBY",
+          "mobilize": "500",
+          "demobilize": "300",
+          "max_idle_gap": 1
+        }
+      },
+      "expected": [
+        "source"
+      ]
+    },
+    {
+      "case_id": "unsupported_regime",
+      "hand_check": "EXPLICIT_OFF_HIRE is not a supported standby regime (N8): regime at fault.",
+      "case": {
+        "default": {
+          "regime": "EXPLICIT_OFF_HIRE",
+          "mobilize": "500",
+          "demobilize": "300",
+          "max_idle_gap": 1,
+          "source": "contrato-locacao-2026"
+        },
+        "catalog_active_week": "1000"
+      },
+      "expected": [
+        "regime"
+      ]
+    },
+    {
+      "case_id": "fractional_idle_gap",
+      "hand_check": "max_idle_gap must be an integer >= 0: 1.5 is at fault.",
+      "case": {
+        "default": {
+          "regime": "FULL_RATE_STANDBY",
+          "mobilize": "500",
+          "demobilize": "300",
+          "max_idle_gap": 1.5,
+          "source": "contrato-locacao-2026"
+        },
+        "catalog_active_week": "1000"
+      },
+      "expected": [
+        "max_idle_gap"
+      ]
+    },
+    {
+      "case_id": "blank_source",
+      "hand_check": "A blank source is not a provenance.",
+      "case": {
+        "default": {
+          "regime": "FULL_RATE_STANDBY",
+          "mobilize": "500",
+          "demobilize": "300",
+          "max_idle_gap": 1,
+          "source": "  "
+        },
+        "catalog_active_week": "1000"
+      },
+      "expected": [
+        "source"
+      ]
+    },
+    {
+      "case_id": "discounted_without_idle",
+      "hand_check": "DISCOUNTED_STANDBY needs a declared idle_week.",
+      "case": {
+        "default": {
+          "regime": "DISCOUNTED_STANDBY",
+          "mobilize": "500",
+          "demobilize": "300",
+          "max_idle_gap": 1,
+          "source": "contrato-locacao-2026"
+        },
+        "catalog_active_week": "1000"
+      },
+      "expected": [
+        "idle_week"
+      ]
+    },
+    {
+      "case_id": "discounted_idle_not_below_active",
+      "hand_check": "DISCOUNTED_STANDBY idle 1000 is not below the active 1000.",
+      "case": {
+        "default": {
+          "regime": "DISCOUNTED_STANDBY",
+          "mobilize": "500",
+          "demobilize": "300",
+          "max_idle_gap": 1,
+          "source": "contrato-locacao-2026",
+          "idle_week": "1000"
+        },
+        "catalog_active_week": "1000"
+      },
+      "expected": [
+        "idle_week"
+      ]
+    },
+    {
+      "case_id": "full_rate_idle_differs",
+      "hand_check": "FULL_RATE_STANDBY with a declared idle_week different from the active tariff.",
+      "case": {
+        "default": {
+          "regime": "FULL_RATE_STANDBY",
+          "mobilize": "500",
+          "demobilize": "300",
+          "max_idle_gap": 1,
+          "source": "contrato-locacao-2026",
+          "idle_week": "999"
+        },
+        "catalog_active_week": "1000"
+      },
+      "expected": [
+        "idle_week"
+      ]
+    },
+    {
+      "case_id": "float_mobilize",
+      "hand_check": "mobilize given as a float is not exact (CONVENCOES §5).",
+      "case": {
+        "default": {
+          "regime": "FULL_RATE_STANDBY",
+          "mobilize": 500.0,
+          "demobilize": "300",
+          "max_idle_gap": 1,
+          "source": "contrato-locacao-2026"
+        },
+        "catalog_active_week": "1000"
+      },
+      "expected": [
+        "mobilize"
+      ]
+    },
+    {
+      "case_id": "float_active_week",
+      "hand_check": "A declared active_week in floating point is not exact.",
+      "case": {
+        "default": {
+          "regime": "FULL_RATE_STANDBY",
+          "mobilize": "500",
+          "demobilize": "300",
+          "max_idle_gap": 1,
+          "source": "contrato-locacao-2026"
+        },
+        "override": {
+          "active_week": 1200.5
+        }
+      },
+      "expected": [
+        "active_week"
+      ]
+    },
+    {
+      "case_id": "complete_discounted",
+      "hand_check": "DISCOUNTED_STANDBY with idle 600 below active 1000: complete, no term at fault.",
+      "case": {
+        "default": {
+          "regime": "DISCOUNTED_STANDBY",
+          "mobilize": "500",
+          "demobilize": "300",
+          "max_idle_gap": 1,
+          "source": "contrato-locacao-2026",
+          "idle_week": "600"
+        },
+        "catalog_active_week": "1000"
+      },
+      "expected": []
+    }
+  ]
+}
