@@ -384,3 +384,28 @@ O envelope de catálogo de N2 é calculado por item da EAP (`C^cat_i = C_i^{cat,
 **N22.2 — leitura.** O envelope por item é `AVALIADO` somente se o resultado exato está `AVALIADO` (N12.1) e o envelope persistido é coerente: esquema exato; ao menos um item; identificadores não vazios e sem repetição; valores não negativos; `contratual + consumivel = total` em cada item; `Σ total_i = total = pricing_diagnostics.catalog_benchmark`; e a impressão digital recalculada igual à persistida. Sem envelope persistido é `NOT_EVALUATED` com `ENVELOPE_AUSENTE`; com o resultado exato não avaliado, com os motivos de N11; qualquer incoerência é `NOT_EVALUATED` com `ENVELOPE_INCOERENTE` (o detalhe nomeia a condição), sem número algum.
 
 Evidência: oráculo `catalog_envelope_items_reference.py` e vetor `economic_catalog_envelope_items_v1.json`; paridade com o leitor e E2E ouro (os itens persistidos são os do oráculo independente de N2, `catalog_envelope_reference.py`, sobre os registros de catálogo do cenário).
+
+## N23 — ponto de equilíbrio por item exato (decisão, #254)
+
+O ponto de equilíbrio legado comparava a venda de catálogo sem BDI com o custo de equipe legado, em ponto flutuante, com uma camada "autônoma" contrafactual. Decisões do dono do produto (2026-12-10, registradas no #254) para a reconstrução sobre os ledgers exatos (#257–#259); esta cláusula fixa as grandezas, não a implementação.
+
+**N23.1 — gap e razão.** Para cada item `i` da EAP: `C_i` é a soma, sobre as atividades do item, do custo exato por atividade de N20; `C^cat_i` é o envelope de catálogo por item de N22. O gap é o custo acima do catálogo, `gap_i = C_i − C^cat_i` (positivo = mais caro que o catálogo), e a razão é `R_i = C_i / C^cat_i` (N5), com estado `OK` se `R_i ≤ 5/4`, `AVISO` se `R_i ≤ 3/2`, senão `ERRO`. `R_i` substitui as "frentes equivalentes necessárias". Ambos são racionais exatos e só existem se N20 e N22 estão `AVALIADO`; caso contrário o item é `NOT_EVALUATED` com os motivos deles.
+
+**N23.2 — camada autônoma removida.** O custo da execução autônoma (a equipe do item contratada isoladamente, fora do pool), o `gap_pool` e as grandezas derivadas não existem: são contrafactuais que nenhum ledger registra (como N19.5). O custo do pool aparece exatamente na coluna de alocação (N23.3).
+
+**N23.3 — decomposição.** O catálogo paga apenas as horas produtivas nominais; o gap mostra a logística de alocação e as ineficiências. Com `T^cat = γ_i^K·d·h` (custo semanal de catálogo da equipe padrão), `T^K = Σ_r n_r τ_r^{ativo}` (custo semanal ativo contratado da mesma equipe, P16), `m_j` as frentes na semana `j`, `g_j = F(m_j)/F(1)`, `f^J_j`, `f^C_j`, `f^P_j` os fatores de jornada (ociosidade diária), calendário (dias trabalhados) e praticabilidade (clima), e `φ_j` a fração de fechamento:
+
+- **alocação** = `standby_mobilizacao_i` de N20 (standby alocado + mobilização/desmobilização);
+- **tarifa contratual** = `Σ_j m_j (T^K − T^cat)` — diferença de preço contrato × catálogo, nula sem tarifa ativa declarada;
+- **escala** = `T^cat Σ_j (m_j − g_j)` — só com grafo de fluxo declarado e mais de uma frente; sem grafo é identicamente nula e não é exibida; nada é inferido;
+- **jornada** = `T^cat Σ_j g_j (1 − f^J_j)`;
+- **calendário** = `T^cat Σ_j g_j f^J_j (1 − f^C_j)`;
+- **clima** = `T^cat Σ_j g_j f^J_j f^C_j (1 − f^P_j)`;
+- **fechamento** = `T^cat Σ_j g_j f^J_j f^C_j f^P_j (1 − φ_j)` — a última semana parcial cobrada inteira (granularidade semanal da contratação, não perda de produtividade);
+- **consumíveis** = `C_i^V − C_i^{cat,V}` — nula quando os preços do P18 são os do catálogo.
+
+Os três fatores multiplicativos são atribuídos na ordem fixa jornada → calendário → clima (sequencial, exata e conferível à mão; não Shapley). As colunas somam exatamente `gap_i`.
+
+**N23.4 — pré-condições da decomposição.** A decomposição só é `AVALIADO` se: os fatores `f^J`, `f^C`, `f^P`, `φ` e `g` são lidos como racionais exatos da testemunha do cronograma (fatores persistidos arredondados não servem); a produtividade física por frente é igual ao `ρ_i` do catálogo; o custo contratual ativo do item é `Σ_j m_j T^K`; e as colunas somam `gap_i`. Qualquer falha deixa a decomposição `NOT_EVALUATED` com o motivo, sem coluna estimada; o gap, `R_i` e a coluna de alocação continuam exatos.
+
+**N23.5 — diagnóstico.** Os únicos fatores causais do gap são os de N23.3; o diagnóstico textual nomeia as colunas dominantes e nenhum outro fator.
