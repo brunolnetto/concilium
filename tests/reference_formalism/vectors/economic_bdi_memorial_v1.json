@@ -1,0 +1,1643 @@
+{
+  "protocol": "formalism-bdi-memorial/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "627dce43411039fc09c64aeb1774203175e92d57",
+    "clauses": [
+      "N14",
+      "N14.1",
+      "N14.2",
+      "N14.3"
+    ],
+    "scope": "exact BDI memorial: TCU beta per category from declared layers, ledger amounts reproduce the price, fail-closed on incoherence",
+    "rounding": "none (exact rationals)"
+  },
+  "vectors": [
+    {
+      "case_id": "fixture_ledger_reproduces_price",
+      "hand_check": "EQ: (1+1/10)(1+1/11)-1 = 1/5, 14*(6/5)=84/5; MAT: (5/4)(6/5)-1=1/2, 5/2*3/2=15/4; IND 1/4, 9*5/4=45/4; total cost 51/2, price 159/5, bdi (159/5)/(51/2) - 1 = 63/255 = 21/85; MO bdi 1/10 < piso 1/4 -> abaixo_do_piso (N14.2/N14.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "markup_layers": {
+          "schema": "concilium.p21.markup-layers.v1",
+          "formula": "TCU_ACORDAO_2622_2013",
+          "rates": {
+            "COMB": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "2/11",
+              "taxes": {}
+            },
+            "EQ": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/11",
+              "taxes": {}
+            },
+            "IND": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/4",
+              "taxes": {}
+            },
+            "MAT": {
+              "ac": "1/4",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/5",
+              "taxes": {}
+            },
+            "MO": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/10",
+              "taxes": {}
+            }
+          },
+          "provenance": null,
+          "by_category": {
+            "COMB": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            },
+            "EQ": {
+              "cost": "14",
+              "overhead_ac": "7/5",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "7/5",
+              "profit": "7/5",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "84/5"
+            },
+            "IND": {
+              "cost": "9",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "9/4",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "45/4"
+            },
+            "MAT": {
+              "cost": "5/2",
+              "overhead_ac": "5/8",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "5/8",
+              "profit": "5/8",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "15/4"
+            },
+            "MO": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            }
+          },
+          "total": {
+            "cost": "51/2",
+            "overhead_ac": "81/40",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "81/40",
+            "profit": "171/40",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "159/5"
+          },
+          "bdi_floor_by_category": {
+            "COMB": "1/10",
+            "EQ": "1/10",
+            "IND": "1/10",
+            "MAT": "1/10",
+            "MO": "1/4"
+          },
+          "bdi_below_category_floor": [
+            "MO"
+          ]
+        },
+        "pricing_gates": {
+          "schema": "concilium.p21.pricing-gates.v1",
+          "certification_intent": "PREVIEW",
+          "status": "PASS",
+          "regulatory_status": "PASS",
+          "profitability_status": "PASS",
+          "regulatory_basis_amount": "25",
+          "regulatory_basis_currency": "BRL",
+          "regulatory_basis_fingerprint": "scope-fp",
+          "regulatory_basis_source": "regulatory",
+          "regulatory_bdi_rate": "34/125",
+          "regulatory_bdi_floor": "1/10",
+          "profit_amount": "63/10",
+          "realized_margin": "21/106",
+          "profit_layer_amount": "171/40",
+          "profit_layer_share": "57/424",
+          "minimum_profit_margin": "0",
+          "regulatory_basis_reference": "regulatory-ref",
+          "regulatory_basis_minimum_rate": "1/10",
+          "reasons": ""
+        }
+      },
+      "expected": {
+        "schema": "concilium.exact-bdi-memorial.v1",
+        "status": "AVALIADO",
+        "formula": "TCU_ACORDAO_2622_2013",
+        "categorias": [
+          {
+            "categoria": "MO",
+            "ac": "0",
+            "rsg": "0",
+            "df": "0",
+            "l": "1/10",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "1/10",
+            "piso": "1/4",
+            "abaixo_do_piso": true,
+            "custo": "0",
+            "overhead": "0",
+            "lucro": "0",
+            "tributos_valor": "0",
+            "preco": "0"
+          },
+          {
+            "categoria": "EQ",
+            "ac": "1/10",
+            "rsg": "0",
+            "df": "0",
+            "l": "1/11",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "1/5",
+            "piso": "1/10",
+            "abaixo_do_piso": false,
+            "custo": "14",
+            "overhead": "7/5",
+            "lucro": "7/5",
+            "tributos_valor": "0",
+            "preco": "84/5"
+          },
+          {
+            "categoria": "MAT",
+            "ac": "1/4",
+            "rsg": "0",
+            "df": "0",
+            "l": "1/5",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "1/2",
+            "piso": "1/10",
+            "abaixo_do_piso": false,
+            "custo": "5/2",
+            "overhead": "5/8",
+            "lucro": "5/8",
+            "tributos_valor": "0",
+            "preco": "15/4"
+          },
+          {
+            "categoria": "COMB",
+            "ac": "1/10",
+            "rsg": "0",
+            "df": "0",
+            "l": "2/11",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "3/10",
+            "piso": "1/10",
+            "abaixo_do_piso": false,
+            "custo": "0",
+            "overhead": "0",
+            "lucro": "0",
+            "tributos_valor": "0",
+            "preco": "0"
+          },
+          {
+            "categoria": "IND",
+            "ac": "0",
+            "rsg": "0",
+            "df": "0",
+            "l": "1/4",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "1/4",
+            "piso": "1/10",
+            "abaixo_do_piso": false,
+            "custo": "9",
+            "overhead": "0",
+            "lucro": "9/4",
+            "tributos_valor": "0",
+            "preco": "45/4"
+          }
+        ],
+        "total": {
+          "custo": "51/2",
+          "overhead": "81/40",
+          "lucro": "171/40",
+          "tributos_valor": "0",
+          "preco": "159/5",
+          "bdi": "21/85"
+        },
+        "gates": {
+          "regulatorio": "PASS",
+          "bdi_regulatorio": "34/125",
+          "piso_regulatorio": "1/10",
+          "lucro": "PASS",
+          "participacao_lucro_no_preco": "57/424",
+          "margem_minima_lucro": "0"
+        }
+      }
+    },
+    {
+      "case_id": "taxes_on_sale_price_enter_tcu_formula",
+      "hand_check": "EQ: (1+1/10+1/50)(1+1/100)(1+1/11)/(1-(1/20+13/2000)) - 1; MAT: (5/4)(6/5)/(1-3/100) - 1 = 3/2/(97/100) - 1 = 53/97; ledger price = cost*(1+bdi) per category (N14.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "markup_layers": {
+          "schema": "concilium.p21.markup-layers.v1",
+          "formula": "TCU_ACORDAO_2622_2013",
+          "rates": {
+            "COMB": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "2/11",
+              "taxes": {}
+            },
+            "EQ": {
+              "ac": "1/10",
+              "rsg": "1/50",
+              "df": "1/100",
+              "l": "1/11",
+              "taxes": {
+                "ISS": "1/20",
+                "PIS": "13/2000"
+              }
+            },
+            "IND": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/4",
+              "taxes": {}
+            },
+            "MAT": {
+              "ac": "1/4",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/5",
+              "taxes": {
+                "COFINS": "3/100"
+              }
+            },
+            "MO": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/10",
+              "taxes": {}
+            }
+          },
+          "provenance": null,
+          "by_category": {
+            "COMB": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            },
+            "EQ": {
+              "cost": "14",
+              "overhead_ac": "7/5",
+              "overhead_rsg": "7/25",
+              "overhead_df": "98/625",
+              "overhead": "1148/625",
+              "profit": "9898/6875",
+              "taxes": {
+                "ISS": "158368/172975",
+                "PIS": "514696/4324375"
+              },
+              "tax_total": "4473896/4324375",
+              "price": "633472/34595"
+            },
+            "IND": {
+              "cost": "9",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "9/4",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "45/4"
+            },
+            "MAT": {
+              "cost": "5/2",
+              "overhead_ac": "5/8",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "5/8",
+              "profit": "5/8",
+              "taxes": {
+                "COFINS": "45/388"
+              },
+              "tax_total": "45/388",
+              "price": "375/97"
+            },
+            "MO": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            }
+          },
+          "total": {
+            "cost": "51/2",
+            "overhead_ac": "81/40",
+            "overhead_rsg": "7/25",
+            "overhead_df": "98/625",
+            "overhead": "12309/5000",
+            "profit": "237309/55000",
+            "taxes": {
+              "COFINS": "45/388",
+              "ISS": "158368/172975",
+              "PIS": "514696/4324375"
+            },
+            "tax_total": "1930468523/1677857500",
+            "price": "448686811/13422860"
+          },
+          "bdi_floor_by_category": {
+            "COMB": "1/10",
+            "EQ": "1/10",
+            "IND": "1/10",
+            "MAT": "1/10",
+            "MO": "1/4"
+          },
+          "bdi_below_category_floor": [
+            "MO"
+          ]
+        },
+        "pricing_gates": {
+          "schema": "concilium.p21.pricing-gates.v1",
+          "certification_intent": "PREVIEW",
+          "status": "PASS",
+          "regulatory_status": "PASS",
+          "profitability_status": "PASS",
+          "regulatory_basis_amount": "25",
+          "regulatory_basis_currency": "BRL",
+          "regulatory_basis_fingerprint": "scope-fp",
+          "regulatory_basis_source": "regulatory",
+          "regulatory_bdi_rate": "113115311/335571500",
+          "regulatory_bdi_floor": "1/10",
+          "profit_amount": "106403881/13422860",
+          "realized_margin": "106403881/448686811",
+          "profit_layer_amount": "237309/55000",
+          "profit_layer_share": "14478934017/112171702750",
+          "minimum_profit_margin": "0",
+          "regulatory_basis_reference": "regulatory-ref",
+          "regulatory_basis_minimum_rate": "1/10",
+          "reasons": ""
+        }
+      },
+      "expected": {
+        "schema": "concilium.exact-bdi-memorial.v1",
+        "status": "AVALIADO",
+        "formula": "TCU_ACORDAO_2622_2013",
+        "categorias": [
+          {
+            "categoria": "MO",
+            "ac": "0",
+            "rsg": "0",
+            "df": "0",
+            "l": "1/10",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "1/10",
+            "piso": "1/4",
+            "abaixo_do_piso": true,
+            "custo": "0",
+            "overhead": "0",
+            "lucro": "0",
+            "tributos_valor": "0",
+            "preco": "0"
+          },
+          {
+            "categoria": "EQ",
+            "ac": "1/10",
+            "rsg": "1/50",
+            "df": "1/100",
+            "l": "1/11",
+            "tributos": {
+              "ISS": "1/20",
+              "PIS": "13/2000"
+            },
+            "tributos_total": "113/2000",
+            "bdi": "10653/34595",
+            "piso": "1/10",
+            "abaixo_do_piso": false,
+            "custo": "14",
+            "overhead": "1148/625",
+            "lucro": "9898/6875",
+            "tributos_valor": "4473896/4324375",
+            "preco": "633472/34595"
+          },
+          {
+            "categoria": "MAT",
+            "ac": "1/4",
+            "rsg": "0",
+            "df": "0",
+            "l": "1/5",
+            "tributos": {
+              "COFINS": "3/100"
+            },
+            "tributos_total": "3/100",
+            "bdi": "53/97",
+            "piso": "1/10",
+            "abaixo_do_piso": false,
+            "custo": "5/2",
+            "overhead": "5/8",
+            "lucro": "5/8",
+            "tributos_valor": "45/388",
+            "preco": "375/97"
+          },
+          {
+            "categoria": "COMB",
+            "ac": "1/10",
+            "rsg": "0",
+            "df": "0",
+            "l": "2/11",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "3/10",
+            "piso": "1/10",
+            "abaixo_do_piso": false,
+            "custo": "0",
+            "overhead": "0",
+            "lucro": "0",
+            "tributos_valor": "0",
+            "preco": "0"
+          },
+          {
+            "categoria": "IND",
+            "ac": "0",
+            "rsg": "0",
+            "df": "0",
+            "l": "1/4",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "1/4",
+            "piso": "1/10",
+            "abaixo_do_piso": false,
+            "custo": "9",
+            "overhead": "0",
+            "lucro": "9/4",
+            "tributos_valor": "0",
+            "preco": "45/4"
+          }
+        ],
+        "total": {
+          "custo": "51/2",
+          "overhead": "12309/5000",
+          "lucro": "237309/55000",
+          "tributos_valor": "1930468523/1677857500",
+          "preco": "448686811/13422860",
+          "bdi": "106403881/342282930"
+        },
+        "gates": {
+          "regulatorio": "PASS",
+          "bdi_regulatorio": "113115311/335571500",
+          "piso_regulatorio": "1/10",
+          "lucro": "PASS",
+          "participacao_lucro_no_preco": "14478934017/112171702750",
+          "margem_minima_lucro": "0"
+        }
+      }
+    },
+    {
+      "case_id": "not_evaluated_result_passes_reasons",
+      "hand_check": "exact result NAO_AVALIADO -> memorial NOT_EVALUATED with the result's reasons, no number (N14.1).",
+      "case": {
+        "financeiro": {
+          "status": "NAO_AVALIADO",
+          "motivos": [
+            {
+              "code": "P21_NAO_AVALIADO",
+              "detail": "missing p21_pricing_evidence"
+            }
+          ]
+        },
+        "markup_layers": {
+          "schema": "concilium.p21.markup-layers.v1",
+          "formula": "TCU_ACORDAO_2622_2013",
+          "rates": {
+            "COMB": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "2/11",
+              "taxes": {}
+            },
+            "EQ": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/11",
+              "taxes": {}
+            },
+            "IND": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/4",
+              "taxes": {}
+            },
+            "MAT": {
+              "ac": "1/4",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/5",
+              "taxes": {}
+            },
+            "MO": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/10",
+              "taxes": {}
+            }
+          },
+          "provenance": null,
+          "by_category": {
+            "COMB": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            },
+            "EQ": {
+              "cost": "14",
+              "overhead_ac": "7/5",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "7/5",
+              "profit": "7/5",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "84/5"
+            },
+            "IND": {
+              "cost": "9",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "9/4",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "45/4"
+            },
+            "MAT": {
+              "cost": "5/2",
+              "overhead_ac": "5/8",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "5/8",
+              "profit": "5/8",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "15/4"
+            },
+            "MO": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            }
+          },
+          "total": {
+            "cost": "51/2",
+            "overhead_ac": "81/40",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "81/40",
+            "profit": "171/40",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "159/5"
+          },
+          "bdi_floor_by_category": {
+            "COMB": "1/10",
+            "EQ": "1/10",
+            "IND": "1/10",
+            "MAT": "1/10",
+            "MO": "1/4"
+          },
+          "bdi_below_category_floor": [
+            "MO"
+          ]
+        },
+        "pricing_gates": {
+          "schema": "concilium.p21.pricing-gates.v1",
+          "certification_intent": "PREVIEW",
+          "status": "PASS",
+          "regulatory_status": "PASS",
+          "profitability_status": "PASS",
+          "regulatory_basis_amount": "25",
+          "regulatory_basis_currency": "BRL",
+          "regulatory_basis_fingerprint": "scope-fp",
+          "regulatory_basis_source": "regulatory",
+          "regulatory_bdi_rate": "34/125",
+          "regulatory_bdi_floor": "1/10",
+          "profit_amount": "63/10",
+          "realized_margin": "21/106",
+          "profit_layer_amount": "171/40",
+          "profit_layer_share": "57/424",
+          "minimum_profit_margin": "0",
+          "regulatory_basis_reference": "regulatory-ref",
+          "regulatory_basis_minimum_rate": "1/10",
+          "reasons": ""
+        }
+      },
+      "expected": {
+        "schema": "concilium.exact-bdi-memorial.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "P21_NAO_AVALIADO",
+            "detail": "missing p21_pricing_evidence"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "evaluated_without_layers",
+      "hand_check": "evaluated result but no markup_layers -> CAMADAS_AUSENTES (N14.1); defensive: by N12.1 a result without layers is itself NAO_AVALIADO.",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "markup_layers": null,
+        "pricing_gates": {
+          "schema": "concilium.p21.pricing-gates.v1",
+          "certification_intent": "PREVIEW",
+          "status": "PASS",
+          "regulatory_status": "PASS",
+          "profitability_status": "PASS",
+          "regulatory_basis_amount": "25",
+          "regulatory_basis_currency": "BRL",
+          "regulatory_basis_fingerprint": "scope-fp",
+          "regulatory_basis_source": "regulatory",
+          "regulatory_bdi_rate": "34/125",
+          "regulatory_bdi_floor": "1/10",
+          "profit_amount": "63/10",
+          "realized_margin": "21/106",
+          "profit_layer_amount": "171/40",
+          "profit_layer_share": "57/424",
+          "minimum_profit_margin": "0",
+          "regulatory_basis_reference": "regulatory-ref",
+          "regulatory_basis_minimum_rate": "1/10",
+          "reasons": ""
+        }
+      },
+      "expected": {
+        "schema": "concilium.exact-bdi-memorial.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CAMADAS_AUSENTES",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "missing_category_layers",
+      "hand_check": "IND absent from rates -> CAMADAS_AUSENTES (N14.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "markup_layers": {
+          "schema": "concilium.p21.markup-layers.v1",
+          "formula": "TCU_ACORDAO_2622_2013",
+          "rates": {
+            "COMB": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "2/11",
+              "taxes": {}
+            },
+            "EQ": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/11",
+              "taxes": {}
+            },
+            "MAT": {
+              "ac": "1/4",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/5",
+              "taxes": {}
+            },
+            "MO": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/10",
+              "taxes": {}
+            }
+          },
+          "provenance": null,
+          "by_category": {
+            "COMB": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            },
+            "EQ": {
+              "cost": "14",
+              "overhead_ac": "7/5",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "7/5",
+              "profit": "7/5",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "84/5"
+            },
+            "IND": {
+              "cost": "9",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "9/4",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "45/4"
+            },
+            "MAT": {
+              "cost": "5/2",
+              "overhead_ac": "5/8",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "5/8",
+              "profit": "5/8",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "15/4"
+            },
+            "MO": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            }
+          },
+          "total": {
+            "cost": "51/2",
+            "overhead_ac": "81/40",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "81/40",
+            "profit": "171/40",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "159/5"
+          },
+          "bdi_floor_by_category": {
+            "COMB": "1/10",
+            "EQ": "1/10",
+            "IND": "1/10",
+            "MAT": "1/10",
+            "MO": "1/4"
+          },
+          "bdi_below_category_floor": [
+            "MO"
+          ]
+        },
+        "pricing_gates": {
+          "schema": "concilium.p21.pricing-gates.v1",
+          "certification_intent": "PREVIEW",
+          "status": "PASS",
+          "regulatory_status": "PASS",
+          "profitability_status": "PASS",
+          "regulatory_basis_amount": "25",
+          "regulatory_basis_currency": "BRL",
+          "regulatory_basis_fingerprint": "scope-fp",
+          "regulatory_basis_source": "regulatory",
+          "regulatory_bdi_rate": "34/125",
+          "regulatory_bdi_floor": "1/10",
+          "profit_amount": "63/10",
+          "realized_margin": "21/106",
+          "profit_layer_amount": "171/40",
+          "profit_layer_share": "57/424",
+          "minimum_profit_margin": "0",
+          "regulatory_basis_reference": "regulatory-ref",
+          "regulatory_basis_minimum_rate": "1/10",
+          "reasons": ""
+        }
+      },
+      "expected": {
+        "schema": "concilium.exact-bdi-memorial.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CAMADAS_AUSENTES",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "price_not_sum_of_parts",
+      "hand_check": "EQ price 84/5 -> 17: 17 != 14 + 7/5 + 7/5 + 0 -> MEMORIAL_INCOERENTE (N14.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "markup_layers": {
+          "schema": "concilium.p21.markup-layers.v1",
+          "formula": "TCU_ACORDAO_2622_2013",
+          "rates": {
+            "COMB": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "2/11",
+              "taxes": {}
+            },
+            "EQ": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/11",
+              "taxes": {}
+            },
+            "IND": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/4",
+              "taxes": {}
+            },
+            "MAT": {
+              "ac": "1/4",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/5",
+              "taxes": {}
+            },
+            "MO": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/10",
+              "taxes": {}
+            }
+          },
+          "provenance": null,
+          "by_category": {
+            "COMB": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            },
+            "EQ": {
+              "cost": "14",
+              "overhead_ac": "7/5",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "7/5",
+              "profit": "7/5",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "17"
+            },
+            "IND": {
+              "cost": "9",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "9/4",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "45/4"
+            },
+            "MAT": {
+              "cost": "5/2",
+              "overhead_ac": "5/8",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "5/8",
+              "profit": "5/8",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "15/4"
+            },
+            "MO": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            }
+          },
+          "total": {
+            "cost": "51/2",
+            "overhead_ac": "81/40",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "81/40",
+            "profit": "171/40",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "159/5"
+          },
+          "bdi_floor_by_category": {
+            "COMB": "1/10",
+            "EQ": "1/10",
+            "IND": "1/10",
+            "MAT": "1/10",
+            "MO": "1/4"
+          },
+          "bdi_below_category_floor": [
+            "MO"
+          ]
+        },
+        "pricing_gates": {
+          "schema": "concilium.p21.pricing-gates.v1",
+          "certification_intent": "PREVIEW",
+          "status": "PASS",
+          "regulatory_status": "PASS",
+          "profitability_status": "PASS",
+          "regulatory_basis_amount": "25",
+          "regulatory_basis_currency": "BRL",
+          "regulatory_basis_fingerprint": "scope-fp",
+          "regulatory_basis_source": "regulatory",
+          "regulatory_bdi_rate": "34/125",
+          "regulatory_bdi_floor": "1/10",
+          "profit_amount": "63/10",
+          "realized_margin": "21/106",
+          "profit_layer_amount": "171/40",
+          "profit_layer_share": "57/424",
+          "minimum_profit_margin": "0",
+          "regulatory_basis_reference": "regulatory-ref",
+          "regulatory_basis_minimum_rate": "1/10",
+          "reasons": ""
+        }
+      },
+      "expected": {
+        "schema": "concilium.exact-bdi-memorial.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "MEMORIAL_INCOERENTE",
+            "detail": "EQ: preco != custo + overhead + lucro + tributos"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "rates_do_not_reproduce_price",
+      "hand_check": "EQ declared l 1/11 -> 1/10: bdi 1.1*1.1-1 = 21/100, 14*121/100 != 84/5 -> MEMORIAL_INCOERENTE (N14.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "markup_layers": {
+          "schema": "concilium.p21.markup-layers.v1",
+          "formula": "TCU_ACORDAO_2622_2013",
+          "rates": {
+            "COMB": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "2/11",
+              "taxes": {}
+            },
+            "EQ": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/10",
+              "taxes": {}
+            },
+            "IND": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/4",
+              "taxes": {}
+            },
+            "MAT": {
+              "ac": "1/4",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/5",
+              "taxes": {}
+            },
+            "MO": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/10",
+              "taxes": {}
+            }
+          },
+          "provenance": null,
+          "by_category": {
+            "COMB": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            },
+            "EQ": {
+              "cost": "14",
+              "overhead_ac": "7/5",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "7/5",
+              "profit": "7/5",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "84/5"
+            },
+            "IND": {
+              "cost": "9",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "9/4",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "45/4"
+            },
+            "MAT": {
+              "cost": "5/2",
+              "overhead_ac": "5/8",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "5/8",
+              "profit": "5/8",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "15/4"
+            },
+            "MO": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            }
+          },
+          "total": {
+            "cost": "51/2",
+            "overhead_ac": "81/40",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "81/40",
+            "profit": "171/40",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "159/5"
+          },
+          "bdi_floor_by_category": {
+            "COMB": "1/10",
+            "EQ": "1/10",
+            "IND": "1/10",
+            "MAT": "1/10",
+            "MO": "1/4"
+          },
+          "bdi_below_category_floor": [
+            "MO"
+          ]
+        },
+        "pricing_gates": {
+          "schema": "concilium.p21.pricing-gates.v1",
+          "certification_intent": "PREVIEW",
+          "status": "PASS",
+          "regulatory_status": "PASS",
+          "profitability_status": "PASS",
+          "regulatory_basis_amount": "25",
+          "regulatory_basis_currency": "BRL",
+          "regulatory_basis_fingerprint": "scope-fp",
+          "regulatory_basis_source": "regulatory",
+          "regulatory_bdi_rate": "34/125",
+          "regulatory_bdi_floor": "1/10",
+          "profit_amount": "63/10",
+          "realized_margin": "21/106",
+          "profit_layer_amount": "171/40",
+          "profit_layer_share": "57/424",
+          "minimum_profit_margin": "0",
+          "regulatory_basis_reference": "regulatory-ref",
+          "regulatory_basis_minimum_rate": "1/10",
+          "reasons": ""
+        }
+      },
+      "expected": {
+        "schema": "concilium.exact-bdi-memorial.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "MEMORIAL_INCOERENTE",
+            "detail": "EQ: preco != custo * (1 + bdi)"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "total_not_sum_of_categories",
+      "hand_check": "total.price 159/5 -> 32: != 0+84/5+15/4+0+45/4 -> MEMORIAL_INCOERENTE (N14.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "markup_layers": {
+          "schema": "concilium.p21.markup-layers.v1",
+          "formula": "TCU_ACORDAO_2622_2013",
+          "rates": {
+            "COMB": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "2/11",
+              "taxes": {}
+            },
+            "EQ": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/11",
+              "taxes": {}
+            },
+            "IND": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/4",
+              "taxes": {}
+            },
+            "MAT": {
+              "ac": "1/4",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/5",
+              "taxes": {}
+            },
+            "MO": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/10",
+              "taxes": {}
+            }
+          },
+          "provenance": null,
+          "by_category": {
+            "COMB": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            },
+            "EQ": {
+              "cost": "14",
+              "overhead_ac": "7/5",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "7/5",
+              "profit": "7/5",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "84/5"
+            },
+            "IND": {
+              "cost": "9",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "9/4",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "45/4"
+            },
+            "MAT": {
+              "cost": "5/2",
+              "overhead_ac": "5/8",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "5/8",
+              "profit": "5/8",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "15/4"
+            },
+            "MO": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            }
+          },
+          "total": {
+            "cost": "51/2",
+            "overhead_ac": "81/40",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "81/40",
+            "profit": "171/40",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "32"
+          },
+          "bdi_floor_by_category": {
+            "COMB": "1/10",
+            "EQ": "1/10",
+            "IND": "1/10",
+            "MAT": "1/10",
+            "MO": "1/4"
+          },
+          "bdi_below_category_floor": [
+            "MO"
+          ]
+        },
+        "pricing_gates": {
+          "schema": "concilium.p21.pricing-gates.v1",
+          "certification_intent": "PREVIEW",
+          "status": "PASS",
+          "regulatory_status": "PASS",
+          "profitability_status": "PASS",
+          "regulatory_basis_amount": "25",
+          "regulatory_basis_currency": "BRL",
+          "regulatory_basis_fingerprint": "scope-fp",
+          "regulatory_basis_source": "regulatory",
+          "regulatory_bdi_rate": "34/125",
+          "regulatory_bdi_floor": "1/10",
+          "profit_amount": "63/10",
+          "realized_margin": "21/106",
+          "profit_layer_amount": "171/40",
+          "profit_layer_share": "57/424",
+          "minimum_profit_margin": "0",
+          "regulatory_basis_reference": "regulatory-ref",
+          "regulatory_basis_minimum_rate": "1/10",
+          "reasons": ""
+        }
+      },
+      "expected": {
+        "schema": "concilium.exact-bdi-memorial.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "MEMORIAL_INCOERENTE",
+            "detail": "total.preco != soma das categorias"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "no_floor_declared_never_below",
+      "hand_check": "no bdi_floor_by_category -> piso null and abaixo_do_piso false for every category (N14.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "markup_layers": {
+          "schema": "concilium.p21.markup-layers.v1",
+          "formula": "TCU_ACORDAO_2622_2013",
+          "rates": {
+            "COMB": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "2/11",
+              "taxes": {}
+            },
+            "EQ": {
+              "ac": "1/10",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/11",
+              "taxes": {}
+            },
+            "IND": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/4",
+              "taxes": {}
+            },
+            "MAT": {
+              "ac": "1/4",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/5",
+              "taxes": {}
+            },
+            "MO": {
+              "ac": "0",
+              "rsg": "0",
+              "df": "0",
+              "l": "1/10",
+              "taxes": {}
+            }
+          },
+          "provenance": null,
+          "by_category": {
+            "COMB": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            },
+            "EQ": {
+              "cost": "14",
+              "overhead_ac": "7/5",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "7/5",
+              "profit": "7/5",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "84/5"
+            },
+            "IND": {
+              "cost": "9",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "9/4",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "45/4"
+            },
+            "MAT": {
+              "cost": "5/2",
+              "overhead_ac": "5/8",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "5/8",
+              "profit": "5/8",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "15/4"
+            },
+            "MO": {
+              "cost": "0",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "overhead": "0",
+              "profit": "0",
+              "taxes": {},
+              "tax_total": "0",
+              "price": "0"
+            }
+          },
+          "total": {
+            "cost": "51/2",
+            "overhead_ac": "81/40",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "81/40",
+            "profit": "171/40",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "159/5"
+          },
+          "bdi_below_category_floor": [
+            "MO"
+          ]
+        },
+        "pricing_gates": {
+          "schema": "concilium.p21.pricing-gates.v1",
+          "certification_intent": "PREVIEW",
+          "status": "PASS",
+          "regulatory_status": "PASS",
+          "profitability_status": "PASS",
+          "regulatory_basis_amount": "25",
+          "regulatory_basis_currency": "BRL",
+          "regulatory_basis_fingerprint": "scope-fp",
+          "regulatory_basis_source": "regulatory",
+          "regulatory_bdi_rate": "34/125",
+          "regulatory_bdi_floor": "1/10",
+          "profit_amount": "63/10",
+          "realized_margin": "21/106",
+          "profit_layer_amount": "171/40",
+          "profit_layer_share": "57/424",
+          "minimum_profit_margin": "0",
+          "regulatory_basis_reference": "regulatory-ref",
+          "regulatory_basis_minimum_rate": "1/10",
+          "reasons": ""
+        }
+      },
+      "expected": {
+        "schema": "concilium.exact-bdi-memorial.v1",
+        "status": "AVALIADO",
+        "formula": "TCU_ACORDAO_2622_2013",
+        "categorias": [
+          {
+            "categoria": "MO",
+            "ac": "0",
+            "rsg": "0",
+            "df": "0",
+            "l": "1/10",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "1/10",
+            "piso": null,
+            "abaixo_do_piso": false,
+            "custo": "0",
+            "overhead": "0",
+            "lucro": "0",
+            "tributos_valor": "0",
+            "preco": "0"
+          },
+          {
+            "categoria": "EQ",
+            "ac": "1/10",
+            "rsg": "0",
+            "df": "0",
+            "l": "1/11",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "1/5",
+            "piso": null,
+            "abaixo_do_piso": false,
+            "custo": "14",
+            "overhead": "7/5",
+            "lucro": "7/5",
+            "tributos_valor": "0",
+            "preco": "84/5"
+          },
+          {
+            "categoria": "MAT",
+            "ac": "1/4",
+            "rsg": "0",
+            "df": "0",
+            "l": "1/5",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "1/2",
+            "piso": null,
+            "abaixo_do_piso": false,
+            "custo": "5/2",
+            "overhead": "5/8",
+            "lucro": "5/8",
+            "tributos_valor": "0",
+            "preco": "15/4"
+          },
+          {
+            "categoria": "COMB",
+            "ac": "1/10",
+            "rsg": "0",
+            "df": "0",
+            "l": "2/11",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "3/10",
+            "piso": null,
+            "abaixo_do_piso": false,
+            "custo": "0",
+            "overhead": "0",
+            "lucro": "0",
+            "tributos_valor": "0",
+            "preco": "0"
+          },
+          {
+            "categoria": "IND",
+            "ac": "0",
+            "rsg": "0",
+            "df": "0",
+            "l": "1/4",
+            "tributos": {},
+            "tributos_total": "0",
+            "bdi": "1/4",
+            "piso": null,
+            "abaixo_do_piso": false,
+            "custo": "9",
+            "overhead": "0",
+            "lucro": "9/4",
+            "tributos_valor": "0",
+            "preco": "45/4"
+          }
+        ],
+        "total": {
+          "custo": "51/2",
+          "overhead": "81/40",
+          "lucro": "171/40",
+          "tributos_valor": "0",
+          "preco": "159/5",
+          "bdi": "21/85"
+        },
+        "gates": {
+          "regulatorio": "PASS",
+          "bdi_regulatorio": "34/125",
+          "piso_regulatorio": "1/10",
+          "lucro": "PASS",
+          "participacao_lucro_no_preco": "57/424",
+          "margem_minima_lucro": "0"
+        }
+      }
+    }
+  ]
+}

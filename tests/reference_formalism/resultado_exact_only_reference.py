@@ -37,7 +37,12 @@ LEGACY_ANALYTICS: dict[str, tuple[Any, str]] = {
     "curva_abc_insumo": (None, "#230"),
     "s_curve": (None, "#231"),
     "cubo_analitico": (None, "#232"),
-    "memorial_calculo_bdi": (None, "#233"),
+}
+
+# N12.3 rows whose rebuild has landed: the persisted legacy field is still dropped on
+# read, but the analytic is derived on demand from the exact result (no block recorded).
+REBUILT_ANALYTICS: dict[str, str] = {
+    "memorial_calculo_bdi": "N14",
 }
 
 # N12.4: cube faces.
@@ -68,6 +73,9 @@ def read_resultado(persisted: dict[str, Any]) -> dict[str, Any]:
 
 def read_analytic(field: str, persisted: Any) -> dict[str, Any]:
     """N12.3: a legacy analytic is read empty with its NOT_EVALUATED rebuild issue."""
+    if field in REBUILT_ANALYTICS:
+        _ = persisted  # the legacy value is dropped; the rebuilt analytic is never persisted
+        return {"value": None, "status": "DERIVED_ON_DEMAND", "norm": REBUILT_ANALYTICS[field]}
     if field not in LEGACY_ANALYTICS:
         raise ResultadoError(f"not a legacy analytic: {field}")
     _ = persisted  # never read: whatever was persisted, no number survives

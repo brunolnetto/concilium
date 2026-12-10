@@ -206,7 +206,7 @@ Evidência: oráculo `missing_contract_terms` (`not_evaluated_reason_reference.p
 | `curva_abc_insumo` | nulo | curva ABC | #230 |
 | `s_curve` | nulo | curva S e fluxo de caixa | #231 |
 | `cubo_analitico` | nulo | cubo analítico (custos e margens) | #232 |
-| `memorial_calculo_bdi` | nulo | memorial de BDI | #233 |
+| `memorial_calculo_bdi` | nulo | memorial de BDI | #233 — reconstruído (N14), derivado sob demanda e nunca persistido |
 
 **N12.4 — faces do cubo.** Só as faces físicas são avaliadas: `diesel_temporal` (litros) e `recursos_ativos_tempo` (contagens). As faces monetárias são `NOT_EVALUATED`, sem linhas nem totais, e não reconstroem o cubo: `tempo_natureza`, `tempo_componente`, `categoria_componente` e `atividade_componente` → #232; `abc_curva` → #230; `s_curve_custo` → #231. Uma face fora do contrato é rejeitada.
 
@@ -239,3 +239,26 @@ Não existem `bdi`, `preco_unitario_com_bdi` nem `subtotal.com_bdi`. Os custos i
 **N13.4 — alíquotas declaradas.** As alíquotas de BDI declaradas continuam resolvidas e validadas como taxas (`VAL-POL-BDI`), sem produzir preço de catálogo.
 
 Evidência: oráculo `catalog_sem_bdi_reference.py` e vetor `economic_catalog_sem_bdi_v1.json`; paridade com a construção do planejamento da Skill 06, o override, a leitura do canônico e os indiretos da Skill 06.
+
+## N14 — memorial de BDI exato (#233)
+
+O memorial de BDI é derivado **sob demanda** do resultado exato (`markup_layers`, `pricing_gates`); não é persistido no canônico (o `memorial_calculo_bdi` legado continua descartado na leitura, N12.3). Ele explica o preço exato: as taxas declaradas por camada, o BDI resultante pela fórmula do TCU e os valores do ledger por categoria.
+
+**N14.1 — estado.** O memorial é `AVALIADO` somente se o resultado exato está `AVALIADO` (N12.1) **e** `markup_layers` traz taxas (`rates`) e valores (`by_category`) para cada categoria `c ∈ {MO, EQ, MAT, COMB, IND}`. Caso contrário é `NOT_EVALUATED`, com os motivos do resultado exato (N11) ou, se o resultado está avaliado mas faltam as camadas, o motivo `CAMADAS_AUSENTES`. Nenhum valor é exibido fora do estado `AVALIADO`.
+
+**N14.2 — por categoria.** Com as taxas declaradas `AC`, `RSG` (R+S+G), `DF`, `L` e os tributos `t_i` sobre o preço de venda (`T = Σ t_i`):
+
+| Campo | Valor |
+|---|---|
+| `bdi` | `β_c = (1 + AC + RSG)(1 + DF)(1 + L)/(1 − T) − 1` (TCU, Acórdão 2622/2013) |
+| `custo`, `overhead`, `lucro`, `tributos_valor`, `preco` | os valores do ledger (`by_category[c]`), sem recálculo |
+| `piso` | `bdi_floor_by_category[c]` (nulo se não declarado) |
+| `abaixo_do_piso` | `β_c < piso` (falso se não há piso) |
+
+Coerência exigida, em racionais exatos: `preco = custo + overhead + lucro + tributos_valor` e `preco = custo · (1 + β_c)`. Qualquer violação torna o memorial `NOT_EVALUATED` com o motivo `MEMORIAL_INCOERENTE` e a categoria — nunca é exibido um memorial que não reproduz o preço.
+
+**N14.3 — total.** `custo`, `overhead`, `lucro`, `tributos_valor`, `preco` são as somas por categoria e devem ser iguais a `markup_layers.total` (senão `MEMORIAL_INCOERENTE`). O BDI agregado é `preco/custo − 1` quando `custo > 0` (nulo caso contrário). Os gates (`regulatory_status`, `regulatory_bdi_rate`, `regulatory_bdi_floor`, `profitability_status`, `profit_layer_share`, `minimum_profit_margin`) são copiados de `pricing_gates`, sem reavaliação.
+
+**N14.4 — o que não existe.** O memorial não tem encargos sociais, decomposição percentual de custo, aplicação por item nem preço de catálogo com BDI (N13). Valores são racionais canônicos (`"159/5"`); ponto flutuante só na borda de exibição.
+
+Evidência: oráculo `bdi_memorial_reference.py` e vetor `economic_bdi_memorial_v1.json`; paridade com `build_exact_bdi_memorial` sobre resultados avaliados pelo adaptador P21 real.
