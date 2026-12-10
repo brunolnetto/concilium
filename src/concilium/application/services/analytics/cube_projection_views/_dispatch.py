@@ -121,42 +121,38 @@ def resolve_s_curve_rows(
     granularidade: FaceGranularity,
     top_n: int,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], str, str, dict[str, Any]]:
-    from concilium.domain.services.analytics.s_curve_builder import SCurveBuilder
+    """Face ``s_curve_custo``: a curva S de custo exata por período (P23 N16.4).
 
-    s_curve = SCurveBuilder().build(canonical)
-    grouped: dict[str, dict[str, float]] = defaultdict(lambda: {"custo_semanal_rs": 0.0, "custo_acumulado_rs": 0.0})
-    for idx, semana_iso in enumerate(s_curve.semanas_iso):
-        bucket = bucket_from_week_iso(semana_iso, granularidade)
-        grouped[bucket]["custo_semanal_rs"] += float(s_curve.custo_semanal[idx])
-        grouped[bucket]["custo_acumulado_rs"] += float(s_curve.custo_semanal[idx])
-    rows: list[dict[str, Any]] = []
-    acumulado = 0.0
-    for bucket in sorted(grouped.keys()):
-        custo = float(grouped[bucket]["custo_semanal_rs"])
-        acumulado += custo
-        rows.append(
-            {
-                "periodo": bucket,
-                "custo_semanal_rs": custo,
-                "custo_acumulado_rs": round(acumulado, 2),
-                "pct_acumulado": round(acumulado / float(s_curve.total_projeto), 6)
-                if s_curve.total_projeto > 0
-                else 0.0,
-            }
-        )
+    Fora do estado ``AVALIADO`` não há linhas; ``operator_meta`` traz o estado e os motivos.
+    """
+    from concilium.application.scheduling.exact_financial_view import display_float
+    from concilium.application.scheduling.exact_s_curve import build_exact_s_curve, group_s_curve
+
+    curva = build_exact_s_curve(canonical)
     columns = [
         {"id": "periodo", "label": "Período", "dtype": "str", "role": "x"},
-        {"id": "custo_semanal_rs", "label": "Custo no Período (R$)", "dtype": "float", "role": "value"},
+        {"id": "custo_semanal_rs", "label": "Custo do Período (R$)", "dtype": "float", "role": "value"},
         {"id": "custo_acumulado_rs", "label": "Custo Acumulado (R$)", "dtype": "float", "role": "line"},
-        {"id": "pct_acumulado", "label": "% Acumulado", "dtype": "float", "role": "line_aux"},
+        {"id": "pct_acumulado", "label": "% Acumulado", "dtype": "float", "role": "value_aux"},
+        {"id": "custo_exato", "label": "Custo exato", "dtype": "str", "role": "label"},
     ]
-    return (
-        rows[:top_n],
-        columns,
-        "line",
-        FACE_UNIT_TYPES["s_curve_custo"],
-        {"total_projeto_rs": float(s_curve.total_projeto)},
-    )
+    if curva["status"] != "AVALIADO":
+        meta = {"status": curva["status"], "motivos": curva["motivos"]}
+        return [], columns, "line", FACE_UNIT_TYPES["s_curve_custo"], meta
+    rows = [
+        {
+            "periodo": g["periodo"],
+            "custo_semanal_rs": display_float(g["custo"]),
+            "custo_acumulado_rs": display_float(g["acumulado"]),
+            "pct_acumulado": display_float(g["pct_acumulado"]),
+            "custo_exato": g["custo"],
+            "acumulado_exato": g["acumulado"],
+            "pct_acumulado_exato": g["pct_acumulado"],
+        }
+        for g in group_s_curve(curva, granularidade, top_n)
+    ]
+    meta = {"status": "AVALIADO", "total": curva["total"], "n_semanas": curva["n_semanas"]}
+    return rows, columns, "line", FACE_UNIT_TYPES["s_curve_custo"], meta
 
 
 def resolve_recursos_ativos_rows(
@@ -164,9 +160,8 @@ def resolve_recursos_ativos_rows(
     granularidade: FaceGranularity,
     top_n: int,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], str, str, dict[str, Any]]:
-    from concilium.domain.services.analytics.s_curve_builder import SCurveBuilder
+    from concilium.domain.services.analytics.recursos_ativos_builder import build_recursos_ativos_semanais
 
-    s_curve = SCurveBuilder().build(canonical)
     grouped: dict[str, dict[str, int]] = defaultdict(
         lambda: {
             "n_equipes_totais": 0,
@@ -174,7 +169,7 @@ def resolve_recursos_ativos_rows(
             "equipamentos_unidades_ativas": 0,
         }
     )
-    for agg in s_curve.agregacao_semanal:
+    for agg in build_recursos_ativos_semanais(canonical):
         bucket = bucket_from_week_iso(str(agg.semana_iso), granularidade)
         n_equipes = _require_integral_count(agg.n_equipes_totais, "n_equipes_totais")
         n_equipamentos_unicos = _require_integral_count(

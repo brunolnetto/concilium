@@ -314,3 +314,17 @@ exato não estiver avaliado, se faltarem os lançamentos, se a soma não for o c
 registrado (`ABC_INCOERENTE`) ou se o custo direto for zero. Consumidores: aba
 ANALISE.CURVA_ABC e face `abc_curva` do cubo. O `curva_abc_insumo` legado e o
 `CurvaABCBuilder` foram removidos.
+
+## Curva S de custo exata (#231, W4)
+
+`application/scheduling/exact_s_curve.build_exact_s_curve(canonical)` deriva a curva S de custo
+sob demanda dos saldos semanais exatos do P20 (`weekly_balances`, `weekly_category_balances`),
+P23 N16. A série cobre todas as semanas ISO da primeira à última registrada (lacunas com zero),
+com direto, indireto, detalhe por categoria, acumulado e participação acumulada exatos. Fica
+`NOT_EVALUATED` se o resultado exato não estiver avaliado, sem saldos semanais, com qualquer
+incoerência (semana inválida/repetida, categorias que não somam a semana, totais diferentes do
+custo direto/total registrado: `CURVA_S_INCOERENTE`) ou com custo total zero. Consumidores:
+aba ANALISE.S_CURVE, face `s_curve_custo` do cubo (`group_s_curve`) e `scurve_custo.png`.
+O `SCurveBuilder`/`SCurve` e o campo `s_curve` foram removidos; as contagens físicas da face
+`recursos_ativos_tempo` vêm de `build_recursos_ativos_semanais`. O fluxo de caixa
+(ANALISE.FC_CAIXA) continua `NOT_EVALUATED` (`fluxo_caixa`): depende da regra de receita.

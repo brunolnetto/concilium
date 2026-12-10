@@ -250,73 +250,67 @@ def render_curva_abc(wb, canonical) -> None:
 
 
 def render_s_curve(wb, canonical) -> None:
-    """ANALISE.S_CURVE — Curva S de custo acumulado semana a semana (ADR-058)."""
-    from concilium.domain.services.analytics.s_curve_builder import SCurveBuilder
+    """ANALISE.S_CURVE — curva S de custo exata, semana a semana (P23 N16, #231).
 
-    sc = getattr(canonical, "s_curve", None)
-    if sc is None:
-        try:
-            sc = SCurveBuilder().build(canonical)
-        except Exception:
-            return
-    if not sc.semanas_iso:
-        return
+    Derivada dos saldos semanais exatos do P20; fora do estado ``AVALIADO`` só o aviso.
+    """
+    from concilium.application.scheduling.exact_financial_view import display_float
+    from concilium.application.scheduling.exact_s_curve import build_exact_s_curve
 
+    curva = build_exact_s_curve(canonical)
     ws = wb.create_sheet("ANALISE.S_CURVE")
     NCOLS = 8
-    _set_col_widths(ws, [14, 14, 14, 14, 14, 14, 14, 18])
+    _set_col_widths(ws, [12, 16, 16, 16, 18, 12, 40, 22])
     row = 1
-    _title_row(ws, row, "CURVA S — DESEMBOLSO ACUMULADO PLANEJADO (ADR-058)", NCOLS)
-    row += 1
+    _title_row(ws, row, "CURVA S DE CUSTO EXATA — SALDOS SEMANAIS DO P20 (P23 N16)", NCOLS)
+    row += 2
+    if curva["status"] != "AVALIADO":
+        ws.cell(row=row, column=1, value="NÃO AVALIADO — nenhum valor é exibido (P23 N16).").font = _font(bold=True)
+        for motivo in curva.get("motivos") or [{"message": "Motivo não registrado."}]:
+            row += 1
+            detalhe = f" ({motivo['detail']})" if motivo.get("detail") else ""
+            ws.cell(row=row, column=1, value=f"{motivo.get('message') or motivo.get('code')}{detalhe}")
+        return
     ws.cell(
         row=row,
         column=1,
-        value=f"Total projeto: R$ {sc.total_projeto:,.2f}  |  "
-        f"Direto: R$ {sc.total_custo_direto:,.2f}  |  "
-        f"Indireto: R$ {sc.total_custo_indireto:,.2f}",
+        value=(
+            f"Custo total exato: {curva['total']}  |  direto: {curva['total_direto']}  |  "
+            f"indireto: {curva['total_indireto']}  |  semanas: {curva['n_semanas']}"
+        ),
     ).font = _font(italic=True, size=9)
     row += 2
     _header_row(
         ws,
         row,
-        [
-            "Semana ISO",
-            "Equip. Unicos",
-            "Equipes Total",
-            "Custo Semana (R$)",
-            "Custo Acum. (R$)",
-            "% Acumulado",
-            "C. Direto",
-            "C. Indireto",
-        ],
+        ["Semana", "Direto (R$)", "Indireto (R$)", "Custo (R$)", "Acumulado (R$)", "% Acum.", "Por categoria",
+         "Acumulado exato"],
     )
     row += 1
     ws.freeze_panes = f"A{row}"
-
     fills = [_fill(_C["white"]), _fill(_C["row_alt"])]
-    for i, (semana, c_sem, c_acum, pct, agr) in enumerate(
-        zip(sc.semanas_iso, sc.custo_semanal, sc.custo_acumulado, sc.pct_acumulado, sc.agregacao_semanal, strict=False)
-    ):
+    for i, semana in enumerate(curva["semanas"]):
         fill = fills[i % 2]
-        for j, v in enumerate(
-            [
-                semana,
-                agr.n_equipamentos_unicos,
-                agr.n_equipes_totais,
-                c_sem,
-                c_acum,
-                pct * 100,
-                agr.custo_direto_semana,
-                agr.custo_indireto_semana,
-            ],
-            1,
-        ):
+        valores = [
+            semana["semana"],
+            display_float(semana["direto"]),
+            display_float(semana["indireto"]),
+            display_float(semana["custo"]),
+            display_float(semana["acumulado"]),
+            display_float(semana["pct_acumulado"]),
+            ", ".join(f"{k} {v}" for k, v in semana["por_categoria"].items()),
+            semana["acumulado"],
+        ]
+        for j, v in enumerate(valores, 1):
             cell = ws.cell(row=row, column=j, value=v)
             cell.fill = fill
             cell.border = _border()
-            if j in (4, 5, 7, 8):
+            if j in (2, 3, 4, 5):
                 cell.number_format = "R$ #,##0.00"
             if j == 6:
-                cell.number_format = '0.00"%"'
+                cell.number_format = "0.00%"
                 cell.alignment = _align("right")
         row += 1
+    ws.cell(row=row + 1, column=1, value="Valores aproximados para exibição dos racionais exatos.").font = _font(
+        italic=True, size=9
+    )

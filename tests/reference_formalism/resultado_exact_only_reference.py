@@ -34,7 +34,6 @@ LEGACY_ANALYTICS: dict[str, tuple[Any, str]] = {
     "bridge_analysis": (None, "#226"),
     "diagnostico_pe": (None, "#227"),
     "backtracking_pe": (None, "#227"),
-    "s_curve": (None, "#231"),
     "cubo_analitico": (None, "#232"),
 }
 
@@ -43,6 +42,7 @@ LEGACY_ANALYTICS: dict[str, tuple[Any, str]] = {
 REBUILT_ANALYTICS: dict[str, str] = {
     "memorial_calculo_bdi": "N14",
     "curva_abc_insumo": "N15",
+    "s_curve": "N16",
 }
 
 # N12.4: cube faces.
@@ -52,7 +52,6 @@ MONETARY_FACES = {
     "tempo_componente": "#232",
     "categoria_componente": "#232",
     "atividade_componente": "#232",
-    "s_curve_custo": "#231",
 }
 
 
@@ -85,6 +84,7 @@ def read_analytic(field: str, persisted: Any) -> dict[str, Any]:
 # N12.4 faces whose rebuild has landed: evaluated per request from the exact result.
 REBUILT_FACES: dict[str, str] = {
     "abc_curva": "N15",
+    "s_curve_custo": "N16",
 }
 
 

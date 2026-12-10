@@ -36,11 +36,9 @@ from concilium.application.services.analytics.cube_projection_views import (
     resolve_recursos_ativos_rows,
     resolve_s_curve_rows,
 )
-
-# ---------------------------------------------------------------------------
-# Imports under test
-# ---------------------------------------------------------------------------
 from tests.support.exact_financial import canonical, evaluated_resultado, unknown_resultado
+
+RECURSOS_ATIVOS = "concilium.domain.services.analytics.recursos_ativos_builder.build_recursos_ativos_semanais"
 
 # ===========================================================================
 # Helpers
@@ -590,49 +588,6 @@ class TestResolveCuboProjectionRows:
         with pytest.raises(ValueError, match="Face de projeção não suportada"):
             resolve_cubo_projection_rows(self._cubo_stub(), face="nao_existe", granularidade="mes", top_n=200)
 
-    # -- tempo_natureza (patched SCurveBuilder) ---------------------------
-
-    def test_tempo_natureza_bar_stacked_via_mock(self):
-        agg = SimpleNamespace(
-            semana_iso="2026-W10",
-            custo_direto_semana=80.0,
-            custo_indireto_semana=20.0,
-        )
-        s_curve_mock = SimpleNamespace(agregacao_semanal=[agg])
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSCurveBuilder:
-            MockSCurveBuilder.return_value.build.return_value = s_curve_mock
-            rows, columns, chart_hint = resolve_cubo_projection_rows(
-                _make_cubo(),
-                face="tempo_natureza",
-                granularidade="mes",
-                top_n=200,
-                canonical=SimpleNamespace(),
-            )
-        assert chart_hint == "bar_stacked"
-        col_ids = {c["id"] for c in columns}
-        assert col_ids == {"periodo", "natureza", "valor_rs"}
-        naturezas = {r["natureza"] for r in rows}
-        assert "direto" in naturezas
-        assert "indireto" in naturezas
-
-    def test_tempo_natureza_values_aggregated_correctly(self):
-        agg1 = SimpleNamespace(semana_iso="2026-W10", custo_direto_semana=50.0, custo_indireto_semana=10.0)
-        agg2 = SimpleNamespace(semana_iso="2026-W11", custo_direto_semana=30.0, custo_indireto_semana=5.0)
-        s_curve_mock = SimpleNamespace(agregacao_semanal=[agg1, agg2])
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSCurveBuilder:
-            MockSCurveBuilder.return_value.build.return_value = s_curve_mock
-            rows, _, _ = resolve_cubo_projection_rows(
-                _make_cubo(),
-                face="tempo_natureza",
-                granularidade="mes",
-                top_n=200,
-                canonical=SimpleNamespace(),
-            )
-        # Both weeks fold into same month bucket
-        by_nat = {r["natureza"]: r["valor_rs"] for r in rows}
-        assert by_nat["direto"] == pytest.approx(80.0)
-        assert by_nat["indireto"] == pytest.approx(15.0)
-
 
 # ===========================================================================
 # resolve_abc_curva_rows — curva ABC exata (P23 N15.4); paridade completa em
@@ -671,73 +626,20 @@ class TestResolveAbcCurvaRows:
 
 
 class TestResolveSCurveRows:
-    def _make_s_curve(self, n_weeks: int = 4, total: float = 400.0):
-        semanas = [f"2026-W{w:02d}" for w in range(10, 10 + n_weeks)]
-        custo_semanal = [100.0] * n_weeks
-        return SimpleNamespace(
-            semanas_iso=semanas,
-            custo_semanal=custo_semanal,
-            total_projeto=total,
-            agregacao_semanal=[],
+    """Face s_curve_custo — curva S exata (P23 N16.4); paridade em test_exact_s_curve_parity.py."""
+
+    def test_evaluated_rows_carry_exact_values(self):
+        rows, columns, chart_hint, unit_type, meta = resolve_s_curve_rows(
+            canonical(evaluated_resultado()), "mes", top_n=200
         )
+        assert chart_hint == "line" and unit_type == "currency_brl"
+        assert {c["id"] for c in columns} >= {"periodo", "custo_semanal_rs", "custo_acumulado_rs", "pct_acumulado"}
+        assert [(r["periodo"], r["custo_exato"], r["pct_acumulado_exato"]) for r in rows] == [("2025-12", "51/2", "1")]
+        assert meta == {"status": "AVALIADO", "total": "51/2", "n_semanas": 1}
 
-    def test_row_keys(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._make_s_curve()
-            rows, _, _, _, _ = resolve_s_curve_rows(SimpleNamespace(), "mes", top_n=200)
-        required = {"periodo", "custo_semanal_rs", "custo_acumulado_rs", "pct_acumulado"}
-        assert all(required.issubset(r.keys()) for r in rows)
-
-    def test_chart_hint_line(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._make_s_curve()
-            _, _, chart_hint, _, _ = resolve_s_curve_rows(SimpleNamespace(), "mes", top_n=200)
-        assert chart_hint == "line"
-
-    def test_unit_type_currency_brl(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._make_s_curve()
-            _, _, _, unit_type, _ = resolve_s_curve_rows(SimpleNamespace(), "mes", top_n=200)
-        assert unit_type == "currency_brl"
-
-    def test_operator_meta_has_total(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._make_s_curve(total=999.0)
-            _, _, _, _, operator_meta = resolve_s_curve_rows(SimpleNamespace(), "mes", top_n=200)
-        assert operator_meta["total_projeto_rs"] == 999.0
-
-    def test_pct_acumulado_zero_when_total_zero(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._make_s_curve(total=0.0)
-            rows, _, _, _, _ = resolve_s_curve_rows(SimpleNamespace(), "mes", top_n=200)
-        assert all(r["pct_acumulado"] == 0.0 for r in rows)
-
-    def test_custo_acumulado_monotonically_increasing(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            # Weeks across two different months so we get multiple rows
-            sc = SimpleNamespace(
-                semanas_iso=["2026-W05", "2026-W06", "2026-W09", "2026-W10"],
-                custo_semanal=[100.0, 100.0, 150.0, 150.0],
-                total_projeto=500.0,
-                agregacao_semanal=[],
-            )
-            MockSC.return_value.build.return_value = sc
-            rows, _, _, _, _ = resolve_s_curve_rows(SimpleNamespace(), "mes", top_n=200)
-        acumulados = [r["custo_acumulado_rs"] for r in rows]
-        assert acumulados == sorted(acumulados)
-
-    def test_top_n_limits_rows(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            # 6 weeks across 3 months
-            sc = SimpleNamespace(
-                semanas_iso=[f"2026-W{w:02d}" for w in range(5, 11)],
-                custo_semanal=[100.0] * 6,
-                total_projeto=600.0,
-                agregacao_semanal=[],
-            )
-            MockSC.return_value.build.return_value = sc
-            rows, _, _, _, _ = resolve_s_curve_rows(SimpleNamespace(), "mes", top_n=2)
-        assert len(rows) <= 2
+    def test_not_evaluated_has_no_rows(self):
+        rows, _, _, _, meta = resolve_s_curve_rows(canonical(unknown_resultado()), "mes", top_n=200)
+        assert rows == [] and meta["status"] == "NOT_EVALUATED" and meta["motivos"]
 
 
 # ===========================================================================
@@ -766,27 +668,27 @@ class TestResolveRecursosAtivosRows:
         )
 
     def test_row_keys(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._make_s_curve()
+        with patch(RECURSOS_ATIVOS) as MockRA:
+            MockRA.return_value = (self._make_s_curve()).agregacao_semanal
             rows, _, _, _, _ = resolve_recursos_ativos_rows(SimpleNamespace(), "mes", top_n=200)
         required = {"periodo", "n_equipes_totais", "n_equipamentos_unicos", "equipamentos_unidades_ativas"}
         assert all(required.issubset(r.keys()) for r in rows)
 
     def test_chart_hint_line(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._make_s_curve()
+        with patch(RECURSOS_ATIVOS) as MockRA:
+            MockRA.return_value = (self._make_s_curve()).agregacao_semanal
             _, _, chart_hint, _, _ = resolve_recursos_ativos_rows(SimpleNamespace(), "mes", top_n=200)
         assert chart_hint == "line"
 
     def test_unit_type_is_count(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._make_s_curve()
+        with patch(RECURSOS_ATIVOS) as MockRA:
+            MockRA.return_value = (self._make_s_curve()).agregacao_semanal
             _, _, _, unit_type, _ = resolve_recursos_ativos_rows(SimpleNamespace(), "mes", top_n=200)
         assert unit_type == "count"
 
     def test_operator_meta_keys(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._make_s_curve()
+        with patch(RECURSOS_ATIVOS) as MockRA:
+            MockRA.return_value = (self._make_s_curve()).agregacao_semanal
             _, _, _, _, operator_meta = resolve_recursos_ativos_rows(SimpleNamespace(), "mes", top_n=200)
         assert "aggregation_rule" in operator_meta
         assert "n_periodos" in operator_meta
@@ -801,8 +703,8 @@ class TestResolveRecursosAtivosRows:
             total_projeto=0.0,
             agregacao_semanal=[agg1, agg2],
         )
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = sc
+        with patch(RECURSOS_ATIVOS) as MockRA:
+            MockRA.return_value = (sc).agregacao_semanal
             rows, _, _, _, _ = resolve_recursos_ativos_rows(SimpleNamespace(), "mes", top_n=200)
         assert rows[0]["n_equipamentos_unicos"] == 7
 
@@ -826,8 +728,8 @@ class TestResolveRecursosAtivosRows:
             total_projeto=0.0,
             agregacao_semanal=[agg1, agg2],
         )
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = sc
+        with patch(RECURSOS_ATIVOS) as MockRA:
+            MockRA.return_value = (sc).agregacao_semanal
             rows, columns, _, _, _ = resolve_recursos_ativos_rows(
                 SimpleNamespace(), "mes", top_n=200
             )
@@ -859,8 +761,8 @@ class TestResolveRecursosAtivosRows:
             semanas_iso=["2026-W10"], custo_semanal=[0.0],
             total_projeto=0.0, agregacao_semanal=[agg],
         )
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = sc
+        with patch(RECURSOS_ATIVOS) as MockRA:
+            MockRA.return_value = (sc).agregacao_semanal
             with pytest.raises(
                 ValueError,
                 match="n_equipes_totais must be a nonnegative integer count",
@@ -879,8 +781,8 @@ class TestResolveRecursosAtivosRows:
             semanas_iso=["2026-W10"], custo_semanal=[0.0],
             total_projeto=0.0, agregacao_semanal=[agg],
         )
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = sc
+        with patch(RECURSOS_ATIVOS) as MockRA:
+            MockRA.return_value = (sc).agregacao_semanal
             with pytest.raises(
                 ValueError,
                 match="equipamentos_ativos.*nonnegative integer count",
@@ -888,8 +790,8 @@ class TestResolveRecursosAtivosRows:
                 resolve_recursos_ativos_rows(SimpleNamespace(), "mes", top_n=200)
 
     def test_top_n_limits_rows(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._make_s_curve(n_weeks=6)
+        with patch(RECURSOS_ATIVOS) as MockRA:
+            MockRA.return_value = (self._make_s_curve(n_weeks=6)).agregacao_semanal
             rows, _, _, _, _ = resolve_recursos_ativos_rows(SimpleNamespace(), "semana", top_n=2)
         assert len(rows) <= 2
 
@@ -937,23 +839,22 @@ class TestBuildCubeProjectionPayload:
     # -- s_curve_custo branch ----------------------------------------------
 
     def test_s_curve_custo_payload_keys(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._simple_s_curve()
-            payload = build_cube_projection_payload(
-                canonical=SimpleNamespace(),
-                cubo=_make_cubo(),
-                face="s_curve_custo",
-                granularidade="mes",
-                top_n=200,
-            )
+        payload = build_cube_projection_payload(
+            canonical=canonical(evaluated_resultado()),
+            cubo=_make_cubo(),
+            face="s_curve_custo",
+            granularidade="mes",
+            top_n=200,
+        )
         assert EXPECTED_PAYLOAD_KEYS.issubset(payload.keys())
         assert payload["face"] == "s_curve_custo"
+        assert payload["operator_meta"]["status"] == "AVALIADO"
 
     # -- recursos_ativos_tempo branch -------------------------------------
 
     def test_recursos_ativos_tempo_payload_keys(self):
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = self._simple_s_curve()
+        with patch(RECURSOS_ATIVOS) as MockRA:
+            MockRA.return_value = (self._simple_s_curve()).agregacao_semanal
             payload = build_cube_projection_payload(
                 canonical=SimpleNamespace(),
                 cubo=_make_cubo(),
@@ -1016,21 +917,14 @@ class TestBuildCubeProjectionPayload:
         assert payload["unit_type"] == "volume_liters"
 
     def test_tempo_natureza_payload_keys(self):
-        agg = SimpleNamespace(
-            semana_iso="2026-W10",
-            custo_direto_semana=100.0,
-            custo_indireto_semana=20.0,
+        # #231: sem cubo não há fallback pela curva S legada — a face não tem linhas (#232).
+        payload = build_cube_projection_payload(
+            canonical=SimpleNamespace(),
+            cubo=_make_cubo(),
+            face="tempo_natureza",
+            granularidade="mes",
+            top_n=200,
         )
-        sc = SimpleNamespace(agregacao_semanal=[agg])
-        with patch("concilium.domain.services.analytics.s_curve_builder.SCurveBuilder") as MockSC:
-            MockSC.return_value.build.return_value = sc
-            payload = build_cube_projection_payload(
-                canonical=SimpleNamespace(),
-                cubo=_make_cubo(),
-                face="tempo_natureza",
-                granularidade="mes",
-                top_n=200,
-            )
         assert EXPECTED_PAYLOAD_KEYS.issubset(payload.keys())
         assert payload["unit_type"] == "currency_brl"
 

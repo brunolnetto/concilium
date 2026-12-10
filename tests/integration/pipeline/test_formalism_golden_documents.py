@@ -128,7 +128,7 @@ def test_canonical_resultado_is_exact_only_and_legacy_analytics_are_not_evaluate
     for legado in ("venda", "custo", "margem_pct", "status_margem", "balanco_ponto_equilibrio"):
         assert legado not in dumped
     assert canonical.ponto_equilibrio == []
-    derived = {"memorial_calculo_bdi", "curva_abc_insumo"}  # N14, N15: derived on demand
+    derived = {"memorial_calculo_bdi", "curva_abc_insumo", "s_curve"}  # N14-N16: derived on demand
     for campo in LEGACY_FINANCIAL_ANALYTICS - {"ponto_equilibrio"} - derived:
         assert getattr(canonical, campo) is None, campo
     assert not derived & set(canonical.model_dump())
@@ -185,4 +185,38 @@ def test_abc_curve_is_evaluated_over_the_certified_direct_cost(golden: dict[str,
     wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
     values = [c.value for row in wb["ANALISE.CURVA_ABC"].iter_rows() for c in row if c.value is not None]
     assert {i["valor"] for i in abc["itens"]} <= set(values)
+    assert not any(isinstance(v, str) and "NÃO AVALIADO" in v for v in values)
+
+
+def test_s_curve_is_evaluated_and_reaches_the_certified_cost(golden: dict[str, Any]) -> None:
+    """#231 (P23 N16): on the golden runs the exact cost S-curve is evaluated, ends at
+    the certified total cost, matches the independent oracle, and ANALISE.S_CURVE,
+    the cube face and scurve_custo.png are produced from it."""
+    from openpyxl import load_workbook
+
+    from concilium.application.scheduling.exact_s_curve import build_exact_s_curve, group_s_curve
+    from tests.reference_formalism.s_curve_reference import curve, face
+
+    canonical = golden["canonical"]
+    resultado = canonical.resultado
+    s_curve = build_exact_s_curve(canonical)
+    assert s_curve["status"] == "AVALIADO", s_curve.get("motivos")
+    assert Fraction(s_curve["total"]) == golden["cost"]
+    assert Fraction(s_curve["semanas"][-1]["pct_acumulado"]) == 1
+
+    p20 = json.loads(json.dumps(resultado.p20_financial_reconciliation, default=str))
+    oracle = curve({
+        "financeiro": {"status": "AVALIADO"},
+        "weekly_balances": p20["weekly_balances"],
+        "weekly_category_balances": p20["weekly_category_balances"],
+        "direct_cost": resultado.pricing_diagnostics["direct_cost"],
+        "total_cost": resultado.pricing_diagnostics["total_cost"],
+    })
+    assert s_curve == oracle
+    for granularidade in ("semana", "mes", "trimestre"):
+        assert group_s_curve(s_curve, granularidade, 300) == face(oracle, granularidade, 300)
+
+    wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
+    values = [c.value for row in wb["ANALISE.S_CURVE"].iter_rows() for c in row if c.value is not None]
+    assert s_curve["semanas"][-1]["acumulado"] in values
     assert not any(isinstance(v, str) and "NÃO AVALIADO" in v for v in values)
