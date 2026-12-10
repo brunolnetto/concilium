@@ -65,23 +65,49 @@ def _rir_render_cat_row(ws, row: int, cat: str, ind, ibd, fill, total_sem: float
     return row + 1
 
 
-def _rir_render_kpis(ws, row: int, res, ncols: int) -> int:
-    """Render KPI indicators section in INDIRETOS.RES. Returns next row."""
-    cd = res.custo.direto_equipes
-    ci = res.custo.total - cd
-    pvt = res.venda.total_com_bdi
-    kpis = [
-        ("TOTAL DIRETO (catálogo s/BDI)", cd, False),
-        ("TOTAL INDIRETO s/BDI", ci, False),
-        ("RAZÃO CI / CD", ci / cd * 100 if cd > 0 else 0.0, True),
-        ("PREÇO DE VENDA TOTAL", pvt, False),
-        ("CI / PVT", ci / pvt * 100 if pvt > 0 else 0.0, True),
+def _rir_kpis(canonical) -> list[tuple[str, float | str, bool]]:
+    """KPIs de composição do ledger exato (#222); não avaliado → só o aviso."""
+    from fractions import Fraction
+
+    from concilium.application.scheduling.exact_financial_document import (
+        is_evaluated,
+        not_evaluated_lines,
+        resultado_section,
+    )
+
+    section = resultado_section(canonical)
+    if not is_evaluated(section):
+        return [("FINANCEIRO EXATO NÃO AVALIADO", "; ".join(not_evaluated_lines(section)), False)]
+    exato = section["exato"]
+
+    def frac(key: str) -> Fraction | None:
+        return Fraction(exato[key]) if exato.get(key) is not None else None
+
+    cd, ci, preco = frac("custo_direto"), frac("custo_indireto"), frac("preco")
+    kpis: list[tuple[str, float | str, bool]] = [
+        ("CUSTO DIRETO (ledger exato)", float(cd) if cd is not None else "—", False),
+        ("CUSTO INDIRETO (ledger exato)", float(ci) if ci is not None else "—", False),
     ]
-    for label, val, is_pct in kpis:
+    if cd and ci is not None:
+        kpis.append(("RAZÃO CI / CD", float(ci / cd * 100), True))
+    kpis.append(("PREÇO DE VENDA (exato)", float(preco) if preco is not None else "—", False))
+    if preco and ci is not None:
+        kpis.append(("CI / PREÇO", float(ci / preco * 100), True))
+    return kpis
+
+
+def _rir_render_kpis(ws, row: int, canonical, ncols: int) -> int:
+    """Render KPI indicators section in INDIRETOS.RES from the exact ledger. Returns next row."""
+    for label, val, is_pct in _rir_kpis(canonical):
         fm = _fill(_C["cinza_lt"])
         _label(ws, row, 1, label, fm, bold=True)
         ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=2)
-        if is_pct:
+        if isinstance(val, str):
+            cell = ws.cell(row=row, column=3, value=val)
+            cell.fill = fm
+            cell.border = _border()
+            cell.alignment = _align("left")
+        elif is_pct:
             cell = ws.cell(row=row, column=3, value=round(val, 2))
             cell.fill = fm
             cell.border = _border()
@@ -132,8 +158,4 @@ def render_indiretos_res(wb: Workbook, canonical: CanonicalModel) -> None:
     row += 3
     _section_row(ws, row, "INDICADORES DE COMPOSIÇÃO DE CUSTO", NCOLS)
     row += 1
-    res = canonical.resultado
-    if res:
-        row = _rir_render_kpis(ws, row, res, NCOLS)
-
-
+    row = _rir_render_kpis(ws, row, canonical, NCOLS)

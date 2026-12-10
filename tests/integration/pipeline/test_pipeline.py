@@ -414,25 +414,23 @@ class TestValidacaoAgisComSeedData:
         assert len(can.cronograma.scheduled_activities) == 3
 
     def test_relatorio_agis_replica_valores_seed(self, _relatorio_seed):
-        """Skill 07 deve replicar fielmente os valores financeiros do seed."""
+        """#222: o seed só tem o Resultado legado (sem ledger exato) → RESULTADO não avaliado."""
         result = _relatorio_seed
         assert not result.has_errors
 
         rel = result.relatorio
         res_sec = rel["RESULTADO"]
+        assert res_sec["financeiro_exato"] == "NAO_AVALIADO"
+        assert res_sec["motivos"]
+        for legado in ("preco_venda_total", "custo_total", "margem_pct", "status_margem", "resultado_bruto"):
+            assert legado not in res_sec
 
-        # Valores financeiros extraídos diretamente do seed
-        assert res_sec["preco_venda_total"] > 1_000_000
-        assert res_sec["custo_total"] > 1_000_000
-        assert 0.07 <= res_sec["margem_pct"] <= 0.12, f"Margem {res_sec['margem_pct']:.2%} fora da faixa esperada"
-        assert res_sec["status_margem"] == "VERDE"
-        assert res_sec["resultado_bruto"] > 0
-
-        # PLANEJAMENTO: 3 itens (escavação, compactação, lançamento)
+        # PLANEJAMENTO: 3 itens (escavação, compactação, lançamento); catálogo s/BDI apenas
         assert len(rel["PLANEJAMENTO"]) == 3
         row = rel["PLANEJAMENTO"][0]
         assert row["item_id"] == "eap-01"
-        assert row["subtotal_com_bdi"] == pytest.approx(702_100)
+        assert "subtotal_com_bdi" not in row
+        assert row["subtotal_sem_bdi"] > 0
 
         # EQUIPE: 2 equipes diretas, sem ponto de equilíbrio no seed
         assert len(rel["EQUIPE"]) == 2
@@ -441,21 +439,13 @@ class TestValidacaoAgisComSeedData:
         assert eq_row["status_pe"] == "N/A"
 
     def test_relatorio_analitico_margens_e_razoes(self, _relatorio_seed):
-        """Relatório analítico: razão indireto/direto e posicionamento da margem."""
-        result = _relatorio_seed
-        res = result.relatorio["RESULTADO"]
-
-        # Razão indireto/direto: positiva (custo total inclui direto + indiretos)
-        razao = res["razao_indireto_direto"]
-        assert razao > 0, f"Razão indireto/direto deve ser positiva: {razao:.1%}"
-
-        # Margem dentro da faixa VERDE (≥ 8 %)
-        margem = res["margem_pct"]
-        assert margem >= 0.08, f"Margem {margem:.2%} fora da faixa VERDE (≥8%)"
-
-        # Resultado financeiro positivo mas abaixo de 15 % da venda
-        assert res["resultado_bruto"] > 0
-        assert res["resultado_bruto"] < res["preco_venda_total"] * 0.15
+        """#222: análises sobre campos legados ficam "não avaliado" com a issue de reconstrução."""
+        rel = _relatorio_seed.relatorio
+        assert rel["ponto_equilibrio"] == []
+        assert rel["ponto_equilibrio_status"]["rebuild_issue"] == "#227"
+        assert rel["PRECO_UNITARIO_TRES_CAMADAS"] == []
+        assert set(rel["GRAFICOS"]["nao_avaliados"]) == {"financeiro", "painel_equilibrio"}
+        assert "financeiro" not in rel["GRAFICOS"] and "painel_equilibrio" not in rel["GRAFICOS"]
 
     def test_08_criticality_todos_3_itens_cronograma(self, amostra_terraplenagem_path: Path):
         """Criticality deve processar os 3 itens de cronograma do seed."""

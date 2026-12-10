@@ -425,8 +425,11 @@ class TestResumoExecutivo:
         md = render_resumo_executivo(self._relatorio(), canonical=None)
         assert "# Sumário Executivo — Obra Teste" in md
         assert "APROVADO" in md
-        assert "103" in md  # preço operacional
         assert "Dimensionamento Financeiro" in md
+        # #222: uma seção RESULTADO legada (sem financeiro exato) não é lida — nenhum número
+        # nem semáforo; o resumo diz "não avaliado".
+        assert "103" not in md and "VERDE" not in md and "Margem" not in md
+        assert "não avaliado" in md
 
     def test_resumo_inclui_criticas_e_levers(self):
         from types import SimpleNamespace
@@ -472,6 +475,7 @@ class TestResumoExecutivo:
         md = render_resumo_executivo(self._relatorio(), canonical=canonical)
         assert "eap-1_5" in md
         assert "Atividades Críticas do Cronograma" in md
-        assert "Otimizar pool" in md
-        # lever inviável não aparece
+        # #222: alavancas de equilíbrio (delta de margem legada) não avaliadas até #225.
+        assert "Otimizar pool" not in md
         assert "Sem efeito" not in md
+        assert "#225" in md

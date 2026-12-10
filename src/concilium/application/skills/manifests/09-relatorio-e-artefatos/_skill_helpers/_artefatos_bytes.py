@@ -1,6 +1,5 @@
 """Skill 10 — Adapter de Saída (gera JSON + Excel .xlsm) — geração de bytes Excel/live-model/memorial."""
 
-
 from concilium.domain.models.canonical import CanonicalModel, ValidacaoItem
 from concilium.infrastructure.adapters.excel_adapter import ExcelRenderer
 
@@ -51,18 +50,19 @@ def _gerar_live_model(canonical_in: CanonicalModel, validacoes: list, gerar_mode
 
 
 def _gerar_memorial_json_bytes(canonical_in: CanonicalModel) -> bytes | None:
+    """memorial_bdi.json: não avaliado até a reconstrução exata do memorial (#233, #222).
+
+    O memorial legado (decomposição, aplicação por item e síntese com margem) é
+    calculado sobre preços de venda legados; o documento traz só o aviso.
+    """
     if canonical_in.memorial_calculo_bdi is None:
         return None
-    try:
-        import json as _json
+    import json as _json
 
-        return _json.dumps(
-            canonical_in.memorial_calculo_bdi.to_dict(), indent=2, ensure_ascii=False, default=str
-        ).encode("utf-8")
-    except Exception as _mem_exc:
-        import logging as _logging
+    from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
 
-        _logging.getLogger(__name__).warning("memorial_bdi.json falhou: %s", _mem_exc)
-        return None
-
-
+    payload = {
+        "meta": {"projeto": canonical_in.projeto.nome, "projeto_id": str(canonical_in.projeto.id)},
+        **analise_nao_avaliada("memorial_bdi"),
+    }
+    return _json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")

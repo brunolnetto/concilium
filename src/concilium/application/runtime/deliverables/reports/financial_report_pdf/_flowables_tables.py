@@ -14,7 +14,8 @@ def _eap_row_values(item: dict) -> tuple[str, str, str]:
         cpu_id = item.get("cpu_id") or ""
         desc_raw = _fmt_cpu_descricao(cpu_id) if cpu_id else "-"
     desc = _safe_text(str(desc_raw)[:80])
-    valor = _brl(float(item.get("subtotal_com_bdi", 0.0) or 0.0))
+    # #222: referência de catálogo s/BDI (o subtotal c/BDI de catálogo é preço legado).
+    valor = _brl(float(item.get("subtotal_sem_bdi", 0.0) or 0.0))
     return item_id, desc, valor
 
 
@@ -42,7 +43,7 @@ def _build_eap_flowables(planejamento: list, styles: dict, rl: dict, usable_w: f
         [
             Paragraph("<b>Item</b>", st_small),
             Paragraph("<b>Descrição</b>", st_small),
-            Paragraph("<b>c/BDI (R$)</b>", st_small_right),
+            Paragraph("<b>Catálogo s/BDI (R$)</b>", st_small_right),
         ]
     ]
     # Issue 3: remove [:20] limit; show all items
@@ -180,5 +181,3 @@ def _build_mob_flowables(instancias_recurso: list, styles: dict, rl: dict, usabl
             ]
         )
     ]
-
-

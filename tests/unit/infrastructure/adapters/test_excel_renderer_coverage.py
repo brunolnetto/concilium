@@ -176,47 +176,30 @@ class TestExcelRendererToBytes:
         assert expected.issubset(set(wb.sheetnames))
 
 
-# ── ADR-183: margem bruta usa base operacional, não catálogo ──────────────────
+# ── #222: a aba RESULTADO não lê os campos legados ─────────────────────────────
 
 
-class TestResultadoMlBaseOperacional:
-    """Trava a correção: 'Resultado bruto'/'Margem bruta' na aba RESULTADO devem usar
-    Venda.total_custo_plus (operacional), não Venda.total_com_bdi (catálogo)."""
+class TestResultadoMlSemLegado:
+    """Um Resultado só com campos legados (sem precificação exata) não vira número na aba."""
 
     pytestmark = [pytest.mark.slow]
 
     @pytest.fixture(scope="class")
-    def _sheet(self):
+    def _values(self):
         from openpyxl import load_workbook
 
         xlsx_bytes = ExcelRenderer(_canonical_com_resultado_operacional_distinto()).to_bytes()
         wb = load_workbook(BytesIO(xlsx_bytes))
-        return wb["RESULTADO"]
+        return [c.value for row in wb["RESULTADO"].iter_rows() for c in row if c.value is not None]
 
-    def _find_row(self, ws, label: str) -> int:
-        for row in range(1, ws.max_row + 1):
-            if ws.cell(row=row, column=1).value == label:
-                return row
-        raise AssertionError(f"Linha '{label}' não encontrada na aba RESULTADO")
+    def test_nenhum_valor_legado(self, _values):
+        for legado in (900_000.0, 1_000_000.0, 800_000.0, 0.25):
+            assert legado not in _values
+        assert not any(isinstance(v, str) and "VERDE" in v for v in _values)
 
-    def test_linha_venda_operacional_existe_com_valor_correto(self, _sheet):
-        row = self._find_row(_sheet, "Preço de venda operacional (custo instancial × BDI)")
-        assert _sheet.cell(row=row, column=2).value == 900_000.0
-
-    def test_resultado_bruto_referencia_venda_operacional_nao_catalogo(self, _sheet):
-        row_venda_op = self._find_row(_sheet, "Preço de venda operacional (custo instancial × BDI)")
-        row_venda_catalogo = self._find_row(_sheet, "Preço de venda c/ BDI")
-        row_resultado = self._find_row(_sheet, "Resultado bruto (R$)")
-        formula = _sheet.cell(row=row_resultado, column=2).value
-        assert f"B{row_venda_op}" in formula
-        assert f"B{row_venda_catalogo}" not in formula
-
-    def test_margem_bruta_referencia_venda_operacional_e_formata_como_percentual(self, _sheet):
-        row_venda_op = self._find_row(_sheet, "Preço de venda operacional (custo instancial × BDI)")
-        row_margem = self._find_row(_sheet, "Margem bruta (%)")
-        cell = _sheet.cell(row=row_margem, column=2)
-        assert f"B{row_venda_op}" in cell.value
-        assert cell.number_format == '0.00"%"'  # não "R$ #,##0.00" — bug de formatação corrigido junto
+    def test_financeiro_nao_avaliado_com_motivo(self, _values):
+        assert "não avaliado" in _values
+        assert "Motivo" in _values
 
 
 # ── resultado=None (degradação graciosa) ──────────────────────────────────────
@@ -224,14 +207,15 @@ class TestResultadoMlBaseOperacional:
 
 class TestExcelRendererResultadoNone:
     def test_render_resultado_sheet_with_none_resultado(self):
-        """render() com resultado=None deve criar aba RESULTADO com mensagem amigável."""
+        """#222: sem resultado, a aba RESULTADO diz "não avaliado" com o motivo — sem números."""
         canonical = _canonical_minimal(resultado=None)
         renderer = ExcelRenderer(canonical)
         renderer.render()
         ws = renderer.wb["RESULTADO"]
-        # row 1 = título, row 2 = vazio, row 3 = mensagem de fallback
-        assert ws["A1"].value is not None
-        assert ws["A3"].value == "Resultado não disponível."
+        values = [c.value for row in ws.iter_rows() for c in row if c.value is not None]
+        assert "não avaliado" in values
+        assert any(isinstance(v, str) and v == "Motivo" for v in values)
+        assert not any(isinstance(v, (int, float)) for v in values)
 
 
 # ── coerce_to_cell_value ──────────────────────────────────────────────────────

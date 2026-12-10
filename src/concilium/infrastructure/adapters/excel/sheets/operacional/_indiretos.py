@@ -28,18 +28,6 @@ from ...styles import (
 )
 
 
-def _xl_indirect_fallback_totals(resultado: Any) -> dict:
-    """Build fallback totals dict from resultado.custo (6 ternaries)."""
-    res_custo = resultado.custo if resultado else None
-    return {
-        "ADM": getattr(res_custo, "indireto_adm", 0.0) if res_custo else 0.0,
-        "TOP": getattr(res_custo, "indireto_top", 0.0) if res_custo else 0.0,
-        "LAB": getattr(res_custo, "indireto_lab", 0.0) if res_custo else 0.0,
-        "QSMS": getattr(res_custo, "indireto_qsms", 0.0) if res_custo else 0.0,
-        "MOB": getattr(res_custo, "indireto_mob", 0.0) if res_custo else 0.0,
-    }
-
-
 def _xl_indirect_funcoes_rows(ws: Any, row: int, ind: Any, cat: str, perm: float, fill_base: Any) -> int:
     """Write mao-de-obra rows for indirect category; returns updated row."""
     for func in ind.funcoes if ind is not None else []:
@@ -204,18 +192,17 @@ def render_indiretos_ml(wb: Workbook, canonical: CanonicalModel) -> dict[str, in
 
     ORDEM_CAT = ["ADM", "TOP", "LAB", "QSMS", "MOB"]
     inds_by_cat = {ind.categoria: ind for ind in canonical.indiretos}
-    fallback_totals = _xl_indirect_fallback_totals(canonical.resultado)
 
     cat_total_rows: dict[str, int] = {}
     subtotal_rows = []
 
     for i_cat, cat in enumerate(ORDEM_CAT):
         ind = inds_by_cat.get(cat)  # type: ignore[call-overload]
-        fallback_total = fallback_totals.get(cat, 0.0)
 
         perm = (ind.permanencia_meses if ind is not None else 0) or max(len(project_months), 1)
         cat_desc = ind.descricao if ind is not None else "Sem detalhamento na fonte — subtotal da categoria"
-        cat_total = ind.custo_total if ind is not None else fallback_total
+        # #222: sem detalhamento da categoria, nenhum subtotal legado de Resultado é usado.
+        cat_total = ind.custo_total if ind is not None else 0.0
         fill_base = _fill(_C["white"]) if i_cat % 2 == 0 else _fill(_C["row_alt"])
 
         _section_row(ws, row, f"{cat} — {cat_desc}", NCOLS)
@@ -249,5 +236,3 @@ def render_indiretos_ml(wb: Workbook, canonical: CanonicalModel) -> dict[str, in
 
     _xl_indirect_monthly_section(ws, row, project_months, indirect_monthly, NCOLS)
     return cat_total_rows
-
-

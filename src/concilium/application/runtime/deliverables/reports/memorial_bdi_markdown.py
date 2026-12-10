@@ -140,7 +140,20 @@ def _render_memorial_resumo(memorial: dict) -> list[str]:
 
 
 def render_memorial_bdi_markdown(memorial: dict) -> str:
-    """Renderiza memorial BDI como Markdown estruturado com secoes e tabelas."""
+    """Renderiza memorial BDI como Markdown estruturado com secoes e tabelas.
+
+    #222: um memorial "não avaliado" (#233) vira só o aviso, sem nenhum valor.
+    """
+    if memorial.get("status") == "NOT_EVALUATED":
+        projeto = (memorial.get("meta") or {}).get("projeto", "")
+        return "\n".join(
+            [
+                f"# Memorial de Cálculo do BDI{' — ' + projeto if projeto else ''}",
+                "",
+                f"_não avaliado_: {memorial.get('motivo') or 'motivo não registrado.'}",
+                "",
+            ]
+        )
     lines: list[str] = []
     lines += _render_memorial_header(memorial)
     lines += _render_memorial_encargos(memorial)

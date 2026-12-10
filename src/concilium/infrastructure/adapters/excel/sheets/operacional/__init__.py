@@ -21,7 +21,6 @@ from ._diretos import (
 )
 from ._indiretos import (
     _xl_indirect_fallback_row,
-    _xl_indirect_fallback_totals,
     _xl_indirect_funcoes_rows,
     _xl_indirect_mob_rows,
     _xl_indirect_monthly_section,
@@ -54,7 +53,6 @@ __all__ = [
     "_xl_diretos_material",
     "_xl_diretos_subtotal",
     "_xl_indirect_fallback_row",
-    "_xl_indirect_fallback_totals",
     "_xl_indirect_funcoes_rows",
     "_xl_indirect_mob_rows",
     "_xl_indirect_monthly_section",

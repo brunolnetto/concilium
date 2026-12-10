@@ -1,0 +1,115 @@
+"""#222 acceptance: on both golden RFPs the documents a run writes carry the exact
+numbers the formalism certificate used — and no legacy cost, price or margin.
+
+The certificate records the price (PRICE_PRESENT), the reconciled total cost
+(FINANCIAL_COST_RECONCILIATION) and the profit-layer share (PROFITABILITY) as exact
+rationals. Every document of the run must show those same rationals:
+
+- ``relatorio.json`` → ``RESULTADO.exato``;
+- ``relatorio.md`` and ``resumo_executivo.md`` (rendered from the run's ``relatorio.json``
+  by the same renderers the deliverables side effects use; the default run does not
+  write markdown) → the "Racional exato" column;
+- ``resultado_planejamento.xlsx`` → the RESULTADO sheet "exato: …" notes.
+
+The legacy analytics (break-even, bridge, cube, cash flow, BDI memorial) render
+"não avaliado" with their W4 rebuild issue. All runs are ``slow``.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from fractions import Fraction
+from io import BytesIO
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from concilium.application.scheduling.exact_financial_document import resultado_section
+from tests.support.golden_pipeline import load_canonical, run, scenario
+
+pytestmark = pytest.mark.slow
+
+GOLDEN = ("single_plant_sequence", "sharing_theta_standby_remob")
+
+
+def _one(root: Path, name: str) -> Path:
+    found = sorted(root.rglob(name))
+    assert found, f"{name} not written by the golden run"
+    return found[-1]
+
+
+@pytest.fixture(scope="module", params=GOLDEN)
+def golden(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
+    root = tmp_path_factory.mktemp(request.param)
+    result, service = run(root, scenario(request.param))
+    certificate = result["formalism_certificate"]
+    assert (certificate["effective_decision"], certificate["project_go"]) == ("GO", True), certificate["reasons"]
+    observed = {g["gate_id"]: g.get("observed") or {} for g in certificate["gates"]}
+    return {
+        "root": root,
+        "canonical": load_canonical(result, service),
+        "price": Fraction(observed["PRICE_PRESENT"]["operational_price"]),
+        "cost": Fraction(observed["FINANCIAL_COST_RECONCILIATION"]["total"]),
+        "share": Fraction(observed["PROFITABILITY"]["profit_layer_share"]),
+    }
+
+
+def _assert_certificate_numbers(exato: dict[str, Any], golden: dict[str, Any]) -> None:
+    assert Fraction(exato["preco"]) == golden["price"]
+    assert Fraction(exato["custo_total"]) == golden["cost"]
+    assert Fraction(exato["participacao_lucro_no_preco"]) == golden["share"]
+
+
+def test_relatorio_json_resultado_is_the_certified_ledger(golden: dict[str, Any]) -> None:
+    relatorio = json.loads(_one(golden["root"], "relatorio.json").read_text(encoding="utf-8"))
+    resultado = relatorio["RESULTADO"]
+    assert resultado["financeiro_exato"] == "AVALIADO"
+    _assert_certificate_numbers(resultado["exato"], golden)
+    assert resultado == resultado_section(golden["canonical"])
+    for legado in ("preco_venda_total", "margem_pct", "status_margem", "resultado_bruto"):
+        assert legado not in resultado
+    assert relatorio["ponto_equilibrio"] == []
+    assert relatorio["ponto_equilibrio_status"]["rebuild_issue"] == "#227"
+
+
+def _markdown_exact(text: str, label: str) -> Fraction:
+    match = re.search(rf"\| {re.escape(label)} \| [^|]+ \| `([^`]+)` \|", text)
+    assert match, f"{label} not in document"
+    return Fraction(match.group(1))
+
+
+@pytest.mark.parametrize("document", ["relatorio.md", "resumo_executivo.md"])
+def test_markdown_documents_print_the_certified_ledger(golden: dict[str, Any], document: str) -> None:
+    from concilium.application.runtime.deliverables.reports.executive_summary import render_resumo_executivo
+    from concilium.application.runtime.deliverables.reports.financial_report_markdown import (
+        render_financial_report_markdown,
+    )
+
+    relatorio = json.loads(_one(golden["root"], "relatorio.json").read_text(encoding="utf-8"))
+    render = render_financial_report_markdown if document == "relatorio.md" else render_resumo_executivo
+    text = render(relatorio, golden["canonical"])
+    assert _markdown_exact(text, "Preço de venda") == golden["price"]
+    assert _markdown_exact(text, "Custo total") == golden["cost"]
+    assert _markdown_exact(text, "Participação do lucro no preço") == golden["share"]
+    for legado in ("Resultado bruto", "Margem bruta", "🟢", "🟡", "🔴"):
+        assert legado not in text
+
+
+def test_excel_resultado_sheet_prints_the_certified_ledger(golden: dict[str, Any]) -> None:
+    from openpyxl import load_workbook
+
+    wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
+    notes = {
+        row[0].value: row[2].value
+        for row in wb["RESULTADO"].iter_rows(min_col=1, max_col=3)
+        if isinstance(row[2].value, str) and row[2].value.startswith("exato: ")
+    }
+    assert Fraction(notes["Preço de venda"].removeprefix("exato: ")) == golden["price"]
+    assert Fraction(notes["Custo total"].removeprefix("exato: ")) == golden["cost"]
+    assert Fraction(notes["Participação do lucro no preço"].removeprefix("exato: ")) == golden["share"]
+    for aba, issue in (("EQUILIBRIO", "#227"), ("MEMORIAL.BDI", "#233"), ("CUBO.COMP", "#232")):
+        values = [c.value for row in wb[aba].iter_rows() for c in row if c.value is not None]
+        assert any(isinstance(v, str) and issue in v for v in values), aba
+        assert not any(isinstance(v, (int, float)) for v in values), aba

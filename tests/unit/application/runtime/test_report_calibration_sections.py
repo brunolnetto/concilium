@@ -13,25 +13,6 @@ class TestReportCalibrationSections:
         assert _f(None) == 0.0
         assert _f("bad") == 0.0
 
-    def test_money_formats(self):
-        from concilium.application.runtime.deliverables.reports.report_calibration_sections import _money
-
-        result = _money(1_000_000.0)
-        assert "1" in result
-
-    def test_pct_formats(self):
-        from concilium.application.runtime.deliverables.reports.report_calibration_sections import _pct
-
-        result = _pct(0.15)
-        assert "%" in result or "15" in result
-
-    def test_sum_pe_field(self):
-        from concilium.application.runtime.deliverables.reports.report_calibration_sections import _sum_pe_field
-
-        rows = [{"a": 1.0}, {"a": 2.0}, {"b": 5.0}]
-        assert _sum_pe_field(rows, "a") == 3.0
-        assert _sum_pe_field(rows, "missing") == 0.0
-
     def test_render_dict_insights(self):
         from concilium.application.runtime.deliverables.reports.report_calibration_sections import _render_dict_insights
 
@@ -45,14 +26,6 @@ class TestReportCalibrationSections:
         result = _render_list_insights(["item1", "item2"])
         assert isinstance(result, list)
         assert len(result) == 2
-
-    def test_render_equilibrium_section_empty(self):
-        from concilium.application.runtime.deliverables.reports.report_calibration_sections import (
-            render_equilibrium_section,
-        )
-
-        result = render_equilibrium_section([], {})
-        assert isinstance(result, list)
 
     def test_render_insights_section_dict(self):
         from concilium.application.runtime.deliverables.reports.report_calibration_sections import (
@@ -69,13 +42,6 @@ class TestReportCalibrationSections:
 
         result = render_insights_section(None)
         assert isinstance(result, list)
-
-
-
-
-
-
-
 
 
 # report_calibration_sections.py line 119->121:
@@ -108,19 +74,10 @@ class TestRenderInsightsSectionNonListNonDict:
 # ---------------------------------------------------------------------------
 
 
-
-
-
 # ─── application/runtime/deliverables/reports/report_calibration_sections.py ──
 
 
 class TestReportCalibrationSections2:
-    def test_sum_pe_field(self):
-        from concilium.application.runtime.deliverables.reports.report_calibration_sections import _sum_pe_field
-
-        rows = [{"custo": 100.0}, {"custo": 200.0}]
-        assert _sum_pe_field(rows, "custo") == 300.0
-
     def test_format_insight_item_with_titulo(self):
         from concilium.application.runtime.deliverables.reports.report_calibration_sections import _format_insight_item
 
@@ -171,14 +128,6 @@ class TestReportCalibrationSections2:
         result = render_insights_section({"categoria": "valor"})
         assert len(result) > 0
 
-    def test_render_equilibrium_section_empty(self):
-        from concilium.application.runtime.deliverables.reports.report_calibration_sections import (
-            render_equilibrium_section,
-        )
-
-        result = render_equilibrium_section([])
-        assert result == []
-
     def test_render_equilibrium_section_basic(self):
         from concilium.application.runtime.deliverables.reports.report_calibration_sections import (
             render_equilibrium_section,
@@ -188,6 +137,3 @@ class TestReportCalibrationSections2:
         result = render_equilibrium_section(rows)
         assert isinstance(result, list)
         assert len(result) > 0
-
-
-

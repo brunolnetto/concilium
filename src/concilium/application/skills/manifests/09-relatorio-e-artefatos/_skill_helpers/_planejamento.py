@@ -72,17 +72,12 @@ def _build_planejamento_row(
         "subtotal_sem_bdi_diesel": subtotal.sem_bdi.diesel,
         "subtotal_sem_bdi_mat": subtotal.sem_bdi.material,
         "subtotal_sem_bdi": subtotal.sem_bdi.total,
-        "subtotal_com_bdi": subtotal.com_bdi.total,
-        # Camada 1 — catálogo
+        # Camada 1 — catálogo (s/BDI). #222: preços c/BDI de catálogo e camadas 2–3 do PE legado
+        # (operacional autônomo, burden e economia de pool) saíram do documento (#227).
         "pu_total_sem_bdi": p.preco_unitario.total,
-        "pu_total_com_bdi": p.preco_unitario_com_bdi.total,
-        # NEP-042: Camada 2 — operacional autônomo
-        "pu_op_autonomo": _pe_field(pe, "pu_operacional_autonomo", 0.0),
+        # Física da execução (frentes, eficiência) — sem valor monetário.
         "frentes_necessarias": _pe_field(pe, "frentes_equivalentes_necessarias", 1.0),
         "eta_real": _pe_field(pe, "eta_real", 1.0),
-        # NEP-042: Camada 3 — burden de permanência instancial
-        "burden_pool": _pe_field(pe, "custo_pool_total", 0.0),
-        "economia_pool_abs": _pe_field(pe, "economia_pool_abs", 0.0),
     }
     if has_criticidade:
         row["criticidade"] = criticidade_lookup.get(p.item_id, "-")
@@ -142,5 +137,3 @@ def _build_tres_camadas_rows(canonical_in: CanonicalModel) -> list[dict]:
         _build_tres_camadas_row(p, eap_by_item.get(p.item_id), pe_by_item.get(p.item_id))
         for p in canonical_in.planejamento
     ]
-
-

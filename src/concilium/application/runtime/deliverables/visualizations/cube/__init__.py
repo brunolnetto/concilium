@@ -5,48 +5,40 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from . import (
-    area_tempo_componente,
-    bar_atividade_componente,
-    bar_categoria_componente,
     bar_combustivel_tipo_temporal,
     bar_diesel_temporal,
-    bar_direto_atividade_temporal,
-    bar_tempo_direto_categoria,
-    bar_tempo_indireto_categoria,
-    bar_tempo_natureza,
     estoque_temporal,
     linha_recursos_tempo,
-    pool_ciclo_vida,
-    pool_custo_estado,
-    pool_economia,
     pool_utilizacao_temporal,
-    scurve_custo,
 )
-from ._relatorio_fallback import build_relatorio_fallback
 
 # (build_fn, filename, aceita_graficos_dict)
-# linha_recursos_tempo aceita um graficos_dict opcional para enriquecimento de MO.
+# #222: só as faces físicas (quantidades, kL, slot-semanas, estoque). As faces em R$
+# (custos por natureza/categoria/componente/atividade, curva S de custo, custo e
+# economia de pool, ciclo de vida com custo) são calculadas sobre os campos
+# financeiros legados e ficam "não avaliado" até a reconstrução exata (#232, #231).
 _FACE_BUILDERS: list[tuple[Callable[..., bytes | None], str, bool]] = [
-    # ── Cubo analítico (ADR-069) ─────────────────────────────────────────
-    (bar_tempo_natureza.build, "bar_tempo_natureza.png", False),
-    (bar_tempo_direto_categoria.build, "bar_tempo_direto_categoria.png", False),
-    (bar_tempo_indireto_categoria.build, "bar_tempo_indireto_categoria.png", False),
-    (area_tempo_componente.build, "area_tempo_componente.png", False),
-    (bar_categoria_componente.build, "bar_categoria_componente.png", False),
-    (bar_atividade_componente.build, "bar_atividade_componente.png", False),
-    (bar_direto_atividade_temporal.build, "bar_direto_atividade_temporal.png", False),
     (bar_diesel_temporal.build, "bar_diesel_temporal.png", False),
     (bar_combustivel_tipo_temporal.build, "bar_combustivel_tipo_temporal.png", False),
-    (scurve_custo.build, "scurve_custo.png", False),
     (linha_recursos_tempo.build, "linha_recursos_tempo.png", True),
-    # ── Cubo pool instancial (ADR-086) ────────────────────────────────────
     (pool_utilizacao_temporal.build, "pool_utilizacao_temporal.png", False),
-    (pool_ciclo_vida.build, "pool_ciclo_vida.png", False),
-    (pool_custo_estado.build, "pool_custo_estado.png", False),
-    (pool_economia.build, "pool_economia.png", False),
-    # ── Cubo estoque consumível (ADR-128 F6 / ADR-184) ────────────────────
     (estoque_temporal.build, "estoque_temporal.png", False),
 ]
+
+# face financeira → chave da análise em exact_financial_document.ANALISES_W4
+FACES_NAO_AVALIADAS: dict[str, str] = {
+    "bar_tempo_natureza.png": "cubo_analitico",
+    "bar_tempo_direto_categoria.png": "cubo_analitico",
+    "bar_tempo_indireto_categoria.png": "cubo_analitico",
+    "area_tempo_componente.png": "cubo_analitico",
+    "bar_categoria_componente.png": "cubo_analitico",
+    "bar_atividade_componente.png": "cubo_analitico",
+    "bar_direto_atividade_temporal.png": "cubo_analitico",
+    "scurve_custo.png": "curva_s",
+    "pool_ciclo_vida.png": "cubo_analitico",
+    "pool_custo_estado.png": "cubo_analitico",
+    "pool_economia.png": "cubo_analitico",
+}
 
 
 def _resolve_cubo(canonical):
@@ -85,8 +77,8 @@ def build_all(
 ) -> dict[str, bytes]:
     """Build all analytic cube PNGs.
 
-    Each face delegates to its own leaf module.  Falls back to relatorio-based
-    charts when the canonical model is unavailable or all projections are empty.
+    Each face delegates to its own leaf module. Only physical faces are built
+    (#222); the financial faces are listed in ``FACES_NAO_AVALIADAS``.
     """
     if canonical is None:
         return {}
@@ -94,10 +86,8 @@ def build_all(
     if cubo is None:
         return {}
     graficos_dict = _build_graficos_dict(relatorio)
-    result = _build_faces(canonical, cubo, graficos_dict)
-    if not result:
-        result.update(build_relatorio_fallback(relatorio or {}))
-    return result
+    # #222: sem fallback por relatório — ele lia subtotais de catálogo c/BDI e o PE legado.
+    return _build_faces(canonical, cubo, graficos_dict)
 
 
-__all__ = ["build_all"]
+__all__ = ["FACES_NAO_AVALIADAS", "build_all"]

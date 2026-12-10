@@ -28,6 +28,7 @@ from .sheets.memorial import (
     render_memorial_mao_obra,
     render_memorial_materiais,
 )
+from .sheets.nao_avaliado import render_nao_avaliado
 from .sheets.operacional import (
     render_cronograma,
     render_diretos,
@@ -66,17 +67,21 @@ class ExcelRenderer:
         self.wb.remove(self.wb.active)
 
     def render(self) -> Workbook:
-        """Renderiza as abas na ordem definida e retorna workbook."""
-        render_memorial_bdi(self.wb, self.canonical)
+        """Renderiza as abas na ordem definida e retorna workbook.
+
+        #222: as abas analíticas ainda calculadas sobre os campos financeiros legados
+        trazem só o aviso "não avaliado" e a issue de reconstrução W4.
+        """
+        render_nao_avaliado(self.wb, "MEMORIAL.BDI")  # #233
         render_memorial_catalogo(self.wb, self.canonical)
         render_memorial_mao_obra(self.wb, self.canonical)
         render_memorial_equipamentos(self.wb, self.canonical)
         render_memorial_materiais(self.wb, self.canonical)
         render_campanha_frota(self.wb, self.canonical)
         render_calendario_operacional(self.wb, self.canonical)
-        render_cubo_comp(self.wb, self.canonical)
-        render_curva_abc(self.wb, self.canonical)
-        render_s_curve(self.wb, self.canonical)
+        render_nao_avaliado(self.wb, "CUBO.COMP")  # #232
+        render_nao_avaliado(self.wb, "ANALISE.CURVA_ABC")  # #230
+        render_nao_avaliado(self.wb, "ANALISE.S_CURVE")  # #231
         diretos_total_row = render_diretos(self.wb, self.canonical)
         render_diretos_res(self.wb, self.canonical)
         indiretos_refs = render_indiretos_ml(self.wb, self.canonical)
@@ -87,7 +92,7 @@ class ExcelRenderer:
         render_equipe(self.wb, self.canonical)
         for cat in ("QSMS", "TOP", "LAB", "ADM"):
             render_equipe_indireto(self.wb, self.canonical, cat)
-        render_equilibrio(self.wb, self.canonical)
+        render_nao_avaliado(self.wb, "EQUILIBRIO")  # #227
         render_resultado_ml(
             self.wb,
             self.canonical,
@@ -95,7 +100,7 @@ class ExcelRenderer:
             indiretos_refs=indiretos_refs,
             planejamento_total_row=planejamento_total_row,
         )
-        render_fluxo_caixa(self.wb, self.canonical)
+        render_nao_avaliado(self.wb, "ANALISE.FC_CAIXA")  # #231
         render_referencia(self.wb, self.canonical)
         render_histograma_eq(self.wb, self.canonical)
         render_histograma_mo(self.wb, self.canonical)

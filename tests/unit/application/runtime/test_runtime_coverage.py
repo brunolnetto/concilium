@@ -262,11 +262,11 @@ def test_md_planejamento_accepts_subtotal_sem_bdi_component_keys():
         }
     ]
 
-    # Após a redesenho do relatório (pacote runtime), a tabela de planejamento é
-    # enxuta (item · descrição · c/BDI). O teste garante que as chaves de componente
-    # sem_bdi são aceitas sem quebrar e que o subtotal_com_bdi é renderizado.
+    # #222: a tabela de planejamento mostra a referência de catálogo s/BDI; o subtotal
+    # c/BDI de catálogo (preço legado) não é renderizado.
     md = "\n".join(_md_planejamento(plan))
-    assert "| eap-1 | Servico teste | R$ 1,200.00 |" in md
+    assert "| eap-1 | Servico teste | R$ 1,000.00 |" in md
+    assert "1,200.00" not in md
 
 
 def test_memorial_bdi_md_reads_current_schema_fields():

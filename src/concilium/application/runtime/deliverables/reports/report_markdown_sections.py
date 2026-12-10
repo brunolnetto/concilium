@@ -76,72 +76,11 @@ def _exec_summary_parag1(resumo: dict[str, Any]) -> str:
     return ", ".join(parag1_parts[:1]) + (", " + ", ".join(parag1_parts[1:]) if len(parag1_parts) > 1 else "") + "."
 
 
-def _exec_summary_margem_label(status_margem: str) -> str:
-    """Map profit margin status (traffic light) to descriptive label.
+def _exec_summary_financeiro(resultado: dict[str, Any]) -> str:
+    """Parágrafo financeiro do sumário: números exatos, ou os motivos quando não avaliado (#222)."""
+    from concilium.application.scheduling.exact_financial_document import summary_sentence
 
-    Returns descriptive Portuguese string for VERDE/AMARELO/VERMELHO,
-    or empty string for unknown status.
-    """
-    if status_margem == "VERDE":
-        return "dentro da faixa objetivo"
-    if status_margem == "AMARELO":
-        return "próxima ao limite mínimo"
-    if status_margem == "VERMELHO":
-        return "abaixo do mínimo aceitável"
-    return ""
-
-
-def _exec_summary_parag2(resultado: dict[str, Any]) -> str | None:
-    """Generate financial overview paragraph from resultado metrics.
-
-    Composes sentence with sales price, cost breakdown (direct + indirect),
-    gross result, and profit margin with status label. Returns None if no
-    valid sales price found (preco_venda_total <= 0).
-    """
-    preco_venda = float(resultado.get("preco_venda_total") or 0)
-    if preco_venda <= 0:
-        return None
-    custo_direto = float(resultado.get("custo_direto") or 0)
-    custo_indireto = float(resultado.get("custo_indireto") or 0)
-    resultado_bruto = float(resultado.get("resultado_bruto") or 0)
-    margem_pct = float(resultado.get("margem_pct") or 0)
-    status_margem = str(resultado.get("status_margem") or "")
-
-    margem_label = _exec_summary_margem_label(status_margem)
-    parag2 = (
-        f"O preço de venda totaliza **{_brl(preco_venda)}**, "
-        f"composto por custo direto de {_brl(custo_direto)} e custo indireto de {_brl(custo_indireto)}. "
-        f"O resultado bruto apurado é de **{_brl(resultado_bruto)}**, "
-        f"correspondendo a uma margem de **{_pct(margem_pct)}**"
-    )
-    if margem_label:
-        parag2 += f", {margem_label}"
-    return parag2 + "."
-
-
-def _exec_summary_parag3(resultado: dict[str, Any]) -> str | None:
-    """Generate cost structure observation paragraph from resultado metrics.
-
-    Composes sentence with percentages of direct vs. indirect costs relative to
-    total, plus optional indirect/direct ratio. Returns None if total or direct
-    costs are zero or negative (invalid for analysis).
-    """
-    custo_total = float(resultado.get("custo_total") or 0)
-    custo_direto = float(resultado.get("custo_direto") or 0)
-    if custo_direto <= 0 or custo_total <= 0:
-        return None
-    custo_indireto = float(resultado.get("custo_indireto") or 0)
-    razao_ind = float(resultado.get("razao_indireto_direto") or 0)
-
-    pct_direto = custo_direto / custo_total * 100
-    pct_ind = custo_indireto / custo_total * 100
-    parag3 = (
-        f"O custo direto representa {_pct(pct_direto)} do custo total, "
-        f"enquanto os custos indiretos correspondem a {_pct(pct_ind)}"
-    )
-    if razao_ind > 0:
-        parag3 += f" (razão indireto/direto de {razao_ind:.2f})"
-    return parag3 + "."
+    return summary_sentence(resultado)
 
 
 def render_executive_summary(resumo: dict[str, Any], resultado: dict[str, Any]) -> list[str]:
@@ -160,15 +99,8 @@ def render_executive_summary(resumo: dict[str, Any], resultado: dict[str, Any]) 
     lines.append(_exec_summary_parag1(resumo))
     lines.append("")
 
-    parag2 = _exec_summary_parag2(resultado)
-    if parag2 is not None:
-        lines.append(parag2)
-        lines.append("")
-
-    parag3 = _exec_summary_parag3(resultado)
-    if parag3 is not None:
-        lines.append(parag3)
-        lines.append("")
+    lines.append(_exec_summary_financeiro(resultado))
+    lines.append("")
 
     lines += ["---", ""]
     return lines
@@ -194,29 +126,12 @@ def render_header(meta: dict[str, Any], resumo: dict[str, Any]) -> list[str]:
 
 
 def render_resultado(resultado: dict[str, Any]) -> list[str]:
-    """Generate financial metrics table (Dimensionamento Financeiro).
-
-    Renders key KPIs from resultado: sales price, direct/indirect costs,
-    margins, ratios. Returns Markdown table lines, or empty list if resultado
-    invalid/empty.
-    """
+    """Tabela financeira do relatório: só a seção exata (#222); não avaliado → motivos."""
     if not isinstance(resultado, dict) or not resultado:
         return []
-    lines = [
-        "## Dimensionamento Financeiro",
-        "",
-        "| Indicador | Valor |",
-        "|-----------|-------|",
-        f"| Preço de venda (c/ BDI) | {_brl(resultado.get('preco_venda_total', 0))} |",
-        f"| Custo direto | {_brl(resultado.get('custo_direto', 0))} |",
-        f"| Custo indireto | {_brl(resultado.get('custo_indireto', 0))} |",
-        f"| **Custo total** | **{_brl(resultado.get('custo_total', 0))}** |",
-        f"| **Resultado bruto** | **{_brl(resultado.get('resultado_bruto', 0))}** |",
-        "",
-        "---",
-        "",
-    ]
-    return lines
+    from concilium.application.scheduling.exact_financial_document import markdown_lines
+
+    return markdown_lines(resultado)
 
 
 def render_planejamento_table(plan: list[dict[str, Any]]) -> list[str]:
@@ -225,13 +140,13 @@ def render_planejamento_table(plan: list[dict[str, Any]]) -> list[str]:
     lines = [
         "## Quantitativos e Composição de Custos",
         "",
-        "| Item | Descricao | c/BDI (R$) |",
+        "| Item | Descricao | Catálogo s/BDI (R$) |",
         "|------|-----------|-----------:|",
     ]
     for item in plan:
         item_id = item.get("item_id", "-")
         desc = str(item.get("descricao") or "")[:72]
-        total = _brl(item.get("subtotal_com_bdi", 0))
+        total = _brl(item.get("subtotal_sem_bdi", 0))
         lines.append(f"| {item_id} | {desc} | {total} |")
     lines += ["", "---", ""]
     return lines
@@ -486,145 +401,16 @@ def render_oportunidades(relatorio: object | None) -> list[str]:
     return lines
 
 
-def _pool_economia_causa_by_item(causa_proj: dict[str, Any]) -> dict[str, dict[str, float]]:
-    """Mapa atividade_id -> componentes de causa de custo (produtivo/ocioso/mob-demob)."""
-    causa_by_item: dict[str, dict[str, float]] = {}
-    for row in causa_proj.get("rows") or []:
-        item = str(row.get("atividade_id", "") or "")
-        if not item:
-            continue
-        causa_by_item[item] = {
-            "produtivo_compartilhado": float(row.get("produtivo_compartilhado", 0.0) or 0.0),
-            "ocioso_imputado": float(row.get("ocioso_imputado", 0.0) or 0.0),
-            "mob_demob_imputado": float(row.get("mob_demob_imputado", 0.0) or 0.0),
-        }
-    return causa_by_item
-
-
-def _pool_economia_top_pos_row(row: dict[str, Any], causa_by_item: dict[str, dict[str, float]]) -> str:
-    item = str(row.get("atividade_id", "") or "-")
-    eco = float(row.get("economia", 0.0) or 0.0)
-    eco_pct = float(row.get("economia_pct", 0.0) or 0.0)
-    causa = causa_by_item.get(item, {})
-    part = float(causa.get("produtivo_compartilhado", 0.0) or 0.0)
-    oc = float(causa.get("ocioso_imputado", 0.0) or 0.0)
-    md = float(causa.get("mob_demob_imputado", 0.0) or 0.0)
-    leitura = f"compartilhado={_brl(part)}, ocioso={_brl(oc)}, mob/demob={_brl(md)}"
-    return f"| {item} | {_brl(eco)} | {eco_pct:.1f}% | {leitura} |"
-
-
-def _pool_economia_top_pos_section(
-    top_pos: list[dict[str, Any]], causa_by_item: dict[str, dict[str, float]]
-) -> list[str]:
-    if not top_pos:
-        return []
-    lines = [
-        "### Principais Economias de Pool",
-        "",
-        "| Atividade | Economia (R$) | Economia (%) | Leitura causal |",
-        "|-----------|--------------:|-------------:|----------------|",
-    ]
-    for row in top_pos:
-        lines.append(_pool_economia_top_pos_row(row, causa_by_item))
-    lines += [""]
-    return lines
-
-
-def _pool_economia_top_neg_row(row: dict[str, Any], causa_by_item: dict[str, dict[str, float]]) -> str:
-    item = str(row.get("atividade_id", "") or "-")
-    eco = float(row.get("economia", 0.0) or 0.0)
-    causa = causa_by_item.get(item, {})
-    oc = float(causa.get("ocioso_imputado", 0.0) or 0.0)
-    md = float(causa.get("mob_demob_imputado", 0.0) or 0.0)
-    if oc >= md:
-        motivo = f"ocioso imputado ({_brl(oc)})"
-    else:
-        motivo = f"mobilização/desmobilização ({_brl(md)})"
-    return f"| {item} | {_brl(eco)} | {motivo} |"
-
-
-def _pool_economia_top_neg_section(
-    top_neg: list[dict[str, Any]], causa_by_item: dict[str, dict[str, float]]
-) -> list[str]:
-    if not top_neg:
-        return []
-    lines = [
-        "### Atividades com Sobrecusto de Pool (Ociosidade)",
-        "",
-        "| Atividade | Economia (R$) | Motivo dominante |",
-        "|-----------|--------------:|------------------|",
-    ]
-    for row in top_neg:
-        lines.append(_pool_economia_top_neg_row(row, causa_by_item))
-    lines += [""]
-    return lines
-
-
-def _pool_economia_resolve_projections(canonical: object) -> tuple[dict[str, Any], dict[str, Any]] | None:
-    """Resolve as projeções economia_pool e causa_custo; retorna None em caso de erro."""
-    try:
-        from concilium.application.services.analytics.cubo_pool_projection import resolve_cubo_pool_projection
-
-        eco_proj = resolve_cubo_pool_projection(canonical, face="economia_pool", top_n=300)
-        causa_proj = resolve_cubo_pool_projection(canonical, face="causa_custo", top_n=300)
-    except Exception:
-        return None
-    return eco_proj, causa_proj
-
-
-def _pool_economia_top_pos(eco_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [
-        r
-        for r in sorted(eco_rows, key=lambda x: -float(x.get("economia", 0.0) or 0.0))
-        if float(r.get("economia", 0.0) or 0.0) > 0
-    ][:5]
-
-
-def _pool_economia_top_neg(eco_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [
-        r
-        for r in sorted(eco_rows, key=lambda x: float(x.get("economia", 0.0) or 0.0))
-        if float(r.get("economia", 0.0) or 0.0) < 0
-    ][:3]
-
-
-def _pool_economia_header_lines(eco_proj: dict[str, Any]) -> list[str]:
-    meta = eco_proj.get("operator_meta") or {}
-    tot_aut = float(meta.get("custo_autonomo_total", 0.0) or 0.0)
-    tot_inst = float(meta.get("custo_instancial_total", 0.0) or 0.0)
-    tot_eco = float(meta.get("economia_total", 0.0) or 0.0)
-    return [
-        "## Economia por Compartilhamento de Frente",
-        "",
-        f"Baseline homogênea (planejamento sem BDI): **{_brl(tot_aut)}** | Instancial (pool): **{_brl(tot_inst)}** | "
-        f"Economia líquida: **{_brl(tot_eco)}**.",
-        "",
-    ]
-
-
 def render_pool_economia_origem(canonical: object | None) -> list[str]:
-    """Resumo textual da origem da economia do pool por atividade."""
-    if canonical is None:
+    """Origem da economia do pool: não avaliado até a reconstrução exata do cubo (#232, #222)."""
+    if not (getattr(canonical, "contratos_recurso", None) or getattr(canonical, "instancias_recurso", None)):
         return []
-    projections = _pool_economia_resolve_projections(canonical)
-    if projections is None:
-        return []
-    eco_proj, causa_proj = projections
+    from concilium.application.scheduling.exact_financial_document import (
+        analise_markdown_lines,
+        analise_nao_avaliada,
+    )
 
-    eco_rows = [r for r in (eco_proj.get("rows") or []) if float(r.get("custo_autonomo", 0.0) or 0.0) > 0.0]
-    if not eco_rows:
-        return []
-
-    causa_by_item = _pool_economia_causa_by_item(causa_proj)
-    top_pos = _pool_economia_top_pos(eco_rows)
-    top_neg = _pool_economia_top_neg(eco_rows)
-
-    lines: list[str] = _pool_economia_header_lines(eco_proj)
-    lines += _pool_economia_top_pos_section(top_pos, causa_by_item)
-    lines += _pool_economia_top_neg_section(top_neg, causa_by_item)
-
-    lines += ["---", ""]
-    return lines
+    return analise_markdown_lines(analise_nao_avaliada("cubo_analitico"), "## Origem da Economia do Pool")
 
 
 # ── Cubo de estoque consumível (ADR-128 F6 / ADR-184) ──────────────────────────────
@@ -681,9 +467,7 @@ def render_estoque_consumivel(canonical: object | None) -> list[str]:
         lines.append(_estoque_consumivel_row(row))
     lines.append("")
     if custo_deficit_total > 0:
-        lines.append(
-            f"Custo total de déficit de estoque provisionado externamente: **{_brl(custo_deficit_total)}**."
-        )
+        lines.append(f"Custo total de déficit de estoque provisionado externamente: **{_brl(custo_deficit_total)}**.")
         lines.append("")
     lines += ["---", ""]
     return lines

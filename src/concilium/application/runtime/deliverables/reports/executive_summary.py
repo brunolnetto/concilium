@@ -1,8 +1,9 @@
 """ADR-093 D5 — Resumo executivo de 1 página para decisores.
 
 Documento curto, separado do relatório técnico, contendo o essencial para uma
-decisão: status de aprovação, preço operacional e margem, atividades mais
-críticas e os levers de ponto de equilíbrio com maior potencial de melhoria.
+decisão: status de aprovação, o financeiro exato (preço, custo, camadas e gates P21;
+#222 — sem margem legada nem semáforo) e as atividades mais críticas. As alavancas de
+ponto de equilíbrio ficam "não avaliado" até a reconstrução exata (#225).
 
 Best-effort: cada seção degrada graciosamente quando o dado não está disponível,
 de modo que o resumo é sempre gerável a partir do payload de relatório + canônico.
@@ -11,8 +12,6 @@ de modo que o resumo é sempre gerável a partir do payload de relatório + can�
 from __future__ import annotations
 
 from typing import Any
-
-from .report_markdown_sections import _brl, _pct
 
 
 def _get(obj: Any, key: str, default: Any = None) -> Any:
@@ -39,27 +38,6 @@ def _top_criticas(canonical: Any, n: int = 3) -> list[dict[str, Any]]:
     return norm[:n]
 
 
-def _top_levers(canonical: Any, n: int = 3) -> list[dict[str, Any]]:
-    """Levers de ponto de equilíbrio viáveis, ordenados por delta_margin desc."""
-    pes = _get(canonical, "ponto_equilibrio", []) or []
-    levers: list[dict[str, Any]] = []
-    for pe in pes:
-        item_id = _get(pe, "item_id", "?")
-        for lv in _get(pe, "levers_equilibrio", []) or []:
-            if not _get(lv, "viavel", False):
-                continue
-            levers.append(
-                {
-                    "item_id": item_id,
-                    "id": _get(lv, "id", "?"),
-                    "descricao": _get(lv, "descricao", "") or "",
-                    "delta_margin": float(_get(lv, "delta_margin", 0.0) or 0.0),
-                }
-            )
-    levers.sort(key=lambda x: x["delta_margin"], reverse=True)
-    return levers[:n]
-
-
 def _res_sub_dict(relatorio: dict[str, Any], key: str) -> dict:
     """Extrai relatorio[key] com segurança (relatorio pode não ser dict)."""
     return relatorio.get(key, {}) if isinstance(relatorio, dict) else {}
@@ -80,28 +58,14 @@ def _res_header_lines(relatorio: dict[str, Any]) -> list[str]:
     resultado = _res_sub_dict(relatorio, "RESULTADO")
     nome, status, periodo = _res_projeto_header(meta, resumo)
 
-    preco = float(resultado.get("preco_venda_total") or 0)
-    custo_total = float(resultado.get("custo_total") or 0)
-    resultado_bruto = float(resultado.get("resultado_bruto") or 0)
-    margem_pct = float(resultado.get("margem_pct") or 0)
-    status_margem = str(resultado.get("status_margem") or "—")
-
-    semaforo = {"VERDE": "🟢", "AMARELO": "🟡", "VERMELHO": "🔴"}.get(status_margem, "⚪")
+    from concilium.application.scheduling.exact_financial_document import markdown_lines
 
     return [
         f"# Sumário Executivo — {nome}",
         "",
         f"**Status do plano:** {status}" + (f" · **Período:** {periodo}" if periodo else ""),
         "",
-        "## Dimensionamento Financeiro",
-        "",
-        "| Indicador | Valor |",
-        "|-----------|------:|",
-        f"| Preço de venda | {_brl(preco)} |",
-        f"| Custo total | {_brl(custo_total)} |",
-        f"| Resultado bruto | {_brl(resultado_bruto)} |",
-        f"| Margem | {_pct(margem_pct)} {semaforo} ({status_margem}) |",
-        "",
+        *markdown_lines(resultado, heading="## Dimensionamento Financeiro (exato)"),
     ]
 
 
@@ -119,21 +83,15 @@ def _res_criticas_lines(canonical: Any | None) -> list[str]:
 
 
 def _res_levers_lines(canonical: Any | None) -> list[str]:
-    """Monta a seção de alavancas de viabilidade (ponto de equilíbrio), ou [] se não houver."""
-    levers = _top_levers(canonical, 3)
-    if not levers:
-        return []
-    lines = [
-        "## Alavancas de Viabilidade (Ponto de Equilíbrio)",
-        "",
-        "| Item | Alavanca | Ganho potencial de margem |",
-        "|------|----------|--------------------------:|",
-    ]
-    for lv in levers:
-        desc = (lv["descricao"] or lv["id"])[:60]
-        lines.append(f"| {lv['item_id']} | {desc} | {_brl(lv['delta_margin'])} |")
-    lines.append("")
-    return lines
+    """Alavancas de ponto de equilíbrio: não avaliadas até a reconstrução exata (#225)."""
+    from concilium.application.scheduling.exact_financial_document import (
+        analise_markdown_lines,
+        analise_nao_avaliada,
+    )
+
+    return analise_markdown_lines(
+        analise_nao_avaliada("alavancas_equilibrio"), "## Alavancas de Viabilidade (Ponto de Equilíbrio)"
+    )
 
 
 def render_resumo_executivo(relatorio: dict[str, Any], canonical: Any | None = None) -> str:
@@ -141,7 +99,7 @@ def render_resumo_executivo(relatorio: dict[str, Any], canonical: Any | None = N
     lines = _res_header_lines(relatorio)
     lines += _res_criticas_lines(canonical)
     lines += _res_levers_lines(canonical)
-    lines += ["---", "", "_Documento gerado automaticamente para decisores (ADR-093)._"]
+    lines += ["", "_Documento gerado automaticamente para decisores (ADR-093)._"]
     return "\n".join(lines)
 
 
