@@ -9,7 +9,8 @@ from datetime import datetime
 from typing import Any, Literal
 
 ClassificacaoO = Literal["IDEAL", "ATENCAO", "CRITICO"]
-ClassificacaoEF = Literal["DENTRO_EXPECTATIVA", "ATENCAO", "FORA_EXPECTATIVA"]
+# #221: NAO_AVALIADO = sem financeiro exato avaliado ou gates P21 UNKNOWN (fail closed).
+ClassificacaoEF = Literal["DENTRO_EXPECTATIVA", "ATENCAO", "FORA_EXPECTATIVA", "NAO_AVALIADO"]
 ViabilidadeStatus = Literal[
     "APROVADO",
     "APROVADO_COM_RESSALVAS",
@@ -40,9 +41,28 @@ class ParametroSweep:
 
 @dataclass
 class PerfilExpectativas:
-    meta_margem_pct: float = 0.10
-    tolerancia_margem: float = 0.03
+    # #221: sem faixa de margem; o espaço EF é decidido pelos gates P21 exatos.
     prazo_contratual_semanas: int | None = None  # if None, derived from data_termino - data_inicio
+
+
+CHAVES_FAIXA_MARGEM_REMOVIDAS = ("meta_margem_pct", "tolerancia_margem")
+
+
+def perfil_de_config(perf_raw: dict | None) -> PerfilExpectativas:
+    """Perfil de expectativas a partir da config de campanha; rejeita a faixa de margem (#221).
+
+    A campanha decide o espaço EF só pelos gates P21 exatos: uma config que ainda traz
+    ``meta_margem_pct``/``tolerancia_margem`` é recusada (ValueError), nunca ignorada.
+    """
+    perf_raw = perf_raw or {}
+    presentes = [k for k in CHAVES_FAIXA_MARGEM_REMOVIDAS if k in perf_raw]
+    if presentes:
+        raise ValueError(
+            f"perfil_expectativas.{', '.join(presentes)} não é mais aceito: a campanha usa os gates P21 "
+            "exatos (piso regulatório e margem mínima do perfil de BDI), sem faixa de margem. "
+            "Remova a chave da config."
+        )
+    return PerfilExpectativas(prazo_contratual_semanas=perf_raw.get("prazo_contratual_semanas"))
 
 
 @dataclass
@@ -117,11 +137,22 @@ class VetorEspacoO:
 
 @dataclass
 class VetorEspacoEF:
-    margem_pct: float | None = None
-    custo_execucao_pool: float | None = None
-    custo_indireto: float | None = None
+    """Espaço econômico-financeiro do cenário, só a partir da visão financeira exata (#221).
+
+    ``exato`` guarda os racionais (strings ``p/q``) que decidem classificação, Pareto e
+    ranking; os floats são aproximações para exibição e para o cubo. Sem visão avaliada,
+    ``financeiro_exato`` = NAO_AVALIADO, ``motivos`` explica e nenhum número é preenchido.
+    """
+
+    financeiro_exato: str = "NAO_AVALIADO"
+    gates_p21: str | None = None  # PASS | FAIL | UNKNOWN
+    motivos: list[str] = field(default_factory=list)
+    exato: dict[str, str | None] = field(default_factory=dict)
     preco_venda: float | None = None
-    ratio_pool_vs_cat: float | None = None  # custo_execucao_pool / PU_cat_Q (< 1.0 = good)
+    custo_total: float | None = None
+    custo_indireto: float | None = None
+    profit_layer_share: float | None = None  # camada de lucro ÷ preço
+    cost_ratio_vs_catalog: float | None = None  # custo total ÷ benchmark de catálogo (PU×Q)
     fidelidade_gates: bool | None = None
     # ADR-108: composição de custo do cubo_analitico
     share_mo_pct: float | None = None  # MO / custo_direto_total

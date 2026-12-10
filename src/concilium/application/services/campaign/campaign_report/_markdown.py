@@ -26,7 +26,7 @@ def _md_shortlist_lines(shortlist: list[dict]) -> list[str]:
     lines: list[str] = [
         f"## Shortlist — Top {len(shortlist)} Candidatos",
         "",
-        "| Rank | ID | Motivo | Prazo | fe_nec | Margem | MO% | EQ% | Utiliz.% |",
+        "| Rank | ID | Motivo | Prazo | fe_nec | Lucro/preço | MO% | EQ% | Utiliz.% |",
         "|------|-----|--------|-------|--------|--------|-----|-----|----------|",
     ]
     for item in shortlist:
@@ -38,7 +38,7 @@ def _md_shortlist_lines(shortlist: list[dict]) -> list[str]:
             f"| {item.get('motivo_inclusao', '-')} "
             f"| {_fmt_int(vO.get('prazo_semanas'))} "
             f"| {_fmt_f3(vO.get('fe_nec_medio'))} "
-            f"| {_fmt_pct(vEF.get('margem_pct'))} "
+            f"| {_fmt_pct(vEF.get('profit_layer_share'))} "
             f"| {_fmt_pct(vEF.get('share_mo_pct'))} "
             f"| {_fmt_pct(vEF.get('share_eq_pct'))} "
             f"| {_fmt_pct(vO.get('utilizacao_recursos_pct'))} |"
@@ -61,7 +61,7 @@ def _md_cenarios_lines(cenarios: list[dict]) -> list[str]:
     lines: list[str] = [
         "## Todos os Cenários",
         "",
-        "| ID | Parâmetros | Prazo | fe_nec | Margem | MO% | EQ% | O-class | EF-class | Pareto |",
+        "| ID | Parâmetros | Prazo | fe_nec | Lucro/preço | MO% | EQ% | O-class | EF-class | Pareto |",
         "|-----|-----------|-------|--------|--------|-----|-----|---------|----------|--------|",
     ]
     for c in cenarios:
@@ -73,7 +73,7 @@ def _md_cenarios_lines(cenarios: list[dict]) -> list[str]:
             f"| {params[:30]} "
             f"| {_fmt_int(vO.get('prazo_semanas'))} "
             f"| {_fmt_f3(vO.get('fe_nec_medio'))} "
-            f"| {_fmt_pct(vEF.get('margem_pct'))} "
+            f"| {_fmt_pct(vEF.get('profit_layer_share'))} "
             f"| {_fmt_pct(vEF.get('share_mo_pct'))} "
             f"| {_fmt_pct(vEF.get('share_eq_pct'))} "
             f"| {c.get('classificacao_O', '-')} "
@@ -171,5 +171,3 @@ def render_campaign_report_md(report: dict) -> str:
     lines.extend(_md_insights_lines(cubo, cenarios))
 
     return "\n".join(lines)
-
-

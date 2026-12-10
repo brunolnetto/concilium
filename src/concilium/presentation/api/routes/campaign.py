@@ -9,7 +9,6 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from concilium.application.services.concilium_service import ConciliumService
-from concilium.domain.constants import META_MARGEM_PADRAO, TOLERANCIA_MARGEM_PADRAO
 from concilium.presentation.api.container import get_concilium_service
 
 router = APIRouter(prefix="/api/projects", tags=["projects - campaign"])
@@ -107,14 +106,12 @@ def _rc_resolve_campaign_file(req: CampaignRunRequest, projects_root: Any, slug:
 
 def _rc_build_bundle(cfg: dict, base_spec: Any) -> Any:
     """Build the GoResearchCampaignBundle from the campaign config and base spec."""
-    from concilium.domain.models.campaign.campaign import GoResearchCampaignBundle, ParametroSweep, PerfilExpectativas
+    from concilium.domain.models.campaign.campaign import GoResearchCampaignBundle, ParametroSweep, perfil_de_config
 
-    perf_raw = cfg.get("perfil_expectativas") or {}
-    perfil = PerfilExpectativas(
-        meta_margem_pct=perf_raw.get("meta_margem_pct", META_MARGEM_PADRAO),
-        tolerancia_margem=perf_raw.get("tolerancia_margem", TOLERANCIA_MARGEM_PADRAO),
-        prazo_contratual_semanas=perf_raw.get("prazo_contratual_semanas"),
-    )
+    try:
+        perfil = perfil_de_config(cfg.get("perfil_expectativas"))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     sweep = [ParametroSweep(campo=s["campo"], valores=s["valores"]) for s in (cfg.get("sweep") or [])]
     return GoResearchCampaignBundle(
         base_spec=base_spec,

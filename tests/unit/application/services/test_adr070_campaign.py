@@ -29,6 +29,7 @@ from concilium.domain.models.campaign.campaign import (
     VetorEspacoEF,
     VetorEspacoO,
 )
+from tests.support.campaign_exact import exact_ef
 
 # ---------------------------------------------------------------------------
 # Fixtures / helpers
@@ -54,13 +55,10 @@ def _make_cenario(
         itens_criticos_pct=0.0,
         gap_pool_total=gap_pool,
     )
-    v_EF = VetorEspacoEF(
-        margem_pct=margem,
-        custo_indireto=custo_ind,
-        ratio_pool_vs_cat=0.95,
-    )
+    # #221: "margem" = exact profit-layer share, "custo_ind" = exact price (lower is better).
+    v_EF = exact_ef(margem, price=custo_ind)
     cl_O = classificar_O(v_O, perfil)
-    cl_EF = classificar_EF(v_EF, perfil)
+    cl_EF = classificar_EF(v_EF)
     return CenarioAvaliado(
         cenario_id=cid,
         parametros_variados={"objetivo": cid},
@@ -126,7 +124,7 @@ def test_apply_overrides_top_level():
 # 3. classificar_O — IDEAL/ATENCAO/CRITICO thresholds
 # ---------------------------------------------------------------------------
 
-PERFIL = PerfilExpectativas(meta_margem_pct=0.10, tolerancia_margem=0.03)
+PERFIL = PerfilExpectativas()
 
 
 def test_classificar_O_ideal():
@@ -165,38 +163,38 @@ def test_classificar_O_atencao_no_data():
 
 
 # ---------------------------------------------------------------------------
-# 4. classificar_EF — DENTRO/ATENCAO/FORA thresholds
+# 4. classificar_EF — exact P21 gates + exact cost/catalog ratio (#221), no margin band
 # ---------------------------------------------------------------------------
 
 
 def test_classificar_EF_dentro():
-    v = VetorEspacoEF(margem_pct=0.15, ratio_pool_vs_cat=0.90, fidelidade_gates=True)
-    assert classificar_EF(v, PERFIL) == "DENTRO_EXPECTATIVA"
+    assert classificar_EF(exact_ef(ratio="9/10", fidelidade=True)) == "DENTRO_EXPECTATIVA"
 
 
-def test_classificar_EF_atencao_margem_perto():
-    v = VetorEspacoEF(margem_pct=0.08, ratio_pool_vs_cat=0.90)
-    assert classificar_EF(v, PERFIL) == "ATENCAO"
+def test_classificar_EF_ratio_exactly_one_is_dentro():
+    assert classificar_EF(exact_ef(ratio=1)) == "DENTRO_EXPECTATIVA"
 
 
-def test_classificar_EF_fora_margem_baixa():
-    v = VetorEspacoEF(margem_pct=0.05, ratio_pool_vs_cat=0.90)
-    assert classificar_EF(v, PERFIL) == "FORA_EXPECTATIVA"
+def test_classificar_EF_atencao_ratio_up_to_eleven_tenths():
+    assert classificar_EF(exact_ef(ratio="11/10")) == "ATENCAO"
 
 
 def test_classificar_EF_fora_ratio_alto():
-    v = VetorEspacoEF(margem_pct=0.12, ratio_pool_vs_cat=1.15)
-    assert classificar_EF(v, PERFIL) == "FORA_EXPECTATIVA"
+    assert classificar_EF(exact_ef(ratio="111/100")) == "FORA_EXPECTATIVA"
+
+
+def test_classificar_EF_fora_when_gates_fail_whatever_the_share():
+    assert classificar_EF(exact_ef("9/10", gates="FAIL", ratio="1/2")) == "FORA_EXPECTATIVA"
 
 
 def test_classificar_EF_fora_gates_reprovado():
-    v = VetorEspacoEF(margem_pct=0.12, fidelidade_gates=False)
-    assert classificar_EF(v, PERFIL) == "FORA_EXPECTATIVA"
+    assert classificar_EF(exact_ef(fidelidade=False)) == "FORA_EXPECTATIVA"
 
 
-def test_classificar_EF_atencao_no_data():
-    v = VetorEspacoEF()
-    assert classificar_EF(v, PERFIL) == "ATENCAO"
+def test_classificar_EF_nao_avaliado_without_exact_view_or_unknown_gates():
+    assert classificar_EF(VetorEspacoEF()) == "NAO_AVALIADO"
+    assert classificar_EF(exact_ef(gates="UNKNOWN")) == "NAO_AVALIADO"
+    assert classificar_EF(exact_ef(gates=None)) == "NAO_AVALIADO"
 
 
 # ---------------------------------------------------------------------------
@@ -223,12 +221,34 @@ def test_calcular_pareto_O_no_dominance():
 
 
 def test_calcular_pareto_EF_basic():
-    # c1: margem 0.20, c2: margem 0.10 — c1 dominates (same custo_ind)
+    # c1: share 0.20, c2: share 0.10 — c1 dominates (same exact price)
     c1 = _make_cenario("c1", margem=0.20, custo_ind=5_000.0)
     c2 = _make_cenario("c2", margem=0.10, custo_ind=5_000.0)
     pareto = calcular_pareto([c1, c2], "EF")
     assert "c1" in pareto
     assert "c2" not in pareto
+
+
+def test_calcular_pareto_EF_excludes_not_evaluated_and_failing_gates():
+    ok = _make_cenario("ok", margem=0.05, custo_ind=9_000.0)
+    blind = _make_cenario("blind", margem=None)
+    failing = _make_cenario("failing", margem=0.50, custo_ind=1.0)
+    failing.vetor_EF = exact_ef(0.50, price=1, gates="FAIL")
+    assert calcular_pareto([ok, blind, failing], "EF") == {"ok"}
+
+
+def test_calcular_pareto_EF_tradeoff_keeps_both():
+    rich = _make_cenario("rich", margem=0.20, custo_ind=10.0)
+    cheap = _make_cenario("cheap", margem=0.10, custo_ind=5.0)
+    assert calcular_pareto([rich, cheap], "EF") == {"rich", "cheap"}
+
+
+def test_shortlist_ranks_by_exact_profit_share_then_price():
+    a = _make_cenario("a", margem="1/10", custo_ind="100")
+    b = _make_cenario("b", margem="1/5", custo_ind="100")
+    c = _make_cenario("c", margem="1/5", custo_ind="90")
+    shortlist = curar_shortlist([a, b, c], top_k=3)
+    assert [r.cenario.cenario_id for r in shortlist] == ["c"]  # c dominates a and b exactly
 
 
 def test_calcular_pareto_single_item_always_pareto():
@@ -366,27 +386,61 @@ def test_extrair_vetor_O_fallback_to_scheduled_activities():
 # ---------------------------------------------------------------------------
 
 
+def _exact_canonical_json(**diagnostics_overrides) -> dict:
+    from tests.support.exact_financial import evaluated_resultado
+
+    exact = evaluated_resultado()
+    return {
+        "resultado": {
+            "pricing_diagnostics": {**dict(exact.pricing_diagnostics), **diagnostics_overrides},
+            "pricing_gates": dict(exact.pricing_gates),
+            "markup_layers": exact.markup_layers,
+            "margem_pct": 0.99,
+            "venda": {"total_com_bdi": 9e9, "total_sem_bdi": 1.0},
+            "custo": {"direto_equipes": 9e9},
+        },
+        "contratos_recurso": [],
+    }
+
+
 def test_extrair_vetor_EF_basic():
+    """#221: EF vector from the exact view; legacy margem/venda/custo are ignored."""
+    report = {"quality_gates": {"decision": "APROVADO"}}
+    v = extrair_vetor_EF(_exact_canonical_json(), report)
+    assert v.financeiro_exato == "AVALIADO" and v.gates_p21 == "PASS" and v.motivos == []
+    assert v.exato["price"] == "159/5" and v.exato["cost_total"] == "51/2"
+    assert v.exato["profit_layer_share"] == "57/424"
+    assert v.exato["cost_ratio_vs_catalog"] == "51/50"
+    assert v.preco_venda == pytest.approx(31.8) and v.custo_total == pytest.approx(25.5)
+    assert v.custo_indireto == pytest.approx(9.0)
+    assert v.fidelidade_gates is True
+    assert classificar_EF(v) == "ATENCAO"  # cost 2% above the catalog
+
+
+def test_extrair_vetor_EF_not_evaluated_has_reasons_and_no_numbers():
+    v = extrair_vetor_EF({"resultado": {"margem_pct": 0.2}}, {})
+    assert v.financeiro_exato == "NAO_AVALIADO" and v.motivos
+    assert v.exato == {} and v.preco_venda is None and v.profit_layer_share is None
+    assert classificar_EF(v) == "NAO_AVALIADO"
+
+
+def test_extrair_vetor_EF_failing_gates_carry_gate_reasons():
+    from fractions import Fraction
+
+    from tests.support.exact_financial import evaluated_resultado
+
+    exact = evaluated_resultado(regulatory_floor=Fraction(1, 2), minimum_profit_margin=Fraction(1, 5))
     canonical = {
         "resultado": {
-            "margem_pct": 0.176,
-            "custo": {
-                "direto_equipes": 50_000_000.0,
-                "custo_indireto_total": 8_000_000.0,
-            },
-            "venda": {
-                "total_com_bdi": 68_000_000.0,
-                "total_sem_bdi": 60_000_000.0,
-            },
-        }
+            "pricing_diagnostics": dict(exact.pricing_diagnostics),
+            "pricing_gates": dict(exact.pricing_gates),
+            "markup_layers": exact.markup_layers,
+        },
+        "contratos_recurso": [],
     }
-    report = {"quality_gates": {"decision": "APROVADO"}}
-    v = extrair_vetor_EF(canonical, report)
-    assert v.margem_pct == pytest.approx(0.176, abs=1e-4)
-    assert v.custo_execucao_pool == 50_000_000.0
-    assert v.preco_venda == 68_000_000.0
-    assert v.ratio_pool_vs_cat == pytest.approx(50_000_000 / 60_000_000, abs=1e-4)
-    assert v.fidelidade_gates is True
+    v = extrair_vetor_EF(canonical, {})
+    assert v.gates_p21 == "FAIL" and v.motivos
+    assert classificar_EF(v) == "FORA_EXPECTATIVA"
 
 
 def test_extrair_vetor_EF_bloqueado_gates():

@@ -6,6 +6,8 @@ from concilium.domain.models.campaign.campaign import CampaignBundleCube, Campai
 
 from ._helpers import _vetor_EF_dict, _vetor_O_dict
 
+CAMPAIGN_REPORT_SCHEMA = "concilium.campaign-report.v2"
+
 
 def serialize_campaign_report(
     bundle: CampaignOutputBundle,
@@ -17,6 +19,8 @@ def serialize_campaign_report(
     cobertura = n_vi / n_av if n_av else 0.0
 
     meta = {
+        # #221: v2 = espaço EF sobre o financeiro exato (sem margem_pct/ratio_pool_vs_cat).
+        "schema": CAMPAIGN_REPORT_SCHEMA,
         "campaign_id": bundle.campaign_id,
         "campaign_version": bundle.campaign_version,
         "gerado_em": str(bundle.gerado_em),
@@ -100,5 +104,3 @@ def serialize_campaign_report(
     }
 
     return {"meta": meta, "shortlist": shortlist, "cenarios": cenarios, "cubo": cubo}
-
-

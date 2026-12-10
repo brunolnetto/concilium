@@ -38,10 +38,7 @@ def _minimal_campaign_cfg(tmp_path: Path) -> Path:
         "descricao": "Teste de campanha",
         "campaign_version": "v1",
         "top_k": 3,
-        "perfil_expectativas": {
-            "meta_margem_pct": 0.10,
-            "tolerancia_margem": 0.03,
-        },
+        "perfil_expectativas": {"prazo_contratual_semanas": 52},
         "sweep": [
             {"campo": "n_frentes", "valores": [1, 2]},
         ],
@@ -90,6 +87,31 @@ PATCH_PROJ_ROOT = "concilium.presentation.cli.commands_campaign._default_project
 # ---------------------------------------------------------------------------
 # Happy path: campaign_file provided, full pipeline runs
 # ---------------------------------------------------------------------------
+
+
+class TestCampaignRejectsMarginBand:
+    def test_margin_band_in_config_is_refused(self, tmp_path: Path):
+        """#221: meta_margem_pct/tolerancia_margem are refused, never silently ignored."""
+        campaign_file = _minimal_campaign_cfg(tmp_path)
+        cfg = json.loads(campaign_file.read_text(encoding="utf-8"))
+        cfg["perfil_expectativas"] = {"meta_margem_pct": 0.10, "tolerancia_margem": 0.03}
+        campaign_file.write_text(json.dumps(cfg), encoding="utf-8")
+        with patch(PATCH_BASE_SPEC, return_value={"slug": "AGIS", "meta": {}}), patch(PATCH_EXECUTAR) as mock_exec:
+            result = runner.invoke(
+                _make_app(),
+                [
+                    "AGIS",
+                    "--campaign",
+                    str(campaign_file),
+                    "--config",
+                    str(tmp_path / "c"),
+                    "--projects",
+                    str(tmp_path),
+                ],
+            )
+        assert result.exit_code == 1
+        assert "meta_margem_pct, tolerancia_margem" in result.output
+        mock_exec.assert_not_called()
 
 
 class TestCampaignHappyPath:

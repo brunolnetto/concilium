@@ -6,7 +6,6 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
-from concilium.domain.constants import META_MARGEM_PADRAO
 from concilium.infrastructure.auth.permission_guard import permission
 
 
@@ -19,7 +18,7 @@ def register(server: FastMCP) -> None:
         project_id: str,
         parametros_sweep: list[dict],
         procurement_intent: str = "rfp",
-        meta_margem_pct: float = META_MARGEM_PADRAO,
+        meta_margem_pct: float | None = None,
         prazo_contratual_semanas: int | None = None,
         top_k: int = 5,
         workers: int = 4,
@@ -39,7 +38,8 @@ def register(server: FastMCP) -> None:
                 ``campo`` (dot-path no spec, ex: "meta.regime_trabalho.dias_semana")
                 e ``valores`` (lista de valores a testar). Opcionalmente ``scope``
                 ("global", "per_item", "cpu_alternativo") e ``item_ids``.
-            meta_margem_pct: Meta de margem líquida (default 0.10 = 10%).
+            meta_margem_pct: Removido (#221). Se informado, a chamada é recusada: a
+                campanha decide o espaço EF pelos gates P21 exatos, sem faixa de margem.
             prazo_contratual_semanas: Prazo contratual em semanas. None = derivado
                 de data_termino - data_inicio do projeto.
             top_k: Número de cenários na shortlist final (default 5).
@@ -61,7 +61,7 @@ def register(server: FastMCP) -> None:
         from concilium.domain.models.campaign.campaign import (
             GoResearchCampaignBundle,
             ParametroSweep,
-            PerfilExpectativas,
+            perfil_de_config,
         )
         from concilium.infrastructure.settings import get_storage
         from concilium.infrastructure.storage.campaign_store import CampaignRunStore
@@ -87,11 +87,11 @@ def register(server: FastMCP) -> None:
             if base_spec is None:
                 return {"erro": f"Projeto '{slug}' não encontrado ou sem canonical."}
 
-            perfil = PerfilExpectativas(
-                meta_margem_pct=meta_margem_pct,
-                tolerancia_margem=0.03,
-                prazo_contratual_semanas=prazo_contratual_semanas,
-            )
+            try:
+                extra = {} if meta_margem_pct is None else {"meta_margem_pct": meta_margem_pct}
+                perfil = perfil_de_config({**extra, "prazo_contratual_semanas": prazo_contratual_semanas})
+            except ValueError as exc:
+                return {"erro": str(exc)}
 
             sweep: list[ParametroSweep] = []
             for s in parametros_sweep:

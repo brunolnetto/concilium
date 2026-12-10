@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 from concilium.domain.models.campaign.campaign import (
     CampaignStatus,
     CenarioAvaliado,
@@ -30,14 +32,17 @@ def _destaques_O_justificativa(v_O: VetorEspacoO) -> list[str]:
 
 
 def _destaques_EF_justificativa(v_EF: VetorEspacoEF) -> list[str]:
-    destaques_EF = []
-    if v_EF.margem_pct is not None:
-        destaques_EF.append(f"Margem {v_EF.margem_pct * 100:.1f}%")
-    if v_EF.ratio_pool_vs_cat is not None:
-        if v_EF.ratio_pool_vs_cat <= 1:
-            destaques_EF.append(f"Pool {(1 - v_EF.ratio_pool_vs_cat) * 100:.1f}% abaixo mercado")
+    """Destaques EF a partir do financeiro exato (#221); valores aproximados só para leitura."""
+    if v_EF.financeiro_exato != "AVALIADO":
+        return ["Financeiro exato não avaliado"]
+    destaques_EF = [f"Gates P21 {v_EF.gates_p21 or 'UNKNOWN'}"]
+    if v_EF.profit_layer_share is not None:
+        destaques_EF.append(f"Camada de lucro {v_EF.profit_layer_share * 100:.1f}% do preço")
+    if v_EF.cost_ratio_vs_catalog is not None:
+        if v_EF.cost_ratio_vs_catalog <= 1:
+            destaques_EF.append(f"Custo {(1 - v_EF.cost_ratio_vs_catalog) * 100:.1f}% abaixo do catálogo")
         else:
-            destaques_EF.append(f"Pool {(v_EF.ratio_pool_vs_cat - 1) * 100:.1f}% acima mercado")
+            destaques_EF.append(f"Custo {(v_EF.cost_ratio_vs_catalog - 1) * 100:.1f}% acima do catálogo")
     return destaques_EF
 
 
@@ -46,7 +51,9 @@ def _alertas_justificativa(c: CenarioAvaliado) -> list[str]:
     if c.classificacao_O == "ATENCAO":
         alertas.append("O-space: atencao em alguma dimensao")
     if c.classificacao_EF == "ATENCAO":
-        alertas.append("EF-space: margem proxima da meta")
+        alertas.append("EF-space: custo até 10% acima do catálogo")
+    if c.classificacao_EF == "NAO_AVALIADO":
+        alertas.append("EF-space: financeiro exato não avaliado (gates P21 sem decisão)")
     return alertas
 
 
@@ -79,11 +86,22 @@ def _selecionar_pool_shortlist(viaveis: list[CenarioAvaliado]) -> list[CenarioAv
     return intersecao if intersecao else ([c for c in viaveis if c.pareto_EF] or viaveis)
 
 
+def _exato_ou(v: VetorEspacoEF, key: str) -> Fraction | None:
+    raw = v.exato.get(key) if v.financeiro_exato == "AVALIADO" else None
+    return Fraction(raw) if raw is not None else None
+
+
 def _rank_key_shortlist(c: CenarioAvaliado) -> tuple:
+    """Ranking: classificações, depois maior camada de lucro e menor preço exatos (#221)."""
+    share = _exato_ou(c.vetor_EF, "profit_layer_share")
+    price = _exato_ou(c.vetor_EF, "price")
     return (
         c.classificacao_O != "IDEAL",
         c.classificacao_EF != "DENTRO_EXPECTATIVA",
-        -(c.vetor_EF.margem_pct or 0),
+        share is None,
+        -(share or 0),
+        price is None,
+        price or 0,
         (c.vetor_O.prazo_semanas or 9999),
         (c.vetor_O.fe_nec_medio or 9999),
         c.cenario_id,
@@ -108,7 +126,7 @@ def _montar_shortlist(ranked: list[CenarioAvaliado], top_k: int) -> list[Cenario
 def curar_shortlist(
     cenarios: list[CenarioAvaliado],
     top_k: int,
-    perfil: PerfilExpectativas,
+    perfil: PerfilExpectativas | None = None,
 ) -> list[CenarioRankeado]:
     viaveis = [c for c in cenarios if c.viabilidade in {"APROVADO", "APROVADO_COM_RESSALVAS"}]
     if not viaveis:
@@ -151,5 +169,3 @@ def classificar_bundle(cenarios: list[CenarioAvaliado]) -> CampaignStatus:
         falhas = [c for c in cenarios if c.erro]
         return _status_bundle_sem_viaveis(cenarios, falhas)
     return _status_bundle_com_viaveis(viaveis)
-
-

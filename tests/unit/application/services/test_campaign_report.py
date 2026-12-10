@@ -28,15 +28,15 @@ from concilium.domain.models.campaign.campaign import (
     JustificativaCenario,
     PerfilExpectativas,
     ResumoMarginal,
-    VetorEspacoEF,
     VetorEspacoO,
 )
+from tests.support.campaign_exact import exact_ef
 
 # ---------------------------------------------------------------------------
 # Fixtures / helpers (mirrors test_adr070_campaign.py pattern)
 # ---------------------------------------------------------------------------
 
-PERFIL = PerfilExpectativas(meta_margem_pct=0.10, tolerancia_margem=0.03)
+PERFIL = PerfilExpectativas()
 
 
 def _make_cenario(
@@ -64,15 +64,10 @@ def _make_cenario(
         gap_pool_total=gap_pool,
         paralelismo_medio=paralelismo,
     )
-    v_EF = VetorEspacoEF(
-        margem_pct=margem,
-        custo_indireto=custo_ind,
-        ratio_pool_vs_cat=0.95,
-        share_mo_pct=share_mo,
-        share_eq_pct=share_eq,
-    )
+    # #221: "margem" = exact profit-layer share, "custo_ind" = exact price.
+    v_EF = exact_ef(margem, price=custo_ind, share_mo_pct=share_mo, share_eq_pct=share_eq)
     cl_O = classificar_O(v_O, PERFIL)
-    cl_EF = classificar_EF(v_EF, PERFIL)
+    cl_EF = classificar_EF(v_EF)
     return CenarioAvaliado(
         cenario_id=cid,
         parametros_variados={"objetivo": cid, "deadline": 52},
@@ -134,7 +129,7 @@ def _make_cube(campaign_id: str = "test-abc123") -> CampaignBundleCube:
         ),
         ResumoMarginal(
             dimensao="regime_trabalho",
-            metrica="margem_pct",
+            metrica="profit_layer_share",
             valores=["normal", "intensivo"],
             medias=[0.11, 0.14],
             tendencia="crescente",
@@ -295,11 +290,15 @@ class TestSerializeCampaignReport:
         report = _make_report()
         vEF = report["cenarios"][0]["vetor_EF"]
         for key in [
-            "margem_pct",
-            "custo_execucao_pool",
-            "custo_indireto",
+            "financeiro_exato",
+            "gates_p21",
+            "motivos",
+            "exato",
             "preco_venda",
-            "ratio_pool_vs_cat",
+            "custo_total",
+            "custo_indireto",
+            "profit_layer_share",
+            "cost_ratio_vs_catalog",
             "fidelidade_gates",
             "share_mo_pct",
             "share_eq_pct",
@@ -686,11 +685,11 @@ class TestDeriveInsightsBranches:
         md = render_campaign_report_md(report)
         assert "Lever mais impactante em prazo" not in md
 
-    def test_no_margem_resumo_skips_margem_lever(self):
-        """Lines 337->345: no margem_pct resumo → skip that block."""
+    def test_no_profit_share_resumo_skips_its_lever(self):
+        """No profit_layer_share resumo → no exact-profit lever insight (#221)."""
         report = self._report_empty()
         md = render_campaign_report_md(report)
-        assert "Lever mais impactante em margem" not in md
+        assert "camada de lucro" not in md
 
     def test_paralelismo_from_resumo(self):
         """Lines 347-350: paralelismo_medio from resumos medias."""
@@ -946,3 +945,19 @@ class TestPdfFaceEmptyValues:
         md = render_campaign_report_md(report)
         result = render_campaign_report_pdf(report, md)
         assert result is None or isinstance(result, bytes)
+
+
+class TestExactEFSerialization:
+    """#221: the serialized EF vector carries the exact view, never a margin."""
+
+    def test_schema_v2_and_exact_fields(self):
+        report = _make_report()
+        assert report["meta"]["schema"] == "concilium.campaign-report.v2"
+        vEF = report["cenarios"][0]["vetor_EF"]
+        assert vEF["financeiro_exato"] == "AVALIADO" and vEF["gates_p21"] == "PASS"
+        assert vEF["exato"]["profit_layer_share"] == "3/20"
+        assert "margem_pct" not in vEF and "ratio_pool_vs_cat" not in vEF
+
+    def test_markdown_has_no_margin_column(self):
+        md = render_campaign_report_md(_make_report())
+        assert "Margem" not in md and "Lucro/preço" in md

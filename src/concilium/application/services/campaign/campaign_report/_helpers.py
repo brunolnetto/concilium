@@ -46,16 +46,18 @@ def _vetor_O_dict(v) -> dict:
 
 def _vetor_EF_dict(v) -> dict:
     return {
-        "margem_pct": v.margem_pct,
-        "custo_execucao_pool": v.custo_execucao_pool,
-        "custo_indireto": v.custo_indireto,
+        "financeiro_exato": v.financeiro_exato,
+        "gates_p21": v.gates_p21,
+        "motivos": list(v.motivos),
+        "exato": dict(v.exato),
         "preco_venda": v.preco_venda,
-        "ratio_pool_vs_cat": v.ratio_pool_vs_cat,
+        "custo_total": v.custo_total,
+        "custo_indireto": v.custo_indireto,
+        "profit_layer_share": v.profit_layer_share,
+        "cost_ratio_vs_catalog": v.cost_ratio_vs_catalog,
         "fidelidade_gates": v.fidelidade_gates,
         "share_mo_pct": v.share_mo_pct,
         "share_eq_pct": v.share_eq_pct,
         "share_comb_pct": v.share_comb_pct,
         "concentracao_atividade": v.concentracao_atividade,
     }
-
-

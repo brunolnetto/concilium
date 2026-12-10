@@ -32,8 +32,8 @@ _METRICAS_O = [
 
 
 _METRICAS_EF = [
-    "margem_pct",
-    "ratio_pool_vs_cat",
+    "profit_layer_share",  # #221: aproximações de exibição dos racionais exatos
+    "cost_ratio_vs_catalog",
     "custo_indireto",
     "share_mo_pct",
     "share_eq_pct",
@@ -271,5 +271,3 @@ def construir_cubo(bundle: GoResearchCampaignBundle, output: CampaignOutputBundl
         n_celulas_pareto=n_pareto,
         cobertura_pct=round(n_aval / n_total, 4) if n_total else 0.0,
     )
-
-

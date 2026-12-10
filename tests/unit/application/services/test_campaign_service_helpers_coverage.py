@@ -17,9 +17,9 @@ from concilium.application.services.campaign.campaign_service import (
 from concilium.domain.models.campaign.campaign import (
     CenarioAvaliado,
     PerfilExpectativas,
-    VetorEspacoEF,
     VetorEspacoO,
 )
+from tests.support.campaign_exact import exact_ef
 
 # ---------------------------------------------------------------------------
 # _apply_scalar
@@ -423,10 +423,7 @@ def _make_cenario(
             fe_nec_medio=fe_nec_medio,
             itens_criticos_pct=0.0,
         ),
-        vetor_EF=VetorEspacoEF(
-            margem_pct=margem_pct,
-            ratio_pool_vs_cat=0.9,
-        ),
+        vetor_EF=exact_ef(margem_pct, ratio="9/10"),  # #221: margem_pct = exact profit-layer share
         classificacao_O=classificacao_O,
         classificacao_EF=classificacao_EF,
         erro=erro,
@@ -485,7 +482,7 @@ class TestCurarShortlist:
         # At least one result returned; if two, higher margem should rank first
         assert len(result) >= 1
         if len(result) >= 2:
-            assert result[0].cenario.vetor_EF.margem_pct >= result[1].cenario.vetor_EF.margem_pct
+            assert result[0].cenario.vetor_EF.profit_layer_share >= result[1].cenario.vetor_EF.profit_layer_share
 
     def test_aprovado_com_ressalvas_included(self):
         cenarios = [_make_cenario("c1", viabilidade="APROVADO_COM_RESSALVAS")]
@@ -540,19 +537,19 @@ class TestCurarShortlist:
 
     def test_ratio_above_market_label(self):
         c = _make_cenario("c1", viabilidade="APROVADO")
-        c.vetor_EF.ratio_pool_vs_cat = 1.10
+        c.vetor_EF = exact_ef(ratio="11/10")
         perfil = PerfilExpectativas()
         result = curar_shortlist([c], top_k=1, perfil=perfil)
         destaques_EF = result[0].justificativa.destaques_EF
-        assert any("acima mercado" in d for d in destaques_EF)
+        assert any("acima do catálogo" in d for d in destaques_EF)
 
     def test_ratio_below_market_label(self):
         c = _make_cenario("c1", viabilidade="APROVADO")
-        c.vetor_EF.ratio_pool_vs_cat = 0.80
+        c.vetor_EF = exact_ef(ratio="4/5")
         perfil = PerfilExpectativas()
         result = curar_shortlist([c], top_k=1, perfil=perfil)
         destaques_EF = result[0].justificativa.destaques_EF
-        assert any("abaixo mercado" in d for d in destaques_EF)
+        assert any("abaixo do catálogo" in d for d in destaques_EF)
 
 
 # ---------------------------------------------------------------------------
