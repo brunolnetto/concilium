@@ -528,7 +528,8 @@ class TestChartGanttRealMatplotlib:
     """
 
     @pytest.fixture(scope="class")
-    def _rendered(self, tmp_path_factory):
+    @classmethod
+    def _rendered(cls, tmp_path_factory):
         """Gera todos os PNGs necessários uma única vez por classe."""
         import os
 

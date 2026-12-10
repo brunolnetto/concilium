@@ -106,7 +106,8 @@ class TestExcelRendererSave:
     pytestmark = [pytest.mark.slow]
 
     @pytest.fixture(scope="class")
-    def _xlsx_bytes(self):
+    @classmethod
+    def _xlsx_bytes(cls):
         """Renderiza o workbook uma vez para toda a classe."""
         return ExcelRenderer(_canonical_com_resultado()).to_bytes()
 
@@ -148,7 +149,8 @@ class TestExcelRendererToBytes:
     pytestmark = [pytest.mark.slow]
 
     @pytest.fixture(scope="class")
-    def _xlsx_bytes(self):
+    @classmethod
+    def _xlsx_bytes(cls):
         """Renderiza o workbook uma vez para toda a classe."""
         return ExcelRenderer(_canonical_com_resultado()).to_bytes()
 
@@ -179,7 +181,8 @@ class TestResultadoMlSemLegado:
     pytestmark = [pytest.mark.slow]
 
     @pytest.fixture(scope="class")
-    def _values(self):
+    @classmethod
+    def _values(cls):
         from openpyxl import load_workbook
 
         xlsx_bytes = ExcelRenderer(_canonical_com_resultado_operacional_distinto()).to_bytes()

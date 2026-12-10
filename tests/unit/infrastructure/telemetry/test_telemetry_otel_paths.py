@@ -136,10 +136,10 @@ class TestSetupLoggingConsole:
                 "concilium.infrastructure.telemetry.get_telemetry",
                 return_value=_telemetry_settings(console=True, endpoint=None),
             ),
-            patch("opentelemetry.sdk._logs.LoggerProvider", return_value=mock_provider),
-            patch("opentelemetry.sdk._logs.export.BatchLogRecordProcessor", return_value=mock_processor),
-            patch("opentelemetry.sdk._logs.export.ConsoleLogRecordExporter", return_value=mock_exporter),
-            patch("opentelemetry._logs.set_logger_provider"),
+            patch("opentelemetry.sdk.logs.LoggerProvider", return_value=mock_provider),
+            patch("opentelemetry.sdk.logs.export.BatchLogRecordProcessor", return_value=mock_processor),
+            patch("opentelemetry.sdk.logs.export.ConsoleLogRecordExporter", return_value=mock_exporter),
+            patch("opentelemetry.logs.set_logger_provider"),
             patch("concilium.infrastructure.telemetry._otel_console", return_value=True),
         ):
             try:
@@ -178,10 +178,10 @@ class TestSetupLoggingOtlpEndpoint:
                 "concilium.infrastructure.telemetry.get_telemetry",
                 return_value=_telemetry_settings(endpoint="http://otel-collector:4318"),
             ),
-            patch("opentelemetry.sdk._logs.LoggerProvider", return_value=mock_provider),
-            patch("opentelemetry.exporter.otlp.proto.http._log_exporter.OTLPLogExporter"),
-            patch("opentelemetry.sdk._logs.export.BatchLogRecordProcessor"),
-            patch("opentelemetry._logs.set_logger_provider"),
+            patch("opentelemetry.sdk.logs.LoggerProvider", return_value=mock_provider),
+            patch("opentelemetry.exporter.otlp.proto.http.log_exporter.OTLPLogExporter"),
+            patch("opentelemetry.sdk.logs.export.BatchLogRecordProcessor"),
+            patch("opentelemetry.logs.set_logger_provider"),
             patch("concilium.infrastructure.telemetry._otel_console", return_value=False),
         ):
             try:
@@ -202,8 +202,8 @@ class TestSetupLoggingNeitherOtlpNorConsole:
                 "concilium.infrastructure.telemetry.get_telemetry",
                 return_value=_telemetry_settings(console=False, endpoint=None),
             ),
-            patch("opentelemetry.sdk._logs.LoggerProvider", return_value=mock_provider),
-            patch("opentelemetry._logs.set_logger_provider"),
+            patch("opentelemetry.sdk.logs.LoggerProvider", return_value=mock_provider),
+            patch("opentelemetry.logs.set_logger_provider"),
             patch("concilium.infrastructure.telemetry._otel_console", return_value=False),
         ):
             tel._setup_logging()

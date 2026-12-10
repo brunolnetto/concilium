@@ -212,7 +212,8 @@ class TestMigracaoDados30Cpus:
     """
 
     @pytest.fixture(scope="class")
-    def catalogo_mendeslobo(self, config_root) -> dict:
+    @classmethod
+    def catalogo_mendeslobo(cls, config_root) -> dict:
         rt = Runtime(config_root)
         return rt.load_catalogo("mendeslobo")
 

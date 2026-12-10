@@ -47,7 +47,8 @@ def _canonical_com_resultado():
 @pytest.mark.slow
 class TestMcpServer:
     @pytest.fixture(scope="class")
-    def _server(self):
+    @classmethod
+    def _server(cls):
         from concilium.presentation.mcp.server import build_server
 
         return build_server()

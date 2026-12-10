@@ -117,14 +117,13 @@ def _setup_logging() -> None:
 
     global _active_log_providers
 
-    from opentelemetry._logs import set_logger_provider
-
     # LoggingHandler vem de opentelemetry-instrumentation-logging (dependência
     # declarada). O fallback para o handler interno do SDK foi removido: o
     # opentelemetry-sdk 1.46 apagou aquele módulo.
     from opentelemetry.instrumentation.logging.handler import LoggingHandler
-    from opentelemetry.sdk._logs import LoggerProvider
-    from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+    from opentelemetry.logs import set_logger_provider
+    from opentelemetry.sdk.logs import LoggerProvider
+    from opentelemetry.sdk.logs.export import BatchLogRecordProcessor
     from opentelemetry.sdk.resources import SERVICE_NAME, Resource
 
     telemetry = get_telemetry()
@@ -134,13 +133,13 @@ def _setup_logging() -> None:
 
     otlp_endpoint = telemetry.otlp_endpoint
     if otlp_endpoint:
-        from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+        from opentelemetry.exporter.otlp.proto.http.log_exporter import OTLPLogExporter
 
         log_provider.add_log_record_processor(
             BatchLogRecordProcessor(OTLPLogExporter(endpoint=f"{otlp_endpoint}/v1/logs"))
         )
     elif _otel_console():
-        from opentelemetry.sdk._logs.export import ConsoleLogRecordExporter  # ConsoleLogExporter deprecated
+        from opentelemetry.sdk.logs.export import ConsoleLogRecordExporter  # ConsoleLogExporter deprecated
 
         log_provider.add_log_record_processor(BatchLogRecordProcessor(ConsoleLogRecordExporter()))
 
