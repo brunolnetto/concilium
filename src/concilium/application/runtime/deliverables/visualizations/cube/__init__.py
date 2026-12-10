@@ -5,8 +5,15 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from . import (
+    area_tempo_componente,
+    bar_atividade_componente,
+    bar_categoria_componente,
     bar_combustivel_tipo_temporal,
     bar_diesel_temporal,
+    bar_direto_atividade_temporal,
+    bar_tempo_direto_categoria,
+    bar_tempo_indireto_categoria,
+    bar_tempo_natureza,
     estoque_temporal,
     linha_recursos_tempo,
     pool_utilizacao_temporal,
@@ -28,16 +35,9 @@ _FACE_BUILDERS: list[tuple[Callable[..., bytes | None], str, bool]] = [
 
 # face financeira → chave da análise em exact_financial_document.ANALISES_W4
 FACES_NAO_AVALIADAS: dict[str, str] = {
-    "bar_tempo_natureza.png": "cubo_analitico",
-    "bar_tempo_direto_categoria.png": "cubo_analitico",
-    "bar_tempo_indireto_categoria.png": "cubo_analitico",
-    "area_tempo_componente.png": "cubo_analitico",
-    "bar_categoria_componente.png": "cubo_analitico",
-    "bar_atividade_componente.png": "cubo_analitico",
-    "bar_direto_atividade_temporal.png": "cubo_analitico",
-    "pool_ciclo_vida.png": "cubo_analitico",
-    "pool_custo_estado.png": "cubo_analitico",
-    "pool_economia.png": "cubo_analitico",
+    "pool_ciclo_vida.png": "decomposicao_pool",
+    "pool_custo_estado.png": "decomposicao_pool",
+    "pool_economia.png": "decomposicao_pool",
 }
 
 
@@ -63,13 +63,21 @@ def _build_graficos_dict(relatorio):
 # e só produzem gráfico quando a análise exata está AVALIADO.
 _EXACT_FACE_BUILDERS: list[tuple[Callable[..., bytes | None], str]] = [
     (scurve_custo.build, "scurve_custo.png"),  # #231 (P23 N16)
+    # #232 (P23 N18.4): faces monetárias do cubo exato
+    (bar_tempo_natureza.build, "bar_tempo_natureza.png"),
+    (bar_tempo_direto_categoria.build, "bar_tempo_direto_categoria.png"),
+    (bar_tempo_indireto_categoria.build, "bar_tempo_indireto_categoria.png"),
+    (area_tempo_componente.build, "area_tempo_componente.png"),
+    (bar_categoria_componente.build, "bar_categoria_componente.png"),
+    (bar_atividade_componente.build, "bar_atividade_componente.png"),
+    (bar_direto_atividade_temporal.build, "bar_direto_atividade_temporal.png"),
 ]
 
 
 def _build_exact_faces(canonical) -> dict[str, bytes]:
     result: dict[str, bytes] = {}
     for build_fn, fname in _EXACT_FACE_BUILDERS:
-        png = build_fn(canonical)
+        png = build_fn(canonical, None)
         if png:
             result[fname] = png
     return result

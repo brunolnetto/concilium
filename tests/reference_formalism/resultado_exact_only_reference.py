@@ -34,7 +34,6 @@ LEGACY_ANALYTICS: dict[str, tuple[Any, str]] = {
     "bridge_analysis": (None, "#226"),
     "diagnostico_pe": (None, "#227"),
     "backtracking_pe": (None, "#227"),
-    "cubo_analitico": (None, "#232"),
 }
 
 # N12.3 rows whose rebuild has landed: the persisted legacy field is still dropped on
@@ -43,16 +42,13 @@ REBUILT_ANALYTICS: dict[str, str] = {
     "memorial_calculo_bdi": "N14",
     "curva_abc_insumo": "N15",
     "s_curve": "N16",
+    "cubo_analitico": "N18",
 }
 
 # N12.4: cube faces.
 PHYSICAL_FACES = frozenset({"diesel_temporal", "recursos_ativos_tempo"})
-MONETARY_FACES = {
-    "tempo_natureza": "#232",
-    "tempo_componente": "#232",
-    "categoria_componente": "#232",
-    "atividade_componente": "#232",
-}
+# Every monetary face has been rebuilt (N15.4, N16.4, N18.4); none is left pending.
+MONETARY_FACES: dict[str, str] = {}
 
 
 def exact_state(pricing_diagnostics: dict[str, Any]) -> dict[str, Any]:
@@ -85,6 +81,10 @@ def read_analytic(field: str, persisted: Any) -> dict[str, Any]:
 REBUILT_FACES: dict[str, str] = {
     "abc_curva": "N15",
     "s_curve_custo": "N16",
+    "tempo_natureza": "N18",
+    "tempo_componente": "N18",
+    "categoria_componente": "N18",
+    "atividade_componente": "N18",
 }
 
 

@@ -78,7 +78,6 @@ def _invalidate_derived_costs(canonical: CanonicalModel) -> dict[str, Any]:
         "relatorio_criticidade": None,
         "relatorio_sensibilidade": None,
         "relatorio_intervencao": None,
-        "cubo_analitico": None,
     }
 
 

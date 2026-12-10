@@ -390,7 +390,6 @@ def run_cronograma(
                 "relatorio_criticidade": None,
                 "relatorio_sensibilidade": None,
                 "relatorio_intervencao": None,
-                "cubo_analitico": None,
                 "constraint_violations": [
                     *(canonical_in.constraint_violations or []),
                     *pool_violations,

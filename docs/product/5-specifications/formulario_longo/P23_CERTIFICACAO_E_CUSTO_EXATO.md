@@ -205,10 +205,10 @@ Evidência: oráculo `missing_contract_terms` (`not_evaluated_reason_reference.p
 | `backtracking_pe` | nulo | diagnóstico e backtracking de PE | #227 |
 | `curva_abc_insumo` | nulo | curva ABC | #230 — reconstruída (N15), derivada sob demanda e nunca persistida |
 | `s_curve` | nulo | curva S de custo e fluxo de caixa | #231 — reconstruídos (N16, N17), derivados sob demanda e nunca persistidos |
-| `cubo_analitico` | nulo | cubo analítico (custos e margens) | #232 |
+| `cubo_analitico` | nulo | cubo analítico (custos e camadas de preço) | #232 — reconstruído (N18), derivado sob demanda e nunca persistido |
 | `memorial_calculo_bdi` | nulo | memorial de BDI | #233 — reconstruído (N14), derivado sob demanda e nunca persistido |
 
-**N12.4 — faces do cubo.** Só as faces físicas são avaliadas: `diesel_temporal` (litros) e `recursos_ativos_tempo` (contagens). As faces monetárias são `NOT_EVALUATED`, sem linhas nem totais, e não reconstroem o cubo: `tempo_natureza`, `tempo_componente`, `categoria_componente` e `atividade_componente` → #232; `abc_curva` → #230 (reconstruída: N15.4); `s_curve_custo` → #231 (reconstruída: N16.4). Uma face fora do contrato é rejeitada.
+**N12.4 — faces do cubo.** Só as faces físicas são avaliadas: `diesel_temporal` (litros) e `recursos_ativos_tempo` (contagens). As faces monetárias são `NOT_EVALUATED`, sem linhas nem totais, e não reconstroem o cubo: `tempo_natureza`, `tempo_componente`, `categoria_componente` e `atividade_componente` → #232 (reconstruídas: N18.4); `abc_curva` → #230 (reconstruída: N15.4); `s_curve_custo` → #231 (reconstruída: N16.4). Uma face fora do contrato é rejeitada.
 
 Evidência: oráculo `resultado_exact_only_reference.py` e vetor `economic_resultado_exact_only_v1.json`; paridade com o modelo `Resultado`, a leitura do canônico, o adaptador P21, a Skill 06 e o contrato de projeção do cubo; E2E ouro do canônico persistido.
 
@@ -304,3 +304,28 @@ O fluxo de caixa é derivado **sob demanda** da curva S exata (N16) e do preço 
 **N17.4 — saldos e exposição.** Por mês: `saldo = receita − despesa`, `receita_acumulada`, `despesa_acumulada`, `saldo_acumulado = receita_acumulada − despesa_acumulada` e `exposicao = despesa_acumulada − receita_acumulada`. Métricas: `parcela = M / n`; `exposicao_maxima = max(0, max exposicao)` e o primeiro mês em que ocorre (nulo se nunca positiva); `saldo_final = M − custo total`.
 
 Evidência: oráculo `cash_flow_reference.py` e vetor `economic_cash_flow_v1.json`; paridade com `build_exact_cash_flow` e E2E ouro.
+
+## N18 — cubo analítico exato (#232)
+
+O cubo é derivado **sob demanda** dos eventos exatos do P20 com a sua atribuição (`p20_financial_reconciliation.event_attribution`) e das camadas de preço do P21 (`markup_layers`); não é persistido (o `cubo_analitico` legado continua descartado na leitura, N12.3). A decomposição de pool (custos por instância/estado e economia de compartilhamento) não faz parte deste cubo.
+
+**N18.1 — estado.** O cubo é `AVALIADO` somente se o resultado exato está `AVALIADO` (N12.1) e o resultado registra a atribuição dos eventos e as camadas por categoria. Caso contrário é `NOT_EVALUATED` com os motivos do resultado exato (N11) ou `CELULAS_AUSENTES`.
+
+**N18.2 — células.** Há uma célula por evento atribuído `e`, com as coordenadas `semana = e.week`, `categoria = e.category`, `natureza` (`indireto` se a categoria é `IND`, senão `direto`), `escopo = e.owner_scope`, `atividade = e.activity_id` (nula fora do escopo `ACTIVITY`), `source` e `natureza_evento = e.nature`. Os componentes da célula são `custo = e.amount` e, para cada camada `X` da categoria `c` (`overhead_ac`, `overhead_rsg`, `overhead_df`, `lucro` = `profit`, e `tributo:<nome>` para cada tributo), `X_célula = e.amount × X_c / cost_c` — as camadas do TCU são proporcionais ao custo da categoria, então cada parte do custo carrega a mesma fração exata. O `preco` da célula é a soma dos seus componentes.
+
+**N18.3 — coerência.** São incoerências — `NOT_EVALUATED` com `CUBO_INCOERENTE`, sem número algum: a atribuição não reproduz os lançamentos (mesmo multiconjunto de `(event_id, category, amount, week)`); `Σ custo` das células de uma categoria ≠ `cost` dessa categoria nas camadas; uma categoria com `cost = 0` e alguma camada ≠ 0; `Σ preco` das células ≠ `pricing_diagnostics.operational_price`; `Σ custo` ≠ `pricing_diagnostics.total_cost`.
+
+**N18.4 — faces.** Uma face soma exatamente as células filtradas, agrupadas por chave, e lista os componentes na ordem `custo, overhead_ac, overhead_rsg, overhead_df, lucro, tributo:*` (tributos por nome):
+- `tempo_natureza`: `(período, natureza)` → `Σ custo`;
+- `tempo_componente`: `(período, componente)`;
+- `categoria_componente`: `(categoria, componente)`, categorias na ordem `MO, EQ, MAT, COMB, IND`;
+- `atividade_componente`: `(atividade, componente)`, atividades em ordem crescente e, depois delas, as células sem atividade agrupadas como `SEM_ATIVIDADE:<escopo>`;
+- `direto_temporal_categoria`: `(período, categoria)` → `Σ custo` das células diretas;
+- `indireto_temporal_categoria`: `(período, natureza_evento)` → `Σ custo` das células `IND`;
+- `direto_atividade_temporal`: `(período, atividade)` → `Σ custo` das células diretas, com a mesma convenção `SEM_ATIVIDADE:<escopo>`.
+
+As três últimas faces alimentam só os gráficos do cubo (não fazem parte do contrato navegável da API).
+
+O período de uma semana segue N16.4. Os filtros são `categoria`, `componente` e `atividade` (igualdade exata, aplicada às células antes de agrupar). Componentes com soma zero não são listados, e só as primeiras `top_n` linhas aparecem. Fora do estado `AVALIADO` a face volta sem linhas, com os motivos.
+
+Evidência: oráculo `cube_reference.py` e vetor `economic_cube_v1.json`; paridade com `build_exact_cube` e E2E ouro.

@@ -384,3 +384,57 @@ def render_fluxo_caixa(wb, canonical) -> None:
     ws.cell(row=row + 1, column=1, value="Valores aproximados para exibição dos racionais exatos.").font = _font(
         italic=True, size=9
     )
+
+
+def render_cubo_comp(wb, canonical) -> None:
+    """CUBO.COMP — composição exata do preço por categoria e por atividade (P23 N18, #232).
+
+    Cada linha é uma face do cubo exato (custo e camadas TCU proporcionais ao custo);
+    fora do estado ``AVALIADO`` só o aviso.
+    """
+    from concilium.application.scheduling.exact_cube import build_exact_cube, cube_face
+    from concilium.application.scheduling.exact_financial_view import display_float
+
+    cubo = build_exact_cube(canonical)
+    ws = wb.create_sheet("CUBO.COMP")
+    NCOLS = 4
+    _set_col_widths(ws, [30, 18, 18, 24])
+    row = 1
+    _title_row(ws, row, "CUBO — COMPOSIÇÃO EXATA DO PREÇO (P23 N18)", NCOLS)
+    row += 2
+    if cubo["status"] != "AVALIADO":
+        ws.cell(row=row, column=1, value="NÃO AVALIADO — nenhum valor é exibido (P23 N18).").font = _font(bold=True)
+        for motivo in cubo.get("motivos") or [{"message": "Motivo não registrado."}]:
+            row += 1
+            detalhe = f" ({motivo['detail']})" if motivo.get("detail") else ""
+            ws.cell(row=row, column=1, value=f"{motivo.get('message') or motivo.get('code')}{detalhe}")
+        return
+    ws.cell(
+        row=row,
+        column=1,
+        value=f"Custo total exato: {cubo['total_custo']}  |  preço exato: {cubo['total_preco']}  |  "
+        f"células: {cubo['n_celulas']}",
+    ).font = _font(italic=True, size=9)
+    row += 2
+    fills = [_fill(_C["white"]), _fill(_C["row_alt"])]
+    for face, titulo, chave in (
+        ("categoria_componente", "POR CATEGORIA", "categoria"),
+        ("atividade_componente", "POR ATIVIDADE", "atividade"),
+    ):
+        _title_row(ws, row, titulo, NCOLS)
+        row += 1
+        _header_row(ws, row, [chave.capitalize(), "Componente", "Valor (R$)", "Valor exato"])
+        row += 1
+        for i, linha in enumerate(cube_face(cubo, face, top_n=100_000)):
+            valores = [linha[chave], linha["componente"], display_float(linha["valor"]), linha["valor"]]
+            for j, v in enumerate(valores, 1):
+                cell = ws.cell(row=row, column=j, value=v)
+                cell.fill = fills[i % 2]
+                cell.border = _border()
+                if j == 3:
+                    cell.number_format = "R$ #,##0.00"
+            row += 1
+        row += 1
+    ws.cell(row=row, column=1, value="Valores aproximados para exibição dos racionais exatos.").font = _font(
+        italic=True, size=9
+    )

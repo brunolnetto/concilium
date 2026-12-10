@@ -110,7 +110,7 @@ def test_excel_resultado_sheet_prints_the_certified_ledger(golden: dict[str, Any
     assert Fraction(notes["Preço de venda"].removeprefix("exato: ")) == golden["price"]
     assert Fraction(notes["Custo total"].removeprefix("exato: ")) == golden["cost"]
     assert Fraction(notes["Participação do lucro no preço"].removeprefix("exato: ")) == golden["share"]
-    for aba, issue in (("EQUILIBRIO", "#227"), ("CUBO.COMP", "#232")):
+    for aba, issue in (("EQUILIBRIO", "#227"),):  # CUBO.COMP é exato (#232, N18)
         values = [c.value for row in wb[aba].iter_rows() for c in row if c.value is not None]
         assert any(isinstance(v, str) and issue in v for v in values), aba
         assert not any(isinstance(v, (int, float)) for v in values), aba
@@ -128,7 +128,7 @@ def test_canonical_resultado_is_exact_only_and_legacy_analytics_are_not_evaluate
     for legado in ("venda", "custo", "margem_pct", "status_margem", "balanco_ponto_equilibrio"):
         assert legado not in dumped
     assert canonical.ponto_equilibrio == []
-    derived = {"memorial_calculo_bdi", "curva_abc_insumo", "s_curve"}  # N14-N16: derived on demand
+    derived = {"memorial_calculo_bdi", "curva_abc_insumo", "s_curve", "cubo_analitico"}  # N14-N18: on demand
     for campo in LEGACY_FINANCIAL_ANALYTICS - {"ponto_equilibrio"} - derived:
         assert getattr(canonical, campo) is None, campo
     assert not derived & set(canonical.model_dump())
@@ -243,4 +243,40 @@ def test_cash_flow_is_evaluated_with_equal_installments_of_the_certified_price(g
     wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
     values = [c.value for row in wb["ANALISE.FC_CAIXA"].iter_rows() for c in row if c.value is not None]
     assert fluxo["parcela"] in values and fluxo["saldo_final"] in values
+    assert not any(isinstance(v, str) and "NÃO AVALIADO" in v for v in values)
+
+
+def test_cube_is_evaluated_and_decomposes_the_certified_price(golden: dict[str, Any]) -> None:
+    """#232 (P23 N18): on the golden runs the exact cube is evaluated, its cells add up to
+    the certified cost and price, it matches the independent oracle (cells and every face)
+    and CUBO.COMP prints it."""
+    from openpyxl import load_workbook
+
+    from concilium.application.scheduling.exact_cube import CHART_FACES, FACES, build_exact_cube, cube_face
+    from tests.reference_formalism.cube_reference import cells, face
+
+    canonical = golden["canonical"]
+    resultado = canonical.resultado
+    cube = build_exact_cube(canonical)
+    assert cube["status"] == "AVALIADO", cube.get("motivos")
+    assert Fraction(cube["total_preco"]) == golden["price"]
+    assert Fraction(cube["total_custo"]) == golden["cost"]
+
+    p20 = json.loads(json.dumps(resultado.p20_financial_reconciliation, default=str))
+    layers = json.loads(json.dumps(resultado.markup_layers, default=str))
+    oracle = cells({
+        "financeiro": {"status": "AVALIADO"},
+        "event_attribution": p20["event_attribution"],
+        "postings": p20["postings"],
+        "by_category": layers["by_category"],
+        "price": resultado.pricing_diagnostics["operational_price"],
+        "total_cost": resultado.pricing_diagnostics["total_cost"],
+    })
+    assert cube == oracle
+    for name in (*FACES, *CHART_FACES):
+        assert cube_face(cube, name, "mes", 10_000) == face(oracle, name, "mes", 10_000), name
+
+    wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
+    values = [c.value for row in wb["CUBO.COMP"].iter_rows() for c in row if c.value is not None]
+    assert {linha["valor"] for linha in cube_face(cube, "categoria_componente")} <= set(values)
     assert not any(isinstance(v, str) and "NÃO AVALIADO" in v for v in values)

@@ -1,0 +1,3824 @@
+{
+  "protocol": "formalism-cube/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "aa183b1eb1e7f03f43304280ee5c4439b9338297",
+    "clauses": [
+      "N18",
+      "N18.1",
+      "N18.2",
+      "N18.3",
+      "N18.4"
+    ],
+    "scope": "exact analytics cube: one cell per attributed P20 event with pro-rata TCU layers, exact faces, fail-closed",
+    "rounding": "none (exact rationals)"
+  },
+  "vectors": [
+    {
+      "case_id": "fixture_real_adapter_cells",
+      "hand_check": "fixture: EQ 14 (pool R) carries ac 7/5 + profit 7/5 -> price 84/5; IND 9 profit 9/4 -> 45/4; MAT 5/2 (activity A) ac 5/8 + profit 5/8 -> 15/4; total price 159/5, cost 51/2 (N18.2/N18.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "ACTIVE"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "14",
+            "source": "R",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R",
+              "ACTIVE"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "9",
+            "source": "R",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R",
+              "MOB"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "c1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5/2",
+            "source": "ORE",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "ACTIVE"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "14",
+            "source": "R",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "9",
+            "source": "R",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "c1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5/2",
+            "source": "ORE",
+            "week": "2026-W01"
+          }
+        ],
+        "by_category": {
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "EQ": {
+            "cost": "14",
+            "overhead_ac": "7/5",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "7/5",
+            "profit": "7/5",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "84/5"
+          },
+          "IND": {
+            "cost": "9",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "9/4",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "45/4"
+          },
+          "MAT": {
+            "cost": "5/2",
+            "overhead_ac": "5/8",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "5/8",
+            "profit": "5/8",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "15/4"
+          },
+          "MO": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "159/5",
+        "total_cost": "51/2"
+      },
+      "expected": {
+        "schema": "concilium.exact-cube.v1",
+        "status": "AVALIADO",
+        "total_custo": "51/2",
+        "total_preco": "159/5",
+        "n_celulas": 3,
+        "celulas": [
+          {
+            "semana": "2026-W01",
+            "categoria": "EQ",
+            "natureza": "direto",
+            "escopo": "INSTANCE",
+            "atividade": null,
+            "source": "R",
+            "natureza_evento": "CONTRACTUAL_ACTIVE",
+            "componentes": {
+              "custo": "14",
+              "overhead_ac": "7/5",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "lucro": "7/5"
+            },
+            "preco": "84/5"
+          },
+          {
+            "semana": "2026-W01",
+            "categoria": "IND",
+            "natureza": "indireto",
+            "escopo": "INSTANCE",
+            "atividade": null,
+            "source": "R",
+            "natureza_evento": "MOBILIZATION_EVENT",
+            "componentes": {
+              "custo": "9",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "lucro": "9/4"
+            },
+            "preco": "45/4"
+          },
+          {
+            "semana": "2026-W01",
+            "categoria": "MAT",
+            "natureza": "direto",
+            "escopo": "ACTIVITY",
+            "atividade": "A",
+            "source": "ORE",
+            "natureza_evento": "CONSUMABLE_ACQUISITION",
+            "componentes": {
+              "custo": "5/2",
+              "overhead_ac": "5/8",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "lucro": "5/8"
+            },
+            "preco": "15/4"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "layers_split_pro_rata",
+      "hand_check": "EQ cost 30 split 10/20: e1 gets ac 1, lucro 2, ISS 1 (1/3 of 3, 6, 3), price 14; e2 gets 2, 4, 2, price 28; total price 42 + 11 + 5 = 58 (N18.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45"
+      },
+      "expected": {
+        "schema": "concilium.exact-cube.v1",
+        "status": "AVALIADO",
+        "total_custo": "45",
+        "total_preco": "58",
+        "n_celulas": 4,
+        "celulas": [
+          {
+            "semana": "2026-W01",
+            "categoria": "EQ",
+            "natureza": "direto",
+            "escopo": "ACTIVITY",
+            "atividade": "A",
+            "source": "S",
+            "natureza_evento": "CONTRACTUAL_ACTIVE",
+            "componentes": {
+              "custo": "10",
+              "overhead_ac": "1",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "lucro": "2",
+              "tributo:ISS": "1"
+            },
+            "preco": "14"
+          },
+          {
+            "semana": "2026-W06",
+            "categoria": "EQ",
+            "natureza": "direto",
+            "escopo": "INSTANCE",
+            "atividade": null,
+            "source": "R",
+            "natureza_evento": "CONTRACTUAL_ACTIVE",
+            "componentes": {
+              "custo": "20",
+              "overhead_ac": "2",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "lucro": "4",
+              "tributo:ISS": "2"
+            },
+            "preco": "28"
+          },
+          {
+            "semana": "2026-W02",
+            "categoria": "MO",
+            "natureza": "direto",
+            "escopo": "ACTIVITY",
+            "atividade": "B",
+            "source": "S",
+            "natureza_evento": "CONTRACTUAL_ACTIVE",
+            "componentes": {
+              "custo": "10",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "lucro": "1"
+            },
+            "preco": "11"
+          },
+          {
+            "semana": "2026-W06",
+            "categoria": "IND",
+            "natureza": "indireto",
+            "escopo": "INSTANCE",
+            "atividade": null,
+            "source": "R",
+            "natureza_evento": "MOBILIZATION_EVENT",
+            "componentes": {
+              "custo": "5",
+              "overhead_ac": "0",
+              "overhead_rsg": "0",
+              "overhead_df": "0",
+              "lucro": "0"
+            },
+            "preco": "5"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_tempo_natureza_by_month",
+      "hand_check": "2026-W01 (Mon 2025-12-29) -> 2025-12: direto 10; W02 -> 2026-01: direto 10; W06 -> 2026-02: direto 20, indireto 5 (N18.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45",
+        "face": {
+          "nome": "tempo_natureza"
+        }
+      },
+      "expected": {
+        "cubo": {
+          "schema": "concilium.exact-cube.v1",
+          "status": "AVALIADO",
+          "total_custo": "45",
+          "total_preco": "58",
+          "n_celulas": 4,
+          "celulas": [
+            {
+              "semana": "2026-W01",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "A",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "1",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "2",
+                "tributo:ISS": "1"
+              },
+              "preco": "14"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "20",
+                "overhead_ac": "2",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "4",
+                "tributo:ISS": "2"
+              },
+              "preco": "28"
+            },
+            {
+              "semana": "2026-W02",
+              "categoria": "MO",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "B",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "1"
+              },
+              "preco": "11"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "IND",
+              "natureza": "indireto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "MOBILIZATION_EVENT",
+              "componentes": {
+                "custo": "5",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "0"
+              },
+              "preco": "5"
+            }
+          ]
+        },
+        "linhas": [
+          {
+            "periodo": "2025-12",
+            "natureza": "direto",
+            "valor": "10"
+          },
+          {
+            "periodo": "2026-01",
+            "natureza": "direto",
+            "valor": "10"
+          },
+          {
+            "periodo": "2026-02",
+            "natureza": "direto",
+            "valor": "20"
+          },
+          {
+            "periodo": "2026-02",
+            "natureza": "indireto",
+            "valor": "5"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_tempo_componente_by_week",
+      "hand_check": "weekly components; W06: custo 25, overhead_ac 2, lucro 4, tributo:ISS 2 (N18.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45",
+        "face": {
+          "nome": "tempo_componente",
+          "granularidade": "semana"
+        }
+      },
+      "expected": {
+        "cubo": {
+          "schema": "concilium.exact-cube.v1",
+          "status": "AVALIADO",
+          "total_custo": "45",
+          "total_preco": "58",
+          "n_celulas": 4,
+          "celulas": [
+            {
+              "semana": "2026-W01",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "A",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "1",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "2",
+                "tributo:ISS": "1"
+              },
+              "preco": "14"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "20",
+                "overhead_ac": "2",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "4",
+                "tributo:ISS": "2"
+              },
+              "preco": "28"
+            },
+            {
+              "semana": "2026-W02",
+              "categoria": "MO",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "B",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "1"
+              },
+              "preco": "11"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "IND",
+              "natureza": "indireto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "MOBILIZATION_EVENT",
+              "componentes": {
+                "custo": "5",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "0"
+              },
+              "preco": "5"
+            }
+          ]
+        },
+        "linhas": [
+          {
+            "periodo": "2026-W01",
+            "componente": "custo",
+            "valor": "10"
+          },
+          {
+            "periodo": "2026-W01",
+            "componente": "overhead_ac",
+            "valor": "1"
+          },
+          {
+            "periodo": "2026-W01",
+            "componente": "lucro",
+            "valor": "2"
+          },
+          {
+            "periodo": "2026-W01",
+            "componente": "tributo:ISS",
+            "valor": "1"
+          },
+          {
+            "periodo": "2026-W02",
+            "componente": "custo",
+            "valor": "10"
+          },
+          {
+            "periodo": "2026-W02",
+            "componente": "lucro",
+            "valor": "1"
+          },
+          {
+            "periodo": "2026-W06",
+            "componente": "custo",
+            "valor": "25"
+          },
+          {
+            "periodo": "2026-W06",
+            "componente": "overhead_ac",
+            "valor": "2"
+          },
+          {
+            "periodo": "2026-W06",
+            "componente": "lucro",
+            "valor": "4"
+          },
+          {
+            "periodo": "2026-W06",
+            "componente": "tributo:ISS",
+            "valor": "2"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_categoria_componente",
+      "hand_check": "category order MO, EQ, IND; EQ: custo 30, ac 3, lucro 6, ISS 3; zero components omitted (N18.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45",
+        "face": {
+          "nome": "categoria_componente"
+        }
+      },
+      "expected": {
+        "cubo": {
+          "schema": "concilium.exact-cube.v1",
+          "status": "AVALIADO",
+          "total_custo": "45",
+          "total_preco": "58",
+          "n_celulas": 4,
+          "celulas": [
+            {
+              "semana": "2026-W01",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "A",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "1",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "2",
+                "tributo:ISS": "1"
+              },
+              "preco": "14"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "20",
+                "overhead_ac": "2",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "4",
+                "tributo:ISS": "2"
+              },
+              "preco": "28"
+            },
+            {
+              "semana": "2026-W02",
+              "categoria": "MO",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "B",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "1"
+              },
+              "preco": "11"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "IND",
+              "natureza": "indireto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "MOBILIZATION_EVENT",
+              "componentes": {
+                "custo": "5",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "0"
+              },
+              "preco": "5"
+            }
+          ]
+        },
+        "linhas": [
+          {
+            "categoria": "MO",
+            "componente": "custo",
+            "valor": "10"
+          },
+          {
+            "categoria": "MO",
+            "componente": "lucro",
+            "valor": "1"
+          },
+          {
+            "categoria": "EQ",
+            "componente": "custo",
+            "valor": "30"
+          },
+          {
+            "categoria": "EQ",
+            "componente": "overhead_ac",
+            "valor": "3"
+          },
+          {
+            "categoria": "EQ",
+            "componente": "lucro",
+            "valor": "6"
+          },
+          {
+            "categoria": "EQ",
+            "componente": "tributo:ISS",
+            "valor": "3"
+          },
+          {
+            "categoria": "IND",
+            "componente": "custo",
+            "valor": "5"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_atividade_componente",
+      "hand_check": "A: EQ 10 + layers; B: MO 10, lucro 1; then SEM_ATIVIDADE:INSTANCE: custo 25, ac 2, lucro 4, ISS 2 (N18.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45",
+        "face": {
+          "nome": "atividade_componente"
+        }
+      },
+      "expected": {
+        "cubo": {
+          "schema": "concilium.exact-cube.v1",
+          "status": "AVALIADO",
+          "total_custo": "45",
+          "total_preco": "58",
+          "n_celulas": 4,
+          "celulas": [
+            {
+              "semana": "2026-W01",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "A",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "1",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "2",
+                "tributo:ISS": "1"
+              },
+              "preco": "14"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "20",
+                "overhead_ac": "2",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "4",
+                "tributo:ISS": "2"
+              },
+              "preco": "28"
+            },
+            {
+              "semana": "2026-W02",
+              "categoria": "MO",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "B",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "1"
+              },
+              "preco": "11"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "IND",
+              "natureza": "indireto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "MOBILIZATION_EVENT",
+              "componentes": {
+                "custo": "5",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "0"
+              },
+              "preco": "5"
+            }
+          ]
+        },
+        "linhas": [
+          {
+            "atividade": "A",
+            "componente": "custo",
+            "valor": "10"
+          },
+          {
+            "atividade": "A",
+            "componente": "overhead_ac",
+            "valor": "1"
+          },
+          {
+            "atividade": "A",
+            "componente": "lucro",
+            "valor": "2"
+          },
+          {
+            "atividade": "A",
+            "componente": "tributo:ISS",
+            "valor": "1"
+          },
+          {
+            "atividade": "B",
+            "componente": "custo",
+            "valor": "10"
+          },
+          {
+            "atividade": "B",
+            "componente": "lucro",
+            "valor": "1"
+          },
+          {
+            "atividade": "SEM_ATIVIDADE:INSTANCE",
+            "componente": "custo",
+            "valor": "25"
+          },
+          {
+            "atividade": "SEM_ATIVIDADE:INSTANCE",
+            "componente": "overhead_ac",
+            "valor": "2"
+          },
+          {
+            "atividade": "SEM_ATIVIDADE:INSTANCE",
+            "componente": "lucro",
+            "valor": "4"
+          },
+          {
+            "atividade": "SEM_ATIVIDADE:INSTANCE",
+            "componente": "tributo:ISS",
+            "valor": "2"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_filters_and_top_n",
+      "hand_check": "filter categoria EQ, componente lucro: A 2 then SEM_ATIVIDADE:INSTANCE 4; top_n 1 keeps A (N18.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45",
+        "face": {
+          "nome": "atividade_componente",
+          "categoria": "EQ",
+          "componente": "lucro",
+          "top_n": 1
+        }
+      },
+      "expected": {
+        "cubo": {
+          "schema": "concilium.exact-cube.v1",
+          "status": "AVALIADO",
+          "total_custo": "45",
+          "total_preco": "58",
+          "n_celulas": 4,
+          "celulas": [
+            {
+              "semana": "2026-W01",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "A",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "1",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "2",
+                "tributo:ISS": "1"
+              },
+              "preco": "14"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "20",
+                "overhead_ac": "2",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "4",
+                "tributo:ISS": "2"
+              },
+              "preco": "28"
+            },
+            {
+              "semana": "2026-W02",
+              "categoria": "MO",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "B",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "1"
+              },
+              "preco": "11"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "IND",
+              "natureza": "indireto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "MOBILIZATION_EVENT",
+              "componentes": {
+                "custo": "5",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "0"
+              },
+              "preco": "5"
+            }
+          ]
+        },
+        "linhas": [
+          {
+            "atividade": "A",
+            "componente": "lucro",
+            "valor": "2"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_direto_temporal_categoria",
+      "hand_check": "direct cost by month and category: 2025-12 EQ 10, 2026-01 MO 10, 2026-02 EQ 20; IND excluded (N18.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45",
+        "face": {
+          "nome": "direto_temporal_categoria"
+        }
+      },
+      "expected": {
+        "cubo": {
+          "schema": "concilium.exact-cube.v1",
+          "status": "AVALIADO",
+          "total_custo": "45",
+          "total_preco": "58",
+          "n_celulas": 4,
+          "celulas": [
+            {
+              "semana": "2026-W01",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "A",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "1",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "2",
+                "tributo:ISS": "1"
+              },
+              "preco": "14"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "20",
+                "overhead_ac": "2",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "4",
+                "tributo:ISS": "2"
+              },
+              "preco": "28"
+            },
+            {
+              "semana": "2026-W02",
+              "categoria": "MO",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "B",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "1"
+              },
+              "preco": "11"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "IND",
+              "natureza": "indireto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "MOBILIZATION_EVENT",
+              "componentes": {
+                "custo": "5",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "0"
+              },
+              "preco": "5"
+            }
+          ]
+        },
+        "linhas": [
+          {
+            "periodo": "2025-12",
+            "categoria": "EQ",
+            "valor": "10"
+          },
+          {
+            "periodo": "2026-01",
+            "categoria": "MO",
+            "valor": "10"
+          },
+          {
+            "periodo": "2026-02",
+            "categoria": "EQ",
+            "valor": "20"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_indireto_temporal_categoria",
+      "hand_check": "indirect cost by month and event nature: 2026-02 MOBILIZATION_EVENT 5 (N18.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45",
+        "face": {
+          "nome": "indireto_temporal_categoria"
+        }
+      },
+      "expected": {
+        "cubo": {
+          "schema": "concilium.exact-cube.v1",
+          "status": "AVALIADO",
+          "total_custo": "45",
+          "total_preco": "58",
+          "n_celulas": 4,
+          "celulas": [
+            {
+              "semana": "2026-W01",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "A",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "1",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "2",
+                "tributo:ISS": "1"
+              },
+              "preco": "14"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "20",
+                "overhead_ac": "2",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "4",
+                "tributo:ISS": "2"
+              },
+              "preco": "28"
+            },
+            {
+              "semana": "2026-W02",
+              "categoria": "MO",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "B",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "1"
+              },
+              "preco": "11"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "IND",
+              "natureza": "indireto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "MOBILIZATION_EVENT",
+              "componentes": {
+                "custo": "5",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "0"
+              },
+              "preco": "5"
+            }
+          ]
+        },
+        "linhas": [
+          {
+            "periodo": "2026-02",
+            "natureza_evento": "MOBILIZATION_EVENT",
+            "valor": "5"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_direto_atividade_temporal",
+      "hand_check": "direct cost by month and activity: 2025-12 A 10, 2026-01 B 10, 2026-02 SEM_ATIVIDADE:INSTANCE 20 (N18.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45",
+        "face": {
+          "nome": "direto_atividade_temporal"
+        }
+      },
+      "expected": {
+        "cubo": {
+          "schema": "concilium.exact-cube.v1",
+          "status": "AVALIADO",
+          "total_custo": "45",
+          "total_preco": "58",
+          "n_celulas": 4,
+          "celulas": [
+            {
+              "semana": "2026-W01",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "A",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "1",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "2",
+                "tributo:ISS": "1"
+              },
+              "preco": "14"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "EQ",
+              "natureza": "direto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "20",
+                "overhead_ac": "2",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "4",
+                "tributo:ISS": "2"
+              },
+              "preco": "28"
+            },
+            {
+              "semana": "2026-W02",
+              "categoria": "MO",
+              "natureza": "direto",
+              "escopo": "ACTIVITY",
+              "atividade": "B",
+              "source": "S",
+              "natureza_evento": "CONTRACTUAL_ACTIVE",
+              "componentes": {
+                "custo": "10",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "1"
+              },
+              "preco": "11"
+            },
+            {
+              "semana": "2026-W06",
+              "categoria": "IND",
+              "natureza": "indireto",
+              "escopo": "INSTANCE",
+              "atividade": null,
+              "source": "R",
+              "natureza_evento": "MOBILIZATION_EVENT",
+              "componentes": {
+                "custo": "5",
+                "overhead_ac": "0",
+                "overhead_rsg": "0",
+                "overhead_df": "0",
+                "lucro": "0"
+              },
+              "preco": "5"
+            }
+          ]
+        },
+        "linhas": [
+          {
+            "periodo": "2025-12",
+            "atividade": "A",
+            "valor": "10"
+          },
+          {
+            "periodo": "2026-01",
+            "atividade": "B",
+            "valor": "10"
+          },
+          {
+            "periodo": "2026-02",
+            "atividade": "SEM_ATIVIDADE:INSTANCE",
+            "valor": "20"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "attribution_differs_from_postings",
+      "hand_check": "attribution amount 11 for e1 but posting says 10 -> CUBO_INCOERENTE (N18.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "11",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45"
+      },
+      "expected": {
+        "schema": "concilium.exact-cube.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUBO_INCOERENTE",
+            "detail": "attribution != postings"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "category_cost_mismatch",
+      "hand_check": "EQ layer cost 31 but cells sum 30 -> CUBO_INCOERENTE (N18.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "31",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "43"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45"
+      },
+      "expected": {
+        "schema": "concilium.exact-cube.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUBO_INCOERENTE",
+            "detail": "cost of EQ"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "layer_without_cost",
+      "hand_check": "MAT cost 0 with profit 1 -> CUBO_INCOERENTE (N18.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45"
+      },
+      "expected": {
+        "schema": "concilium.exact-cube.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUBO_INCOERENTE",
+            "detail": "MAT layer without cost"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "price_mismatch",
+      "hand_check": "cells give price 58 but certified price 59 -> CUBO_INCOERENTE (N18.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "59",
+        "total_cost": "45"
+      },
+      "expected": {
+        "schema": "concilium.exact-cube.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUBO_INCOERENTE",
+            "detail": "totals"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "cells_absent",
+      "hand_check": "evaluated result without event attribution -> CELULAS_AUSENTES (N18.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": null,
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45"
+      },
+      "expected": {
+        "schema": "concilium.exact-cube.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CELULAS_AUSENTES",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "not_evaluated_result_passes_reasons",
+      "hand_check": "exact result NAO_AVALIADO -> NOT_EVALUATED with its reasons, face without rows (N18.1/N18.4).",
+      "case": {
+        "financeiro": {
+          "status": "NAO_AVALIADO",
+          "motivos": [
+            {
+              "code": "P21_NAO_AVALIADO",
+              "detail": "missing p21_pricing_evidence"
+            }
+          ]
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e1"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e2"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "e3"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "e4"
+            ],
+            "activity_id": null
+          }
+        ],
+        "postings": [
+          {
+            "event_id": [
+              "e1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "e2"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "20",
+            "source": "R",
+            "week": "2026-W06"
+          },
+          {
+            "event_id": [
+              "e3"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "S",
+            "week": "2026-W02"
+          },
+          {
+            "event_id": [
+              "e4"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "5",
+            "source": "R",
+            "week": "2026-W06"
+          }
+        ],
+        "by_category": {
+          "EQ": {
+            "cost": "30",
+            "overhead_ac": "3",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "3",
+            "profit": "6",
+            "taxes": {
+              "ISS": "3"
+            },
+            "tax_total": "3",
+            "price": "42"
+          },
+          "MO": {
+            "cost": "10",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "1",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "11"
+          },
+          "IND": {
+            "cost": "5",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "5"
+          },
+          "MAT": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          },
+          "COMB": {
+            "cost": "0",
+            "overhead_ac": "0",
+            "overhead_rsg": "0",
+            "overhead_df": "0",
+            "overhead": "0",
+            "profit": "0",
+            "taxes": {},
+            "tax_total": "0",
+            "price": "0"
+          }
+        },
+        "price": "58",
+        "total_cost": "45",
+        "face": {
+          "nome": "categoria_componente"
+        }
+      },
+      "expected": {
+        "cubo": {
+          "schema": "concilium.exact-cube.v1",
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "P21_NAO_AVALIADO",
+              "detail": "missing p21_pricing_evidence"
+            }
+          ]
+        },
+        "linhas": []
+      }
+    }
+  ]
+}

@@ -213,7 +213,8 @@ ANALISES_W4: dict[str, tuple[str, str]] = {
     "ponto_equilibrio": ("Ponto de equilíbrio e diagnóstico PE por item", "#227"),
     "alavancas_equilibrio": ("Alavancas de equilíbrio", "#225"),
     "ponte_n1_n4": ("Ponte N1→N4", "#226"),
-    "cubo_analitico": ("Cubo analítico (custos e margens)", "#232"),
+    # #232: o cubo é exato (N18); a decomposição de pool (custo por estado, economia) ainda não.
+    "decomposicao_pool": ("Decomposição de pool (custos por estado e economia)", "#232"),
     "diagnostico_pe": ("Diagnóstico e backtracking de ponto de equilíbrio", "#227"),
 }
 

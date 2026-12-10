@@ -13,7 +13,6 @@ from concilium.application.services.concilium_service import ConciliumService
 from concilium.application.services.concilium_service._cubo_analitico import (
     FACES_EXATAS,
     FACES_FISICAS,
-    _cubo_nao_avaliado,
 )
 from concilium.domain.models.canonical import CanonicalModel, Resultado
 from concilium.domain.models.canonical._canonical_model import LEGACY_FINANCIAL_ANALYTICS
@@ -93,8 +92,7 @@ def test_cube_contract_matches_the_vector(case: dict) -> None:
     face = case["case"]["face"]
     contract = ConciliumService.get_cubo_projection_contract()["faces"]
     assert contract[face]["status"] == case["expected"]["status"]
-    if case["expected"]["status"] == "NOT_EVALUATED":
-        assert _cubo_nao_avaliado(face)["rebuild_issue"] == case["expected"]["rebuild_issue"]
+    assert not MONETARY_FACES  # every monetary face has been rebuilt (N15.4, N16.4, N18.4)
     assert set(FACES_FISICAS) == PHYSICAL_FACES
     assert set(FACES_EXATAS) == set(REBUILT_FACES)
     assert set(contract) == PHYSICAL_FACES | set(MONETARY_FACES) | set(REBUILT_FACES)

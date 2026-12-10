@@ -338,3 +338,24 @@ seguintes (`n` = meses civis de execução da curva S, pela segunda-feira ISO, s
 Despesa = custo da curva S no mês. Saldos, acumulados, exposição (máxima e mês) e saldo final
 exatos. `NOT_EVALUATED` se a curva S não estiver avaliada ou sem preço positivo. Consumidores:
 ANALISE.FC_CAIXA e `GRAFICOS.financeiro` do Skill09 (`fluxo_financeiro.png` e o markdown).
+
+## Cubo analítico exato (#232, W4)
+
+`application/scheduling/exact_cube.build_exact_cube(canonical)` (P23 N18) deriva o cubo sob
+demanda: uma célula por evento de `p20_financial_reconciliation.event_attribution`
+(semana, categoria, escopo dono, atividade), com o custo do evento e as camadas TCU da
+categoria (`markup_layers.by_category`: overhead AC/RSG/DF, lucro, tributos) rateadas em
+proporção exata ao custo (`valor × camada_c / custo_c`). Como as camadas são lineares por
+categoria, o rateio soma de volta exatamente. Custos de pool/instância sem atividade ficam em
+`SEM_ATIVIDADE:<escopo>`. Fica `NOT_EVALUATED` se o resultado exato não estiver avaliado, sem
+atribuição de eventos (`CELULAS_AUSENTES`), ou com qualquer incoerência (`CUBO_INCOERENTE`): a
+atribuição diferente dos lançamentos, custo por categoria diferente do registrado, camada com
+custo zero, `Σ preço ≠` preço operacional ou `Σ custo ≠` custo total. `cube_face` projeta as
+faces da API (`tempo_natureza`, `tempo_componente`, `categoria_componente`,
+`atividade_componente`) e as de gráfico (`direto_temporal_categoria`,
+`indireto_temporal_categoria`, `direto_atividade_temporal`). Consumidores: endpoint do cubo
+(completo e projeções, com filtros por categoria, componente e atividade; o vocabulário
+legado é aceito e mapeado para os códigos exatos), aba CUBO.COMP e os sete PNGs monetários do
+cubo. O campo `cubo_analitico` do canônico deixa de existir; o construtor legado só serve a
+face física `diesel_temporal` (litros). A decomposição de pool (custo por estado e economia)
+continua `NOT_EVALUATED` (`decomposicao_pool`) até a parte seguinte de #232.

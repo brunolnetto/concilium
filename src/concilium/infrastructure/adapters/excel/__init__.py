@@ -11,6 +11,7 @@ from openpyxl import Workbook
 from concilium.domain.models.canonical import CanonicalModel
 
 from .sheets.analise import (
+    render_cubo_comp,
     render_curva_abc,
     render_fluxo_caixa,
     render_histograma_eq,
@@ -76,7 +77,7 @@ class ExcelRenderer:
         render_memorial_materiais(self.wb, self.canonical)
         render_campanha_frota(self.wb, self.canonical)
         render_calendario_operacional(self.wb, self.canonical)
-        render_nao_avaliado(self.wb, "CUBO.COMP")  # #232
+        render_cubo_comp(self.wb, self.canonical)  # #232: cubo exato (P23 N18)
         render_curva_abc(self.wb, self.canonical)  # #230: curva ABC exata (P23 N15)
         render_s_curve(self.wb, self.canonical)  # #231: curva S de custo exata (P23 N16)
         diretos_total_row = render_diretos(self.wb, self.canonical)

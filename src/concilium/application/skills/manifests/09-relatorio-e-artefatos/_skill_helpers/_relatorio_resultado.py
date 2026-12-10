@@ -119,7 +119,7 @@ def _rra_build_relatorio(
         # ADR-086: decomposição explorável de pool (faces físicas + causais + narrativa honesta)
         # #222: custos e economia de pool do cubo legado — não avaliado até #232.
         "decomposicao_pool": (
-            analise_nao_avaliada("cubo_analitico")
+            analise_nao_avaliada("decomposicao_pool")
             if (canonical_in.contratos_recurso or canonical_in.instancias_recurso)
             else None
         ),

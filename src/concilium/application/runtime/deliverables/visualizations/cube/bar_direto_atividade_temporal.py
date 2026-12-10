@@ -1,37 +1,23 @@
-"""bar_direto_atividade_temporal.png — Custo direto no tempo com breakdown por atividade."""
+"""bar_direto_atividade_temporal.png — custo direto exato no tempo por atividade (P23 N18.4, #232)."""
 
 from __future__ import annotations
 
 from collections import defaultdict
 
-from concilium.application.services.analytics.cube_projection_views import _iter_scaled_cubo_cells
-
 from ._common import COLORS, init_mpl, safe_close_mpl
 
 
-def _bucket_from_week_iso(week_iso: str) -> str:
-    from datetime import date
+def _accumulate_by_period_activity(canonical, cubo=None) -> tuple[dict[str, dict[str, float]], dict[str, float]]:  # noqa: ARG001
+    """Custo direto exato por mês e atividade (face ``direto_atividade_temporal``, P23 N18.4)."""
+    from concilium.application.services.analytics.cube_projection_views import resolve_exact_cube_rows
 
-    year_str, week_str = week_iso.split("-W", 1)
-    anchor = date.fromisocalendar(int(year_str), int(week_str), 1)
-    return f"{anchor.year:04d}-{anchor.month:02d}"
-
-
-def _accumulate_by_period_activity(canonical, cubo) -> tuple[dict[str, dict[str, float]], dict[str, float]]:
+    rows, *_ = resolve_exact_cube_rows(canonical, "direto_atividade_temporal", "mes", 100_000)
     by_period_activity: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
     total_by_activity: dict[str, float] = defaultdict(float)
-
-    for celula, valor_cell in _iter_scaled_cubo_cells(canonical, cubo):
-        if str(getattr(celula, "componente_bdi", "")) != "custo_direto":
-            continue
-        atividade_id = str(getattr(celula, "atividade_id", "") or "")
-        if not atividade_id:
-            continue
-        bucket = _bucket_from_week_iso(str(celula.semana_iso))
-        value = float(valor_cell or 0.0)
-        by_period_activity[bucket][atividade_id] += value
-        total_by_activity[atividade_id] += value
-
+    for row in rows:
+        value = float(row["valor_rs"])
+        by_period_activity[row["periodo"]][row["atividade_id"]] += value
+        total_by_activity[row["atividade_id"]] += value
     return by_period_activity, total_by_activity
 
 
@@ -79,7 +65,7 @@ def _add_coverage_note(fig, top_atividades: list[str], total_by_activity: dict[s
     )
 
 
-def build(canonical, cubo) -> bytes | None:
+def build(canonical, cubo=None) -> bytes | None:
     try:
         plt, fig_to_bytes = init_mpl()
     except ImportError:
