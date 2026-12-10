@@ -1,0 +1,1098 @@
+{
+  "protocol": "formalism-abc-curve/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "32fe821e15ff2591f6a5abbe5b63a149656b53b6",
+    "clauses": [
+      "N15",
+      "N15.1",
+      "N15.2",
+      "N15.3",
+      "N15.4"
+    ],
+    "scope": "exact ABC curve over direct P20 postings: items (category, source), exact shares and cumulative classes, fail-closed",
+    "rounding": "none (exact rationals)"
+  },
+  "vectors": [
+    {
+      "case_id": "fixture_real_adapter_postings",
+      "hand_check": "direct = EQ 14 (R) + MAT 5/2 (ORE) = 33/2 = pricing direct_cost; IND 9 out. R: 14/(33/2) = 28/33 ~ 0.848 > 4/5 -> B; ORE 5/33, cumulative 1 -> C (N15.2/N15.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "ACTIVE"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "14",
+            "source": "R",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "9",
+            "source": "R",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "c1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5/2",
+            "source": "ORE",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "33/2"
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "AVALIADO",
+        "limiares": {
+          "a": "4/5",
+          "b": "19/20"
+        },
+        "total_direto": "33/2",
+        "n_itens": 2,
+        "itens": [
+          {
+            "posicao": 1,
+            "categoria": "EQ",
+            "source": "R",
+            "naturezas": [
+              "CONTRACTUAL_ACTIVE"
+            ],
+            "valor": "14",
+            "participacao": "28/33",
+            "acumulada": "28/33",
+            "classe": "B"
+          },
+          {
+            "posicao": 2,
+            "categoria": "MAT",
+            "source": "ORE",
+            "naturezas": [
+              "CONSUMABLE_ACQUISITION"
+            ],
+            "valor": "5/2",
+            "participacao": "5/33",
+            "acumulada": "1",
+            "classe": "C"
+          }
+        ],
+        "classes": {
+          "A": {
+            "n": 0,
+            "valor": "0"
+          },
+          "B": {
+            "n": 1,
+            "valor": "14"
+          },
+          "C": {
+            "n": 1,
+            "valor": "5/2"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "pareto_boundaries_are_inclusive",
+      "hand_check": "80/15/5 of 100: cumulative 4/5 -> A (<= a), 19/20 -> B (<= b), 1 -> C (N15.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "EQ",
+              "E1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "80",
+            "source": "E1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MAT",
+              "M1",
+              "CONSUMABLE_ACQUISITION",
+              "2026-W01"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "15",
+            "source": "M1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MO",
+              "W1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "5",
+            "source": "W1",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "100"
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "AVALIADO",
+        "limiares": {
+          "a": "4/5",
+          "b": "19/20"
+        },
+        "total_direto": "100",
+        "n_itens": 3,
+        "itens": [
+          {
+            "posicao": 1,
+            "categoria": "EQ",
+            "source": "E1",
+            "naturezas": [
+              "CONTRACTUAL_ACTIVE"
+            ],
+            "valor": "80",
+            "participacao": "4/5",
+            "acumulada": "4/5",
+            "classe": "A"
+          },
+          {
+            "posicao": 2,
+            "categoria": "MAT",
+            "source": "M1",
+            "naturezas": [
+              "CONSUMABLE_ACQUISITION"
+            ],
+            "valor": "15",
+            "participacao": "3/20",
+            "acumulada": "19/20",
+            "classe": "B"
+          },
+          {
+            "posicao": 3,
+            "categoria": "MO",
+            "source": "W1",
+            "naturezas": [
+              "CONTRACTUAL_ACTIVE"
+            ],
+            "valor": "5",
+            "participacao": "1/20",
+            "acumulada": "1",
+            "classe": "C"
+          }
+        ],
+        "classes": {
+          "A": {
+            "n": 1,
+            "valor": "80"
+          },
+          "B": {
+            "n": 1,
+            "valor": "15"
+          },
+          "C": {
+            "n": 1,
+            "valor": "5"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "ties_ordered_by_category_then_source",
+      "hand_check": "three items of 10: order (EQ,Z), (MAT,A), (MO,B); cumulative 1/3, 2/3, 1 -> A, A, C (N15.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "MO",
+              "B",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "10",
+            "source": "B",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MAT",
+              "A",
+              "CONSUMABLE_ACQUISITION",
+              "2026-W01"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "10",
+            "source": "A",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "EQ",
+              "Z",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "Z",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "30"
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "AVALIADO",
+        "limiares": {
+          "a": "4/5",
+          "b": "19/20"
+        },
+        "total_direto": "30",
+        "n_itens": 3,
+        "itens": [
+          {
+            "posicao": 1,
+            "categoria": "EQ",
+            "source": "Z",
+            "naturezas": [
+              "CONTRACTUAL_ACTIVE"
+            ],
+            "valor": "10",
+            "participacao": "1/3",
+            "acumulada": "1/3",
+            "classe": "A"
+          },
+          {
+            "posicao": 2,
+            "categoria": "MAT",
+            "source": "A",
+            "naturezas": [
+              "CONSUMABLE_ACQUISITION"
+            ],
+            "valor": "10",
+            "participacao": "1/3",
+            "acumulada": "2/3",
+            "classe": "A"
+          },
+          {
+            "posicao": 3,
+            "categoria": "MO",
+            "source": "B",
+            "naturezas": [
+              "CONTRACTUAL_ACTIVE"
+            ],
+            "valor": "10",
+            "participacao": "1/3",
+            "acumulada": "1",
+            "classe": "C"
+          }
+        ],
+        "classes": {
+          "A": {
+            "n": 2,
+            "valor": "20"
+          },
+          "B": {
+            "n": 0,
+            "valor": "0"
+          },
+          "C": {
+            "n": 1,
+            "valor": "10"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "same_source_in_two_categories_are_two_items",
+      "hand_check": "EQ-X rent 7 and EQ-X fuel (COMB) 3 are distinct items (N15.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "EQ",
+              "EQ-X",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "7",
+            "source": "EQ-X",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "COMB",
+              "EQ-X",
+              "CONSUMABLE_ACQUISITION",
+              "2026-W01"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "COMB",
+            "amount": "3",
+            "source": "EQ-X",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "10"
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "AVALIADO",
+        "limiares": {
+          "a": "4/5",
+          "b": "19/20"
+        },
+        "total_direto": "10",
+        "n_itens": 2,
+        "itens": [
+          {
+            "posicao": 1,
+            "categoria": "EQ",
+            "source": "EQ-X",
+            "naturezas": [
+              "CONTRACTUAL_ACTIVE"
+            ],
+            "valor": "7",
+            "participacao": "7/10",
+            "acumulada": "7/10",
+            "classe": "A"
+          },
+          {
+            "posicao": 2,
+            "categoria": "COMB",
+            "source": "EQ-X",
+            "naturezas": [
+              "CONSUMABLE_ACQUISITION"
+            ],
+            "valor": "3",
+            "participacao": "3/10",
+            "acumulada": "1",
+            "classe": "C"
+          }
+        ],
+        "classes": {
+          "A": {
+            "n": 1,
+            "valor": "7"
+          },
+          "B": {
+            "n": 0,
+            "valor": "0"
+          },
+          "C": {
+            "n": 1,
+            "valor": "3"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "natures_are_summed_into_one_item",
+      "hand_check": "EQ-U active 449644/25 + idle 1/25 -> one item 449645/25 = 17985.8, natures [CONTRACTUAL_ACTIVE, CONTRACTUAL_IDLE] (N15.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "EQ",
+              "EQ-U",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "449644/25",
+            "source": "EQ-U",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "EQ",
+              "EQ-U",
+              "CONTRACTUAL_IDLE",
+              "2026-W02"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "1/25",
+            "source": "EQ-U",
+            "week": "2026-W02"
+          }
+        ],
+        "direct_cost": "449645/25"
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "AVALIADO",
+        "limiares": {
+          "a": "4/5",
+          "b": "19/20"
+        },
+        "total_direto": "89929/5",
+        "n_itens": 1,
+        "itens": [
+          {
+            "posicao": 1,
+            "categoria": "EQ",
+            "source": "EQ-U",
+            "naturezas": [
+              "CONTRACTUAL_ACTIVE",
+              "CONTRACTUAL_IDLE"
+            ],
+            "valor": "89929/5",
+            "participacao": "1",
+            "acumulada": "1",
+            "classe": "C"
+          }
+        ],
+        "classes": {
+          "A": {
+            "n": 0,
+            "valor": "0"
+          },
+          "B": {
+            "n": 0,
+            "valor": "0"
+          },
+          "C": {
+            "n": 1,
+            "valor": "89929/5"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "zero_items_and_indirects_left_out",
+      "hand_check": "MO zero-valued item and IND mobilization 9 are not items; direct 5 (N15.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "MO",
+              "W0",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "0",
+            "source": "W0",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "EQ",
+              "E",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "5",
+            "source": "E",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "IND",
+              "E",
+              "MOBILIZATION_EVENT",
+              "2026-W01"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "9",
+            "source": "E",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "5"
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "AVALIADO",
+        "limiares": {
+          "a": "4/5",
+          "b": "19/20"
+        },
+        "total_direto": "5",
+        "n_itens": 1,
+        "itens": [
+          {
+            "posicao": 1,
+            "categoria": "EQ",
+            "source": "E",
+            "naturezas": [
+              "CONTRACTUAL_ACTIVE"
+            ],
+            "valor": "5",
+            "participacao": "1",
+            "acumulada": "1",
+            "classe": "C"
+          }
+        ],
+        "classes": {
+          "A": {
+            "n": 0,
+            "valor": "0"
+          },
+          "B": {
+            "n": 0,
+            "valor": "0"
+          },
+          "C": {
+            "n": 1,
+            "valor": "5"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "sum_differs_from_direct_cost",
+      "hand_check": "items sum 100 but recorded direct cost 101 -> ABC_INCOERENTE, no number (N15.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "EQ",
+              "E1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "80",
+            "source": "E1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MAT",
+              "M1",
+              "CONSUMABLE_ACQUISITION",
+              "2026-W01"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "15",
+            "source": "M1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MO",
+              "W1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "5",
+            "source": "W1",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "101"
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "ABC_INCOERENTE",
+            "detail": "100 != 101"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "postings_absent",
+      "hand_check": "evaluated result without P20 postings -> LANCAMENTOS_AUSENTES (N15.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": null,
+        "direct_cost": "100"
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "LANCAMENTOS_AUSENTES",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "not_evaluated_result_passes_reasons",
+      "hand_check": "exact result NAO_AVALIADO -> curve NOT_EVALUATED with its reasons (N15.1).",
+      "case": {
+        "financeiro": {
+          "status": "NAO_AVALIADO",
+          "motivos": [
+            {
+              "code": "P21_NAO_AVALIADO",
+              "detail": "missing p21_pricing_evidence"
+            }
+          ]
+        },
+        "postings": [
+          {
+            "event_id": [
+              "EQ",
+              "E1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "80",
+            "source": "E1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MAT",
+              "M1",
+              "CONSUMABLE_ACQUISITION",
+              "2026-W01"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "15",
+            "source": "M1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MO",
+              "W1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "5",
+            "source": "W1",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "100"
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "P21_NAO_AVALIADO",
+            "detail": "missing p21_pricing_evidence"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "zero_direct_cost",
+      "hand_check": "only IND postings, direct cost 0 -> CUSTO_DIRETO_ZERO (N15.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "IND",
+              "E",
+              "MOBILIZATION_EVENT",
+              "2026-W01"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "9",
+            "source": "E",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "0"
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUSTO_DIRETO_ZERO",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "custom_thresholds_exact_from_decimal_text",
+      "hand_check": "a 0.5 -> 1/2, b 0.9 -> 9/10: 80/100 > 1/2 -> B, 95/100 > 9/10 -> C, 1 -> C (N15.3/N15.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "EQ",
+              "E1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "80",
+            "source": "E1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MAT",
+              "M1",
+              "CONSUMABLE_ACQUISITION",
+              "2026-W01"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "15",
+            "source": "M1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MO",
+              "W1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "5",
+            "source": "W1",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "100",
+        "limiares": {
+          "a": "0.5",
+          "b": "0.9"
+        }
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "AVALIADO",
+        "limiares": {
+          "a": "1/2",
+          "b": "9/10"
+        },
+        "total_direto": "100",
+        "n_itens": 3,
+        "itens": [
+          {
+            "posicao": 1,
+            "categoria": "EQ",
+            "source": "E1",
+            "naturezas": [
+              "CONTRACTUAL_ACTIVE"
+            ],
+            "valor": "80",
+            "participacao": "4/5",
+            "acumulada": "4/5",
+            "classe": "B"
+          },
+          {
+            "posicao": 2,
+            "categoria": "MAT",
+            "source": "M1",
+            "naturezas": [
+              "CONSUMABLE_ACQUISITION"
+            ],
+            "valor": "15",
+            "participacao": "3/20",
+            "acumulada": "19/20",
+            "classe": "C"
+          },
+          {
+            "posicao": 3,
+            "categoria": "MO",
+            "source": "W1",
+            "naturezas": [
+              "CONTRACTUAL_ACTIVE"
+            ],
+            "valor": "5",
+            "participacao": "1/20",
+            "acumulada": "1",
+            "classe": "C"
+          }
+        ],
+        "classes": {
+          "A": {
+            "n": 0,
+            "valor": "0"
+          },
+          "B": {
+            "n": 1,
+            "valor": "80"
+          },
+          "C": {
+            "n": 2,
+            "valor": "20"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "top_n_truncates_items_not_totals",
+      "hand_check": "top_n 1: one item listed, n_itens 3 and class totals over all items (N15.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "EQ",
+              "E1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "80",
+            "source": "E1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MAT",
+              "M1",
+              "CONSUMABLE_ACQUISITION",
+              "2026-W01"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "15",
+            "source": "M1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MO",
+              "W1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "5",
+            "source": "W1",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "100",
+        "top_n": 1
+      },
+      "expected": {
+        "schema": "concilium.exact-abc-curve.v1",
+        "status": "AVALIADO",
+        "limiares": {
+          "a": "4/5",
+          "b": "19/20"
+        },
+        "total_direto": "100",
+        "n_itens": 3,
+        "itens": [
+          {
+            "posicao": 1,
+            "categoria": "EQ",
+            "source": "E1",
+            "naturezas": [
+              "CONTRACTUAL_ACTIVE"
+            ],
+            "valor": "80",
+            "participacao": "4/5",
+            "acumulada": "4/5",
+            "classe": "A"
+          }
+        ],
+        "classes": {
+          "A": {
+            "n": 1,
+            "valor": "80"
+          },
+          "B": {
+            "n": 1,
+            "valor": "15"
+          },
+          "C": {
+            "n": 1,
+            "valor": "5"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "thresholds_not_increasing_rejected",
+      "hand_check": "a 0.95 >= b 0.8 is outside 0 < a < b <= 1 (N15.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "EQ",
+              "E1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "80",
+            "source": "E1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MAT",
+              "M1",
+              "CONSUMABLE_ACQUISITION",
+              "2026-W01"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "15",
+            "source": "M1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MO",
+              "W1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "5",
+            "source": "W1",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "100",
+        "limiares": {
+          "a": "0.95",
+          "b": "0.8"
+        }
+      },
+      "expected_error": "invalid thresholds"
+    },
+    {
+      "case_id": "threshold_above_one_rejected",
+      "hand_check": "b 1.2 > 1 (N15.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "postings": [
+          {
+            "event_id": [
+              "EQ",
+              "E1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "80",
+            "source": "E1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MAT",
+              "M1",
+              "CONSUMABLE_ACQUISITION",
+              "2026-W01"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "15",
+            "source": "M1",
+            "week": "2026-W01"
+          },
+          {
+            "event_id": [
+              "MO",
+              "W1",
+              "CONTRACTUAL_ACTIVE",
+              "2026-W01"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "5",
+            "source": "W1",
+            "week": "2026-W01"
+          }
+        ],
+        "direct_cost": "100",
+        "limiares": {
+          "a": "0.8",
+          "b": "1.2"
+        }
+      },
+      "expected_error": "invalid thresholds"
+    }
+  ]
+}

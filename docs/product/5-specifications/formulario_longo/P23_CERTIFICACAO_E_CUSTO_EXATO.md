@@ -203,12 +203,12 @@ Evidência: oráculo `missing_contract_terms` (`not_evaluated_reason_reference.p
 | `bridge_analysis` | nulo | ponte N1→N4 | #226 |
 | `diagnostico_pe` | nulo | diagnóstico e backtracking de PE | #227 |
 | `backtracking_pe` | nulo | diagnóstico e backtracking de PE | #227 |
-| `curva_abc_insumo` | nulo | curva ABC | #230 |
+| `curva_abc_insumo` | nulo | curva ABC | #230 — reconstruída (N15), derivada sob demanda e nunca persistida |
 | `s_curve` | nulo | curva S e fluxo de caixa | #231 |
 | `cubo_analitico` | nulo | cubo analítico (custos e margens) | #232 |
 | `memorial_calculo_bdi` | nulo | memorial de BDI | #233 — reconstruído (N14), derivado sob demanda e nunca persistido |
 
-**N12.4 — faces do cubo.** Só as faces físicas são avaliadas: `diesel_temporal` (litros) e `recursos_ativos_tempo` (contagens). As faces monetárias são `NOT_EVALUATED`, sem linhas nem totais, e não reconstroem o cubo: `tempo_natureza`, `tempo_componente`, `categoria_componente` e `atividade_componente` → #232; `abc_curva` → #230; `s_curve_custo` → #231. Uma face fora do contrato é rejeitada.
+**N12.4 — faces do cubo.** Só as faces físicas são avaliadas: `diesel_temporal` (litros) e `recursos_ativos_tempo` (contagens). As faces monetárias são `NOT_EVALUATED`, sem linhas nem totais, e não reconstroem o cubo: `tempo_natureza`, `tempo_componente`, `categoria_componente` e `atividade_componente` → #232; `abc_curva` → #230 (reconstruída: N15.4); `s_curve_custo` → #231. Uma face fora do contrato é rejeitada.
 
 Evidência: oráculo `resultado_exact_only_reference.py` e vetor `economic_resultado_exact_only_v1.json`; paridade com o modelo `Resultado`, a leitura do canônico, o adaptador P21, a Skill 06 e o contrato de projeção do cubo; E2E ouro do canônico persistido.
 
@@ -262,3 +262,17 @@ Coerência exigida, em racionais exatos: `preco = custo + overhead + lucro + tri
 **N14.4 — o que não existe.** O memorial não tem encargos sociais, decomposição percentual de custo, aplicação por item nem preço de catálogo com BDI (N13). Valores são racionais canônicos (`"159/5"`); ponto flutuante só na borda de exibição.
 
 Evidência: oráculo `bdi_memorial_reference.py` e vetor `economic_bdi_memorial_v1.json`; paridade com `build_exact_bdi_memorial` sobre resultados avaliados pelo adaptador P21 real.
+
+## N15 — curva ABC exata (#230)
+
+A curva ABC é derivada **sob demanda** dos lançamentos exatos do P20 registrados no resultado (`p20_financial_reconciliation.postings`); não é persistida (o `curva_abc_insumo` legado continua descartado na leitura, N12.3).
+
+**N15.1 — estado.** A curva é `AVALIADO` somente se o resultado exato está `AVALIADO` (N12.1) e o P20 registra os lançamentos. Caso contrário é `NOT_EVALUATED` com os motivos do resultado exato (N11) ou `LANCAMENTOS_AUSENTES`. Com custo direto zero não há curva: `NOT_EVALUATED` com `CUSTO_DIRETO_ZERO`.
+
+**N15.2 — itens.** Só lançamentos de custo **direto** entram (`category ∈ {MO, EQ, MAT, COMB}`; `IND` fica fora). Um item é o par `(categoria, source)` — `source` é o insumo/recurso do lançamento — com `valor` = soma exata dos seus lançamentos (todas as naturezas: ativo, ocioso, aquisição) e `naturezas` = conjunto ordenado das naturezas. Itens com `valor = 0` não entram. O total `D = Σ valor` deve ser igual a `pricing_diagnostics.direct_cost`; senão `NOT_EVALUATED` com `ABC_INCOERENTE` (nenhum lançamento é perdido nem inventado).
+
+**N15.3 — ordenação e classes.** Ordem: `valor` decrescente; empate por `(categoria, source)` crescente. Para o item `k`: `participacao_k = valor_k / D` e `acumulada_k = Σ_{j≤k} participacao_j` (exatos; `acumulada` do último item é `1`). Com os limiares `a < b` (padrão `a = 4/5`, `b = 19/20`, racionais em `(0, 1]`): classe `A` se `acumulada_k ≤ a`, `B` se `a < acumulada_k ≤ b`, `C` caso contrário. Limiares fora de `0 < a < b ≤ 1` são rejeitados.
+
+**N15.4 — face `abc_curva` do cubo.** A face é a mesma curva (mesmos itens, ordem, participações e classes, com os limiares pedidos convertidos exatamente do texto decimal), truncada nos `top_n` primeiros; fora do estado `AVALIADO` volta sem linhas, com os motivos.
+
+Evidência: oráculo `abc_curve_reference.py` e vetor `economic_abc_curve_v1.json`; paridade com `build_exact_abc_curve` sobre os lançamentos reais do adaptador P21 e E2E ouro.

@@ -128,10 +128,11 @@ def test_canonical_resultado_is_exact_only_and_legacy_analytics_are_not_evaluate
     for legado in ("venda", "custo", "margem_pct", "status_margem", "balanco_ponto_equilibrio"):
         assert legado not in dumped
     assert canonical.ponto_equilibrio == []
-    for campo in LEGACY_FINANCIAL_ANALYTICS - {"ponto_equilibrio", "memorial_calculo_bdi"}:
+    derived = {"memorial_calculo_bdi", "curva_abc_insumo"}  # N14, N15: derived on demand
+    for campo in LEGACY_FINANCIAL_ANALYTICS - {"ponto_equilibrio"} - derived:
         assert getattr(canonical, campo) is None, campo
-    assert "memorial_calculo_bdi" not in canonical.model_dump()  # N14: derived on demand
-    assert set(canonical.analises_nao_avaliadas) == set(LEGACY_FINANCIAL_ANALYTICS) - {"memorial_calculo_bdi"}
+    assert not derived & set(canonical.model_dump())
+    assert set(canonical.analises_nao_avaliadas) == set(LEGACY_FINANCIAL_ANALYTICS) - derived
     assert {b["status"] for b in canonical.analises_nao_avaliadas.values()} == {"NOT_EVALUATED"}
 
 
@@ -156,4 +157,32 @@ def test_bdi_memorial_is_evaluated_and_reproduces_the_certified_price(golden: di
     wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
     values = [c.value for row in wb["MEMORIAL.BDI"].iter_rows() for c in row if c.value is not None]
     assert memorial["total"]["preco"] in values
+    assert not any(isinstance(v, str) and "NÃO AVALIADO" in v for v in values)
+
+
+def test_abc_curve_is_evaluated_over_the_certified_direct_cost(golden: dict[str, Any]) -> None:
+    """#230 (P23 N15): on the golden runs the exact ABC curve is evaluated, its items are
+    the direct P20 postings and add up to the recorded direct cost, and ANALISE.CURVA_ABC
+    prints them."""
+    from openpyxl import load_workbook
+
+    from concilium.application.scheduling.exact_abc_curve import build_exact_abc_curve
+    from tests.reference_formalism.abc_curve_reference import curve
+
+    canonical = golden["canonical"]
+    resultado = canonical.resultado
+    abc = build_exact_abc_curve(canonical)
+    assert abc["status"] == "AVALIADO", abc.get("motivos")
+    direct = Fraction(str(resultado.pricing_diagnostics["direct_cost"]))
+    assert Fraction(abc["total_direto"]) == direct
+    assert 0 < direct <= golden["cost"]
+    assert Fraction(abc["itens"][-1]["acumulada"]) == 1
+    assert {i["categoria"] for i in abc["itens"]} <= {"MO", "EQ", "MAT", "COMB"}
+
+    postings = json.loads(json.dumps(resultado.p20_financial_reconciliation["postings"], default=str))
+    assert abc == curve({"status": "AVALIADO"}, postings, resultado.pricing_diagnostics["direct_cost"])
+
+    wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
+    values = [c.value for row in wb["ANALISE.CURVA_ABC"].iter_rows() for c in row if c.value is not None]
+    assert {i["valor"] for i in abc["itens"]} <= set(values)
     assert not any(isinstance(v, str) and "NÃO AVALIADO" in v for v in values)

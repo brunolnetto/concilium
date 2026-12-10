@@ -1,11 +1,8 @@
 """Tests for ADR-058: Analytical richness of the ontological space.
 
-Covers:
-- InsumoDetalheAtividade: typed schema, all fields
-- CurvaABCInsumo: classification A/B/C, invariant sum≈1.0, ordering
+Covers (the ABC curve is exact since #230: tests/unit/application/scheduling/test_exact_abc_curve_parity.py):
 - SCurve: cumulative invariant, weekly aggregation
 - AgregacaoSemanalEquipamentos: equipment count per week
-- CurvaABCBuilder: deterministic, handles empty canonical
 - SCurveBuilder: deterministic, handles missing schedule
 """
 
@@ -13,14 +10,9 @@ from __future__ import annotations
 
 import math
 
-import pytest
-
 from concilium.domain.models.analytics.analitica import (
-    CurvaABCInsumo,
-    InsumoDetalheAtividade,
     SCurve,
 )
-from concilium.domain.services.analytics.curva_abc_builder import CurvaABCBuilder
 from concilium.domain.services.analytics.s_curve_builder import SCurveBuilder
 
 # ---------------------------------------------------------------------------
@@ -179,153 +171,6 @@ def _make_canonical(with_schedule: bool = True):
         canonical = canonical.model_copy(update={"cronograma": cronograma})
 
     return canonical
-
-
-# ---------------------------------------------------------------------------
-# InsumoDetalheAtividade — typed schema
-# ---------------------------------------------------------------------------
-
-
-class TestInsumoDetalheAtividade:
-    def test_fields_accessible(self):
-        d = InsumoDetalheAtividade(
-            insumo_id="MO-OPER",
-            descricao="Operador",
-            categoria="MAO_OBRA",
-            num_unidades=1.0,
-            custo_unitario_mensal=10000.0,
-            permanencia_meses=3.0,
-            custo_total=30000.0,
-        )
-        assert d.insumo_id == "MO-OPER"
-        assert d.custo_total == 30000.0
-
-    def test_frozen_immutable(self):
-        d = InsumoDetalheAtividade(
-            insumo_id="X",
-            descricao="X",
-            categoria="MAO_OBRA",
-            num_unidades=1,
-            custo_unitario_mensal=1,
-            permanencia_meses=1,
-            custo_total=1,
-        )
-        with pytest.raises((AttributeError, TypeError)):
-            d.custo_total = 999  # type: ignore[misc]
-
-    def test_to_dict(self):
-        d = InsumoDetalheAtividade(
-            insumo_id="EQ-X",
-            descricao="EQ",
-            categoria="EQUIPAMENTO",
-            num_unidades=2.0,
-            custo_unitario_mensal=5000.0,
-            permanencia_meses=2.0,
-            custo_total=20000.0,
-        )
-        dd = d.to_dict()
-        assert dd["insumo_id"] == "EQ-X"
-        assert dd["custo_total"] == 20000.0
-
-
-# ---------------------------------------------------------------------------
-# CurvaABCBuilder
-# ---------------------------------------------------------------------------
-
-
-class TestCurvaABCBuilder:
-    def test_builds_successfully(self):
-        canonical = _make_canonical(with_schedule=False)
-        abc = CurvaABCBuilder().build(canonical)
-        assert isinstance(abc, CurvaABCInsumo)
-        assert abc.total_custo_direto > 0
-
-    def test_items_ordered_by_cost_desc(self):
-        canonical = _make_canonical(with_schedule=False)
-        abc = CurvaABCBuilder().build(canonical)
-        for i in range(len(abc.itens) - 1):
-            assert abc.itens[i].custo_total >= abc.itens[i + 1].custo_total
-
-    def test_pct_sums_to_one(self):
-        canonical = _make_canonical(with_schedule=False)
-        abc = CurvaABCBuilder().build(canonical)
-        total = sum(item.pct_custo for item in abc.itens)
-        assert math.isclose(total, 1.0, abs_tol=0.001)
-
-    def test_classification_valid(self):
-        canonical = _make_canonical(with_schedule=False)
-        abc = CurvaABCBuilder().build(canonical)
-        for item in abc.itens:
-            assert item.classe in ("A", "B", "C")
-
-    def test_pct_acumulado_monotone(self):
-        canonical = _make_canonical(with_schedule=False)
-        abc = CurvaABCBuilder().build(canonical)
-        prev = 0.0
-        for item in abc.itens:
-            assert item.pct_custo_acumulado >= prev - 1e-9
-            prev = item.pct_custo_acumulado
-
-    def test_last_item_pct_acumulado_near_one(self):
-        canonical = _make_canonical(with_schedule=False)
-        abc = CurvaABCBuilder().build(canonical)
-        assert math.isclose(abc.itens[-1].pct_custo_acumulado, 1.0, abs_tol=0.001)
-
-    def test_class_a_covers_80pct(self):
-        canonical = _make_canonical(with_schedule=False)
-        abc = CurvaABCBuilder().build(canonical)
-        # Items in class A should represent >= 70% (can vary with few items)
-        a_items = [i for i in abc.itens if i.classe == "A"]
-        if a_items:
-            a_cost = sum(i.custo_total for i in a_items)
-            assert a_cost / abc.total_custo_direto >= 0.70
-
-    def test_insumos_aggregated_across_activities(self):
-        """EQ-ESCAV-38T appears in both eap-01 and eap-02 — should be aggregated."""
-        canonical = _make_canonical(with_schedule=False)
-        abc = CurvaABCBuilder().build(canonical)
-        escav_items = [i for i in abc.itens if "ESCAV-38T" in i.insumo_id and "DIESEL" not in i.insumo_id]
-        assert len(escav_items) == 1, "EQ-ESCAV-38T should be aggregated into one ABC item"
-        escav = escav_items[0]
-        # Should contain both atividades
-        assert "eap-01" in escav.atividades
-        assert "eap-02" in escav.atividades
-
-    def test_empty_canonical_returns_empty_abc(self):
-        from concilium.application.skills import run_escopo_e_eap
-
-        inputs = {
-            "nome": "Empty",
-            "tipo_obra": "terraplenagem",
-            "localizacao": "BR",
-            "coordenadas": {"lat": 0, "lng": 0},
-            "regime_trabalho": {"dias_semana": 6, "horas_dia": 8},
-            "data_inicio": "2026-01-01",
-            "data_termino": "2027-01-01",
-            "eap": [],
-            "contexto_id": "test",
-            "snapshot_catalogo_id": "s",
-            "snapshot_perfil_id": "s",
-        }
-        canonical = run_escopo_e_eap(None, inputs).canonical
-        abc = CurvaABCBuilder().build(canonical)
-        assert abc.total_custo_direto == 0.0
-        assert len(abc.itens) == 0
-
-    def test_detalhes_por_atividade(self):
-        canonical = _make_canonical(with_schedule=False)
-        detalhes = CurvaABCBuilder().build_detalhes_por_atividade(canonical)
-        assert "eap-01" in detalhes
-        assert "eap-02" in detalhes
-        for _item_id, dets in detalhes.items():
-            for d in dets:
-                assert isinstance(d, InsumoDetalheAtividade)
-                assert d.custo_total >= 0
-
-    def test_abc_totals_by_class(self):
-        canonical = _make_canonical(with_schedule=False)
-        abc = CurvaABCBuilder().build(canonical)
-        assert math.isclose(abc.total_a + abc.total_b + abc.total_c, abc.total_custo_direto, rel_tol=0.001)
 
 
 # ---------------------------------------------------------------------------
@@ -599,51 +444,10 @@ class TestSCurveBuilderHelpers:
 
 
 class TestAnaliticaModels:
-    def _make_item_abc(self, classe="A"):
-        from concilium.domain.models.analytics.analitica import ItemCurvaABC
 
-        return ItemCurvaABC(
-            insumo_id="INS-1",
-            descricao="Diesel",
-            categoria="COMBUSTIVEL",
-            custo_total=1000.0,
-            pct_custo=0.8,
-            pct_custo_acumulado=0.8,
-            classe=classe,
-            atividades=("A1", "A2"),
-        )
 
-    def test_item_abc_descricao_classe_A(self):
-        item = self._make_item_abc("A")
-        assert "Crítico" in item.descricao_classe or "80" in item.descricao_classe
 
-    def test_item_abc_descricao_classe_B(self):
-        item = self._make_item_abc("B")
-        assert "B" in item.descricao_classe or "15" in item.descricao_classe
 
-    def test_item_abc_descricao_classe_C(self):
-        item = self._make_item_abc("C")
-        assert "C" in item.descricao_classe or "5" in item.descricao_classe
-
-    def test_curva_abc_insumo_to_dict(self):
-        from concilium.domain.models.analytics.analitica import CurvaABCInsumo
-
-        item = self._make_item_abc("A")
-        curva = CurvaABCInsumo(
-            projeto_id="p1",
-            gerado_em="2026",
-            total_custo_direto=1000.0,
-            itens=(item,),
-            total_a=800.0,
-            total_b=150.0,
-            total_c=50.0,
-            n_itens_a=1,
-            n_itens_b=0,
-            n_itens_c=0,
-        )
-        d = curva.to_dict()
-        assert d["projeto_id"] == "p1"
-        assert isinstance(d["itens"], list)
 
     def test_scurve_to_dict(self):
         from concilium.domain.models.analytics.analitica import AgregacaoSemanalEquipamentos, SCurve

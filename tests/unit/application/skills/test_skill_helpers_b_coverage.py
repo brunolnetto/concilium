@@ -6,7 +6,7 @@ from __future__ import annotations
 import importlib.util
 from datetime import UTC
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -29,7 +29,6 @@ def _load():
 
 _mod = _load()
 
-_build_abc_analytics = _mod._build_abc_analytics
 _get_bdi_value = _mod._get_bdi_value
 _rbf_resolve_tabela_perfil = _mod._rbf_resolve_tabela_perfil
 _rbf_try_tax_scenario = _mod._rbf_try_tax_scenario
@@ -59,95 +58,6 @@ def _fake_canonical():
 # ---------------------------------------------------------------------------
 
 
-class TestBuildAbcAnalytics:
-    """Lines 47-48 (success return), 50-51 (except warning), 67-71 (None,None,None)."""
-
-    def test_success_returns_three_builders(self):
-        """Lines 46-47: happy path returns (curva_abc, s_curve, cubo_analitico)."""
-        fake_abc = MagicMock(name="curva_abc")
-        fake_scurve = MagicMock(name="s_curve")
-        fake_cubo = MagicMock(name="cubo_analitico")
-
-        abc_builder = MagicMock()
-        abc_builder.return_value.build.return_value = fake_abc
-
-        scurve_builder = MagicMock()
-        scurve_builder.return_value.build.return_value = fake_scurve
-
-        cubo_builder = MagicMock()
-        cubo_builder.return_value.build.return_value = fake_cubo
-
-        with (
-            patch(
-                "concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder",
-                abc_builder,
-            ),
-            patch(
-                "concilium.domain.services.analytics.s_curve_builder.SCurveBuilder",
-                scurve_builder,
-            ),
-            patch(
-                "concilium.domain.services.analytics.cubo_analitico_builder.CuboAnaliticoBuilder",
-                cubo_builder,
-            ),
-        ):
-            result = _build_abc_analytics(
-                _fake_canonical(),
-                inputs={},
-                bdi_tabela=DEFAULT_BDI_TABELA,
-                bdi_regime="pre_reforma",
-                validacoes=_validacoes(),
-            )
-
-        assert result == (fake_abc, fake_scurve, fake_cubo)
-
-    def test_success_uses_tax_scenario_regime(self):
-        """Lines 40-45: when inputs has tax_scenario dict, regime comes from it."""
-        cubo_builder_cls = MagicMock()
-        cubo_instance = MagicMock()
-        cubo_builder_cls.return_value = cubo_instance
-        cubo_instance.build.return_value = MagicMock()
-
-        with (
-            patch(
-                "concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder",
-                MagicMock(),
-            ),
-            patch(
-                "concilium.domain.services.analytics.s_curve_builder.SCurveBuilder",
-                MagicMock(),
-            ),
-            patch(
-                "concilium.domain.services.analytics.cubo_analitico_builder.CuboAnaliticoBuilder",
-                cubo_builder_cls,
-            ),
-        ):
-            _build_abc_analytics(
-                _fake_canonical(),
-                inputs={"tax_scenario": {"regime_version": "pos_reforma"}},
-                bdi_tabela=DEFAULT_BDI_TABELA,
-                bdi_regime="pre_reforma",
-                validacoes=_validacoes(),
-            )
-
-        # CuboAnaliticoBuilder must have been called with regime_version from tax_scenario
-        cubo_builder_cls.assert_called_once_with(tabela_bdi=DEFAULT_BDI_TABELA, regime_version="pos_reforma")
-
-    def test_exception_returns_none_triple(self):
-        """Lines 47-51: any exception → returns (None, None, None) and logs warning."""
-        with patch(
-            "concilium.domain.services.analytics.curva_abc_builder.CurvaABCBuilder",
-            side_effect=RuntimeError("builder exploded"),
-        ):
-            result = _build_abc_analytics(
-                _fake_canonical(),
-                inputs={},
-                bdi_tabela=DEFAULT_BDI_TABELA,
-                bdi_regime="pre_reforma",
-                validacoes=_validacoes(),
-            )
-
-        assert result == (None, None, None)
 
 
 # ---------------------------------------------------------------------------

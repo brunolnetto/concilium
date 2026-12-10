@@ -17,7 +17,6 @@ from ._balanco_pe import (  # ty: ignore[import-not-found]
     enrich_pe_bdi_equivalente,
 )
 from ._bdi_resolucao import (  # ty: ignore[import-not-found]
-    _build_abc_analytics,
     _classificar_margem,
     _get_bdi_value,
     _resolve_bdi_full,
@@ -97,7 +96,6 @@ __all__ = [
     "_apm_process_familia",
     "_apply_pe_mitigacao",
     "_as_bool",
-    "_build_abc_analytics",
     "_classificar_margem",
     "_get_bdi_value",
     "_resolve_bdi_full",

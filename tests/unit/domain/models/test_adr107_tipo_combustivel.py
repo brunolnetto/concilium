@@ -179,61 +179,6 @@ def _make_equipe(item_id: str, equipamentos: list, permanencia_meses: float = 2.
     )
 
 
-class TestCurvaABCBuilderD5:
-    """D5: curva_abc_builder usa tipo_combustivel em vez de __DIESEL hardcoded."""
-
-    def test_chave_usa_tipo_combustivel_explicito(self):
-        from types import SimpleNamespace
-
-        from concilium.domain.services.analytics.curva_abc_builder import CurvaABCBuilder
-
-        equip = _make_equip("EX-001", custo_combustivel_mensal=500.0, tipo_combustivel="eletrico")
-        equipe = _make_equipe("ITEM-A", [equip])
-        canonical = SimpleNamespace(
-            projeto=SimpleNamespace(nome="TEST"),
-            equipes_diretas=[equipe],
-        )
-
-        resultado = CurvaABCBuilder().build(canonical)
-        ids = {item.insumo_id for item in resultado.itens}
-        assert "EX-001__ELETRICO" in ids
-        assert "EX-001__DIESEL" not in ids
-
-    def test_chave_infere_diesel_s10_quando_tipo_none(self):
-        from types import SimpleNamespace
-
-        from concilium.domain.services.analytics.curva_abc_builder import CurvaABCBuilder
-
-        equip = _make_equip("DIESEL-S10-EX", custo_combustivel_mensal=300.0, tipo_combustivel=None)
-        equipe = _make_equipe("ITEM-B", [equip])
-        canonical = SimpleNamespace(
-            projeto=SimpleNamespace(nome="TEST"),
-            equipes_diretas=[equipe],
-        )
-
-        resultado = CurvaABCBuilder().build(canonical)
-        ids = {item.insumo_id for item in resultado.itens}
-        # deve usar DIESEL_S10 inferido (não __DIESEL)
-        assert any("DIESEL_S10" in i or "DIESEL" in i for i in ids)
-
-    def test_categoria_combustivel_nao_diesel(self):
-        from types import SimpleNamespace
-
-        from concilium.domain.services.analytics.curva_abc_builder import CurvaABCBuilder
-
-        equip = _make_equip("EX-CNG", custo_combustivel_mensal=200.0, tipo_combustivel="cng")
-        equipe = _make_equipe("ITEM-C", [equip])
-        canonical = SimpleNamespace(
-            projeto=SimpleNamespace(nome="TEST"),
-            equipes_diretas=[equipe],
-        )
-
-        resultado = CurvaABCBuilder().build(canonical)
-        comb_itens = [i for i in resultado.itens if "__CNG" in i.insumo_id]
-        assert comb_itens, f"Esperava chave __CNG, ids: {[i.insumo_id for i in resultado.itens]}"
-        assert comb_itens[0].categoria == "COMBUSTIVEL"
-
-
 class TestProjectionD5:
     """D5: projection.py emite combustivel_total + combustivel_por_tipo."""
 

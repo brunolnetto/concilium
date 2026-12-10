@@ -17,7 +17,6 @@ from ..styles import _align, _font, _title_row
 # aba → chave da análise em exact_financial_document.ANALISES_W4
 ABAS_NAO_AVALIADAS: dict[str, str] = {
     "CUBO.COMP": "cubo_analitico",
-    "ANALISE.CURVA_ABC": "curva_abc",
     "ANALISE.S_CURVE": "curva_s",
     "EQUILIBRIO": "ponto_equilibrio",
     "ANALISE.FC_CAIXA": "curva_s",

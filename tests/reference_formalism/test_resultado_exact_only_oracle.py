@@ -12,6 +12,7 @@ from tests.reference_formalism.resultado_exact_only_reference import (
     MONETARY_FACES,
     PHYSICAL_FACES,
     REBUILT_ANALYTICS,
+    REBUILT_FACES,
     VERSION,
     ResultadoError,
     evaluate,
@@ -23,7 +24,7 @@ PATH = Path(__file__).parent / "vectors" / "economic_resultado_exact_only_v1.jso
 def goldens() -> list[dict]:
     doc = json.loads(PATH.read_text(encoding="utf-8"))
     assert doc["protocol"] == VERSION
-    assert doc["formalism"]["baseline_blob"] == "627dce43411039fc09c64aeb1774203175e92d57"
+    assert doc["formalism"]["baseline_blob"] == "32fe821e15ff2591f6a5abbe5b63a149656b53b6"
     return doc["vectors"]
 
 
@@ -39,4 +40,5 @@ def test_resultado_exact_only_goldens(case: dict) -> None:
 def test_vector_covers_every_analytic_and_face() -> None:
     cases = [c["case"] for c in goldens()]
     assert {c["field"] for c in cases if c["kind"] == "read_analytic"} >= set(LEGACY_ANALYTICS) | set(REBUILT_ANALYTICS)
-    assert {c["face"] for c in cases if c["kind"] == "cube_face"} >= PHYSICAL_FACES | set(MONETARY_FACES)
+    faces = PHYSICAL_FACES | set(MONETARY_FACES) | set(REBUILT_FACES)
+    assert {c["face"] for c in cases if c["kind"] == "cube_face"} >= faces

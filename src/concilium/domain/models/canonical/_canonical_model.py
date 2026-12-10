@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from concilium.domain.models.analytics.analitica import CurvaABCInsumo, SCurve
+from concilium.domain.models.analytics.analitica import SCurve
 from concilium.domain.models.analytics.cubo_analitico import CuboAnalitico
 from concilium.domain.models.analytics.diagnostico_pe import DiagnosticoPERelatorio
 from concilium.domain.models.campaign.campanha_equipamento import AnaliseFrequenciaCampanhas
@@ -175,7 +175,7 @@ class CanonicalModel(BaseModel):
     backtracking_pe: "BacktrackingPERelatorio | None" = None
 
     # ADR-058: Artefatos analíticos do espaço ontológico.
-    curva_abc_insumo: "CurvaABCInsumo | None" = None
+    # #230 (P23 N15): curva ABC derivada sob demanda (`exact_abc_curve`), não persistida.
     s_curve: "SCurve | None" = None
     cubo_analitico: "CuboAnalitico | None" = None  # cubo 4D: categoria×atividade×tempo×BDI
     # Tabela BDI efetiva usada para construir cubo_analitico e calcular preços (skill-06).

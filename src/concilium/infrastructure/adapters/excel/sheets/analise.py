@@ -176,68 +176,77 @@ def render_histograma_mo(wb: Workbook, canonical: CanonicalModel) -> None:
 
 
 def render_curva_abc(wb, canonical) -> None:
-    """ANALISE.CURVA_ABC — ABC por insumo (funcao_id / equip_id) do projeto (ADR-058)."""
-    from concilium.domain.services.analytics.curva_abc_builder import CurvaABCBuilder
+    """ANALISE.CURVA_ABC — curva ABC exata por insumo de custo direto (P23 N15, #230).
 
-    abc = getattr(canonical, "curva_abc_insumo", None)
-    if abc is None:
-        try:
-            abc = CurvaABCBuilder().build(canonical)
-        except Exception:
-            return
+    Derivada dos lançamentos exatos do P20; fora do estado ``AVALIADO`` só o aviso.
+    Cada linha traz o valor exato (racional) ao lado do valor de exibição.
+    """
+    from concilium.application.scheduling.exact_abc_curve import build_exact_abc_curve
+    from concilium.application.scheduling.exact_financial_view import display_float
 
+    curva = build_exact_abc_curve(canonical)
     ws = wb.create_sheet("ANALISE.CURVA_ABC")
-    NCOLS = 8
-    _set_col_widths(ws, [22, 14, 12, 14, 14, 14, 8, 30])
+    NCOLS = 9
+    _set_col_widths(ws, [8, 30, 10, 18, 12, 12, 8, 34, 22])
     row = 1
-    _title_row(ws, row, "CURVA ABC POR INSUMO — ANALISE DE PARETO (80/20) — ADR-058", NCOLS)
-    row += 1
+    _title_row(ws, row, "CURVA ABC EXATA POR INSUMO — CUSTO DIRETO DO LEDGER (P23 N15)", NCOLS)
+    row += 2
+    if curva["status"] != "AVALIADO":
+        ws.cell(row=row, column=1, value="NÃO AVALIADO — nenhum valor é exibido (P23 N15).").font = _font(bold=True)
+        for motivo in curva.get("motivos") or [{"message": "Motivo não registrado."}]:
+            row += 1
+            detalhe = f" ({motivo['detail']})" if motivo.get("detail") else ""
+            ws.cell(row=row, column=1, value=f"{motivo.get('message') or motivo.get('code')}{detalhe}")
+        return
+    limiares = curva["limiares"]
+    classes = curva["classes"]
     ws.cell(
         row=row,
         column=1,
-        value=f"Total custo direto: R$ {abc.total_custo_direto:,.2f}  |  "
-        f"Classe A: {abc.n_itens_a} itens ({abc.pct_a * 100:.1f}%)  |  "
-        f"B: {abc.n_itens_b}  |  C: {abc.n_itens_c}",
+        value=(
+            f"Custo direto exato: {curva['total_direto']}  |  limiares A ≤ {limiares['a']}, B ≤ {limiares['b']}  |  "
+            f"A: {classes['A']['n']}  B: {classes['B']['n']}  C: {classes['C']['n']}"
+        ),
     ).font = _font(italic=True, size=9)
     row += 2
-
     _header_row(
         ws,
         row,
-        ["Insumo ID", "Descricao", "Categoria", "Custo Total (R$)", "% Custo", "% Acumulado", "Classe", "Atividades"],
+        ["#", "Insumo", "Categoria", "Valor (R$)", "% Custo", "% Acumulado", "Classe", "Naturezas", "Valor exato"],
     )
     row += 1
     ws.freeze_panes = f"A{row}"
-
     fills = [_fill(_C["white"]), _fill(_C["row_alt"])]
     classe_colors = {"A": _C["vermelho"], "B": _C["amarelo"], "C": _C["verde"]}
-    for i, item in enumerate(abc.itens):
+    for i, item in enumerate(curva["itens"]):
         fill = fills[i % 2]
-        for j, v in enumerate(
-            [
-                item.insumo_id,
-                item.descricao,
-                item.categoria,
-                item.custo_total,
-                item.pct_custo * 100,
-                item.pct_custo_acumulado * 100,
-                item.classe,
-                ", ".join(item.atividades[:5]),
-            ],
-            1,
-        ):
+        valores = [
+            item["posicao"],
+            item["source"],
+            item["categoria"],
+            display_float(item["valor"]),
+            display_float(item["participacao"]),
+            display_float(item["acumulada"]),
+            item["classe"],
+            ", ".join(item["naturezas"]),
+            item["valor"],
+        ]
+        for j, v in enumerate(valores, 1):
             cell = ws.cell(row=row, column=j, value=v)
             cell.fill = fill
             cell.border = _border()
             if j == 4:
                 cell.number_format = "R$ #,##0.00"
             if j in (5, 6):
-                cell.number_format = '0.00"%"'
+                cell.number_format = "0.00%"
                 cell.alignment = _align("right")
             if j == 7:
                 cell.font = _font(bold=True, color=classe_colors.get(str(v), _C["preto"]))
                 cell.alignment = _align("center")
         row += 1
+    ws.cell(row=row + 1, column=1, value="Valores aproximados para exibição dos racionais exatos.").font = _font(
+        italic=True, size=9
+    )
 
 
 def render_s_curve(wb, canonical) -> None:

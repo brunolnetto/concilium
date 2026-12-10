@@ -302,3 +302,15 @@ os motivos do resultado exato) e nenhum número. Os gates são copiados de `pric
 Não há encargos sociais, decomposição percentual de custo, aplicação por item nem preço
 de catálogo com BDI (N13). Norma: P23 N14 (oráculo `bdi_memorial_reference.py`, vetor
 `economic_bdi_memorial_v1.json`); a linha do memorial em N12.3 passa a apontar para N14.
+
+## Curva ABC exata (#230, W4)
+
+`application/scheduling/exact_abc_curve.build_exact_abc_curve(canonical)` deriva a curva ABC
+sob demanda dos lançamentos exatos do P20 (`resultado.p20_financial_reconciliation.postings`),
+P23 N15. Cada item é um par `(categoria, source)` de custo direto (MO/EQ/MAT/COMB), valorado
+pela soma exata dos seus lançamentos; a ordem é por valor decrescente e as classes vêm da
+participação acumulada exata (padrão A ≤ 4/5, B ≤ 19/20). Fica `NOT_EVALUATED` se o resultado
+exato não estiver avaliado, se faltarem os lançamentos, se a soma não for o custo direto
+registrado (`ABC_INCOERENTE`) ou se o custo direto for zero. Consumidores: aba
+ANALISE.CURVA_ABC e face `abc_curva` do cubo. O `curva_abc_insumo` legado e o
+`CurvaABCBuilder` foram removidos.

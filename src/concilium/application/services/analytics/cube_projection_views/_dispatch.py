@@ -71,43 +71,47 @@ def resolve_abc_curva_rows(
     threshold_a: float,
     threshold_b: float,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], str, str, dict[str, Any]]:
-    from concilium.domain.services.analytics.curva_abc_builder import CurvaABCBuilder
+    """Face ``abc_curva``: a curva ABC exata (P23 N15.4), truncada em ``top_n``.
 
-    curva = CurvaABCBuilder().build(canonical)
-    rows: list[dict[str, Any]] = []
-    for item in list(curva.itens)[:top_n]:
-        classe = (
-            "A"
-            if item.pct_custo_acumulado <= threshold_a
-            else ("B" if item.pct_custo_acumulado <= threshold_b else "C")
-        )
-        rows.append(
-            {
-                "insumo_id": item.insumo_id,
-                "descricao": item.descricao,
-                "categoria": item.categoria.lower(),
-                "custo_total_rs": float(item.custo_total),
-                "pct_custo": float(item.pct_custo),
-                "pct_custo_acumulado": float(item.pct_custo_acumulado),
-                "classe_abc": classe,
-            }
-        )
+    Fora do estado ``AVALIADO`` não há linhas; ``operator_meta`` traz o estado e os motivos.
+    """
+    from concilium.application.scheduling.exact_abc_curve import build_exact_abc_curve
+    from concilium.application.scheduling.exact_financial_view import display_float
+
+    curva = build_exact_abc_curve(canonical, threshold_a=threshold_a, threshold_b=threshold_b, top_n=top_n)
     columns = [
         {"id": "insumo_id", "label": "Insumo", "dtype": "str", "role": "x"},
-        {"id": "descricao", "label": "Descrição", "dtype": "str", "role": "label"},
         {"id": "categoria", "label": "Categoria", "dtype": "str", "role": "series"},
         {"id": "custo_total_rs", "label": "Custo Total (R$)", "dtype": "float", "role": "value"},
         {"id": "pct_custo", "label": "% Custo", "dtype": "float", "role": "value_aux"},
         {"id": "pct_custo_acumulado", "label": "% Acumulado", "dtype": "float", "role": "line"},
         {"id": "classe_abc", "label": "Classe ABC", "dtype": "str", "role": "class"},
+        {"id": "valor_exato", "label": "Valor exato", "dtype": "str", "role": "label"},
     ]
-    class_counts = {"A": 0, "B": 0, "C": 0}
-    for row in rows:
-        class_counts[str(row["classe_abc"])] += 1
+    if curva["status"] != "AVALIADO":
+        meta = {"status": curva["status"], "motivos": curva["motivos"]}
+        return [], columns, "bar", FACE_UNIT_TYPES["abc_curva"], meta
+    rows = [
+        {
+            "insumo_id": item["source"],
+            "categoria": item["categoria"],
+            "custo_total_rs": display_float(item["valor"]),
+            "pct_custo": display_float(item["participacao"]),
+            "pct_custo_acumulado": display_float(item["acumulada"]),
+            "classe_abc": item["classe"],
+            "valor_exato": item["valor"],
+            "participacao_exata": item["participacao"],
+            "acumulada_exata": item["acumulada"],
+        }
+        for item in curva["itens"]
+    ]
     operator_meta = {
-        "thresholds": {"a": threshold_a, "b": threshold_b},
-        "class_counts": class_counts,
-        "coverage_a": max((float(row["pct_custo_acumulado"]) for row in rows if row["classe_abc"] == "A"), default=0.0),
+        "status": "AVALIADO",
+        "thresholds": curva["limiares"],
+        "class_counts": {c: curva["classes"][c]["n"] for c in ("A", "B", "C")},
+        "class_values": {c: curva["classes"][c]["valor"] for c in ("A", "B", "C")},
+        "total_direto": curva["total_direto"],
+        "n_itens": curva["n_itens"],
     }
     return rows, columns, "bar", FACE_UNIT_TYPES["abc_curva"], operator_meta
 

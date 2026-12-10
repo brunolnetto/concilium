@@ -79,7 +79,7 @@ class InsumoComponenteAtividade(BaseModel):
 class InsumoDetalheAtvCanonical(BaseModel):
     """ADR-058 D1: insumo individual rastreável dentro de uma atividade (versão Pydantic).
 
-    Versão serializável do dataclass InsumoDetalheAtividade em domain/models/analitica.py.
+    Detalhe serializável de insumo por atividade.
     """
 
     model_config = ConfigDict(extra="ignore")
