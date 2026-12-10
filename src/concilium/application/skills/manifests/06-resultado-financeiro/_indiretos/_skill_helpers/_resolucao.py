@@ -12,10 +12,8 @@ from concilium.domain.models.canonical import (
     CanonicalModel,
     IndirectoCategoria,
     Indireto,
-    IndiretoComBdi,
     ValidacaoItem,
 )
-from concilium.domain.models.financial.bdi import DEFAULT_BDI_TABELA, TabelaBdi
 
 from ._categoria import _as_categoria_indireto, _build_categoria_from_dict  # ty: ignore[import-not-found]
 from ._dimensionamento import (  # ty: ignore[import-not-found]
@@ -226,59 +224,3 @@ def _validate_razao_indireto_direto(
         )
     else:
         validacoes.append(ValidacaoItem(codigo="VAL-POL-INDIRETO", status="OK"))
-
-
-def _apply_bdi_to_indiretos(
-    tabela_bdi_raw: Any,
-    indiretos_out: list,
-    validacoes: list,
-) -> list[IndiretoComBdi]:
-    from concilium.domain.models.financial.bdi import resolve_bdi_tabela
-
-    try:
-        tabela_bdi: TabelaBdi = resolve_bdi_tabela(tabela_bdi_raw)
-    except Exception as e:
-        validacoes.append(
-            ValidacaoItem(
-                codigo="VAL-INDIR-BDI-PARSE",
-                status="AVISO",
-                mensagem=f"Falha ao parsear inputs.tabela_bdi: {e}. Usando DEFAULT_BDI_TABELA.",
-            )
-        )
-        tabela_bdi = DEFAULT_BDI_TABELA
-    bdi_indir = tabela_bdi.indireto.bdi_total
-    indiretos_com_bdi_out: list[IndiretoComBdi] = []
-    for ind in indiretos_out:
-        custo_sem = ind.custo_total
-        custo_com = round(custo_sem * (1 + bdi_indir), 2)
-        try:
-            indiretos_com_bdi_out.append(
-                IndiretoComBdi(
-                    categoria=ind.categoria,
-                    custo_sem_bdi=custo_sem,
-                    bdi_aplicado=round(bdi_indir, 6),
-                    custo_com_bdi=custo_com,
-                )
-            )
-        except Exception as e:  # pragma: no cover
-            validacoes.append(
-                ValidacaoItem(
-                    codigo="VAL-INDIR-BDI-ITEM",
-                    status="AVISO",
-                    mensagem=f"IndiretoComBdi não gerado para '{ind.categoria}': {e}",
-                )
-            )
-    if indiretos_com_bdi_out:
-        custo_total_sem = sum(i.custo_sem_bdi for i in indiretos_com_bdi_out)
-        custo_total_com = sum(i.custo_com_bdi for i in indiretos_com_bdi_out)
-        validacoes.append(
-            ValidacaoItem(
-                codigo="VAL-INDIR-BDI-OK",
-                status="OK",
-                mensagem=(
-                    f"BDI-INDIRETO {bdi_indir * 100:.2f}% aplicado a {len(indiretos_com_bdi_out)} categorias:"
-                    f" sem_bdi=R${custo_total_sem:,.2f} -> com_bdi=R${custo_total_com:,.2f}"
-                ),
-            )
-        )
-    return indiretos_com_bdi_out

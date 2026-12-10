@@ -9,7 +9,7 @@ from concilium.domain.models.analytics.cubo_analitico import CuboAnalitico
 from concilium.domain.models.analytics.diagnostico_pe import DiagnosticoPERelatorio
 from concilium.domain.models.campaign.campanha_equipamento import AnaliseFrequenciaCampanhas
 from concilium.domain.models.financial.backtracking_pe import BacktrackingPERelatorio
-from concilium.domain.models.financial.bdi import IndiretoComBdi, TabelaBdi
+from concilium.domain.models.financial.bdi import TabelaBdi
 from concilium.domain.models.financial.memorial_bdi import MemorialCalculoBDI
 from concilium.domain.models.planning.calendario_operacional import CalendarioOperacionalSemanal
 from concilium.domain.models.planning.mobilizacao import CurvaForca
@@ -90,8 +90,6 @@ class CanonicalModel(BaseModel):
     planejamento: list[Planejamento] = Field(default_factory=list)
     indiretos: list[Indireto] = Field(default_factory=list)
     indiretos_semanal: list[IndiretoSemanal] = Field(default_factory=list)
-    # ADR-023 §D4: custos indiretos com BDI-INDIRETO aplicado (skill 05 -> Phase 3)
-    indiretos_com_bdi: list["IndiretoComBdi"] = Field(default_factory=list)
     custos_atividades: list[AtividadeCustoCompleto] = Field(default_factory=list)
     ponto_equilibrio: list[PontoEquilibrio] = Field(default_factory=list)
     resultado: Resultado | None = None

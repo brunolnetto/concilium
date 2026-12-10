@@ -28,7 +28,6 @@ from concilium.domain.models.financial.bdi import (
     ComponentesBdi,
     DecomposicaoEquipamento,
     EncargosRegime,
-    IndiretoComBdi,
     PerfilBdiProjeto,
     PerfilLucroProjeto,
     PerfilTributarioProjeto,
@@ -456,61 +455,6 @@ def test_encargos_partial_fields():
 
 
 # ── IndiretoComBdi model_validator ────────────────────────────────────────
-
-
-def test_indireto_com_bdi_valid():
-    bdi = 0.25
-    custo = 1000.0
-    custo_com_bdi = round(custo * (1 + bdi), 2)
-    obj = IndiretoComBdi(
-        categoria="ADM",
-        custo_sem_bdi=custo,
-        bdi_aplicado=bdi,
-        custo_com_bdi=custo_com_bdi,
-    )
-    assert obj.custo_com_bdi == custo_com_bdi
-
-
-def test_indireto_com_bdi_top_category():
-    obj = IndiretoComBdi(
-        categoria="TOP",
-        custo_sem_bdi=500.0,
-        bdi_aplicado=0.10,
-        custo_com_bdi=550.0,
-    )
-    assert obj.categoria == "TOP"
-
-
-def test_indireto_com_bdi_raises_on_mismatch():
-    with pytest.raises(ValidationError, match="custo_com_bdi"):
-        IndiretoComBdi(
-            categoria="LAB",
-            custo_sem_bdi=1000.0,
-            bdi_aplicado=0.10,
-            custo_com_bdi=2000.0,  # should be 1100.0
-        )
-
-
-def test_indireto_com_bdi_tolerance_boundary():
-    # Tolerance is 0.02 — accept value within tolerance
-    obj = IndiretoComBdi(
-        categoria="QSMS",
-        custo_sem_bdi=1000.0,
-        bdi_aplicado=0.10,
-        custo_com_bdi=1100.01,  # expected=1100.00, diff=0.01 <= 0.02
-    )
-    assert obj is not None
-
-
-def test_indireto_com_bdi_all_categories():
-    for cat in ("TOP", "ADM", "LAB", "QSMS", "MOB"):
-        obj = IndiretoComBdi(
-            categoria=cat,
-            custo_sem_bdi=100.0,
-            bdi_aplicado=0.0,
-            custo_com_bdi=100.0,
-        )
-        assert obj.categoria == cat
 
 
 # ── DecomposicaoEquipamento ───────────────────────────────────────────────
@@ -1179,39 +1123,6 @@ def test_para_categoria_combustivel_on_default_is_material():
 
 
 # ── IndiretoComBdi edge cases ─────────────────────────────────────────────
-
-
-def test_indireto_com_bdi_zero_bdi():
-    obj = IndiretoComBdi(
-        categoria="MOB",
-        custo_sem_bdi=0.0,
-        bdi_aplicado=0.0,
-        custo_com_bdi=0.0,
-    )
-    assert obj.custo_com_bdi == 0.0
-
-
-def test_indireto_com_bdi_large_values():
-    custo = 1_000_000.0
-    bdi = 0.25
-    custo_com_bdi = round(custo * (1 + bdi), 2)
-    obj = IndiretoComBdi(
-        categoria="TOP",
-        custo_sem_bdi=custo,
-        bdi_aplicado=bdi,
-        custo_com_bdi=custo_com_bdi,
-    )
-    assert obj.custo_com_bdi == pytest.approx(1_250_000.0, abs=0.02)
-
-
-def test_indireto_com_bdi_just_over_tolerance_raises():
-    with pytest.raises(ValidationError):
-        IndiretoComBdi(
-            categoria="ADM",
-            custo_sem_bdi=1000.0,
-            bdi_aplicado=0.10,
-            custo_com_bdi=1100.03,  # expected=1100.00, diff=0.03 > 0.02
-        )
 
 
 # ── DecomposicaoEquipamento edge cases ────────────────────────────────────

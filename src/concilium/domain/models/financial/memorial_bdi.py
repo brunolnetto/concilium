@@ -142,13 +142,12 @@ class MemorialItemAplicacao:
     unidade: str
 
     # Custos unitários
-    preco_unit_sem_bdi: float  # R$/unidade antes do BDI
-    bdi_aplicado: float  # fração BDI efetiva usada (MO, MAT ou composição)
-    preco_unit_com_bdi: float  # R$/unidade após BDI
+    # #223 fatia C: catálogo só sem BDI — o PU/subtotal "com BDI" saíram.
+    preco_unit_sem_bdi: float  # R$/unidade de catálogo
+    bdi_aplicado: float  # fração BDI efetiva declarada (MO, MAT ou composição) — taxa, não preço
 
     # Subtotais
     subtotal_sem_bdi: float
-    subtotal_com_bdi: float
 
     # Composição de categorias (sem BDI)
     custo_mao_obra: float
@@ -181,7 +180,7 @@ class MemorialCalculoBDI:
         Encargos → Custo MO → BDI por categoria → Preço Venda → Decomposição
         + Aplicação a cada item da EAP + Resultado financeiro
 
-    Gerado por MemorialBDIBuilder.build() — determinístico dado o canonical.
+    O construtor legado saiu (#223); a reconstrução sobre os ledgers exatos é #233.
     Exportado como JSON (memorial_bdi.json) e Excel (aba MEMORIAL.BDI).
     """
 

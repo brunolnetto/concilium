@@ -25,8 +25,7 @@ def _xl_memorial_material_row(ws: Any, row: int, p: Any, fill: Any) -> None:
     qtd = float(getattr(p, "quantitativo", 0.0) or 0.0)
     pu_mat = float(getattr(getattr(p, "preco_unitario", None), "material", 0.0) or 0.0)
     sem_bdi = float(getattr(getattr(getattr(p, "subtotal", None), "sem_bdi", None), "material", 0.0) or 0.0)
-    com_bdi = float(getattr(getattr(getattr(p, "subtotal", None), "com_bdi", None), "material", 0.0) or 0.0)
-    vals = [getattr(p, "item_id", "-"), getattr(p, "cpu_id", "-"), qtd, pu_mat, sem_bdi, com_bdi]
+    vals = [getattr(p, "item_id", "-"), getattr(p, "cpu_id", "-"), qtd, pu_mat, sem_bdi]
     for col, val in enumerate(vals, 1):
         cell = ws.cell(row=row, column=col, value=val)
         cell.fill = fill
@@ -41,17 +40,17 @@ def _xl_memorial_material_row(ws: Any, row: int, p: Any, fill: Any) -> None:
 def render_memorial_materiais(wb: Workbook, canonical: CanonicalModel) -> None:
     """MEMORIAL.MATERIAIS — materiais e valores vindos do planejamento/catálogo."""
     ws = wb.create_sheet("MEMORIAL.MATERIAIS")
-    _set_col_widths(ws, [14, 36, 12, 16, 16, 16])
+    _set_col_widths(ws, [14, 36, 12, 16, 16])
     row = 1
-    _title_row(ws, row, "MEMORIAL.MATERIAIS — ITENS COM MATERIAL", 6)
+    _title_row(ws, row, "MEMORIAL.MATERIAIS — ITENS COM MATERIAL", 5)
     row += 1
     ws.cell(
         row=row,
         column=1,
-        value="Fonte: PLANEJAMENTO (preco_unitario.material e subtotal sem/com BDI).",
+        value="Fonte: PLANEJAMENTO (preco_unitario.material e subtotal sem BDI — catálogo puro, #223).",
     ).font = _font(italic=True, size=9)
     row += 2
-    _header_row(ws, row, ["Item ID", "CPU ID", "Qtd", "PU Mat. s/BDI", "Subtotal Mat. s/BDI", "Subtotal Mat. c/BDI"])
+    _header_row(ws, row, ["Item ID", "CPU ID", "Qtd", "PU Mat. s/BDI", "Subtotal Mat. s/BDI"])
     row += 1
 
     fills = [_fill(_C["white"]), _fill(_C["row_alt"])]

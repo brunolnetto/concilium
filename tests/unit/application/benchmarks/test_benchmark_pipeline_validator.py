@@ -350,7 +350,8 @@ class TestBuildEtapasFromCanonical:
         assert etapas["03_equipes_e_alocacao"]["agregados"]["custo_direto_total_equipes"] == 1500.0
         assert len(etapas["03_equipes_e_alocacao"]["equipes"]) == 2
         assert etapas["04_planejamento_bdi"]["subtotal_sem_bdi_total"] == 300.0
-        assert etapas["04_planejamento_bdi"]["subtotal_com_bdi_total"] == 360.0
+        # #223 fatia C: catálogo só sem BDI.
+        assert "subtotal_com_bdi_total" not in etapas["04_planejamento_bdi"]
         assert etapas["04_planejamento_bdi"]["itens_planejamento"] == 2
         assert etapas["05_indiretos"]["total_sem_bdi"] == 400.0
         assert "BDI" in etapas["05_indiretos"]["por_categoria"]

@@ -15,7 +15,6 @@ from concilium.domain.models.financial.bdi import (
     BdiPerfilDiff,
     ComponentesBdi,
     DecomposicaoEquipamento,
-    IndiretoComBdi,
     PerfilBdiProjeto,
     TabelaBdi,
     TaxRegimeVersion,
@@ -211,38 +210,6 @@ class TestTabelaEncargos:
 
 
 # ── IndiretoComBdi ────────────────────────────────────────────────────────────
-
-
-class TestIndiretoComBdi:
-    def test_valor_consistente(self):
-        custo = 100_000.0
-        bdi = 0.2237
-        custo_com = round(custo * (1 + bdi), 2)
-        i = IndiretoComBdi(
-            categoria="TOP",
-            custo_sem_bdi=custo,
-            bdi_aplicado=bdi,
-            custo_com_bdi=custo_com,
-        )
-        assert i.custo_com_bdi == custo_com
-
-    def test_rejeita_valor_inconsistente(self):
-        with pytest.raises(ValidationError, match="diverge"):
-            IndiretoComBdi(
-                categoria="ADM",
-                custo_sem_bdi=100_000.0,
-                bdi_aplicado=0.20,
-                custo_com_bdi=999.0,
-            )
-
-    def test_todas_categorias_validas(self):
-        for cat in ("TOP", "ADM", "LAB", "QSMS", "MOB"):
-            IndiretoComBdi(
-                categoria=cat,
-                custo_sem_bdi=50_000.0,
-                bdi_aplicado=0.10,
-                custo_com_bdi=55_000.0,
-            )
 
 
 # ── DecomposicaoEquipamento ───────────────────────────────────────────────────

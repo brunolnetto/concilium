@@ -1,12 +1,5 @@
 """Excel adapter — abas MEMORIAL."""
 
-from ._bdi import (
-    _xl_memorial_aplicacao,
-    _xl_memorial_bdi_cats,
-    _xl_memorial_decomp,
-    _xl_memorial_encargos,
-    render_memorial_bdi,
-)
 from ._catalogo import (
     _xl_catalogo_fv,
     _xl_catalogo_secao1,
@@ -46,17 +39,12 @@ __all__ = [
     "_xl_catalogo_secao3_header",
     "_xl_catalogo_secao3_row",
     "_xl_catalogo_write_row_cells",
-    "_xl_memorial_aplicacao",
-    "_xl_memorial_bdi_cats",
-    "_xl_memorial_decomp",
-    "_xl_memorial_encargos",
     "_xl_memorial_equip_accumulate",
     "_xl_memorial_equip_agg",
     "_xl_memorial_equip_row",
     "_xl_memorial_mao_obra_agg",
     "_xl_memorial_mao_obra_row",
     "_xl_memorial_material_row",
-    "render_memorial_bdi",
     "render_memorial_catalogo",
     "render_memorial_equipamentos",
     "render_memorial_mao_obra",

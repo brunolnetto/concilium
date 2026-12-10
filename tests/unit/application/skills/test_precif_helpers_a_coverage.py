@@ -149,9 +149,7 @@ class TestBuildPlanejamentoEntry:
     def test_basic_entry_structure(self):
         item = self._make_item(q=10.0)
         preco_cat = {"material": 5.0, "diesel": 3.0, "mao_obra": 4.0, "equipamentos": 2.0}
-        bdi = {"material": 0.2, "diesel": 0.1, "mao_obra": 0.15, "equipamentos": 0.12}
-        preco_com_bdi = {k: preco_cat[k] * (1 + bdi[k]) for k in preco_cat}
-        result = MOD._build_planejamento_entry(item, preco_cat, preco_com_bdi, bdi)
+        result = MOD._build_planejamento_entry(item, preco_cat)
         assert result.item_id == "I-01"
         assert result.cpu_id == "CPU-01"
         assert result.preco_unitario.total == pytest.approx(sum(preco_cat.values()), abs=0.01)
@@ -159,11 +157,9 @@ class TestBuildPlanejamentoEntry:
     def test_subtotals_computed(self):
         item = self._make_item(q=10.0)
         preco_cat = {"material": 10.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        bdi = {"material": 0.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        preco_com_bdi = {k: preco_cat[k] for k in preco_cat}
-        result = MOD._build_planejamento_entry(item, preco_cat, preco_com_bdi, bdi)
+        result = MOD._build_planejamento_entry(item, preco_cat)
         assert result.subtotal.sem_bdi.material == pytest.approx(100.0)
-        assert result.subtotal.com_bdi.material == pytest.approx(100.0)
+        assert not hasattr(result.subtotal, "com_bdi")  # #223 fatia C
 
 
 # ---------------------------------------------------------------------------
@@ -182,16 +178,14 @@ class TestBuildPlanejamentoEntryFallbackFlag:
     def test_default_e_false(self):
         item = self._make_item()
         preco_cat = {"material": 5.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        bdi = {"material": 0.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        result = MOD._build_planejamento_entry(item, preco_cat, preco_cat, bdi)
+        result = MOD._build_planejamento_entry(item, preco_cat)
         assert result.precificacao_via_fallback_composicao is False
 
     def test_propaga_true_quando_informado(self):
         item = self._make_item()
         preco_cat = {"material": 5.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        bdi = {"material": 0.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
         result = MOD._build_planejamento_entry(
-            item, preco_cat, preco_cat, bdi, precificacao_via_fallback_composicao=True
+            item, preco_cat, precificacao_via_fallback_composicao=True
         )
         assert result.precificacao_via_fallback_composicao is True
 
@@ -327,38 +321,33 @@ class TestTryEarlyOverride:
 
     def test_no_overrides_returns_none(self):
         item = self._make_item()
-        bdi = {"material": 0.1, "diesel": 0.1, "mao_obra": 0.1, "equipamentos": 0.1}
-        result = MOD._try_early_override(item, None, bdi, [])
+        result = MOD._try_early_override(item, None, [])
         assert result is None
 
     def test_non_dict_overrides_returns_none(self):
         item = self._make_item()
-        bdi = {"material": 0.1, "diesel": 0.1, "mao_obra": 0.1, "equipamentos": 0.1}
-        result = MOD._try_early_override(item, "invalid", bdi, [])
+        result = MOD._try_early_override(item, "invalid", [])
         assert result is None
 
     def test_pu_not_dict_returns_none(self):
         item = self._make_item()
-        bdi = {"material": 0.1, "diesel": 0.1, "mao_obra": 0.1, "equipamentos": 0.1}
         overrides = {"I-01": {"preco_unitario": "not-a-dict"}}
-        result = MOD._try_early_override(item, overrides, bdi, [])
+        result = MOD._try_early_override(item, overrides, [])
         assert result is None
 
     def test_all_zero_pu_returns_none(self):
         item = self._make_item()
-        bdi = {"material": 0.1, "diesel": 0.1, "mao_obra": 0.1, "equipamentos": 0.1}
         overrides = {"I-01": {"preco_unitario": {"material": 0.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}}}
-        result = MOD._try_early_override(item, overrides, bdi, [])
+        result = MOD._try_early_override(item, overrides, [])
         assert result is None
 
     def test_valid_override_returns_planejamento(self):
         item = self._make_item()
-        bdi = {"material": 0.1, "diesel": 0.1, "mao_obra": 0.1, "equipamentos": 0.1}
         overrides = {
             "I-01": {"preco_unitario": {"material": 100.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}}
         }
         validacoes = []
-        result = MOD._try_early_override(item, overrides, bdi, validacoes)
+        result = MOD._try_early_override(item, overrides, validacoes)
         assert result is not None
         assert any(v.codigo == "VAL-PLAN-OVR-ITEM" for v in validacoes)
 
@@ -407,45 +396,6 @@ class TestApplySemBdiOverride:
 # ---------------------------------------------------------------------------
 
 
-class TestApplyComBdiOverride:
-    def test_no_com_bdi_override_uses_formula(self):
-        preco_cat = {"material": 10.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        bdi = {"material": 0.2, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        validacoes = []
-        result = MOD._apply_com_bdi_override("I-01", {}, preco_cat, bdi, validacoes)
-        assert result["material"] == pytest.approx(10.0 * 1.2)
-
-    def test_com_bdi_override_dict_applied(self):
-        preco_cat = {"material": 10.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        bdi = {"material": 0.2, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        validacoes = []
-        override = {"preco_unitario_com_bdi": {"material": 99.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}}
-        result = MOD._apply_com_bdi_override("I-01", override, preco_cat, bdi, validacoes)
-        assert result["material"] == pytest.approx(99.0)
-        assert any(v.codigo == "VAL-PLAN-OVR-ITEM-BDI" for v in validacoes)
-
-    def test_com_bdi_override_diverge_emite_aviso(self):
-        """issue #121 item 1: override com-BDI implicando BDI diferente do aplicado
-        na run agora é visível (antes, era absorvido silenciosamente)."""
-        preco_cat = {"material": 10.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        bdi = {"material": 0.2, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        validacoes = []
-        # material com BDI aplicado seria 10*1.2=12.0; override fixa em 99.0 (BDI implícito 8.9)
-        override = {"preco_unitario_com_bdi": {"material": 99.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}}
-        MOD._apply_com_bdi_override("I-01", override, preco_cat, bdi, validacoes)
-        diverge = [v for v in validacoes if v.codigo == "VAL-PLAN-OVR-BDI-DIVERGE"]
-        assert len(diverge) == 1
-        assert diverge[0].status == "AVISO"
-        assert "material" in diverge[0].mensagem
-
-    def test_com_bdi_override_consistente_nao_emite_aviso(self):
-        """Override com-BDI que respeita com_bdi = sem_bdi × (1+BDI) não deve gerar ruído."""
-        preco_cat = {"material": 10.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        bdi = {"material": 0.2, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        validacoes = []
-        override = {"preco_unitario_com_bdi": {"material": 12.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}}
-        MOD._apply_com_bdi_override("I-01", override, preco_cat, bdi, validacoes)
-        assert not any(v.codigo == "VAL-PLAN-OVR-BDI-DIVERGE" for v in validacoes)
 
 
 # ---------------------------------------------------------------------------
@@ -705,35 +655,6 @@ class TestComputePrecoCatFromCpu:
 # ---------------------------------------------------------------------------
 
 
-class TestValidateCoverage:
-    def test_no_equipes_diretas_returns_early(self):
-        canonical = _make_canonical(equipes_diretas=None)
-        plan_out = []
-        validacoes = []
-        MOD._validate_coverage(canonical, plan_out, validacoes)
-        assert validacoes == []
-
-    def test_equipes_but_no_match_no_validacoes(self):
-        eq = MagicMock()
-        eq.item_id = "I-01"
-        canonical = _make_canonical(equipes_diretas=[eq])
-
-        plan_item = MagicMock()
-        plan_item.item_id = "I-02"
-
-        eap_item = MagicMock()
-        eap_item.item_id = "I-99"
-        canonical.eap = [eap_item]
-
-        plan_out = [plan_item]
-        validacoes = []
-
-        with patch(
-            "concilium.domain.services.validador_cobertura_item.validar_cobertura_item", return_value=[]
-        ) as mock_val:
-            MOD._validate_coverage(canonical, plan_out, validacoes)
-            # No matching equipe+planej pair for I-99
-            mock_val.assert_not_called()
 
 
 # ---------------------------------------------------------------------------
@@ -749,7 +670,6 @@ class TestProcessEapItem:
             cpu_lookup,
             {},
             prod_lookup,
-            {},
             {},
             {},
             MagicMock(),
@@ -800,9 +720,7 @@ class TestProcessEapItem:
         assert plan_out == []
 
     def _call_com_bdi(self, item, cpu_lookup, prod_lookup, plan_out, erros_eap, validacoes):
-        """Como _call, mas com bdi_aplicado completo (necessário quando preco_cat resolve
-        e o fluxo chega em _apply_com_bdi_override, que indexa bdi_aplicado[cat])."""
-        bdi_aplicado = {"material": 0.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
+        """Como _call (histórico: antes passava bdi_aplicado; #223 fatia C removeu)."""
         return MOD._process_eap_item(
             item,
             cpu_lookup,
@@ -810,7 +728,6 @@ class TestProcessEapItem:
             prod_lookup,
             {},
             {},
-            bdi_aplicado,
             MagicMock(),
             None,
             None,

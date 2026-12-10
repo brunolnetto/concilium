@@ -130,7 +130,6 @@ def _build_etapas_from_canonical(canonical: dict[str, Any]) -> dict[str, Any]:
         },
         "04_planejamento_bdi": {
             "subtotal_sem_bdi_total": _sum_subtotal(planejamento, "sem_bdi"),
-            "subtotal_com_bdi_total": _sum_subtotal(planejamento, "com_bdi"),
             "itens_planejamento": len(planejamento),
         },
         "05_indiretos": {"total_sem_bdi": round(total_indireto, 2), "por_categoria": por_categoria},
@@ -242,7 +241,6 @@ def _vpi_build_output(
             },
             "04_planejamento": {
                 "subtotal_sem_bdi_total": e4.get("subtotal_sem_bdi_total"),
-                "subtotal_com_bdi_total": e4.get("subtotal_com_bdi_total"),
                 "itens_planejamento": e4.get("itens_planejamento"),
             },
             "05_indiretos": {

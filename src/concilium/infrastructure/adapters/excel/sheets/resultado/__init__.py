@@ -9,7 +9,6 @@ from ._cronograma import (
     render_cronograma_res,
 )
 from ._diretos import (
-    _xl_dr_com_vals,
     _xl_dr_sem_vals,
     _xl_dr_totals_row,
     _xl_dr_write_cell,
@@ -41,7 +40,6 @@ __all__ = [
     "_rir_render_cat_row",
     "_rir_render_kpis",
     "_rir_render_total_row",
-    "_xl_dr_com_vals",
     "_xl_dr_sem_vals",
     "_xl_dr_totals_row",
     "_xl_dr_write_cell",

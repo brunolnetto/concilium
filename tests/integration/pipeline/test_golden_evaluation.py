@@ -158,19 +158,6 @@ class TestGoldenRegression:
         )
 
     @pytest.mark.slow
-    def test_margem_pct_above_minimum(self, golden_benchmark):
-        """Invariante ADR-060: margem_pct ≥ MARGEM_MINIMA (5%)."""
-        from concilium.domain.constants import MARGEM_MINIMA
-
-        resultado = getattr(golden_benchmark, "resultado", None)
-        if resultado is None:
-            pytest.skip("Canonical sem resultado — pipeline OLAP necessário")
-        margem = getattr(resultado, "margem_pct", None) or getattr(resultado, "margem_bruta", None)
-        if margem is None:
-            pytest.skip("Margem não calculada neste modo de pipeline")
-        assert margem >= MARGEM_MINIMA, f"Margem {margem:.2%} abaixo do mínimo {MARGEM_MINIMA:.2%} (ADR-060)"
-
-    @pytest.mark.slow
     def test_all_three_eap_items_scheduled(self, golden_benchmark):
         """Todos os 3 itens da EAP devem ter distribuição semanal."""
         scheduled_ids = {sa.activity_id for sa in (golden_benchmark.cronograma.scheduled_activities or [])}

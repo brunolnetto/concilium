@@ -259,6 +259,21 @@ class TestRunPrecificacaoErros:
         codes = [v.codigo for v in result.validacoes]
         assert "VAL-EAP-01" in codes
 
+    def test_override_com_bdi_recusado_fail_closed(self):
+        """#223 fatia C (P23 N13.2): override preco_unitario_com_bdi vira ERRO, mesmo que o item
+        falhe por outro motivo, e nenhum preço "com BDI" é produzido."""
+        run = self._load_run()
+        canonical = self._make_canonical(cpu_id="ACT-UNKNOWN-XYZ")
+        catalogo: dict = {"cpus": [], "insumos": [], "produtividades": [], "producoes": []}
+        inputs = {"planejamento_item_overrides": {"EAP-001": {"preco_unitario_com_bdi": {"diesel": 9.0}}}}
+
+        result = run(canonical, inputs=inputs, catalogo=catalogo, perfil={})
+
+        recusas = [v for v in result.validacoes if v.codigo == "VAL-PLAN-OVR-COM-BDI-RECUSADO"]
+        assert [v.status for v in recusas] == ["ERRO"]
+        assert "EAP-001" in recusas[0].mensagem
+        assert not any(v.codigo.startswith("VAL-COB") for v in result.validacoes)
+
     def test_erros_insumo_triggers_val_plan_insumo(self):
         """Line 294: erros_insumo non-empty → VAL-PLAN-INSUMO appended."""
         import sys
@@ -278,7 +293,6 @@ class TestRunPrecificacaoErros:
             prod_lookup,
             equipe_lookup,
             planejamento_item_overrides,
-            bdi_aplicado,
             repo,
             jurisdicao_id,
             overrides,

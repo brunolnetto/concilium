@@ -5,28 +5,14 @@ canonical, e agregação de equipamentos por equip_id em MEMORIAL.EQUIPAMENTOS).
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 from openpyxl import Workbook
 
 from concilium.infrastructure.adapters.excel.sheets.memorial import (
-    render_memorial_bdi,
     render_memorial_catalogo,
     render_memorial_equipamentos,
 )
-
-
-class TestRenderMemorialBdi:
-    def test_falha_ao_construir_memorial_nao_quebra_a_planilha(self):
-        """Exception no builder é engolida — planilha ainda é gerada sem a seção de meta."""
-        wb = Workbook()
-        canonical = MagicMock(memorial_calculo_bdi=None)
-        with patch(
-            "concilium.domain.services.financial.memorial_bdi_builder.MemorialBDIBuilder",
-            side_effect=RuntimeError("dados insuficientes"),
-        ):
-            render_memorial_bdi(wb, canonical)
-        assert "MEMORIAL.BDI" in wb.sheetnames
 
 
 class TestRenderMemorialEquipamentos:

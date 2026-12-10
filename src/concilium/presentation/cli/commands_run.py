@@ -290,7 +290,7 @@ def approve(
         "--justificativa-override",
         help=(
             "Justificativa para aprovar mesmo com AVISO bloqueante de inconsistência "
-            "venda×operacional (VAL-COB-NEG/VAL-PROD-04/VAL-PROD-VS-PU/"
+            "venda×operacional (VAL-PROD-04/VAL-PROD-VS-PU/"
             "VAL-GAP-CATALOGO-OPERACIONAL/VAL-STALE-UPSTREAM). Registrada no invocations.log."
         ),
     ),

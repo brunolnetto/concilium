@@ -74,26 +74,6 @@ def _build_abc_analytics(
         return None, None, None
 
 
-def _build_memorial_bdi(
-    canonical_in: CanonicalModel, bdi_fonte: str, bdi_regime: str, bdi_tabela: Any, bdi_override: bool
-) -> Any:
-    try:
-        from concilium.domain.services.financial.memorial_bdi_builder import MemorialBDIBuilder
-
-        return MemorialBDIBuilder().build(
-            canonical_in=canonical_in,
-            bdi_fonte=bdi_fonte,
-            regime_version=bdi_regime,
-            tabela_usada=bdi_tabela,
-            override_aplicado=bdi_override,
-        )
-    except Exception as exc:
-        import logging
-
-        logging.getLogger(__name__).warning("Memorial BDI falhou (best-effort): %s", exc)
-        return None
-
-
 def _get_bdi_value(manual: dict[str, Any], *keys: str, default: float = 0.0) -> float:
     for key in keys:
         if key in manual and manual.get(key) is not None:

@@ -1,7 +1,7 @@
 """Skill 06 (_indiretos) — Indiretos (ADR-009, ADR-023 §D4).
 
 Dimensiona custos indiretos com granularidade semanal.
-ADR-023 §D4: também emite IndiretoComBdi com BDI-INDIRETO aplicado sobre cada categoria.
+#223 fatia C: custos indiretos só sem BDI (o BDI entra só no preço exato do P21).
 
 Categorias suportadas: ADM, TOP, LAB, QSMS, MOB.
 
@@ -15,7 +15,6 @@ Inputs (no dict 'inputs'):
                           MOB, anterior ao schema categorias_config (ver _custo_mob_composicional)
     perc_encargos:        float — default 0.92
     categorias_config:    list[dict] — lista de IndirectoCategoria serializadas (ADR-009 novo)
-    tabela_bdi:           TabelaBdi serializada — para bdi_indireto (ADR-023 §D4); opcional
 """
 
 from ._breakdown import (  # ty: ignore[import-not-found]
@@ -53,7 +52,6 @@ from ._mob import (  # ty: ignore[import-not-found]
     _transporte_ja_contabilizado_direto,
 )
 from ._resolucao import (  # ty: ignore[import-not-found]
-    _apply_bdi_to_indiretos,
     _apply_dv4_scale_to_categoria,
     _build_indireto_from_cat_obj,
     _resolve_categoria_comp,
@@ -74,7 +72,6 @@ __all__ = [
     "_accrue_desmobilizacao_fase",
     "_accrue_mobilizacao_fase",
     "_accrue_operacao_fase",
-    "_apply_bdi_to_indiretos",
     "_apply_dv4_scale_to_categoria",
     "_as_categoria_indireto",
     "_breakdown_mob",

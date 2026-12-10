@@ -255,3 +255,26 @@ Norma: P23 N12 (oráculo `resultado_exact_only_reference.py`, vetor
 
 Fingerprint do certificado: a fonte `canonical` (dump do canônico inteiro) muda com a
 remodelagem; as fontes `pricing` e `ledger` não mudam.
+
+## Catálogo só sem BDI (#223, fatia C)
+
+Decisão do proprietário: o BDI é flexível (por projeto, camada e regime), então preços
+de catálogo são representados **puros, sem BDI**. O BDI entra só no preço exato do P21,
+pelas camadas de markup declaradas (P23 N9).
+
+| Onde | Antes | Agora |
+|---|---|---|
+| `Planejamento` | `bdi`, `preco_unitario_com_bdi`, `subtotal.{sem_bdi, com_bdi}` | só `preco_unitario` e `subtotal.sem_bdi` (`SubtotalCatalogo`, ex-`SubtotalSemBdiComBdi`) |
+| `CanonicalModel` | `indiretos_com_bdi` (`IndiretoComBdi`) | removido; indiretos só `custo_total` |
+| Override `planejamento_item_overrides[item].preco_unitario_com_bdi` | aplicado (`VAL-PLAN-OVR-ITEM-BDI`, `VAL-PLAN-OVR-BDI-DIVERGE`) | recusado: `VAL-PLAN-OVR-COM-BDI-RECUSADO` (`ERRO`), nunca aplicado nem ignorado |
+| Cobertura por item (`validador_cobertura_item`, `VAL-COB-*`, `MARGEM_MINIMA`) | margem float sobre o PU c/BDI | removida (margem = gates P21, #221) |
+| Excel PLANEJAMENTO, DIRETOS.RES, INDIRETOS.RES, MEMORIAL.CATALOGO, MEMORIAL.MATERIAIS | colunas c/BDI (PLANEJAMENTO por fórmula sobre a aba MEMORIAL.BDI, já só aviso) | só s/BDI; nome `TOTAL_COM_BDI`/`DIRETOS_RES_COM_BDI` saiu |
+| Memorial BDI (Markdown) | PU/subtotal c/BDI por item | BDI como taxa + subtotal s/BDI |
+| `pipeline_validator`, extração de catálogo | `subtotal_com_bdi_total` / `subtotal_com_bdi` do nosso planejamento | removidos (a referência externa continua lida) |
+| Código morto | `MemorialBDIBuilder`, `render_memorial_bdi`, `_build_memorial_bdi`, `_calc_venda_com_bdi`, `_br_build_venda_custo`, `_bvc_*`, `_apply_bdi_to_indiretos` | removido |
+
+As alíquotas declaradas continuam resolvidas e validadas como taxas (`VAL-POL-BDI`).
+Canônicos persistidos com as chaves antigas são lidos sem elas.
+
+Norma: P23 N13 (oráculo `catalog_sem_bdi_reference.py`, vetor
+`economic_catalog_sem_bdi_v1.json`).

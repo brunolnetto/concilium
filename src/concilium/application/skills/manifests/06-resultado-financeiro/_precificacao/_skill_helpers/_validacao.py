@@ -1,6 +1,6 @@
 """Skill 06 (_precificacao) — Planejamento e BDI.
 
-Validações de encargos, cobertura, e aplicação de overrides sem/com BDI.
+Validações de encargos e overrides de preço de catálogo (só sem BDI, #223).
 """
 
 from __future__ import annotations
@@ -8,7 +8,6 @@ from __future__ import annotations
 from typing import Any
 
 from concilium.domain.models.canonical import (
-    CanonicalModel,
     ValidacaoItem,
 )
 
@@ -87,76 +86,19 @@ def _apply_sem_bdi_override(item_id: str, item_override: Any, preco_cat: dict, v
     )
 
 
-_TOL_BDI_IMPLICITO = 0.001  # 0.1pp — issue #121 item 1: visibilidade de divergência
-
-
-def _check_bdi_implicito_diverge(
-    item_id: str, override_com: dict, preco_cat: dict, bdi_aplicado: dict, validacoes: list
-) -> None:
-    """Issue #121 (item 1): torna visível quando o override com-BDI implica um BDI
-    diferente do `bdi_aplicado` desta run — hoje esse mecanismo permite fixar o preço
-    com BDI independentemente do preço sem BDI, quebrando `com_bdi = sem_bdi × (1+BDI)`
-    silenciosamente. Não bloqueia nada (o bloqueio, se cabível, é feito no gate de
-    aprovação via VAL-COB-NEG observando o resultado final) — só emite o número.
-    """
-    divergentes = []
-    for cat, valor_override in override_com.items():
-        base = preco_cat.get(cat, 0.0)
-        if cat not in bdi_aplicado or base <= 0:
-            continue
-        bdi_implicito = float(valor_override) / base - 1.0
-        if abs(bdi_implicito - bdi_aplicado[cat]) > _TOL_BDI_IMPLICITO:
-            divergentes.append(f"{cat}: aplicado={bdi_aplicado[cat] * 100:.2f}%, implícito={bdi_implicito * 100:.2f}%")
-    if divergentes:
+def _recusar_override_com_bdi(item_id: str, item_override: Any, validacoes: list) -> None:
+    """#223 fatia C: preço de catálogo é só sem BDI. Um override ``preco_unitario_com_bdi``
+    é recusado (ERRO) — nunca aplicado nem ignorado em silêncio. O BDI entra só no preço
+    exato do P21, pelas camadas de markup declaradas."""
+    if isinstance(item_override, dict) and "preco_unitario_com_bdi" in item_override:
         validacoes.append(
             ValidacaoItem(
-                codigo="VAL-PLAN-OVR-BDI-DIVERGE",
-                status="AVISO",
+                codigo="VAL-PLAN-OVR-COM-BDI-RECUSADO",
+                status="ERRO",
                 mensagem=(
-                    f"Item '{item_id}': BDI implícito no override com-BDI diverge do BDI "
-                    f"aplicado nesta run — {'; '.join(divergentes)}."
+                    f"Item '{item_id}': planejamento_item_overrides.preco_unitario_com_bdi não é aceito — "
+                    "preços de catálogo são só sem BDI; declare o BDI nas camadas de markup do preço exato "
+                    "(P21) e, se preciso, calibre preco_unitario (sem BDI)."
                 ),
             )
         )
-
-
-def _apply_com_bdi_override(
-    item_id: str, item_override: Any, preco_cat: dict, bdi_aplicado: dict, validacoes: list
-) -> dict:
-    override_com = item_override.get("preco_unitario_com_bdi") if isinstance(item_override, dict) else None
-    if isinstance(override_com, dict):
-        preco_cat_com_bdi = {
-            "material": float(override_com.get("material", preco_cat["material"] * (1 + bdi_aplicado["material"]))),
-            "diesel": float(override_com.get("diesel", preco_cat["diesel"] * (1 + bdi_aplicado["diesel"]))),
-            "mao_obra": float(override_com.get("mao_obra", preco_cat["mao_obra"] * (1 + bdi_aplicado["mao_obra"]))),
-            "equipamentos": float(
-                override_com.get("equipamentos", preco_cat["equipamentos"] * (1 + bdi_aplicado["equipamentos"]))
-            ),
-        }
-        validacoes.append(
-            ValidacaoItem(
-                codigo="VAL-PLAN-OVR-ITEM-BDI",
-                status="INFO",
-                mensagem=f"Item '{item_id}': preço unitário com BDI calibrado por referência.",
-            )
-        )
-        _check_bdi_implicito_diverge(item_id, override_com, preco_cat, bdi_aplicado, validacoes)
-    else:
-        preco_cat_com_bdi = {cat: preco_cat[cat] * (1 + bdi_aplicado[cat]) for cat in preco_cat}
-    return preco_cat_com_bdi
-
-
-def _validate_coverage(canonical_in: CanonicalModel, plan_out: list, validacoes: list) -> None:
-    if not canonical_in.equipes_diretas:
-        return
-    from concilium.domain.services.validador_cobertura_item import validar_cobertura_item
-
-    equipe_lookup_cob = {eq.item_id: eq for eq in canonical_in.equipes_diretas}
-    planejamento_lookup_cob = {p.item_id: p for p in plan_out}
-    for item in canonical_in.eap:
-        equipe = equipe_lookup_cob.get(item.item_id)
-        planej = planejamento_lookup_cob.get(item.item_id)
-        if equipe and planej:
-            validacoes.extend(validar_cobertura_item(item, equipe, planej))
-
-

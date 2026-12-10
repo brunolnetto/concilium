@@ -201,12 +201,7 @@ class TestCostCriticalityEdgeCases:
     def test_run_diagnostico_criticidade_custo_total_zero_returns_early(self):
         """custo_total_obra == 0 → ERRO VAL-CC-01 and early return."""
         from concilium.application.skills import run_diagnostico_criticidade
-        from concilium.domain.models.canonical import (
-            BdiCategorias,
-            PrecoUnitarioCategoria,
-            SubtotalCategorias,
-            SubtotalSemBdiComBdi,
-        )
+        from concilium.domain.models.canonical import PrecoUnitarioCategoria, SubtotalCatalogo, SubtotalCategorias
 
         # equipe with custo_total=0 → custo_total_obra=0 → early return with ERRO
         equipe = EquipeDireta(
@@ -223,13 +218,8 @@ class TestCostCriticalityEdgeCases:
             cpu_id="CPU-X",
             quantitativo=100.0,
             preco_unitario=PrecoUnitarioCategoria(material=0.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0, total=0.0),
-            bdi=BdiCategorias(material=0.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0),
-            preco_unitario_com_bdi=PrecoUnitarioCategoria(
-                material=0.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0, total=0.0
-            ),
-            subtotal=SubtotalSemBdiComBdi(
+            subtotal=SubtotalCatalogo(
                 sem_bdi=SubtotalCategorias(material=0.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0, total=0.0),
-                com_bdi=SubtotalCategorias(material=0.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0, total=0.0),
             ),
         )
         canonical = _minimal_canonical(equipes_diretas=[equipe], planejamento=[plan])

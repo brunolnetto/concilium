@@ -7,6 +7,8 @@
 
 ---
 
+> **Superado em parte (#223 fatia C, P23 N13):** preço de catálogo é só sem BDI. `planejamento[].bdi`, `preco_unitario_com_bdi`, `subtotal.com_bdi` e `indiretos_com_bdi` não existem mais; o BDI entra só no preço exato do P21 (camadas de markup, N9).
+
 ## 1. ESTRUTURA DE CATÁLOGO (Camada 2)
 
 ### 1.1 Hierarquia de Entidades
@@ -200,11 +202,10 @@ class Planejamento(BaseModel):
     
     # PU por categoria (SBDI — sem BDI)
     preco_unitario: PrecoUnitarioCategoria  # {material, diesel, mao_obra, equipamentos, total}
-    bdi: BdiCategorias  # fração multiplicativa por categoria
-    preco_unitario_com_bdi: PrecoUnitarioCategoria  # aplicado BDI
-    
+    # #223 fatia C (P23 N13): sem `bdi` nem `preco_unitario_com_bdi` — catálogo só sem BDI
+
     # Subtotais
-    subtotal: SubtotalSemBdiComBdi
+    subtotal: SubtotalCatalogo
         .sem_bdi: SubtotalCategorias  # por categoria
         .com_bdi: SubtotalCategorias
     
@@ -303,7 +304,6 @@ custo_indireto_ponderado = custo_total × (frentes_ativas_media / frentes_max)
 **Rastreamento**:
 - `indiretos[]` — lista completa de todos os indiretos
 - `indiretos_semanal[]` — custos desagregados por semana
-- `indiretos_com_bdi[]` — após aplicação de BDI por categoria
 
 **Arquivo**: `src/concilium/application/skills/manifests/06-resultado-financeiro/_indiretos/`
 
@@ -514,10 +514,7 @@ custo_operacional_real = Σ(pools) [ horas_consumidas × taxa_horária ]
 | **Fator Climático (β)** | Skill 02 | `planejamento[].beta_praticabilidade` | `fator_clima × fator_calendario` |
 | **Custo Horário (C_h)** | Skill 05 | Implícito em equipes_diretas | ∑(MO + EQ + Comb + Mat) |
 | **PU sem BDI** | Skill 06 | `planejamento[].preco_unitario.total` | Partição pool/material — FORMULARIO §11.3-11.4/§12.1 (⚠️ não `C_h/(ρ×β)`) |
-| **BDI** | Skill 06 | `planejamento[].bdi.*` | Catálogo por categoria |
-| **PU com BDI** | Skill 06 | `planejamento[].preco_unitario_com_bdi.total` | `PU_sem_bdi × (1 + BDI)` |
 | **Subtotal Atividade (sem BDI)** | Skill 06 | `planejamento[].subtotal.sem_bdi` | `PU_sem_bdi × quantitativo` |
-| **Subtotal Atividade (com BDI)** | Skill 06 | `planejamento[].subtotal.com_bdi` | `PU_com_bdi × quantitativo` |
 | **Custo Direto (C_direto)** | Skill 06 | `resultado.custo.direto_equipes` | ∑(custos_atividades) |
 | **Custo Indireto (C_indireto)** | Skill 05/06 | `resultado.custo.indireto_*` | ∑(indiretos[categoria].custo_total) |
 | **Custo Total (C_total)** | Skill 06 | `resultado.custo.total` | `C_direto + C_indireto` |

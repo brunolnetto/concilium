@@ -107,8 +107,9 @@ def _render_memorial_aplicacao_por_item(memorial: dict) -> list[str]:
     lines = [
         "## Aplicação por Item da EAP",
         "",
-        "| Item | Descricao | Qtd | Un | PU s/BDI | BDI | PU c/BDI | Subtotal c/BDI |",
-        "|------|-----------|----:|----|----------:|----:|----------:|---------------:|",
+        # #223 fatia C: catálogo só sem BDI — o BDI aparece como taxa, nunca aplicado ao PU.
+        "| Item | Descricao | Qtd | Un | PU s/BDI | BDI (taxa) | Subtotal s/BDI |",
+        "|------|-----------|----:|----|----------:|-----------:|---------------:|",
     ]
     for item in aplicacao:
         qty = item.get("quantitativo", 0)
@@ -117,7 +118,7 @@ def _render_memorial_aplicacao_por_item(memorial: dict) -> list[str]:
             f"| {item.get('item_id', '')} | {item.get('descricao', '')} | "
             f"{qty_str} | {item.get('unidade', '')} | "
             f"R$ {item.get('preco_unit_sem_bdi', 0):,.4f} | {_pct(item.get('bdi_aplicado', 0))} | "
-            f"R$ {item.get('preco_unit_com_bdi', 0):,.4f} | {_brl(item.get('subtotal_com_bdi', 0))} |"
+            f"{_brl(item.get('subtotal_sem_bdi', 0))} |"
         )
     lines += ["", "---", ""]
     return lines

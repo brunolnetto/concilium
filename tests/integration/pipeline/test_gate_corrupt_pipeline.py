@@ -135,8 +135,8 @@ class TestGateCorruptPipeline:
             Indireto,
             Planejamento,
             PrecoUnitarioCategoria,
+            SubtotalCatalogo,
             SubtotalCategorias,
-            SubtotalSemBdiComBdi,
         )
 
         mod_06 = _import_06_consolidar()
@@ -161,9 +161,8 @@ class TestGateCorruptPipeline:
             cpu_id="ESCO-CARGA-1CAT-DMT2000",
             quantitativo=1000.0,
             preco_unitario=PrecoUnitarioCategoria(total=200.0),
-            subtotal=SubtotalSemBdiComBdi(
+            subtotal=SubtotalCatalogo(
                 sem_bdi=SubtotalCategorias(total=200_000.0),
-                com_bdi=SubtotalCategorias(total=220_000.0),
             ),
         )
 

@@ -20,7 +20,6 @@ from .sheets.graficos import (
     render_campanha_frota,
 )
 from .sheets.memorial import (
-    render_memorial_bdi,
     render_memorial_catalogo,
     render_memorial_equipamentos,
     render_memorial_mao_obra,

@@ -44,15 +44,14 @@ from ._preco_cpu import (  # ty: ignore[import-not-found]
 )
 from ._process_item import _process_eap_item, _resolve_preco_cat_item  # ty: ignore[import-not-found]
 from ._validacao import (  # ty: ignore[import-not-found]
-    _apply_com_bdi_override,
     _apply_sem_bdi_override,
-    _validate_coverage,
+    _recusar_override_com_bdi,
     _validate_encargos_separacao,
 )
 
 __all__ = [
     "_CATEGORIA_MAP",
-    "_apply_com_bdi_override",
+    "_recusar_override_com_bdi",
     "_apply_equip_decomp",
     "_apply_sem_bdi_override",
     "_avisar_sbdi_presenca",
@@ -73,6 +72,5 @@ __all__ = [
     "_resolve_producao_valida",
     "_try_early_override",
     "_validar_producao_id_ref",
-    "_validate_coverage",
     "_validate_encargos_separacao",
 ]

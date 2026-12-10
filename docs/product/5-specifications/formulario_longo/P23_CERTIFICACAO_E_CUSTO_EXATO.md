@@ -211,3 +211,31 @@ Evidência: oráculo `missing_contract_terms` (`not_evaluated_reason_reference.p
 **N12.4 — faces do cubo.** Só as faces físicas são avaliadas: `diesel_temporal` (litros) e `recursos_ativos_tempo` (contagens). As faces monetárias são `NOT_EVALUATED`, sem linhas nem totais, e não reconstroem o cubo: `tempo_natureza`, `tempo_componente`, `categoria_componente` e `atividade_componente` → #232; `abc_curva` → #230; `s_curve_custo` → #231. Uma face fora do contrato é rejeitada.
 
 Evidência: oráculo `resultado_exact_only_reference.py` e vetor `economic_resultado_exact_only_v1.json`; paridade com o modelo `Resultado`, a leitura do canônico, o adaptador P21, a Skill 06 e o contrato de projeção do cubo; E2E ouro do canônico persistido.
+
+## N13 — preço de catálogo puro: só sem BDI (#223, fatia C)
+
+O BDI é flexível (declarado por projeto, por camada, por regime) e por isso não é propriedade do catálogo. Preços de catálogo são representados **sem BDI**; o BDI entra só no preço exato do P21, pelas camadas de markup declaradas no perfil (N9).
+
+**N13.1 — preço de catálogo do item.** Para o item com quantitativo `q` e preço unitário de catálogo `pu[c]` por categoria `c ∈ {material, diesel, mao_obra, equipamentos}`, o planejamento registra só:
+
+| Campo | Valor |
+|---|---|
+| `preco_unitario[c]` | `pu[c]`, arredondado a 4 casas |
+| `preco_unitario.total` | `Σ_c pu[c]`, arredondado a 4 casas |
+| `subtotal.sem_bdi[c]` | `pu[c] · q`, arredondado a 2 casas |
+| `subtotal.sem_bdi.total` | `(Σ_c pu[c]) · q`, arredondado a 2 casas |
+
+Não existem `bdi`, `preco_unitario_com_bdi` nem `subtotal.com_bdi`. Os custos indiretos de catálogo são só `custo_total` (sem BDI); não existe `indiretos_com_bdi`. Um canônico persistido antes desta norma com essas chaves é lido **sem elas** (descartadas, nunca convertidas nem reaplicadas).
+
+**N13.2 — override de preço por item.** `planejamento_item_overrides[item]`:
+
+| Chave | Efeito |
+|---|---|
+| `preco_unitario` com alguma categoria ≠ 0 | substitui `pu` (categoria ausente = 0); validação `VAL-PLAN-OVR-ITEM` (`INFO`) |
+| `preco_unitario_com_bdi` (qualquer valor) | **recusado**: validação `VAL-PLAN-OVR-COM-BDI-RECUSADO` (`ERRO`); nunca aplicado e nunca ignorado em silêncio; não altera `pu` |
+
+**N13.3 — sem margem de catálogo.** Não há margem por item sobre um preço "com BDI" de catálogo (as antigas `VAL-COB-*`). Margem e aprovação são só os estados dos gates P21 (N9, N12.1).
+
+**N13.4 — alíquotas declaradas.** As alíquotas de BDI declaradas continuam resolvidas e validadas como taxas (`VAL-POL-BDI`), sem produzir preço de catálogo.
+
+Evidência: oráculo `catalog_sem_bdi_reference.py` e vetor `economic_catalog_sem_bdi_v1.json`; paridade com a construção do planejamento da Skill 06, o override, a leitura do canônico e os indiretos da Skill 06.

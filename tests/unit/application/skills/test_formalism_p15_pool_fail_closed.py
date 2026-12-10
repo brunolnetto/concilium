@@ -38,7 +38,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
         instancias_recurso=[stale],
         resumo_utilizacao_contratos=[stale],
         indiretos_semanal=[stale],
-        indiretos_com_bdi=[stale],
         resultado_reconciliado=stale,
         memorial_calculo_bdi=stale,
         tabela_bdi_efetiva=stale,
@@ -109,7 +108,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
         "instancias_recurso",
         "resumo_utilizacao_contratos",
         "indiretos_semanal",
-        "indiretos_com_bdi",
         "cpu_exposure_perfis",
     ):
         assert getattr(output.canonical, name) == [], name

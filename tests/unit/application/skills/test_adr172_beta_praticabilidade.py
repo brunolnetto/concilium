@@ -260,23 +260,20 @@ class TestBuildPlanejamentoEntryBeta:
     def test_default_beta_e_1(self):
         item = self._make_item()
         preco_cat = {"material": 5.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        bdi = {"material": 0.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        result = MOD._build_planejamento_entry(item, preco_cat, preco_cat, bdi)
+        result = MOD._build_planejamento_entry(item, preco_cat)
         assert result.beta_praticabilidade == pytest.approx(1.0)
 
     def test_propaga_beta_informado(self):
         item = self._make_item()
         preco_cat = {"material": 5.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        bdi = {"material": 0.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        result = MOD._build_planejamento_entry(item, preco_cat, preco_cat, bdi, beta_praticabilidade=0.75)
+        result = MOD._build_planejamento_entry(item, preco_cat, beta_praticabilidade=0.75)
         assert result.beta_praticabilidade == pytest.approx(0.75)
 
     def test_produtividade_catalogo_e_beta_sao_campos_independentes(self):
         item = self._make_item()
         preco_cat = {"material": 5.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        bdi = {"material": 0.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
         result = MOD._build_planejamento_entry(
-            item, preco_cat, preco_cat, bdi, produtividade_catalogo=25.0, beta_praticabilidade=0.75
+            item, preco_cat, produtividade_catalogo=25.0, beta_praticabilidade=0.75
         )
         assert result.produtividade_catalogo == pytest.approx(25.0)
         assert result.beta_praticabilidade == pytest.approx(0.75)

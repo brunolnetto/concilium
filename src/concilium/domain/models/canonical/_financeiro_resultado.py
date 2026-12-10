@@ -17,15 +17,6 @@ class PrecoUnitarioCategoria(BaseModel):
     total: float = 0.0
 
 
-class BdiCategorias(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    material: float = 0.0
-    diesel: float = 0.0
-    mao_obra: float = 0.0
-    equipamentos: float = 0.0
-
-
 class SubtotalCategorias(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -36,11 +27,17 @@ class SubtotalCategorias(BaseModel):
     total: float = 0.0
 
 
-class SubtotalSemBdiComBdi(BaseModel):
+class SubtotalCatalogo(BaseModel):
+    """Subtotal de catálogo do item: só sem BDI (#223 fatia C).
+
+    Preços de catálogo são representados puros. O BDI é flexível e só entra no preço
+    exato do P21 (camadas de markup declaradas); não há subtotal "com BDI" de catálogo.
+    Canônicos persistidos com ``com_bdi`` são lidos sem ele.
+    """
+
     model_config = ConfigDict(extra="ignore")
 
     sem_bdi: SubtotalCategorias = Field(default_factory=SubtotalCategorias)
-    com_bdi: SubtotalCategorias = Field(default_factory=SubtotalCategorias)
 
 
 class Planejamento(BaseModel):
@@ -50,9 +47,9 @@ class Planejamento(BaseModel):
     cpu_id: str = ""
     quantitativo: float = 0.0
     preco_unitario: PrecoUnitarioCategoria = Field(default_factory=PrecoUnitarioCategoria)
-    bdi: BdiCategorias = Field(default_factory=BdiCategorias)
-    preco_unitario_com_bdi: PrecoUnitarioCategoria = Field(default_factory=PrecoUnitarioCategoria)
-    subtotal: SubtotalSemBdiComBdi | None = None
+    # #223 fatia C: preço de catálogo só sem BDI — ``bdi`` e ``preco_unitario_com_bdi``
+    # saíram (persistidos, são descartados na leitura).
+    subtotal: SubtotalCatalogo | None = None
     # Issue #132: preço veio da Fonte 2 (composicao_itens × preco_insumo), sem relação
     # com produtividade — não há base bottom-up (NEP-032) para este item.
     precificacao_via_fallback_composicao: bool = False

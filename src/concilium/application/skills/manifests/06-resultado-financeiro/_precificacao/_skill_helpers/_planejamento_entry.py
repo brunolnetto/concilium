@@ -8,11 +8,10 @@ from __future__ import annotations
 from typing import Any
 
 from concilium.domain.models.canonical import (
-    BdiCategorias,
     Planejamento,
     PrecoUnitarioCategoria,
+    SubtotalCatalogo,
     SubtotalCategorias,
-    SubtotalSemBdiComBdi,
     ValidacaoItem,
 )
 
@@ -20,15 +19,12 @@ from concilium.domain.models.canonical import (
 def _build_planejamento_entry(
     item: Any,
     preco_cat: dict,
-    preco_cat_com_bdi: dict,
-    bdi_aplicado: dict,
     precificacao_via_fallback_composicao: bool = False,
     produtividade_catalogo: float = 0.0,
     beta_praticabilidade: float = 1.0,
 ) -> Planejamento:
     q = item.quantitativo
     total_sem_bdi = sum(preco_cat.values())
-    total_com_bdi = sum(preco_cat_com_bdi.values())
     return Planejamento(
         item_id=item.item_id,
         cpu_id=item.cpu_id,
@@ -43,28 +39,13 @@ def _build_planejamento_entry(
             equipamentos=round(preco_cat["equipamentos"], 4),
             total=round(total_sem_bdi, 4),
         ),
-        bdi=BdiCategorias(**bdi_aplicado),
-        preco_unitario_com_bdi=PrecoUnitarioCategoria(
-            material=round(preco_cat_com_bdi["material"], 4),
-            diesel=round(preco_cat_com_bdi["diesel"], 4),
-            mao_obra=round(preco_cat_com_bdi["mao_obra"], 4),
-            equipamentos=round(preco_cat_com_bdi["equipamentos"], 4),
-            total=round(total_com_bdi, 4),
-        ),
-        subtotal=SubtotalSemBdiComBdi(
+        subtotal=SubtotalCatalogo(
             sem_bdi=SubtotalCategorias(
                 material=round(preco_cat["material"] * q, 2),
                 diesel=round(preco_cat["diesel"] * q, 2),
                 mao_obra=round(preco_cat["mao_obra"] * q, 2),
                 equipamentos=round(preco_cat["equipamentos"] * q, 2),
                 total=round(total_sem_bdi * q, 2),
-            ),
-            com_bdi=SubtotalCategorias(
-                material=round(preco_cat_com_bdi["material"] * q, 2),
-                diesel=round(preco_cat_com_bdi["diesel"] * q, 2),
-                mao_obra=round(preco_cat_com_bdi["mao_obra"] * q, 2),
-                equipamentos=round(preco_cat_com_bdi["equipamentos"] * q, 2),
-                total=round(total_com_bdi * q, 2),
             ),
         ),
     )
@@ -73,7 +54,6 @@ def _build_planejamento_entry(
 def _try_early_override(
     item: Any,
     planejamento_item_overrides: Any,
-    bdi_aplicado: dict,
     validacoes: list,
 ) -> Planejamento | None:
     _item_ovr_early = (
@@ -90,7 +70,6 @@ def _try_early_override(
         "mao_obra": float(_pu_early.get("mao_obra", 0.0)),
         "equipamentos": float(_pu_early.get("equipamentos", 0.0)),
     }
-    _com_bdi_early = {cat: _preco_early[cat] * (1 + bdi_aplicado[cat]) for cat in _preco_early}
     validacoes.append(
         ValidacaoItem(
             codigo="VAL-PLAN-OVR-ITEM",
@@ -98,7 +77,7 @@ def _try_early_override(
             mensagem=f"Item '{item.item_id}': preço unitário sem BDI calibrado por referência.",
         )
     )
-    return _build_planejamento_entry(item, _preco_early, _com_bdi_early, bdi_aplicado)
+    return _build_planejamento_entry(item, _preco_early)
 
 
 def _apply_equip_decomp(

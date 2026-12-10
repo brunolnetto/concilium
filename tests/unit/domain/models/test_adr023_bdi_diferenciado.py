@@ -6,7 +6,7 @@ Covers:
   - Skill 04: _resolve_bdi() priority order (override > tabela_bdi input > DEFAULT)
   - Skill 04: EQUIP BDI = 70% MAO_OBRA + 30% DIESEL (ADR-023 §D3)
   - Skill 04: BDI applied per-category in planejamento output
-  - Skill 05: IndiretoComBdi emitted for each category using DEFAULT_BDI_TABELA.indireto
+  - Skill 05: indiretos só sem BDI — nenhum IndiretoComBdi (#223 fatia C)
   - Skill 05: graceful degradation when tabela_bdi input is malformed
 """
 
@@ -20,7 +20,6 @@ from concilium.domain.models.canonical import CanonicalModel, ValidacaoItem
 from concilium.domain.models.financial.bdi import (
     DEFAULT_BDI_TABELA,
     ComponentesBdi,
-    IndiretoComBdi,
     PerfilBdiProjeto,
     TabelaBdi,
     resolver_componentes_bdi,
@@ -486,47 +485,7 @@ class TestRbTryManualBdiDirectly:
         }
 
 
-# ── Skill 05 IndiretoComBdi ──────────────────────────────────────────────────
-
-
-class TestIndiretoComBdi:
-    def test_indireto_com_bdi_model(self):
-        """IndiretoComBdi computes custo_com_bdi correctly."""
-        item = IndiretoComBdi(
-            categoria="ADM",
-            custo_sem_bdi=100_000.0,
-            bdi_aplicado=0.2247,
-            custo_com_bdi=round(100_000.0 * 1.2247, 2),
-        )
-        assert abs(item.custo_com_bdi - 122_470.0) < 0.01
-        assert abs(item.bdi_aplicado - 0.2247) < 1e-6
-
-    def test_indireto_com_bdi_default_uses_indireto_component(self):
-        """DEFAULT_BDI_TABELA.indireto.bdi_total is used when no tabela_bdi provided."""
-        bdi_indireto = DEFAULT_BDI_TABELA.indireto.bdi_total
-        custo_sem = 50_000.0
-        expected_com = round(custo_sem * (1 + bdi_indireto), 2)
-
-        item = IndiretoComBdi(
-            categoria="TOP",
-            custo_sem_bdi=custo_sem,
-            bdi_aplicado=round(bdi_indireto, 6),
-            custo_com_bdi=expected_com,
-        )
-        assert abs(item.custo_com_bdi - expected_com) < 0.01
-
-    def test_indireto_com_bdi_all_categories(self):
-        """IndiretoComBdi is valid for all standard indirect categories."""
-        bdi = DEFAULT_BDI_TABELA.indireto.bdi_total
-        for cat in ("ADM", "TOP", "LAB", "QSMS", "MOB"):
-            item = IndiretoComBdi(
-                categoria=cat,
-                custo_sem_bdi=1000.0,
-                bdi_aplicado=bdi,
-                custo_com_bdi=round(1000.0 * (1 + bdi), 2),
-            )
-            assert item.categoria == cat
-            assert item.custo_com_bdi > item.custo_sem_bdi
+# ── Skill 05: indiretos só sem BDI (#223 fatia C) ──────────────────────────────
 
 
 class TestSkill05IndiretosBdiEmission:
@@ -545,52 +504,8 @@ class TestSkill05IndiretosBdiEmission:
             ],
         }
 
-    def test_skill05_emits_indiretos_com_bdi(self):
-        """run_custos_indiretos() should populate canonical.indiretos_com_bdi."""
-        run_custos_indiretos = self._load_skill05()
-        canonical_in = _make_minimal_canonical()
-        perfil = self._minimal_perfil()
-
-        result = run_custos_indiretos(canonical_in=canonical_in, inputs={}, perfil=perfil)
-
-        assert result.canonical.indiretos_com_bdi is not None
-        assert len(result.canonical.indiretos_com_bdi) > 0
-
-        # BDI should match DEFAULT
-        bdi_expected = DEFAULT_BDI_TABELA.indireto.bdi_total
-        for item in result.canonical.indiretos_com_bdi:
-            assert abs(item.bdi_aplicado - bdi_expected) < 1e-5, (
-                f"IndiretoComBdi.bdi_aplicado {item.bdi_aplicado} != DEFAULT {bdi_expected}"
-            )
-            assert item.custo_com_bdi >= item.custo_sem_bdi
-
-    def test_skill05_com_bdi_uses_custom_tabela_bdi(self):
-        """Providing tabela_bdi in inputs overrides DEFAULT for indireto component."""
-        run_custos_indiretos = self._load_skill05()
-
-        custom_indireto_bdi = 0.50  # 50% — obviously different from default
-        custom_tabela = TabelaBdi(
-            mao_obra=_comp_bdi_from_total(DEFAULT_BDI_TABELA.mao_obra.bdi_total),
-            material=_comp_bdi_from_total(DEFAULT_BDI_TABELA.material.bdi_total),
-            diesel=_comp_bdi_from_total(DEFAULT_BDI_TABELA.diesel.bdi_total),
-            indireto=_comp_bdi_from_total(custom_indireto_bdi),
-            servicos=_comp_bdi_from_total(DEFAULT_BDI_TABELA.servicos.bdi_total),
-            data_vigencia="2026-01-01",
-        )
-
-        canonical_in = _make_minimal_canonical()
-        perfil = self._minimal_perfil()
-        result = run_custos_indiretos(
-            canonical_in=canonical_in,
-            inputs={"tabela_bdi": custom_tabela.model_dump()},
-            perfil=perfil,
-        )
-
-        for item in result.canonical.indiretos_com_bdi:
-            assert abs(item.bdi_aplicado - custom_indireto_bdi) < 1e-5
-
-    def test_skill05_emits_val_indir_bdi_ok(self):
-        """run_custos_indiretos() emits VAL-INDIR-BDI-OK validation."""
+    def test_skill05_nao_emite_indiretos_com_bdi(self):
+        """#223 fatia C: run_custos_indiretos() não aplica BDI aos indiretos (só sem BDI)."""
         run_custos_indiretos = self._load_skill05()
         canonical_in = _make_minimal_canonical()
         result = run_custos_indiretos(
@@ -599,24 +514,9 @@ class TestSkill05IndiretosBdiEmission:
             perfil=self._minimal_perfil(),
         )
         val_codes = [v.codigo for v in result.validacoes]
-        assert "VAL-INDIR-BDI-OK" in val_codes
-
-    def test_skill05_malformed_tabela_bdi_degrades_gracefully(self):
-        """Malformed tabela_bdi in inputs: emits AVISO, uses DEFAULT, does not crash."""
-        run_custos_indiretos = self._load_skill05()
-        canonical_in = _make_minimal_canonical()
-        result = run_custos_indiretos(
-            canonical_in=canonical_in,
-            inputs={"tabela_bdi": {"garbage": True}},
-            perfil=self._minimal_perfil(),
-        )
-        # Should still produce indiretos_com_bdi (using DEFAULT)
-        assert len(result.canonical.indiretos_com_bdi) > 0
-        # Should emit parse warning
-        assert any(v.codigo == "VAL-INDIR-BDI-PARSE" for v in result.validacoes)
-        # BDI should fall back to DEFAULT
-        for item in result.canonical.indiretos_com_bdi:
-            assert abs(item.bdi_aplicado - DEFAULT_BDI_TABELA.indireto.bdi_total) < 1e-5
+        assert "VAL-IND-OK" in val_codes
+        assert not any(c.startswith("VAL-INDIR-BDI") for c in val_codes)
+        assert "indiretos_com_bdi" not in result.canonical.model_dump()
 
 
 # ── Phase 5 §D3 — DecomposicaoEquipamento ────────────────────────────────────

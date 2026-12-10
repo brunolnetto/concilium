@@ -1,0 +1,369 @@
+{
+  "protocol": "formalism-catalog-sem-bdi/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "925bcc30d4879301d7188d1cd1c30ab681f15928",
+    "clauses": [
+      "N13",
+      "N13.1",
+      "N13.2"
+    ],
+    "scope": "catalog item price only without BDI, legacy with-BDI keys dropped on read, with-BDI override refused fail-closed",
+    "rounding": "unit price 4 places, subtotal 2 places, ROUND_HALF_EVEN on decimal inputs (vectors avoid ties)"
+  },
+  "vectors": [
+    {
+      "case_id": "item_without_bdi_rounds_per_category",
+      "hand_check": "pu (0, 1.25, 0.4, 4.5) x q 80000: diesel 100000.00, mao_obra 32000.00, equipamentos 360000.00, total pu 6.15 -> 492000.00; no bdi / com_bdi field exists (N13.1).",
+      "case": {
+        "kind": "catalog_item",
+        "preco_unitario": {
+          "material": "0",
+          "diesel": "1.25",
+          "mao_obra": "0.4",
+          "equipamentos": "4.5"
+        },
+        "quantitativo": "80000"
+      },
+      "expected": {
+        "preco_unitario": {
+          "material": "0.0000",
+          "diesel": "1.2500",
+          "mao_obra": "0.4000",
+          "equipamentos": "4.5000",
+          "total": "6.1500"
+        },
+        "subtotal": {
+          "sem_bdi": {
+            "material": "0.00",
+            "diesel": "100000.00",
+            "mao_obra": "32000.00",
+            "equipamentos": "360000.00",
+            "total": "492000.00"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "unit_price_4_places_subtotal_2_places",
+      "hand_check": "diesel 1.23456 -> 1.2346 (4 places); x q 3 = 3.70368 -> 3.70 (2 places) (N13.1).",
+      "case": {
+        "kind": "catalog_item",
+        "preco_unitario": {
+          "diesel": "1.23456"
+        },
+        "quantitativo": "3"
+      },
+      "expected": {
+        "preco_unitario": {
+          "material": "0.0000",
+          "diesel": "1.2346",
+          "mao_obra": "0.0000",
+          "equipamentos": "0.0000",
+          "total": "1.2346"
+        },
+        "subtotal": {
+          "sem_bdi": {
+            "material": "0.00",
+            "diesel": "3.70",
+            "mao_obra": "0.00",
+            "equipamentos": "0.00",
+            "total": "3.70"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "subtotal_total_uses_unrounded_unit_sum",
+      "hand_check": "pu (0.11114, 0.11114, 0, 0): total pu 0.22228 -> 0.2223; subtotal total = 0.22228 x 1000 = 222.28 (from the unrounded sum, not 0.2223 x 1000 = 222.30) (N13.1).",
+      "case": {
+        "kind": "catalog_item",
+        "preco_unitario": {
+          "material": "0.11114",
+          "diesel": "0.11114"
+        },
+        "quantitativo": "1000"
+      },
+      "expected": {
+        "preco_unitario": {
+          "material": "0.1111",
+          "diesel": "0.1111",
+          "mao_obra": "0.0000",
+          "equipamentos": "0.0000",
+          "total": "0.2223"
+        },
+        "subtotal": {
+          "sem_bdi": {
+            "material": "111.14",
+            "diesel": "111.14",
+            "mao_obra": "0.00",
+            "equipamentos": "0.00",
+            "total": "222.28"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "zero_quantity_zero_subtotals",
+      "hand_check": "q 0 -> every subtotal 0.00; unit prices kept (N13.1).",
+      "case": {
+        "kind": "catalog_item",
+        "preco_unitario": {
+          "mao_obra": "7.5"
+        },
+        "quantitativo": "0"
+      },
+      "expected": {
+        "preco_unitario": {
+          "material": "0.0000",
+          "diesel": "0.0000",
+          "mao_obra": "7.5000",
+          "equipamentos": "0.0000",
+          "total": "7.5000"
+        },
+        "subtotal": {
+          "sem_bdi": {
+            "material": "0.00",
+            "diesel": "0.00",
+            "mao_obra": "0.00",
+            "equipamentos": "0.00",
+            "total": "0.00"
+          }
+        }
+      }
+    },
+    {
+      "case_id": "negative_quantity_rejected",
+      "hand_check": "q < 0 is outside the contract.",
+      "case": {
+        "kind": "catalog_item",
+        "preco_unitario": {
+          "mao_obra": "7.5"
+        },
+        "quantitativo": "-1"
+      },
+      "expected_error": "negative quantity"
+    },
+    {
+      "case_id": "unknown_category_rejected",
+      "hand_check": "only the 4 categories exist (N13.1).",
+      "case": {
+        "kind": "catalog_item",
+        "preco_unitario": {
+          "servicos": "1"
+        },
+        "quantitativo": "1"
+      },
+      "expected_error": "unknown category"
+    },
+    {
+      "case_id": "legacy_planejamento_read_without_bdi_keys",
+      "hand_check": "persisted bdi, preco_unitario_com_bdi and subtotal.com_bdi are dropped, never converted; sem_bdi kept verbatim (N13.1).",
+      "case": {
+        "kind": "read_planejamento",
+        "persisted": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-1",
+          "quantitativo": 10,
+          "preco_unitario": {
+            "material": 0,
+            "diesel": 1,
+            "mao_obra": 0,
+            "equipamentos": 0,
+            "total": 1
+          },
+          "bdi": {
+            "material": 0,
+            "diesel": 0.15,
+            "mao_obra": 0.15,
+            "equipamentos": 0.2
+          },
+          "preco_unitario_com_bdi": {
+            "material": 0,
+            "diesel": 1.15,
+            "mao_obra": 0,
+            "equipamentos": 0,
+            "total": 1.15
+          },
+          "subtotal": {
+            "sem_bdi": {
+              "material": 0,
+              "diesel": 10,
+              "mao_obra": 0,
+              "equipamentos": 0,
+              "total": 10
+            },
+            "com_bdi": {
+              "material": 0,
+              "diesel": 11.5,
+              "mao_obra": 0,
+              "equipamentos": 0,
+              "total": 11.5
+            }
+          }
+        }
+      },
+      "expected": {
+        "item_id": "eap-01",
+        "cpu_id": "CPU-1",
+        "quantitativo": 10,
+        "preco_unitario": {
+          "material": 0,
+          "diesel": 1,
+          "mao_obra": 0,
+          "equipamentos": 0,
+          "total": 1
+        },
+        "subtotal": {
+          "sem_bdi": {
+            "material": 0,
+            "diesel": 10,
+            "mao_obra": 0,
+            "equipamentos": 0,
+            "total": 10
+          }
+        }
+      }
+    },
+    {
+      "case_id": "legacy_canonical_read_without_indiretos_com_bdi",
+      "hand_check": "indiretos_com_bdi is dropped; indiretos (sem BDI) kept (N13.1).",
+      "case": {
+        "kind": "read_canonical_keys",
+        "keys": [
+          "planejamento",
+          "indiretos",
+          "indiretos_semanal",
+          "indiretos_com_bdi"
+        ]
+      },
+      "expected": [
+        "planejamento",
+        "indiretos",
+        "indiretos_semanal"
+      ]
+    },
+    {
+      "case_id": "override_sem_bdi_replaces_unit_price",
+      "hand_check": "catalog diesel 2 -> override (diesel 1.5, mao_obra 0.5); missing categories 0; INFO VAL-PLAN-OVR-ITEM (N13.2).",
+      "case": {
+        "kind": "apply_override",
+        "catalog_pu": {
+          "diesel": "2"
+        },
+        "override": {
+          "preco_unitario": {
+            "diesel": "1.5",
+            "mao_obra": "0.5"
+          }
+        }
+      },
+      "expected": {
+        "preco_unitario": {
+          "material": "0.0000",
+          "diesel": "1.5000",
+          "mao_obra": "0.5000",
+          "equipamentos": "0.0000"
+        },
+        "validacoes": [
+          {
+            "codigo": "VAL-PLAN-OVR-ITEM",
+            "status": "INFO"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "override_com_bdi_refused_price_unchanged",
+      "hand_check": "preco_unitario_com_bdi -> ERRO VAL-PLAN-OVR-COM-BDI-RECUSADO; the catalog unit price is unchanged (N13.2).",
+      "case": {
+        "kind": "apply_override",
+        "catalog_pu": {
+          "diesel": "2"
+        },
+        "override": {
+          "preco_unitario_com_bdi": {
+            "diesel": "2.5"
+          }
+        }
+      },
+      "expected": {
+        "preco_unitario": {
+          "material": "0.0000",
+          "diesel": "2.0000",
+          "mao_obra": "0.0000",
+          "equipamentos": "0.0000"
+        },
+        "validacoes": [
+          {
+            "codigo": "VAL-PLAN-OVR-COM-BDI-RECUSADO",
+            "status": "ERRO"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "override_com_bdi_refused_even_empty",
+      "hand_check": "the key alone is refused, whatever its value (N13.2).",
+      "case": {
+        "kind": "apply_override",
+        "catalog_pu": {
+          "material": "3"
+        },
+        "override": {
+          "preco_unitario_com_bdi": {}
+        }
+      },
+      "expected": {
+        "preco_unitario": {
+          "material": "3.0000",
+          "diesel": "0.0000",
+          "mao_obra": "0.0000",
+          "equipamentos": "0.0000"
+        },
+        "validacoes": [
+          {
+            "codigo": "VAL-PLAN-OVR-COM-BDI-RECUSADO",
+            "status": "ERRO"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "override_both_refuses_com_bdi_applies_sem_bdi",
+      "hand_check": "ERRO for the com_bdi key, then the sem_bdi override applies with INFO (N13.2).",
+      "case": {
+        "kind": "apply_override",
+        "catalog_pu": {
+          "diesel": "2"
+        },
+        "override": {
+          "preco_unitario": {
+            "diesel": "1.75"
+          },
+          "preco_unitario_com_bdi": {
+            "diesel": "9"
+          }
+        }
+      },
+      "expected": {
+        "preco_unitario": {
+          "material": "0.0000",
+          "diesel": "1.7500",
+          "mao_obra": "0.0000",
+          "equipamentos": "0.0000"
+        },
+        "validacoes": [
+          {
+            "codigo": "VAL-PLAN-OVR-COM-BDI-RECUSADO",
+            "status": "ERRO"
+          },
+          {
+            "codigo": "VAL-PLAN-OVR-ITEM",
+            "status": "INFO"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -312,26 +312,6 @@ class TestCategorialEVendaComBdi:
         cat = _cons._build_custo_categorial_bottom_up(canonical_in)
         assert cat["deficit_estoque_externo"] == 0.0
 
-    def test_calc_venda_com_bdi_aplica_bdi_material(self):
-        canonical_in = SimpleNamespace(
-            contratos_recurso=[],
-            equipes_diretas=[],
-            indiretos=[],
-            resumo_estoque_consumiveis=[
-                ResumoEstoqueConsumivel(
-                    resource_id="MA-ROCHA",
-                    estoque_inicial=0.0,
-                    estoque_medio=0.0,
-                    estoque_minimo=0.0,
-                    estoque_final=0.0,
-                    custo_deficit_externo=10000.0,
-                )
-            ],
-        )
-        bdi_rates = {"mao_obra": 0.30, "equipamentos": 0.20, "material": 0.04, "indireto": 0.25}
-        venda_direto_eq, _venda_indireto, _custo_indireto_total = _cons._calc_venda_com_bdi(canonical_in, bdi_rates)
-        # Único custo é o déficit (10000) × (1 + 0.04) = 10400
-        assert venda_direto_eq == pytest.approx(10400.0)
 
 
 

@@ -14,7 +14,7 @@ from ._base import (
     tipos_obra_validos,
     transition_status_projeto,
 )
-from ._canonical_model import CalendarioOperacionalSemanal, CanonicalModel, IndiretoComBdi
+from ._canonical_model import CalendarioOperacionalSemanal, CanonicalModel
 from ._eap import (
     ActivityDag,
     ArestaActivityDag,
@@ -39,7 +39,6 @@ from ._estoque_consumiveis import (
     ResumoEstoqueConsumivel,
 )
 from ._financeiro_resultado import (
-    BdiCategorias,
     FinanceiroExatoStatus,
     Indireto,
     LeverEquilibrio,
@@ -49,8 +48,8 @@ from ._financeiro_resultado import (
     PontoEquilibrio,
     PrecoUnitarioCategoria,
     Resultado,
+    SubtotalCatalogo,
     SubtotalCategorias,
-    SubtotalSemBdiComBdi,
 )
 from ._indiretos_insumos import (
     AtividadeCustoCompleto,
@@ -122,7 +121,6 @@ __all__ = [
     "AtividadeIntervalo",
     "Atividade",
     "AtivoEquipamentoReal",
-    "BdiCategorias",
     "CadeiaPerpetuacao",
     "CalendarioOperacionalSemanal",
     "CanonicalModel",
@@ -153,7 +151,6 @@ __all__ = [
     "FuncaoEquipeDireta",
     "IndirectoCategoria",
     "IndirectoCostComponent",
-    "IndiretoComBdi",
     "IndiretoAlocacao",
     "IndiretoSemanal",
     "Indireto",
@@ -201,7 +198,7 @@ __all__ = [
     "StatusProjeto",
     "StatusValidacao",
     "SubtotalCategorias",
-    "SubtotalSemBdiComBdi",
+    "SubtotalCatalogo",
     "TipoRecurso",
     "ValidacaoCatalogoPUItem",
     "ValidacaoItem",

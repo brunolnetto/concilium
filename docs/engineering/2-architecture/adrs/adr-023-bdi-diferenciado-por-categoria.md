@@ -1,6 +1,6 @@
 # ADR-023 — Modelo BDI Diferenciado por Categoria de Custo
 
-**Status:** Implementado  
+**Status:** Implementado — emendado por #223 fatia C (P23 N13): a aplicação do BDI ao catálogo (`Planejamento.bdi`/`preco_unitario_com_bdi`/`subtotal.com_bdi`) e `IndiretoComBdi`/`indiretos_com_bdi` foram removidos; a `TabelaBdi` segue como taxas declaradas.  
 **Data:** 2026-05-04  
 **Data Implementado:** 2026-05-04  
 **Implementadores:** models/bdi/_components.py (TabelaBdi, ComponentesBdi, IndiretoComBdi, DEFAULT_BDI_TABELA), skills/06-precificacao-unitaria/skill.py (_resolve_bdi), skills/07-custos-indiretos/_skill_helpers_b.py (_apply_bdi_to_indiretos), skills/08-consolidacao-financeira/_skill_helpers_a.py (_resolve_bdi_full), models/canonical.py (indiretos_com_bdi, tabela_bdi_efetiva)  

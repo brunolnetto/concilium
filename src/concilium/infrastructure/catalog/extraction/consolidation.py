@@ -81,7 +81,6 @@ def consolidate_reference(slug: str, root: Path | None = None) -> dict[str, Any]
             "descricao": p.get("descricao"),
             "quantitativo": p.get("quantitativo"),
             "subtotal_sem_bdi": p.get("subtotal", {}).get("sem_bdi"),
-            "subtotal_com_bdi": p.get("subtotal", {}).get("com_bdi"),
         }
         for p in (canonical.get("planejamento") or [])
     ]
