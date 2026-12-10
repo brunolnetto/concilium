@@ -1,100 +1,77 @@
-"""pool_ciclo_vida.png — Ciclo de Vida das Instâncias de Pool (Gantt de mobilização).
+"""pool_ciclo_vida.png — ciclo de vida exato das instâncias do pool (P23 N19.4, #232).
 
-Cada linha é um slot de recurso (ex: ESC-3CAT-03). A barra colorida vai da semana
-de mobilização à de desmobilização, dividida em prod (verde) + idle (âmbar).
-Semanas OFF ficam fora da barra — o espaço vazio expressa a mobilização tardia.
+Cada linha é uma instância (cadeia P16: recurso, nível, semanas). A barra vai da primeira
+à última semana com evento; o trecho verde conta as semanas ativas e o âmbar as ociosas
+(a ordem dentro da barra é uma simplificação visual). O rótulo é o custo exato total.
 """
 
 from __future__ import annotations
 
-from ._common import init_mpl
+from datetime import date
 
-_COLOR_PROD = "#1a6e3c"
-_COLOR_IDLE = "#e8a030"
+from ._common import init_mpl, safe_close_mpl
 
-
-def _iget(d, key):
-    return int(d.get(key) or 0)
-
-
-def _fget(d, key):
-    return float(d.get(key) or 0.0)
+_COLOR_ATIVO = "#1a6e3c"
+_COLOR_OCIOSO = "#e8a030"
+_MAX_INSTANCIAS = 20
 
 
-def _try_project(canonical):
+def _monday(week_iso: str) -> date:
+    year, week = week_iso.split("-W")
+    return date.fromisocalendar(int(year), int(week), 1)
+
+
+def lifecycle_rows(canonical) -> list[dict]:
+    """Linhas da face exata ``instancia_ciclo_vida`` (vazia fora do estado AVALIADO)."""
+    from concilium.application.scheduling.exact_pool import build_exact_pool, pool_face
+
+    return pool_face(build_exact_pool(canonical), "instancia_ciclo_vida", top_n=_MAX_INSTANCIAS)
+
+
+def build(canonical, cubo=None) -> bytes | None:  # noqa: ARG001
     try:
-        from concilium.application.services.analytics.cubo_pool_projection import resolve_cubo_pool_projection
-
-        proj = resolve_cubo_pool_projection(canonical, face="instancia_ciclo_vida", granularidade="mes", top_n=100)
-        return proj.get("rows") or []
+        rows = lifecycle_rows(canonical)
     except Exception:
-        return []
-
-
-def _try_init_mpl():
-    try:
-        return init_mpl()
-    except ImportError:
         return None
-
-
-def _draw_row(ax, idx, r):
-    prod_w = _iget(r, "prod_w")
-    idle_w = _iget(r, "idle_w")
-    off_w = _iget(r, "off_w")
-    total_w = prod_w + idle_w + off_w
-    ax.barh(idx, prod_w, left=off_w, height=0.55, color=_COLOR_PROD, alpha=0.85)
-    # Barra idle (após prod — simplificação visual; idle real pode ser intercalado)
-    if idle_w:
-        ax.barh(idx, idle_w, left=off_w + prod_w, height=0.55, color=_COLOR_IDLE, alpha=0.85)
-    custo = _fget(r, "custo_total")
-    label = f"R$ {custo / 1e6:.1f}M" if custo >= 1e6 else f"R$ {custo / 1e3:.0f}k"
-    ax.text(total_w + 0.3, idx, label, va="center", fontsize=7.5, color="#333")
-
-
-def _setup_axes(ax, n, rows):
-    from matplotlib.patches import Patch
-
-    labels = [str(r.get("instancia_id", "")) for r in reversed(rows)]
-    ax.set_yticks(list(range(n)))
-    ax.set_yticklabels(labels, fontsize=8)
-    ax.set_xlabel("Semanas de contrato (OFF + PROD + IDLE)", fontsize=9)
-    ax.set_title(
-        "Ciclo de Vida das Instâncias de Pool\n(sem. off = mob. tardia; amarelo = ocioso CLT+EQ; verde = produtivo)",
-        fontsize=11,
-        fontweight="bold",
-    )
-    legend_elems = [
-        Patch(facecolor=_COLOR_IDLE, alpha=0.85, label="Ocioso (CLT integral + EQ reduzida)"),
-        Patch(facecolor=_COLOR_PROD, alpha=0.85, label="Produtivo"),
-        Patch(facecolor="white", edgecolor="#aaa", label="Off (desmobilizado, custo 0)"),
-    ]
-    ax.legend(handles=legend_elems, fontsize=8, loc="lower right")
-    ax.grid(axis="x", alpha=0.25)
-
-
-def _render_chart(plt, fig_to_bytes, rows):
-    try:
-        n = min(len(rows), 20)  # limita a 20 instâncias para legibilidade
-        rows = rows[:n]
-        fig_height = max(4, 0.5 * n + 2)
-        fig, ax = plt.subplots(figsize=(13, fig_height))
-        for idx, r in enumerate(reversed(rows)):
-            _draw_row(ax, idx, r)
-        _setup_axes(ax, n, rows)
-        fig.tight_layout()
-        return fig_to_bytes(fig)
-    except Exception:  # pragma: no cover
-        plt.close("all")
-        return None
-
-
-def build(canonical, cubo=None) -> bytes | None:
-    rows = _try_project(canonical)
     if not rows:
         return None
-    mpl = _try_init_mpl()
-    if mpl is None:
+    try:
+        plt, fig_to_bytes = init_mpl()
+    except ImportError:
         return None
-    plt, fig_to_bytes = mpl
-    return _render_chart(plt, fig_to_bytes, rows)
+    try:
+        from matplotlib.patches import Patch
+
+        from concilium.application.scheduling.exact_financial_view import display_float
+
+        origin = min(_monday(r["primeira_semana"]) for r in rows)
+        fig, ax = plt.subplots(figsize=(13, max(4, 0.5 * len(rows) + 2)))
+        for idx, r in enumerate(reversed(rows)):
+            left = (_monday(r["primeira_semana"]) - origin).days // 7
+            span = (_monday(r["ultima_semana"]) - _monday(r["primeira_semana"])).days // 7 + 1
+            ativas, ociosas = int(r["semanas_ativas"]), int(r["semanas_ociosas"])
+            ax.barh(idx, span, left=left, height=0.55, color="white", edgecolor="#aaa")
+            ax.barh(idx, ativas, left=left, height=0.55, color=_COLOR_ATIVO, alpha=0.85)
+            if ociosas:
+                ax.barh(idx, ociosas, left=left + ativas, height=0.55, color=_COLOR_OCIOSO, alpha=0.85)
+            custo = display_float(r["total"]) or 0.0
+            label = f"R$ {custo / 1e6:.1f}M" if custo >= 1e6 else f"R$ {custo / 1e3:.0f}k"
+            ax.text(left + span + 0.3, idx, label, va="center", fontsize=7.5, color="#333")
+        ax.set_yticks(list(range(len(rows))))
+        ax.set_yticklabels([r["instancia"] for r in reversed(rows)], fontsize=8)
+        ax.set_xlabel(f"Semanas desde {origin.isoformat()}", fontsize=9)
+        ax.set_title("Ciclo de Vida das Instâncias de Pool (custo exato, P23 N19)", fontsize=11, fontweight="bold")
+        ax.legend(
+            handles=[
+                Patch(facecolor=_COLOR_ATIVO, alpha=0.85, label="Semanas ativas"),
+                Patch(facecolor=_COLOR_OCIOSO, alpha=0.85, label="Semanas ociosas"),
+            ],
+            fontsize=8,
+            loc="lower right",
+        )
+        ax.grid(axis="x", alpha=0.25)
+        fig.tight_layout()
+        return fig_to_bytes(fig)
+    except Exception:
+        safe_close_mpl()
+        return None

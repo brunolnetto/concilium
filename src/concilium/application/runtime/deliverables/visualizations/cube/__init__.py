@@ -16,6 +16,8 @@ from . import (
     bar_tempo_natureza,
     estoque_temporal,
     linha_recursos_tempo,
+    pool_ciclo_vida,
+    pool_custo_estado,
     pool_utilizacao_temporal,
     scurve_custo,
 )
@@ -33,11 +35,9 @@ _FACE_BUILDERS: list[tuple[Callable[..., bytes | None], str, bool]] = [
     (estoque_temporal.build, "estoque_temporal.png", False),
 ]
 
-# face financeira → chave da análise em exact_financial_document.ANALISES_W4
+# face financeira sem testemunha exata → chave em exact_financial_document.ANALISES_SEM_TESTEMUNHA
 FACES_NAO_AVALIADAS: dict[str, str] = {
-    "pool_ciclo_vida.png": "decomposicao_pool",
-    "pool_custo_estado.png": "decomposicao_pool",
-    "pool_economia.png": "decomposicao_pool",
+    "pool_economia.png": "economia_pool",  # P23 N19.5
 }
 
 
@@ -71,6 +71,9 @@ _EXACT_FACE_BUILDERS: list[tuple[Callable[..., bytes | None], str]] = [
     (bar_categoria_componente.build, "bar_categoria_componente.png"),
     (bar_atividade_componente.build, "bar_atividade_componente.png"),
     (bar_direto_atividade_temporal.build, "bar_direto_atividade_temporal.png"),
+    # #232 (P23 N19.4): decomposição exata do pool
+    (pool_custo_estado.build, "pool_custo_estado.png"),
+    (pool_ciclo_vida.build, "pool_ciclo_vida.png"),
 ]
 
 

@@ -402,7 +402,7 @@ def render_oportunidades(relatorio: object | None) -> list[str]:
 
 
 def render_pool_economia_origem(canonical: object | None) -> list[str]:
-    """Origem da economia do pool: não avaliado até a reconstrução exata do cubo (#232, #222)."""
+    """Origem da economia do pool: sem testemunha exata, não avaliada (P23 N19.5, #232)."""
     if not (getattr(canonical, "contratos_recurso", None) or getattr(canonical, "instancias_recurso", None)):
         return []
     from concilium.application.scheduling.exact_financial_document import (
@@ -410,7 +410,7 @@ def render_pool_economia_origem(canonical: object | None) -> list[str]:
         analise_nao_avaliada,
     )
 
-    return analise_markdown_lines(analise_nao_avaliada("decomposicao_pool"), "## Origem da Economia do Pool")
+    return analise_markdown_lines(analise_nao_avaliada("economia_pool"), "## Origem da Economia do Pool")
 
 
 # ── Cubo de estoque consumível (ADR-128 F6 / ADR-184) ──────────────────────────────

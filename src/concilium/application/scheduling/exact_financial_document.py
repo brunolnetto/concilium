@@ -213,14 +213,31 @@ ANALISES_W4: dict[str, tuple[str, str]] = {
     "ponto_equilibrio": ("Ponto de equilíbrio e diagnóstico PE por item", "#227"),
     "alavancas_equilibrio": ("Alavancas de equilíbrio", "#225"),
     "ponte_n1_n4": ("Ponte N1→N4", "#226"),
-    # #232: o cubo é exato (N18); a decomposição de pool (custo por estado, economia) ainda não.
-    "decomposicao_pool": ("Decomposição de pool (custos por estado e economia)", "#232"),
     "diagnostico_pe": ("Diagnóstico e backtracking de ponto de equilíbrio", "#227"),
 }
 
 
-def analise_nao_avaliada(chave: str) -> dict[str, str]:
-    """Explicit NOT_EVALUATED block for an analytic whose exact rebuild has not landed (#222)."""
+# Analytics with no exact witness at all (P23 N19.5): never evaluated, no rebuild issue.
+ANALISES_SEM_TESTEMUNHA: dict[str, str] = {
+    "economia_pool": "economia_pool",
+    "causa_custo_pool": "causa_custo",
+}
+
+
+def analise_nao_avaliada(chave: str) -> dict[str, Any]:
+    """Explicit NOT_EVALUATED block for an analytic whose exact rebuild has not landed (#222),
+    or that has no exact witness (P23 N19.5)."""
+    if chave in ANALISES_SEM_TESTEMUNHA:
+        from concilium.application.scheduling.exact_pool import FACES_SEM_TESTEMUNHA
+
+        motivo = FACES_SEM_TESTEMUNHA[ANALISES_SEM_TESTEMUNHA[chave]]
+        return {
+            "status": "NOT_EVALUATED",
+            "analise": chave,
+            "motivo": motivo["message"],
+            "code": motivo["code"],
+            "rebuild_issue": None,
+        }
     titulo, issue = ANALISES_W4[chave]
     return {
         "status": "NOT_EVALUATED",

@@ -5,7 +5,7 @@ Faces físicas (utilização temporal, custo por estado, ciclo de vida, atividad
 
 from __future__ import annotations
 
-from ._shared import _COMP_LABEL, _ESTADO_LABEL, _count_mob_demob_por_periodo, _fmt
+from ._shared import _count_mob_demob_por_periodo
 
 
 def _face_utilizacao_temporal(cubo, contratos, cadeias, *, granularidade, **_):
@@ -58,84 +58,8 @@ def _face_utilizacao_temporal(cubo, contratos, cadeias, *, granularidade, **_):
     return columns, rows, narrativa, {}
 
 
-def _face_custo_estado_componente(cubo, contratos, cadeias, **_):
-    cec = cubo.custo_estado_componente()
-    rows = []
-    for estado in ("prod", "idle", "off"):
-        for comp in ("mo", "eq", "comb", "mat"):
-            v = cec.get((estado, comp), 0.0)
-            if v:
-                rows.append({"estado": _ESTADO_LABEL[estado], "componente": _COMP_LABEL[comp], "valor_rs": round(v, 2)})
-    columns = [
-        {"id": "estado", "label": "Estado", "dtype": "str", "role": "y"},
-        {"id": "componente", "label": "Componente", "dtype": "str", "role": "x"},
-        {"id": "valor_rs", "label": "Valor (R$)", "dtype": "float", "role": "value"},
-    ]
-    por_estado = cubo.custo_por_estado()
-    narrativa = [
-        f"Produtivo {_fmt(por_estado['prod'])} · Ocioso {_fmt(por_estado['idle'])} · "
-        f"Desmobilizado {_fmt(por_estado['off'])} (sempre R$ 0 — recurso liberado).",
-    ]
-    idle_mo = cec.get(("idle", "mo"), 0.0)
-    idle_eq = cec.get(("idle", "eq"), 0.0)
-    if idle_mo or idle_eq:
-        narrativa.append(
-            f"Ociosidade: MO {_fmt(idle_mo)} (integral, CLT) + EQ {_fmt(idle_eq)} (locação reduzida). "
-            "Combustível/material não incorrem ociosos."
-        )
-    comb_total = cec.get(("prod", "comb"), 0.0) + cec.get(("idle", "comb"), 0.0)
-    mat_total = cec.get(("prod", "mat"), 0.0) + cec.get(("idle", "mat"), 0.0)
-    if comb_total <= 0.0:
-        narrativa.append(
-            "Combustível aparece zerado nesta execução (sem custo de diesel consolidado no pool instancial)."
-        )
-    if mat_total <= 0.0:
-        narrativa.append("Material aparece zerado nesta execução do pool instancial.")
-    return columns, rows, narrativa, {}
 
 
-def _face_ciclo_vida(cubo, contratos, cadeias, *, top_n=300, **_):
-    cv = cubo.ciclo_vida_instancias()
-    rows = []
-    for iid, d in sorted(cv.items()):
-        rows.append(
-            {
-                "instancia_id": iid,
-                "tipo_id": d["tipo_id"],
-                "semana_mob": d["semana_mob"],
-                "semana_demob": d["semana_demob"],
-                "prod_w": d["prod_w"],
-                "idle_w": d["idle_w"],
-                "off_w": d["off_w"],
-                "custo_mo": d["custo_mo"],
-                "custo_eq": d["custo_eq"],
-                "custo_comb": d["custo_comb"],
-                "custo_mat": d["custo_mat"],
-                "custo_total": d["custo_total"],
-            }
-        )
-    rows.sort(key=lambda r: -r["custo_total"])
-    columns = [
-        {"id": "instancia_id", "label": "Instância", "dtype": "str", "role": "class"},
-        {"id": "semana_mob", "label": "Mobilização", "dtype": "str", "role": "x"},
-        {"id": "semana_demob", "label": "Desmobilização", "dtype": "str", "role": "x"},
-        {"id": "prod_w", "label": "Prod (sem)", "dtype": "int", "role": "value"},
-        {"id": "idle_w", "label": "Ocioso (sem)", "dtype": "int", "role": "value"},
-        {"id": "off_w", "label": "Off (sem)", "dtype": "int", "role": "value"},
-        {"id": "custo_mo", "label": "MO (R$)", "dtype": "float", "role": "value"},
-        {"id": "custo_eq", "label": "EQ (R$)", "dtype": "float", "role": "value"},
-        {"id": "custo_total", "label": "Total (R$)", "dtype": "float", "role": "value"},
-    ]
-    narrativa: list[str] = []
-    for r in rows[:6]:
-        off_txt = f", {r['off_w']} sem. off (liberada)" if r["off_w"] else ""
-        idle_txt = f", {r['idle_w']} ociosas" if r["idle_w"] else ", 0 ociosas"
-        narrativa.append(
-            f"{r['instancia_id']}: mobilizada na sem. {r['semana_mob']}, "
-            f"{r['prod_w']} sem. produtivas{idle_txt}{off_txt}. "
-            f"Custo {_fmt(r['custo_total'])} — MO {_fmt(r['custo_mo'])} (integral), EQ {_fmt(r['custo_eq'])}."
-        )
-    return columns, rows, narrativa, {"n_instancias": len(rows)}
 
 
 def _face_atividade_instancia(cubo, contratos, cadeias, *, atividade_id=None, **_):
@@ -149,7 +73,6 @@ def _face_atividade_instancia(cubo, contratos, cadeias, *, atividade_id=None, **
                 "semana_inicio": d["semana_inicio"],
                 "semana_fim": d["semana_fim"],
                 "machine_weeks": d["machine_weeks"],
-                "custo": d["custo"],
             }
         )
     rows.sort(key=lambda r: (r["atividade_id"], r["instancia_id"]))
@@ -159,7 +82,6 @@ def _face_atividade_instancia(cubo, contratos, cadeias, *, atividade_id=None, **
         {"id": "semana_inicio", "label": "Início", "dtype": "str", "role": "x"},
         {"id": "semana_fim", "label": "Fim", "dtype": "str", "role": "x"},
         {"id": "machine_weeks", "label": "Machine-weeks", "dtype": "int", "role": "value"},
-        {"id": "custo", "label": "Custo (R$)", "dtype": "float", "role": "value"},
     ]
     n_atv = len({r["atividade_id"] for r in rows})
     n_slots = len({r["instancia_id"] for r in rows})

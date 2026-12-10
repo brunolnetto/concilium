@@ -304,8 +304,9 @@ def _rra_build_compressao_cronograma(canonical_in: CanonicalModel) -> dict | Non
 def _rra_build_decomposicao_pool(canonical_in: CanonicalModel) -> dict | None:
     """ADR-086: seção de decomposição explorável de pool de recursos.
 
-    Agrega as faces-chave (ciclo de vida, custo por estado×componente, economia vs. autônomo,
-    cadeias de perpetuação) com narrativa honesta. Retorna None quando não há pool.
+    #232 (P23 N19): ciclo de vida e custo por estado×categoria vêm do pool exato; a economia
+    vs. execução autônoma não tem testemunha exata (N19.5) e vai sem linhas, com o motivo;
+    as cadeias de perpetuação são contagens. Retorna None quando não há pool.
     """
     if not (canonical_in.contratos_recurso or canonical_in.instancias_recurso):
         return None
@@ -337,6 +338,8 @@ def _rra_build_decomposicao_pool(canonical_in: CanonicalModel) -> dict | None:
             "rows": proj.get("rows"),
             "narrativa": proj.get("narrativa"),
             "operator_meta": proj.get("operator_meta"),
+            "status": proj.get("status"),
+            "motivos": proj.get("motivos"),
         }
     if not secoes:
         return None
@@ -344,7 +347,7 @@ def _rra_build_decomposicao_pool(canonical_in: CanonicalModel) -> dict | None:
         "totais": primeiro_totais,
         "faces": secoes,
         "nota": (
-            "Decomposição honesta: faces físicas descrevem o que cada slot fez (prod/ocioso/off); "
-            "faces causais imputam custo a atividades com baseline autônomo explícito (ADR-086)."
+            "Custos exatos do pool por instância e estado (P23 N19); faces físicas são contagens. "
+            "A economia vs. execução autônoma não é avaliada: não há contrafactual exato (N19.5)."
         ),
     }

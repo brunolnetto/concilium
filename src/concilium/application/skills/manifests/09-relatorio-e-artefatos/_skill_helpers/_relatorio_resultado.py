@@ -5,6 +5,7 @@ from typing import Any
 
 from ._compressao_cronograma import (  # ty: ignore[import-not-found]
     _rra_build_compressao_cronograma,
+    _rra_build_decomposicao_pool,
 )
 
 
@@ -117,12 +118,7 @@ def _rra_build_relatorio(
         "resumo_utilizacao_contratos": [r.model_dump() for r in (canonical_in.resumo_utilizacao_contratos or [])],
         "instancias_recurso": [i.model_dump() for i in (canonical_in.instancias_recurso or [])],
         # ADR-086: decomposição explorável de pool (faces físicas + causais + narrativa honesta)
-        # #222: custos e economia de pool do cubo legado — não avaliado até #232.
-        "decomposicao_pool": (
-            analise_nao_avaliada("decomposicao_pool")
-            if (canonical_in.contratos_recurso or canonical_in.instancias_recurso)
-            else None
-        ),
+        "decomposicao_pool": _rra_build_decomposicao_pool(canonical_in),  # #232: pool exato (P23 N19)
         # ADR-078: pré-processamento estrutural de compartilhamento
         "relatorio_oportunidades": (
             canonical_in.relatorio_oportunidades.model_dump() if canonical_in.relatorio_oportunidades else None

@@ -280,3 +280,45 @@ def test_cube_is_evaluated_and_decomposes_the_certified_price(golden: dict[str, 
     values = [c.value for row in wb["CUBO.COMP"].iter_rows() for c in row if c.value is not None]
     assert {linha["valor"] for linha in cube_face(cube, "categoria_componente")} <= set(values)
     assert not any(isinstance(v, str) and "NÃO AVALIADO" in v for v in values)
+
+
+def test_pool_decomposition_is_exact_and_reconciles_with_the_ledger(golden: dict[str, Any]) -> None:
+    """#232 (P23 N19): on the golden runs the exact pool decomposition is evaluated,
+    matches the independent oracle (instances and faces), its active + idle cost is the
+    contractual K of the P20 totals, and the pool PNGs are drawn from it — the savings
+    face and PNG stay without a number (N19.5)."""
+    from concilium.application.scheduling.exact_pool import build_exact_pool, pool_face
+    from concilium.application.services.analytics.cubo_pool_projection import resolve_cubo_pool_projection
+    from tests.reference_formalism.pool_reference import decompose
+    from tests.reference_formalism.pool_reference import face as oracle_face
+
+    canonical = golden["canonical"]
+    resultado = canonical.resultado
+    pool = build_exact_pool(canonical)
+    assert pool["status"] == "AVALIADO", pool.get("motivos")
+
+    p20 = json.loads(json.dumps(resultado.p20_financial_reconciliation, default=str))
+    layers = json.loads(json.dumps(resultado.markup_layers, default=str))
+    oracle = decompose({
+        "financeiro": {"status": "AVALIADO"},
+        "event_attribution": p20["event_attribution"],
+        "postings": p20["postings"],
+        "by_category": layers["by_category"],
+        "price": resultado.pricing_diagnostics["operational_price"],
+        "total_cost": resultado.pricing_diagnostics["total_cost"],
+    })
+    assert pool == oracle
+    for name in ("custo_estado_componente", "instancia_ciclo_vida"):
+        assert pool_face(pool, name, 10_000) == oracle_face(oracle, name, 10_000), name
+    contractual = Fraction(pool["por_estado"]["ativo"]) + Fraction(pool["por_estado"]["ocioso"])
+    assert contractual == Fraction(p20["totals"]["contractual_k"])
+    instance_cost = sum(
+        Fraction(e["amount"]) for e in p20["event_attribution"] if e["owner_scope"] == "INSTANCE"
+    )
+    assert Fraction(pool["total_pool"]) == instance_cost
+
+    economia = resolve_cubo_pool_projection(canonical, face="economia_pool")
+    assert economia["status"] == "NOT_EVALUATED" and economia["rows"] == []
+    for png in ("pool_custo_estado.png", "pool_ciclo_vida.png"):
+        assert _one(golden["root"], png).read_bytes().startswith(b"\x89PNG")
+    assert not sorted(golden["root"].rglob("pool_economia.png"))

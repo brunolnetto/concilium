@@ -9,9 +9,6 @@ from typing import Any
 
 from concilium.application.services.analytics.cube_projection_views import FaceGranularity, bucket_from_week_iso
 
-_COMP_LABEL = {"mo": "Mão-de-obra", "eq": "Equipamento", "comb": "Combustível", "mat": "Material"}
-
-
 _ESTADO_LABEL = {"prod": "Produtivo", "idle": "Ocioso", "off": "Desmobilizado"}
 
 
@@ -74,58 +71,14 @@ _GRANULARIDADES_VALIDAS: dict[str, FaceGranularity] = {
 }
 
 
-def _planejamento_sem_bdi_total(plan: Any) -> float:
-    subtotal = getattr(plan, "subtotal", None)
-    sem_bdi = getattr(subtotal, "sem_bdi", None) if subtotal is not None else None
-    total = getattr(sem_bdi, "total", 0.0) if sem_bdi is not None else 0.0
-    return round(float(total or 0.0), 2)
 
 
-def _autonomo_total_por_item(eq: Any) -> float:
-    """Retorna baseline autônomo total do item, expandindo custo por frente quando necessário."""
-    custo_1_frente = float(getattr(eq, "custo_total_autonomo", 0.0) or 0.0)
-    if custo_1_frente <= 0.0:
-        return 0.0
-    n_frentes = max(1, int(getattr(eq, "num_equipes_base", 1) or 1))
-    return round(custo_1_frente * n_frentes, 2)
 
 
-def _baseline_from_planejamento(canonical_in: Any, baseline: dict[str, float], source: dict[str, str]) -> None:
-    for plan in getattr(canonical_in, "planejamento", None) or []:
-        item_id = str(getattr(plan, "item_id", "") or "")
-        if not item_id:
-            continue
-        total = _planejamento_sem_bdi_total(plan)
-        if total > 0.0:
-            baseline[item_id] = total
-            source[item_id] = "planejamento_sem_bdi"
 
 
-def _baseline_from_equipes_diretas(canonical_in: Any, baseline: dict[str, float], source: dict[str, str]) -> None:
-    for eq in getattr(canonical_in, "equipes_diretas", None) or []:
-        item_id = str(getattr(eq, "item_id", "") or "")
-        if not item_id or item_id in baseline:
-            continue
-        total = _autonomo_total_por_item(eq)
-        if total > 0.0:
-            baseline[item_id] = total
-            source[item_id] = "operacional_autonomo_fallback"
 
 
-def _baseline_homogenea_por_item(canonical_in: Any) -> tuple[dict[str, float], dict[str, str]]:
-    """Retorna baseline por item no mesmo referencial do planejamento (sem BDI).
-
-    Preferência:
-    1. subtotal.sem_bdi.total do planejamento (referencial homogêneo de orçamento)
-    2. custo_total_autonomo operacional expandido por frentes (fallback legado)
-    """
-    baseline: dict[str, float] = {}
-    source: dict[str, str] = {}
-
-    _baseline_from_planejamento(canonical_in, baseline, source)
-    _baseline_from_equipes_diretas(canonical_in, baseline, source)
-
-    return baseline, source
 
 
 def _count_mob_demob_por_periodo(cubo: Any, granularidade: FaceGranularity) -> dict[str, dict[str, int]]:

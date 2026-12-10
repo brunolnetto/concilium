@@ -357,5 +357,23 @@ faces da API (`tempo_natureza`, `tempo_componente`, `categoria_componente`,
 (completo e projeções, com filtros por categoria, componente e atividade; o vocabulário
 legado é aceito e mapeado para os códigos exatos), aba CUBO.COMP e os sete PNGs monetários do
 cubo. O campo `cubo_analitico` do canônico deixa de existir; o construtor legado só serve a
-face física `diesel_temporal` (litros). A decomposição de pool (custo por estado e economia)
-continua `NOT_EVALUATED` (`decomposicao_pool`) até a parte seguinte de #232.
+face física `diesel_temporal` (litros). A decomposição de pool é a N19 (abaixo).
+
+## Decomposição exata do pool (#232, W4)
+
+`application/scheduling/exact_pool.build_exact_pool(canonical)` (P23 N19) decompõe os eventos
+atribuídos de escopo `INSTANCE` do mesmo resultado que o cubo (exige o cubo `AVALIADO`): por
+instância (o `owner_id` da cadeia P16 — recurso, nível, semanas), estado (`ativo`, `ocioso`,
+`mobilizacao`, `desmobilizacao`, pela natureza do evento) e categoria, a custo exato. Fica
+`NOT_EVALUATED` sem eventos de pool (`POOL_AUSENTE`) ou com incoerência (`POOL_INCOERENTE`:
+natureza fora das quatro, `owner_id` diferente da fonte, evento contratual fora de `INSTANCE`,
+dois eventos contratuais da mesma instância na mesma semana). `pool_face` projeta
+`custo_estado_componente` e `instancia_ciclo_vida`. Consumidores: projeção do cubo de pool
+(API e MCP: as faces monetárias e os totais vêm daqui; as faces físicas — utilização,
+atividade↔slot, cadeias — são só contagens), seção `decomposicao_pool` do Skill09 e os PNGs
+`pool_custo_estado.png` e `pool_ciclo_vida.png`. Sem testemunha exata e sempre
+`NOT_EVALUATED` (N19.5): `economia_pool` (o P16 não registra o contrafactual da execução
+autônoma; `pool_economia.png` não é gerado e a "Origem da Economia do Pool" do relatório mostra
+o motivo) e `causa_custo` (a imputação do custo da instância às atividades não é registrada).
+A baseline homogênea de planejamento e as invariantes em ponto flutuante do cubo de pool legado
+foram removidas da projeção.
