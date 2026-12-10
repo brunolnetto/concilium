@@ -110,7 +110,7 @@ def render_resultado_ml(
     row += 1
 
     bloco("ANÁLISES PENDENTES DE RECONSTRUÇÃO EXATA")
-    for chave in ("fluxo_caixa", "alavancas_equilibrio"):
+    for chave in ("alavancas_equilibrio",):
         nao = analise_nao_avaliada(chave)
         linha(nao["analise"], "não avaliado", nao["motivo"])
     _auto_fit_columns(ws)

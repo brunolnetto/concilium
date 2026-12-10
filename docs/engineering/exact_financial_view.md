@@ -327,4 +327,14 @@ custo direto/total registrado: `CURVA_S_INCOERENTE`) ou com custo total zero. Co
 aba ANALISE.S_CURVE, face `s_curve_custo` do cubo (`group_s_curve`) e `scurve_custo.png`.
 O `SCurveBuilder`/`SCurve` e o campo `s_curve` foram removidos; as contagens físicas da face
 `recursos_ativos_tempo` vêm de `build_recursos_ativos_semanais`. O fluxo de caixa
-(ANALISE.FC_CAIXA) continua `NOT_EVALUATED` (`fluxo_caixa`): depende da regra de receita.
+exato está em N17 (abaixo).
+
+## Fluxo de caixa exato (#231, W4)
+
+`application/scheduling/exact_cash_flow.build_exact_cash_flow(canonical)` (P23 N17). Regra de
+receita decidida pelo dono do produto em 2026-12-10: parcelas mensais iguais do preço certificado
+`M` com um mês de defasagem — `0` no primeiro mês de execução e `M / n` em cada um dos `n` meses
+seguintes (`n` = meses civis de execução da curva S, pela segunda-feira ISO, sem lacunas).
+Despesa = custo da curva S no mês. Saldos, acumulados, exposição (máxima e mês) e saldo final
+exatos. `NOT_EVALUATED` se a curva S não estiver avaliada ou sem preço positivo. Consumidores:
+ANALISE.FC_CAIXA e `GRAFICOS.financeiro` do Skill09 (`fluxo_financeiro.png` e o markdown).

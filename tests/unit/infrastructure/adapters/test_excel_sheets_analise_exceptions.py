@@ -42,3 +42,25 @@ def test_render_s_curve_prints_the_exact_weeks():
     textos = [c.value for row in wb["ANALISE.S_CURVE"].iter_rows() for c in row if c.value is not None]
     assert "2026-W01" in textos and "51/2" in textos
     assert not any(isinstance(t, str) and "NÃO AVALIADO" in t for t in textos)
+
+
+def test_render_fluxo_caixa_prints_the_exact_installments():
+    from concilium.infrastructure.adapters.excel.sheets.analise import render_fluxo_caixa
+    from tests.support.exact_financial import canonical, evaluated_resultado
+
+    wb = Workbook()
+    render_fluxo_caixa(wb, canonical(evaluated_resultado()))
+    textos = [c.value for row in wb["ANALISE.FC_CAIXA"].iter_rows() for c in row if c.value is not None]
+    # n = 1 mês de execução: receita 0 em 2025-12 e o preço inteiro (159/5) em 2026-01
+    assert {"2025-12", "2026-01", "159/5", "63/10"} <= set(textos)
+    assert not any(isinstance(t, str) and "NÃO AVALIADO" in t for t in textos)
+
+
+def test_render_fluxo_caixa_without_exact_result_shows_only_the_notice():
+    from concilium.infrastructure.adapters.excel.sheets.analise import render_fluxo_caixa
+
+    wb = Workbook()
+    render_fluxo_caixa(wb, _Empty())
+    textos = [c.value for row in wb["ANALISE.FC_CAIXA"].iter_rows() for c in row if c.value is not None]
+    assert any("NÃO AVALIADO" in str(t) for t in textos)
+    assert not any(isinstance(t, (int, float)) for t in textos)

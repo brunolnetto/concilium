@@ -12,6 +12,7 @@ from concilium.domain.models.canonical import CanonicalModel
 
 from .sheets.analise import (
     render_curva_abc,
+    render_fluxo_caixa,
     render_histograma_eq,
     render_histograma_mo,
     render_s_curve,
@@ -96,7 +97,7 @@ class ExcelRenderer:
             indiretos_refs=indiretos_refs,
             planejamento_total_row=planejamento_total_row,
         )
-        render_nao_avaliado(self.wb, "ANALISE.FC_CAIXA")  # #231
+        render_fluxo_caixa(self.wb, self.canonical)  # #231: fluxo de caixa exato (P23 N17)
         render_referencia(self.wb, self.canonical)
         render_histograma_eq(self.wb, self.canonical)
         render_histograma_mo(self.wb, self.canonical)

@@ -1,0 +1,600 @@
+{
+  "protocol": "formalism-cash-flow/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "43f67b2ecc4369eea408ccf06965b9515f1d8658",
+    "clauses": [
+      "N17",
+      "N17.1",
+      "N17.2",
+      "N17.3",
+      "N17.4"
+    ],
+    "scope": "exact cash flow: S-curve expense by month and equal installments of the certified price with a one-month lag, fail-closed",
+    "rounding": "none (exact rationals)"
+  },
+  "vectors": [
+    {
+      "case_id": "fixture_one_month",
+      "hand_check": "fixture: one execution month 2025-12 (W01 Monday 2025-12-29), n = 1; revenue 0 then 159/5; expense 51/2; exposure peaks 51/2 in 2025-12; final balance 159/5 - 51/2 = 63/10 (N17.2-N17.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "14",
+            "consumable_v": "5/2",
+            "indirect": "9"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "14"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "9"
+          },
+          {
+            "week": "2026-W01",
+            "category": "MAT",
+            "amount": "5/2"
+          }
+        ],
+        "direct_cost": "33/2",
+        "total_cost": "51/2",
+        "price": "159/5"
+      },
+      "expected": {
+        "schema": "concilium.exact-cash-flow.v1",
+        "status": "AVALIADO",
+        "preco": "159/5",
+        "custo_total": "51/2",
+        "n_meses_execucao": 1,
+        "parcela": "159/5",
+        "exposicao_maxima": "51/2",
+        "mes_exposicao_maxima": "2025-12",
+        "saldo_final": "63/10",
+        "meses": [
+          {
+            "mes": "2025-12",
+            "receita": "0",
+            "despesa": "51/2",
+            "saldo": "-51/2",
+            "receita_acumulada": "0",
+            "despesa_acumulada": "51/2",
+            "saldo_acumulado": "-51/2",
+            "exposicao": "51/2"
+          },
+          {
+            "mes": "2026-01",
+            "receita": "159/5",
+            "despesa": "0",
+            "saldo": "159/5",
+            "receita_acumulada": "159/5",
+            "despesa_acumulada": "51/2",
+            "saldo_acumulado": "63/10",
+            "exposicao": "-63/10"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "two_months_with_lag",
+      "hand_check": "months 2025-12 (12) and 2026-01 (28), n = 2, price 50: installment 25 in 2026-01 and 2026-02; balances -12, -3, 25; exposure 12, 15, -10 -> max 15 in 2026-01; final 10 (N17.3/N17.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40",
+        "price": "50"
+      },
+      "expected": {
+        "schema": "concilium.exact-cash-flow.v1",
+        "status": "AVALIADO",
+        "preco": "50",
+        "custo_total": "40",
+        "n_meses_execucao": 2,
+        "parcela": "25",
+        "exposicao_maxima": "15",
+        "mes_exposicao_maxima": "2026-01",
+        "saldo_final": "10",
+        "meses": [
+          {
+            "mes": "2025-12",
+            "receita": "0",
+            "despesa": "12",
+            "saldo": "-12",
+            "receita_acumulada": "0",
+            "despesa_acumulada": "12",
+            "saldo_acumulado": "-12",
+            "exposicao": "12"
+          },
+          {
+            "mes": "2026-01",
+            "receita": "25",
+            "despesa": "28",
+            "saldo": "-3",
+            "receita_acumulada": "25",
+            "despesa_acumulada": "40",
+            "saldo_acumulado": "-15",
+            "exposicao": "15"
+          },
+          {
+            "mes": "2026-02",
+            "receita": "25",
+            "despesa": "0",
+            "saldo": "25",
+            "receita_acumulada": "50",
+            "despesa_acumulada": "40",
+            "saldo_acumulado": "10",
+            "exposicao": "-10"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "gap_month_is_filled",
+      "hand_check": "weeks in 2026-01 and 2026-04: months Jan..Apr, n = 4, price 40 -> installment 10 for Feb..May; Feb, Mar expense 0 (N17.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W02",
+            "contractual_k": "8",
+            "consumable_v": "0",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W15",
+            "contractual_k": "8",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W02",
+            "category": "MO",
+            "amount": "8"
+          },
+          {
+            "week": "2026-W15",
+            "category": "MO",
+            "amount": "8"
+          }
+        ],
+        "direct_cost": "16",
+        "total_cost": "16",
+        "price": "40"
+      },
+      "expected": {
+        "schema": "concilium.exact-cash-flow.v1",
+        "status": "AVALIADO",
+        "preco": "40",
+        "custo_total": "16",
+        "n_meses_execucao": 4,
+        "parcela": "10",
+        "exposicao_maxima": "8",
+        "mes_exposicao_maxima": "2026-01",
+        "saldo_final": "24",
+        "meses": [
+          {
+            "mes": "2026-01",
+            "receita": "0",
+            "despesa": "8",
+            "saldo": "-8",
+            "receita_acumulada": "0",
+            "despesa_acumulada": "8",
+            "saldo_acumulado": "-8",
+            "exposicao": "8"
+          },
+          {
+            "mes": "2026-02",
+            "receita": "10",
+            "despesa": "0",
+            "saldo": "10",
+            "receita_acumulada": "10",
+            "despesa_acumulada": "8",
+            "saldo_acumulado": "2",
+            "exposicao": "-2"
+          },
+          {
+            "mes": "2026-03",
+            "receita": "10",
+            "despesa": "0",
+            "saldo": "10",
+            "receita_acumulada": "20",
+            "despesa_acumulada": "8",
+            "saldo_acumulado": "12",
+            "exposicao": "-12"
+          },
+          {
+            "mes": "2026-04",
+            "receita": "10",
+            "despesa": "8",
+            "saldo": "2",
+            "receita_acumulada": "30",
+            "despesa_acumulada": "16",
+            "saldo_acumulado": "14",
+            "exposicao": "-14"
+          },
+          {
+            "mes": "2026-05",
+            "receita": "10",
+            "despesa": "0",
+            "saldo": "10",
+            "receita_acumulada": "40",
+            "despesa_acumulada": "16",
+            "saldo_acumulado": "24",
+            "exposicao": "-24"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "installment_is_exact_not_floored",
+      "hand_check": "n = 3 months, price 100 -> installment 100/3 (no floor, no residue month adjustment); sum of revenue = 100 (N17.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W02",
+            "contractual_k": "1",
+            "consumable_v": "0",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W06",
+            "contractual_k": "1",
+            "consumable_v": "0",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W10",
+            "contractual_k": "1",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W02",
+            "category": "MO",
+            "amount": "1"
+          },
+          {
+            "week": "2026-W06",
+            "category": "MO",
+            "amount": "1"
+          },
+          {
+            "week": "2026-W10",
+            "category": "MO",
+            "amount": "1"
+          }
+        ],
+        "direct_cost": "3",
+        "total_cost": "3",
+        "price": "100"
+      },
+      "expected": {
+        "schema": "concilium.exact-cash-flow.v1",
+        "status": "AVALIADO",
+        "preco": "100",
+        "custo_total": "3",
+        "n_meses_execucao": 3,
+        "parcela": "100/3",
+        "exposicao_maxima": "1",
+        "mes_exposicao_maxima": "2026-01",
+        "saldo_final": "97",
+        "meses": [
+          {
+            "mes": "2026-01",
+            "receita": "0",
+            "despesa": "1",
+            "saldo": "-1",
+            "receita_acumulada": "0",
+            "despesa_acumulada": "1",
+            "saldo_acumulado": "-1",
+            "exposicao": "1"
+          },
+          {
+            "mes": "2026-02",
+            "receita": "100/3",
+            "despesa": "1",
+            "saldo": "97/3",
+            "receita_acumulada": "100/3",
+            "despesa_acumulada": "2",
+            "saldo_acumulado": "94/3",
+            "exposicao": "-94/3"
+          },
+          {
+            "mes": "2026-03",
+            "receita": "100/3",
+            "despesa": "1",
+            "saldo": "97/3",
+            "receita_acumulada": "200/3",
+            "despesa_acumulada": "3",
+            "saldo_acumulado": "191/3",
+            "exposicao": "-191/3"
+          },
+          {
+            "mes": "2026-04",
+            "receita": "100/3",
+            "despesa": "0",
+            "saldo": "100/3",
+            "receita_acumulada": "100",
+            "despesa_acumulada": "3",
+            "saldo_acumulado": "97",
+            "exposicao": "-97"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "price_absent",
+      "hand_check": "S-curve evaluated but no recorded price -> PRECO_AUSENTE (N17.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40",
+        "price": null
+      },
+      "expected": {
+        "schema": "concilium.exact-cash-flow.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PRECO_AUSENTE",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "price_not_positive",
+      "hand_check": "price 0 -> PRECO_AUSENTE (N17.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40",
+        "price": "0"
+      },
+      "expected": {
+        "schema": "concilium.exact-cash-flow.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PRECO_AUSENTE",
+            "detail": "0"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "s_curve_not_evaluated_passes_reasons",
+      "hand_check": "S-curve CURVA_S_INCOERENTE -> cash flow NOT_EVALUATED with the same reason (N17.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "41",
+        "price": "50"
+      },
+      "expected": {
+        "schema": "concilium.exact-cash-flow.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CURVA_S_INCOERENTE",
+            "detail": "totals"
+          }
+        ]
+      }
+    }
+  ]
+}

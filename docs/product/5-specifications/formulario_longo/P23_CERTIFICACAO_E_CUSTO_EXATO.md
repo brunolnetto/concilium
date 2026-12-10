@@ -204,7 +204,7 @@ Evidência: oráculo `missing_contract_terms` (`not_evaluated_reason_reference.p
 | `diagnostico_pe` | nulo | diagnóstico e backtracking de PE | #227 |
 | `backtracking_pe` | nulo | diagnóstico e backtracking de PE | #227 |
 | `curva_abc_insumo` | nulo | curva ABC | #230 — reconstruída (N15), derivada sob demanda e nunca persistida |
-| `s_curve` | nulo | curva S de custo | #231 — reconstruída (N16), derivada sob demanda e nunca persistida |
+| `s_curve` | nulo | curva S de custo e fluxo de caixa | #231 — reconstruídos (N16, N17), derivados sob demanda e nunca persistidos |
 | `cubo_analitico` | nulo | cubo analítico (custos e margens) | #232 |
 | `memorial_calculo_bdi` | nulo | memorial de BDI | #233 — reconstruído (N14), derivado sob demanda e nunca persistido |
 
@@ -290,3 +290,17 @@ A curva S de custo é derivada **sob demanda** dos saldos semanais exatos do P20
 **N16.4 — face `s_curve_custo` do cubo.** A face agrupa as semanas da curva em períodos (`semana`, `mes`, `bimestre`, `trimestre`, `semestre`, `ano`), cada semana no período que contém a sua segunda-feira ISO; por período `custo` é a soma exata e `acumulado`/`pct_acumulado` são os da última semana do período. Os primeiros `top_n` períodos são listados; fora do estado `AVALIADO` a face volta sem linhas, com os motivos.
 
 Evidência: oráculo `s_curve_reference.py` e vetor `economic_s_curve_v1.json`; paridade com `build_exact_s_curve` sobre os saldos reais do adaptador P21 e E2E ouro.
+
+## N17 — fluxo de caixa exato (#231)
+
+O fluxo de caixa é derivado **sob demanda** da curva S exata (N16) e do preço certificado; não é persistido. Regra de receita (decisão do dono do produto, 2026-12-10): **parcelas mensais iguais do preço exato**, com um mês de defasagem — a regra legada de parcelas sobre o preço com BDI, agora sobre o preço certificado e sem arredondamento.
+
+**N17.1 — estado.** O fluxo é `AVALIADO` somente se a curva S está `AVALIADO` (N16.1) e o resultado registra o preço `M = pricing_diagnostics.operational_price > 0`. Caso contrário é `NOT_EVALUATED` com os motivos da curva S ou `PRECO_AUSENTE`.
+
+**N17.2 — meses.** Os meses de execução são os meses civis `AAAA-MM` da primeira à última semana da curva S, cada semana no mês da sua segunda-feira ISO (N16.4), sem lacunas; `n` é o número desses meses. O fluxo tem `n + 1` meses: os `n` de execução e o mês seguinte ao último.
+
+**N17.3 — receita e despesa.** Receita: `0` no mês 1 e `M / n` em cada mês de `2` a `n + 1` (exato; `Σ receita = M`). Despesa: a soma exata do `custo` das semanas da curva S no mês; `0` no mês `n + 1` (`Σ despesa = custo total`).
+
+**N17.4 — saldos e exposição.** Por mês: `saldo = receita − despesa`, `receita_acumulada`, `despesa_acumulada`, `saldo_acumulado = receita_acumulada − despesa_acumulada` e `exposicao = despesa_acumulada − receita_acumulada`. Métricas: `parcela = M / n`; `exposicao_maxima = max(0, max exposicao)` e o primeiro mês em que ocorre (nulo se nunca positiva); `saldo_final = M − custo total`.
+
+Evidência: oráculo `cash_flow_reference.py` e vetor `economic_cash_flow_v1.json`; paridade com `build_exact_cash_flow` e E2E ouro.

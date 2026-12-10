@@ -147,26 +147,39 @@ def _build_graficos_section(canonical_in: CanonicalModel, eap_by_item_id: dict, 
         for wk, dist in act.distribuicao_semanal.items():
             _bgs_accumulate_week(wk, dist, eq, equip_totals, mo_totals, min_units, equip_by_id, mo_by_funcao)
     graficos = _bgs_build_graficos_dict(equip_totals, mo_totals, gantt_tasks, equip_by_id, mo_by_funcao)
-    # #222: fluxo de caixa (#231) e painel de equilíbrio (#225) ainda são calculados sobre os
-    # campos financeiros legados — o documento traz só o aviso, sem série nem gráfico.
+    # #231 (P23 N17): fluxo de caixa exato. #222: o painel de equilíbrio (#225) ainda é
+    # calculado sobre os campos legados — só o aviso, sem série nem gráfico.
     from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
 
-    graficos["nao_avaliados"] = {
-        "financeiro": analise_nao_avaliada("fluxo_caixa"),
-        "painel_equilibrio": analise_nao_avaliada("alavancas_equilibrio"),
-    }
+    graficos["nao_avaliados"] = {"painel_equilibrio": analise_nao_avaliada("alavancas_equilibrio")}
+    _bgs_add_financeiro_exato(graficos, canonical_in)
     return graficos
 
 
+def _bgs_add_financeiro_exato(graficos: dict, canonical_in: CanonicalModel) -> None:
+    """Série ``financeiro`` do fluxo de caixa exato (P23 N17); fora de ``AVALIADO`` só o aviso.
 
+    As listas numéricas são aproximações de exibição; ``exato`` traz os racionais.
+    """
+    from concilium.application.scheduling.exact_cash_flow import build_exact_cash_flow
+    from concilium.application.scheduling.exact_financial_view import display_float
 
-
-
-
-
-
-
-
-
-
-
+    fluxo = build_exact_cash_flow(canonical_in)
+    if fluxo["status"] != "AVALIADO":
+        motivos = "; ".join(str(m.get("message") or m.get("code")) for m in fluxo.get("motivos") or [])
+        graficos["nao_avaliados"]["financeiro"] = {
+            "analise": "Fluxo de caixa",
+            "status": "NOT_EVALUATED",
+            "motivo": motivos or "Fluxo de caixa exato não avaliado (P23 N17).",
+            "rebuild_issue": None,
+        }
+        return
+    meses = fluxo["meses"]
+    graficos["financeiro"] = {
+        "labels": [m["mes"] for m in meses],
+        "receita": [display_float(m["receita"]) for m in meses],
+        "despesa": [display_float(m["despesa"]) for m in meses],
+        "saldo": [display_float(m["saldo"]) for m in meses],
+        "exposicao": [display_float(m["exposicao"]) for m in meses],
+        "exato": {k: v for k, v in fluxo.items() if k != "schema"},
+    }

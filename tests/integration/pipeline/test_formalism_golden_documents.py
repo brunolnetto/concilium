@@ -220,3 +220,27 @@ def test_s_curve_is_evaluated_and_reaches_the_certified_cost(golden: dict[str, A
     values = [c.value for row in wb["ANALISE.S_CURVE"].iter_rows() for c in row if c.value is not None]
     assert s_curve["semanas"][-1]["acumulado"] in values
     assert not any(isinstance(v, str) and "NÃO AVALIADO" in v for v in values)
+
+
+def test_cash_flow_is_evaluated_with_equal_installments_of_the_certified_price(golden: dict[str, Any]) -> None:
+    """#231 (P23 N17): on the golden runs the exact cash flow is evaluated, revenue is the
+    certified price in equal lagged installments, expense is the certified cost, it matches
+    the independent oracle and ANALISE.FC_CAIXA prints it."""
+    from openpyxl import load_workbook
+
+    from concilium.application.scheduling.exact_cash_flow import build_exact_cash_flow
+    from concilium.application.scheduling.exact_s_curve import build_exact_s_curve
+    from tests.reference_formalism.cash_flow_reference import flow
+
+    canonical = golden["canonical"]
+    fluxo = build_exact_cash_flow(canonical)
+    assert fluxo["status"] == "AVALIADO", fluxo.get("motivos")
+    assert sum(Fraction(m["receita"]) for m in fluxo["meses"]) == golden["price"]
+    assert sum(Fraction(m["despesa"]) for m in fluxo["meses"]) == golden["cost"]
+    assert Fraction(fluxo["saldo_final"]) == golden["price"] - golden["cost"]
+    assert fluxo == flow(build_exact_s_curve(canonical), canonical.resultado.pricing_diagnostics["operational_price"])
+
+    wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
+    values = [c.value for row in wb["ANALISE.FC_CAIXA"].iter_rows() for c in row if c.value is not None]
+    assert fluxo["parcela"] in values and fluxo["saldo_final"] in values
+    assert not any(isinstance(v, str) and "NÃO AVALIADO" in v for v in values)
