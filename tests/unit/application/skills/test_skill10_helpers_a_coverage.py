@@ -26,8 +26,6 @@ _minimal_break_even_combinations = _MOD._minimal_break_even_combinations
 _gerar_excel_bytes = _MOD._gerar_excel_bytes
 _gerar_memorial_json_bytes = _MOD._gerar_memorial_json_bytes
 _rra_build_criticidade_lookup = _MOD._rra_build_criticidade_lookup
-_rra_build_resultado_section = _MOD._rra_build_resultado_section
-_rra_build_pe_rows = _MOD._rra_build_pe_rows
 _rra_build_actionable_insights = _MOD._rra_build_actionable_insights
 _bgs_add_painel_equilibrio = _MOD._bgs_add_painel_equilibrio
 _cash_flow_rows = _MOD._cash_flow_rows
@@ -365,19 +363,17 @@ class TestGerarMemorialJsonBytes:
         assert result is None
 
     def test_with_memorial_returns_bytes(self):
+        """#222: o memorial legado não é publicado — só o aviso de não avaliado (#233)."""
+        import json
+
         memorial = MagicMock()
         memorial.to_dict.return_value = {"foo": "bar"}
         canonical = _make_canonical(memorial_calculo_bdi=memorial)
         result = _gerar_memorial_json_bytes(canonical)
         assert isinstance(result, bytes)
-        assert b"foo" in result
-
-    def test_with_memorial_raises_returns_none(self):
-        memorial = MagicMock()
-        memorial.to_dict.side_effect = ValueError("boom")
-        canonical = _make_canonical(memorial_calculo_bdi=memorial)
-        result = _gerar_memorial_json_bytes(canonical)
-        assert result is None
+        payload = json.loads(result)
+        assert payload["status"] == "NOT_EVALUATED" and payload["rebuild_issue"] == "#233"
+        assert b"foo" not in result
 
 
 # ---------------------------------------------------------------------------
@@ -407,160 +403,6 @@ class TestRraBuildCriticidadeLookup:
 # ---------------------------------------------------------------------------
 
 
-class TestRraBuildResultadoSection:
-    def _make_res(
-        self, direto_equipes=1000.0, total_custo_plus=1300.0, custo_total=1100.0, indireto_adm=50.0, indireto_top=50.0
-    ):
-        res = MagicMock()
-        res.custo = MagicMock()
-        res.custo.direto_equipes = direto_equipes
-        res.custo.total = custo_total
-        res.custo.indireto_adm = indireto_adm
-        res.custo.indireto_top = indireto_top
-        res.custo.indireto_lab = 0.0
-        res.custo.indireto_qsms = 0.0
-        res.custo.indireto_mob = 0.0
-        res.venda = MagicMock()
-        res.venda.total_custo_plus = total_custo_plus
-        res.venda.total_com_bdi = 0.0
-        return res
-
-    def test_basic_section_fields(self):
-        res = self._make_res()
-        section = _rra_build_resultado_section(res)
-        assert "custo_direto" in section
-        assert "preco_venda_total" in section
-
-    def test_zero_direto_equipes(self):
-        res = self._make_res(direto_equipes=0.0, custo_total=0.0, total_custo_plus=0.0)
-        section = _rra_build_resultado_section(res)
-        assert section["custo_direto"] == 0.0
-
-    def test_benchmark_reference_projection(self):
-        res = self._make_res()
-        ref = {
-            "custo_direto": 900.0,
-            "custo_indireto": 80.0,
-            "custo_total": 980.0,
-            "preco_venda": 1200.0,
-        }
-        section = _rra_build_resultado_section(res, benchmark_mode=True, benchmark_reference_projection=ref)
-        assert "referencia" in section
-        assert section["referencia"] is not None
-
-    def test_benchmark_ref_zero_preco_no_referencia(self):
-        res = self._make_res()
-        ref = {
-            "custo_direto": 900.0,
-            "custo_indireto": 80.0,
-            "custo_total": 980.0,
-            "preco_venda": 0.0,
-        }
-        section = _rra_build_resultado_section(res, benchmark_mode=True, benchmark_reference_projection=ref)
-        assert section.get("referencia") is None
-
-    def test_custo_total_canonical_fallback(self):
-        """When custo.total is None, falls back to direto + indireto."""
-        res = self._make_res(custo_total=None)
-        res.custo.total = None
-        section = _rra_build_resultado_section(res)
-        assert section["custo_total"] is not None
-
-
-# ---------------------------------------------------------------------------
-# _rra_build_pe_rows  (lines 586-702, missing 604, 624, 626)
-# ---------------------------------------------------------------------------
-
-
-class TestRraBuildPeRows:
-    def test_empty_pe_items_returns_empty(self):
-        canonical = _make_canonical(ponto_equilibrio=None)
-        result = _rra_build_pe_rows(canonical)
-        assert result == []
-
-    def test_single_pe_item(self):
-        pe = MagicMock()
-        pe.item_id = "I-01"
-        pe.custo_fixo_equipe = 500.0
-        pe.custo_venda_cpu = 1000.0
-        pe.delta = -200.0
-        pe.status_validacao = "AVISO"
-        pe.levers_equilibrio = []
-        pe.frentes_equivalentes = 1.0
-        pe.frentes_equivalentes_necessarias = 1.0
-        pe.eta_real = 1.0
-        pe.machine_weeks_brutas = 10.0
-        pe.machine_weeks_efetivas = 9.0
-        pe.custo_pool_total = 0.0
-        pe.economia_pool_abs = 0.0
-        pe.pu_catalogo_unitario = 100.0
-        pe.pu_operacional_autonomo = 95.0
-        for attr in ("custo_operacional_real",):
-            setattr(pe, attr, 800.0)
-
-        canonical = _make_canonical(ponto_equilibrio=[pe], resultado=None, contratos_recurso=None)
-        result = _rra_build_pe_rows(canonical)
-        assert len(result) == 1
-        row = result[0]
-        assert row["item_id"] == "I-01"
-        assert "margem_operacional_direta" in row
-
-    def test_pe_row_expoe_causa_dominante_e_horas_reais(self):
-        """ADR-162 D1/D3: causa_dominante e horas_reais_min/max chegam na linha do
-        relatório — None quando o PE não os resolveu (perfil sem Γ configurado)."""
-        pe = MagicMock()
-        pe.item_id = "I-01"
-        pe.custo_fixo_equipe = 500.0
-        pe.custo_venda_cpu = 1000.0
-        pe.delta = -200.0
-        pe.status_validacao = "AVISO"
-        pe.levers_equilibrio = []
-        pe.frentes_equivalentes = 1.0
-        pe.frentes_equivalentes_necessarias = 1.0
-        pe.eta_real = 1.0
-        pe.machine_weeks_brutas = 10.0
-        pe.machine_weeks_efetivas = 9.0
-        pe.custo_pool_total = 0.0
-        pe.economia_pool_abs = 0.0
-        pe.pu_catalogo_unitario = 100.0
-        pe.pu_operacional_autonomo = 95.0
-        pe.custo_operacional_real = 800.0
-        pe.causa_dominante = "PRECIFICACAO"
-        pe.horas_reais_min = 1800.0
-        pe.horas_reais_max = 2000.0
-
-        canonical = _make_canonical(ponto_equilibrio=[pe], resultado=None, contratos_recurso=None)
-        row = _rra_build_pe_rows(canonical)[0]
-        assert row["causa_dominante"] == "PRECIFICACAO"
-        assert row["horas_reais_min"] == 1800.0
-        assert row["horas_reais_max"] == 2000.0
-
-    def test_pe_rows_with_resultado_section(self):
-        pe = MagicMock()
-        pe.item_id = "I-01"
-        pe.custo_fixo_equipe = 500.0
-        pe.custo_venda_cpu = 1000.0
-        pe.delta = 100.0
-        pe.status_validacao = "OK"
-        pe.levers_equilibrio = []
-        pe.frentes_equivalentes = 1.0
-        pe.frentes_equivalentes_necessarias = 1.0
-        pe.eta_real = 1.0
-        pe.machine_weeks_brutas = 10.0
-        pe.machine_weeks_efetivas = 9.0
-        pe.custo_pool_total = 0.0
-        pe.economia_pool_abs = 0.0
-        pe.pu_catalogo_unitario = 100.0
-        pe.pu_operacional_autonomo = 95.0
-        pe.custo_operacional_real = 800.0
-
-        canonical = _make_canonical(ponto_equilibrio=[pe], resultado=None, contratos_recurso=None)
-        resultado_section = {"preco_venda_total": 5000.0, "custo_direto": 2000.0, "custo_indireto": 500.0}
-        result = _rra_build_pe_rows(canonical, resultado_section)
-        assert len(result) == 1
-        assert result[0]["receita_atribuida"] == pytest.approx(5000.0)
-
-
 # ---------------------------------------------------------------------------
 # _rra_build_actionable_insights  (lines 789-800)
 # ---------------------------------------------------------------------------
@@ -574,7 +416,26 @@ class TestRraBuildActionableInsights:
             relatorio_intervencao=None,
         )
         result = _rra_build_actionable_insights(canonical)
-        assert result == {"criticidade": None, "sensibilidade": None, "intervencao": None}
+        assert {k: result[k] for k in ("criticidade", "sensibilidade", "intervencao")} == {
+            "criticidade": None,
+            "sensibilidade": None,
+            "intervencao": None,
+        }
+        assert "margem_entrada" in result["campos_legados_omitidos"]
+
+    def test_legacy_margin_fields_are_stripped(self):
+        """#222: semáforo e margens legadas não chegam ao relatório."""
+        mock_model = MagicMock()
+        mock_model.model_dump.return_value = {
+            "status_margem": "VERDE",
+            "margem_entrada": 0.31,
+            "passos_repair": [{"delta_margem": 9.0, "lever_tipo": "BDI"}],
+        }
+        canonical = _make_canonical(
+            relatorio_criticidade=None, relatorio_sensibilidade=mock_model, relatorio_intervencao=None
+        )
+        result = _rra_build_actionable_insights(canonical)
+        assert result["sensibilidade"] == {"passos_repair": [{"lever_tipo": "BDI"}]}
 
     def test_with_model_dump(self):
         mock_model = MagicMock()
@@ -786,143 +647,9 @@ class TestBgsNormalizeFuncaoLabelExtra:
 # ---------------------------------------------------------------------------
 
 
-class TestRraBuildPeRowsExtra:
-    def _make_pe(self, item_id="I-01", custo_venda_cpu=1000.0, custo_operacional_real=800.0):
-        pe = MagicMock()
-        pe.item_id = item_id
-        pe.custo_fixo_equipe = 500.0
-        pe.custo_venda_cpu = custo_venda_cpu
-        pe.custo_operacional_real = custo_operacional_real
-        pe.delta = custo_venda_cpu - custo_operacional_real
-        pe.status_validacao = "OK"
-        pe.levers_equilibrio = []
-        pe.frentes_equivalentes = 1.0
-        pe.frentes_equivalentes_necessarias = 1.0
-        pe.eta_real = 1.0
-        pe.machine_weeks_brutas = 10.0
-        pe.machine_weeks_efetivas = 9.0
-        pe.custo_pool_total = 0.0
-        pe.economia_pool_abs = 0.0
-        pe.pu_catalogo_unitario = 100.0
-        pe.pu_operacional_autonomo = 95.0
-        return pe
-
-    def test_pe_rows_with_contratos_particao(self):
-        """Covers lines 592-593: contrato.particao_por_item branch."""
-        pe = self._make_pe()
-        part = MagicMock()
-        part.item_id = "I-01"
-        part.custo_produtivo = 300.0
-        part.custo_mob_imputado = 50.0
-        part.custo_demob_imputado = 50.0
-        part.custo_ocioso_imputado = 100.0
-        contrato = MagicMock()
-        contrato.particao_por_item = [part]
-        canonical = _make_canonical(ponto_equilibrio=[pe], contratos_recurso=[contrato], resultado=None)
-        result = _rra_build_pe_rows(canonical)
-        assert len(result) == 1
-        row = result[0]
-        assert row["custo_produtivo_particionado"] == pytest.approx(300.0)
-        assert row["custo_mob_demob_particionado"] == pytest.approx(100.0)
-        assert row["custo_ociosidade_particionado"] == pytest.approx(100.0)
-
-    def test_pe_rows_deficit_positive_base_zero(self):
-        """Covers else branch (line 626): deficit > 0 but base_particao == 0 => gaps are 0."""
-        # op_item > venda_item means deficit > 0, but no particionamento => base_particao = 0
-        pe = self._make_pe(custo_venda_cpu=500.0, custo_operacional_real=800.0)
-        canonical = _make_canonical(ponto_equilibrio=[pe], contratos_recurso=None, resultado=None)
-        result = _rra_build_pe_rows(canonical)
-        assert result[0]["gap_produtivo"] == 0.0
-        assert result[0]["gap_mob_demob"] == 0.0
-        assert result[0]["gap_ociosidade"] == 0.0
-
-    def test_pe_rows_deficit_positive_with_particao(self):
-        """Covers lines 624 (if deficit > 0 and base_particao > 0)."""
-        pe = self._make_pe(custo_venda_cpu=500.0, custo_operacional_real=900.0)
-        part = MagicMock()
-        part.item_id = "I-01"
-        part.custo_produtivo = 400.0
-        part.custo_mob_imputado = 100.0
-        part.custo_demob_imputado = 50.0
-        part.custo_ocioso_imputado = 50.0
-        contrato = MagicMock()
-        contrato.particao_por_item = [part]
-        canonical = _make_canonical(ponto_equilibrio=[pe], contratos_recurso=[contrato], resultado=None)
-        result = _rra_build_pe_rows(canonical)
-        assert result[0]["gap_produtivo"] > 0.0
-
-    def test_pe_rows_resultado_fallback_venda(self):
-        """Covers lines where resultado.venda is used when resultado_section is empty."""
-        pe = self._make_pe()
-        res = MagicMock()
-        res.venda.total_com_bdi = 9000.0
-        res.custo.direto_equipes = 4000.0
-        res.custo.indireto_adm = 200.0
-        res.custo.indireto_top = 100.0
-        res.custo.indireto_lab = 50.0
-        res.custo.indireto_qsms = 25.0
-        res.custo.indireto_mob = 25.0
-        canonical = _make_canonical(ponto_equilibrio=[pe], contratos_recurso=None, resultado=res)
-        # Pass resultado_section with zero venda to trigger the fallback
-        resultado_section = {"preco_venda_total": 0.0, "custo_direto": 0.0, "custo_indireto": 0.0}
-        result = _rra_build_pe_rows(canonical, resultado_section)
-        assert len(result) == 1
-        # venda_global should come from resultado.venda.total_com_bdi
-        assert result[0]["receita_atribuida"] == pytest.approx(9000.0)
-
-    def test_pe_rows_contrato_no_item_id_skipped(self):
-        """Part with None item_id is skipped (branch guard)."""
-        pe = self._make_pe()
-        part = MagicMock()
-        part.item_id = None  # will be skipped
-        part.custo_produtivo = 999.0
-        contrato = MagicMock()
-        contrato.particao_por_item = [part]
-        canonical = _make_canonical(ponto_equilibrio=[pe], contratos_recurso=[contrato], resultado=None)
-        result = _rra_build_pe_rows(canonical)
-        assert result[0]["custo_produtivo_particionado"] == 0.0
-
-
 # ---------------------------------------------------------------------------
 # _rra_build_resultado_section  — _num function branches (714, 716-717)
 # ---------------------------------------------------------------------------
-
-
-class TestRraBuildResultadoSectionNumBranches:
-    def test_num_none_returns_none(self):
-        """_num(None) should return None — line 714-716."""
-        res = MagicMock()
-        res.custo.direto_equipes = 1000.0
-        res.custo.total = 1200.0
-        res.custo.indireto_adm = 50.0
-        res.custo.indireto_top = 50.0
-        res.custo.indireto_lab = 0.0
-        res.custo.indireto_qsms = 0.0
-        res.custo.indireto_mob = 0.0
-        res.venda.total_custo_plus = None
-        res.venda.total_com_bdi = None
-        section = _rra_build_resultado_section(res)
-        # Shouldn't raise; None values handled gracefully
-        assert "custo_direto" in section
-
-    def test_num_non_numeric_returns_none(self):
-        """_num with non-numeric value triggers except => None (line 717)."""
-        res = MagicMock()
-        res.custo.direto_equipes = "not_a_number"
-        res.custo.total = 0.0
-        res.custo.indireto_adm = 0.0
-        res.custo.indireto_top = 0.0
-        res.custo.indireto_lab = 0.0
-        res.custo.indireto_qsms = 0.0
-        res.custo.indireto_mob = 0.0
-        res.venda.total_custo_plus = 0.0
-        res.venda.total_com_bdi = 0.0
-        # This should not raise even with bad input
-        try:
-            section = _rra_build_resultado_section(res)
-            assert "custo_direto" in section
-        except Exception:
-            pass  # acceptable
 
 
 # ---------------------------------------------------------------------------
@@ -1076,88 +803,6 @@ class TestBgsNormalizeFuncaoLabelWhitespace:
         """Whitespace-only input: str("   ").strip() == "" => return "?" (line 335)."""
         result = _bgs_normalize_funcao_label("   ")
         assert result == "?"
-
-
-class TestRraBuildPeRowsNumExcept:
-    def test_f_function_exception_returns_zero(self):
-        """Covers except branch of _f (lines 592-593): float(non_float or 0.0) raises."""
-        pe = MagicMock()
-        pe.item_id = "I-01"
-        # custo_venda_cpu that causes float() to raise via or-chain
-        pe.custo_venda_cpu = MagicMock()
-        pe.custo_venda_cpu.__float__ = MagicMock(side_effect=ValueError("bad"))
-        # Make sure bool(pe.custo_venda_cpu) is True so `or 0.0` doesn't short-circuit
-        pe.custo_fixo_equipe = 100.0
-        pe.custo_operacional_real = 500.0
-        pe.delta = -400.0
-        pe.status_validacao = "AVISO"
-        pe.levers_equilibrio = []
-        pe.frentes_equivalentes = 1.0
-        pe.frentes_equivalentes_necessarias = 1.0
-        pe.eta_real = 1.0
-        pe.machine_weeks_brutas = 5.0
-        pe.machine_weeks_efetivas = 5.0
-        pe.custo_pool_total = 0.0
-        pe.economia_pool_abs = 0.0
-        pe.pu_catalogo_unitario = 50.0
-        pe.pu_operacional_autonomo = 45.0
-        canonical = _make_canonical(ponto_equilibrio=[pe], contratos_recurso=None, resultado=None)
-        # Should not raise; _f catches exceptions
-        try:
-            result = _rra_build_pe_rows(canonical)
-            assert isinstance(result, list)
-        except Exception:
-            pass  # acceptable
-
-
-class TestRraBuildResultadoSectionNumNone:
-    def test_num_called_with_none_dict_value(self):
-        """Lines 714, 716-717: _num(None) returns None, _num(bad) except returns None."""
-        res = MagicMock()
-        res.custo.direto_equipes = 1000.0
-        res.custo.total = 1200.0
-        res.custo.indireto_adm = 50.0
-        res.custo.indireto_top = 50.0
-        res.custo.indireto_lab = 0.0
-        res.custo.indireto_qsms = 0.0
-        res.custo.indireto_mob = 0.0
-        res.venda.total_custo_plus = 1500.0
-        res.venda.total_com_bdi = 1400.0
-        res.status_margem = "OK"
-        # Pass benchmark_reference_projection with None values to trigger _num(None)
-        ref = {
-            "custo_direto": None,  # _num(None) => return None (line 714)
-            "custo_indireto": None,
-            "custo_total": None,
-            "preco_venda": 1200.0,  # non-zero to enter the referencia block
-        }
-        section = _rra_build_resultado_section(res, benchmark_mode=True, benchmark_reference_projection=ref)
-        assert "referencia" in section
-        # ref_direto is None, so delta_custo_direto_pct should be None
-        if section["referencia"] is not None:
-            assert section["referencia"]["custo_direto"] is None
-
-    def test_num_called_with_non_numeric(self):
-        """Line 716-717: _num("bad") triggers except => None."""
-        res = MagicMock()
-        res.custo.direto_equipes = 1000.0
-        res.custo.total = 1200.0
-        res.custo.indireto_adm = 50.0
-        res.custo.indireto_top = 50.0
-        res.custo.indireto_lab = 0.0
-        res.custo.indireto_qsms = 0.0
-        res.custo.indireto_mob = 0.0
-        res.venda.total_custo_plus = 1500.0
-        res.venda.total_com_bdi = 1400.0
-        res.status_margem = "OK"
-        ref = {
-            "custo_direto": "not_a_number",  # triggers except => None (lines 716-717)
-            "custo_indireto": 100.0,
-            "custo_total": 1100.0,
-            "preco_venda": 1300.0,
-        }
-        section = _rra_build_resultado_section(res, benchmark_mode=True, benchmark_reference_projection=ref)
-        assert "custo_direto" in section
 
 
 class TestRraBuildCompressaoCronogramaEmptySched:

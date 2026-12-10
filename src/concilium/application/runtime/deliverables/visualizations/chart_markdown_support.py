@@ -136,6 +136,10 @@ def _render_financial_markdown(graficos: dict) -> list[str]:
     financeiro = graficos.get("financeiro") or {}
     if not isinstance(financeiro, dict):
         return []
+    nao_avaliado = (graficos.get("nao_avaliados") or {}).get("financeiro")
+    if not financeiro and isinstance(nao_avaliado, dict):
+        # #222: fluxo de caixa não avaliado até a reconstrução exata (#231).
+        return ["### Fluxo de Caixa", "", f"_não avaliado_: {nao_avaliado.get('motivo', '')}", ""]
     labels = [str(label) for label in financeiro.get("labels", [])]
     receita = list(financeiro.get("receita", []))
     saldo = list(financeiro.get("saldo", []))

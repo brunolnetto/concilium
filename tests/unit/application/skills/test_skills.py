@@ -879,9 +879,10 @@ class TestSkillAdapterSaidaAgis:
         assert "INDIRETOS" in rel
 
     def test_resultado_financeiro_correto(self, _relatorio):
+        """#222: Resultado só legado (sem ledger exato) → não avaliado, sem os números legados."""
         res = _relatorio.relatorio["RESULTADO"]
-        assert res["margem_pct"] == pytest.approx(0.20)
-        assert res["preco_venda_total"] == pytest.approx(1_000_000.0)
+        assert res["financeiro_exato"] == "NAO_AVALIADO" and res["motivos"]
+        assert "margem_pct" not in res and "preco_venda_total" not in res
 
     def test_falha_sem_resultado_consolidado(self):
         can = _canonical_com_resultado().model_copy(update={"resultado": None})
@@ -896,7 +897,7 @@ class TestSkillAdapterSaidaAgis:
         rows = _relatorio.relatorio["PLANEJAMENTO"]
         assert len(rows) == 1
         row = rows[0]
-        assert "subtotal_com_bdi" in row
+        assert "subtotal_sem_bdi" in row and "subtotal_com_bdi" not in row  # #222
         assert row["quantitativo"] == 80_000
 
 

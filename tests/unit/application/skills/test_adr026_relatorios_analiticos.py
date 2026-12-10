@@ -322,7 +322,7 @@ class TestSkill07CriticidadeEnrichment:
                 assert "criticidade" not in rows[0]
 
     def test_resultado_prefers_operational_direct_cost(self):
-        """Relatório financeiro deve usar custo direto operacional como fonte única."""
+        """#222: o relatório não lê o custo direto legado; sem ledger exato fica não avaliado."""
         from concilium.domain.models.canonical import CustoTotal, Resultado, Venda
 
         mod = _load_skill("09-relatorio-e-artefatos")
@@ -344,8 +344,9 @@ class TestSkill07CriticidadeEnrichment:
         result = mod.run_relatorio_e_artefatos(canonical_in=canonical_in, inputs={}, perfil={})
         relatorio = getattr(result, "relatorio", None)
         assert relatorio is not None
-        assert relatorio["RESULTADO"]["custo_direto"] == 15000.0
-        assert relatorio["RESULTADO"]["custo_direto_fonte"] == "operacional_equipes"
+        # #222: nenhum custo legado (direto_equipes etc.) é lido — sem ledger exato, só motivos.
+        assert relatorio["RESULTADO"]["financeiro_exato"] == "NAO_AVALIADO"
+        assert "custo_direto" not in relatorio["RESULTADO"]
 
 
 # ── render_planejamento: criticidade column ──────────────────────────────────

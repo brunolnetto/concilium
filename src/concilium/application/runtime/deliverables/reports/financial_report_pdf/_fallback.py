@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from io import BytesIO
 
-from ._text_helpers import _brl, _pct, _safe_text
+from ._text_helpers import _safe_text
 
 
 def _draw_fallback_resultado(c, resultado: dict, y: float, mm) -> None:
@@ -15,19 +15,21 @@ def _draw_fallback_resultado(c, resultado: dict, y: float, mm) -> None:
     c.drawString(16 * mm, y, "Resultado Financeiro")
     y -= 8 * mm
 
-    c.setFont("Helvetica", 9)
-    preco_venda = float(resultado.get("preco_venda_total", 0.0) or 0.0)
-    custo_total = float(resultado.get("custo_total", 0.0) or 0.0)
-    resultado_bruto = float(resultado.get("resultado_bruto", 0.0) or 0.0)
-    margem_pct = float(resultado.get("margem_pct", 0.0) or 0.0)
+    from concilium.application.scheduling.exact_financial_document import (
+        is_evaluated,
+        not_evaluated_lines,
+        table_rows,
+    )
 
-    c.drawString(16 * mm, y, f"Preço de venda: {_brl(preco_venda)}")
-    y -= 5 * mm
-    c.drawString(16 * mm, y, f"Custo total: {_brl(custo_total)}")
-    y -= 5 * mm
-    c.drawString(16 * mm, y, f"Resultado: {_brl(resultado_bruto)}")
-    y -= 5 * mm
-    c.drawString(16 * mm, y, f"Margem: {_pct(margem_pct)}")
+    c.setFont("Helvetica", 9)
+    # #222: só a seção exata; não avaliado → motivos, nenhum número.
+    if not is_evaluated(resultado):
+        lines = ["Financeiro exato: não avaliado", *(f"- {line}"[:110] for line in not_evaluated_lines(resultado))]
+    else:
+        lines = [f"{label}: {shown}" for label, shown, _exact in table_rows(resultado)[:7]]
+    for line in lines:
+        c.drawString(16 * mm, y, _safe_text(line))
+        y -= 5 * mm
 
 
 def _draw_fallback_content(c, relatorio: dict, title: str, w: float, h: float, mm) -> None:
@@ -77,5 +79,3 @@ def _render_fallback_pdf(relatorio: dict, title: str) -> bytes | None:
         return fallback_buf.getvalue()
     except Exception:
         return None
-
-

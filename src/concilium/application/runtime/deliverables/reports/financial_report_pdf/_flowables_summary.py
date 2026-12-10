@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ._text_helpers import _brl, _fmt_localizacao, _pct, _safe_text
+from ._text_helpers import _brl, _fmt_localizacao, _safe_text
 
 
 def _build_header_flowables(resumo: dict, meta: dict, title: str, styles: dict, rl: dict) -> list:
@@ -59,21 +59,24 @@ def _build_resultado_financeiro_flowables(resultado: dict, styles: dict, rl: dic
     st_body = styles["body"]
     st_money = styles["money"]
 
-    preco_venda = float(resultado.get("preco_venda_total", 0.0) or 0.0)
-    custo_direto = float(resultado.get("custo_direto", 0.0) or 0.0)
-    custo_indireto = float(resultado.get("custo_indireto", 0.0) or 0.0)
-    custo_total = float(resultado.get("custo_total", 0.0) or 0.0)
-    resultado_bruto = float(resultado.get("resultado_bruto", 0.0) or 0.0)
-    margem_pct = float(resultado.get("margem_pct", 0.0) or 0.0)
+    from concilium.application.scheduling.exact_financial_document import (
+        APROXIMACAO_TEXTO,
+        gate_line,
+        is_evaluated,
+        not_evaluated_lines,
+        table_rows,
+    )
 
-    fin_table_data = [
-        [Paragraph("<b>Indicador</b>", st_body), Paragraph("<b>Valor</b>", st_money)],
-        [Paragraph("Preço de venda (c/ BDI)", st_body), Paragraph(_brl(preco_venda), st_money)],
-        [Paragraph("Custo direto", st_body), Paragraph(_brl(custo_direto), st_money)],
-        [Paragraph("Custo indireto", st_body), Paragraph(_brl(custo_indireto), st_money)],
-        [Paragraph("Custo total", st_body), Paragraph(_brl(custo_total), st_money)],
-        [Paragraph("Resultado bruto", st_body), Paragraph(_brl(resultado_bruto), st_money)],
-        [Paragraph("Margem", st_body), Paragraph(_pct(margem_pct), st_money)],
+    # #222: só a seção exata; não avaliado → motivos, nenhum número.
+    if not is_evaluated(resultado):
+        notice = "<b>Financeiro exato não avaliado.</b> Nenhum valor é exibido sem o ledger exato.<br/>" + "<br/>".join(
+            f"• {_safe_text(line)}" for line in not_evaluated_lines(resultado)
+        )
+        return [KeepTogether([Paragraph("Resultado Financeiro (exato)", styles["h2"]), Paragraph(notice, st_body)])]
+    fin_table_data = [[Paragraph("<b>Indicador</b>", st_body), Paragraph("<b>Valor</b>", st_money)]]
+    fin_table_data += [
+        [Paragraph(_safe_text(label), st_body), Paragraph(_safe_text(shown), st_money)]
+        for label, shown, _exact in table_rows(resultado)
     ]
 
     fin_tbl = Table(fin_table_data, colWidths=[usable_w * 0.62, usable_w * 0.38])
@@ -93,70 +96,20 @@ def _build_resultado_financeiro_flowables(resultado: dict, styles: dict, rl: dic
         )
     )
     # Issue 4: KeepTogether para não separar título da tabela
-    return [KeepTogether([Paragraph("Resultado Financeiro", styles["h2"]), Spacer(1, 1 * mm), fin_tbl])]
+    footer = Paragraph(_safe_text(f"{gate_line(resultado)}. {APROXIMACAO_TEXTO}"), styles["caption"])
+    return [KeepTogether([Paragraph("Resultado Financeiro (exato)", styles["h2"]), Spacer(1, 1 * mm), fin_tbl, footer])]
 
 
 def _build_viabilidade_flowables(ponto_equilibrio: list, styles: dict, rl: dict, usable_w: float) -> list:
-    """Tabela 'Análise de Viabilidade' (Issue 6a)."""
-    if not (isinstance(ponto_equilibrio, list) and ponto_equilibrio):
-        return []
+    """'Análise de Viabilidade': não avaliado até a reconstrução exata do diagnóstico PE (#227, #222)."""
+    from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
 
     Paragraph = rl["Paragraph"]
-    Table = rl["Table"]
-    TableStyle = rl["TableStyle"]
-    KeepTogether = rl["KeepTogether"]
-    Spacer = rl["Spacer"]
-    colors = rl["colors"]
-    ParagraphStyle = rl["ParagraphStyle"]
-    mm = rl["mm"]
-    base = styles["base"]
-
-    st_small = ParagraphStyle("small", parent=base["Normal"], fontName="Helvetica", fontSize=8, leading=10)
-    st_small_right = ParagraphStyle(
-        "small_right", parent=base["Normal"], fontName="Helvetica", fontSize=8, leading=10, alignment=2
-    )
-
-    viab_data = [
-        [
-            Paragraph("<b>Item EAP</b>", st_small),
-            Paragraph("<b>Frentes Nec.</b>", st_small_right),
-            Paragraph("<b>Status</b>", st_small),
-            Paragraph("<b>PU Calibrado</b>", st_small_right),
-        ]
+    motivo = analise_nao_avaliada("ponto_equilibrio")["motivo"]
+    return [
+        Paragraph("Análise de Viabilidade", styles["h2"]),
+        Paragraph(f"<i>não avaliado</i>: {_safe_text(motivo)}", styles["body"]),
     ]
-    for pe in ponto_equilibrio:
-        item_id = _safe_text(pe.get("item_id", "-"))
-        frentes = f"{float(pe.get('frentes_necessarias', 0.0) or 0.0):.3f}"
-        status = _safe_text(pe.get("status_validacao", "-") or "-")
-        pu_cal = _brl(float(pe.get("pu_cat", 0.0) or 0.0))
-        viab_data.append(
-            [
-                Paragraph(item_id, st_small),
-                Paragraph(frentes, st_small_right),
-                Paragraph(status, st_small),
-                Paragraph(pu_cal, st_small_right),
-            ]
-        )
-
-    viab_tbl = Table(
-        viab_data,
-        colWidths=[usable_w * 0.25, usable_w * 0.18, usable_w * 0.22, usable_w * 0.35],
-    )
-    viab_tbl.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#d9e2ec")),
-                ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#bcccdc")),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f5f7fa")]),
-                ("TOPPADDING", (0, 0), (-1, -1), 3),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-                ("LEFTPADDING", (0, 0), (-1, -1), 2),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 2),
-                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ]
-        )
-    )
-    return [KeepTogether([Paragraph("Análise de Viabilidade", styles["h2"]), Spacer(1, 1 * mm), viab_tbl])]
 
 
 def _distribuicao_totais(planejamento: list) -> tuple[float, float, float, float, float]:
@@ -292,5 +245,3 @@ def _build_recomendacoes_flowables(actionable_insights: dict, styles: dict, rl: 
     for i, rec in enumerate(recs[:5]):
         rec_paragraphs.append(Paragraph(f"{i + 1}. {_safe_text(rec)}", styles["body"]))
     return [KeepTogether(rec_paragraphs)]
-
-

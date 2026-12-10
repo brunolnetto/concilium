@@ -59,7 +59,9 @@ class TestPipelineComSamples:
         assert relatorio["resumo"]["projeto"] is not None
         assert len(relatorio["PLANEJAMENTO"]) > 0, "Deve ter planejamento"
         assert len(relatorio["EQUIPE"]) > 0, "Deve ter equipes"
-        assert relatorio["RESULTADO"]["status_margem"] in ("VERDE", "AMARELO", "VERMELHO")
+        # #222: RESULTADO vem só do financeiro exato (avaliado ou com motivos) — sem semáforo legado.
+        assert relatorio["RESULTADO"]["financeiro_exato"] in ("AVALIADO", "NAO_AVALIADO")
+        assert "status_margem" not in relatorio["RESULTADO"]
 
         assert proj.exists(f"v1/{proj.INVOCATIONS_LOG}")
         lines = proj.read_lines(f"v1/{proj.INVOCATIONS_LOG}")
@@ -102,7 +104,7 @@ class TestSkill07OutputFormat:
             assert "cpu_id" in first
             assert "quantitativo" in first
             assert "subtotal_sem_bdi" in first
-            assert "subtotal_com_bdi" in first
+            assert "subtotal_com_bdi" not in first  # #222: c/BDI de catálogo é preço legado
 
         # Seção EQUIPE
         equipe = output["EQUIPE"]
@@ -120,11 +122,11 @@ class TestSkill07OutputFormat:
 
         # Seção RESULTADO
         resultado = output["RESULTADO"]
-        assert "preco_venda_total" in resultado
-        assert "custo_total" in resultado
-        assert "margem_pct" in resultado
-        assert "status_margem" in resultado
-        assert resultado["status_margem"] in ("VERDE", "AMARELO", "VERMELHO")
+        # #222: só o financeiro exato — números exatos quando avaliado, motivos quando não.
+        assert resultado["financeiro_exato"] in ("AVALIADO", "NAO_AVALIADO")
+        assert ("exato" in resultado) == (resultado["financeiro_exato"] == "AVALIADO")
+        for legado in ("preco_venda_total", "custo_total", "margem_pct", "status_margem"):
+            assert legado not in resultado
 
     def test_skill_07_json_serializavel(self, _session_pipeline_sk09):
         """Output do Skill 07 deve ser JSON-serializável."""

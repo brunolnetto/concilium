@@ -127,16 +127,17 @@ def _rcc_build_contratos_dict(contratos_raw: list) -> dict[str, dict]:
 
 
 def _rcc_compute_preco_venda(canonical_in: CanonicalModel) -> float:
-    """Extrai o preço de venda total do resultado, priorizando preco_venda_total."""
-    res = canonical_in.resultado
-    preco_venda = 0.0
-    if res:
-        for attr in ("preco_venda_total", "total_com_bdi"):
-            v = getattr(res, attr, None)
-            if v and float(v) > 0:
-                preco_venda = float(v)
-                break
-    return preco_venda
+    """Preço de venda exato do ledger (#222); 0.0 quando o financeiro exato não foi avaliado."""
+    from concilium.application.scheduling.exact_financial_view import (
+        AVALIADO,
+        build_exact_financial_view,
+        display_float,
+    )
+
+    view = build_exact_financial_view(canonical_in)
+    if view.get("status") != AVALIADO:
+        return 0.0
+    return display_float(view.get("price")) or 0.0
 
 
 def _rcc_serialize_itens(results: list) -> list[dict]:
@@ -347,5 +348,3 @@ def _rra_build_decomposicao_pool(canonical_in: CanonicalModel) -> dict | None:
             "faces causais imputam custo a atividades com baseline autônomo explícito (ADR-086)."
         ),
     }
-
-

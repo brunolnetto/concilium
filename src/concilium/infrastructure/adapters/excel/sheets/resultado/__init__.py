@@ -33,32 +33,18 @@ from ._indiretos import (
     render_indiretos_res,
 )
 from ._referencia import (
-    _build_referencia_bridge_rows,
-    _build_referencia_clima_n4_nota,
     _build_referencia_items,
-    _ref_sv,
-    _render_referencia_bridge_rows,
     _render_referencia_items_rows,
     render_referencia,
 )
 from ._resultado_ml import (
-    _compute_resultado_alavancas,
-    _xl_resultado_cap_giro_rows,
-    _xl_resultado_custo_composicao,
-    _xl_resultado_indirect_cats,
-    _xl_resultado_ref,
     render_resultado_ml,
 )
 
 __all__ = [
-    "_build_referencia_bridge_rows",
-    "_build_referencia_clima_n4_nota",
     "_build_referencia_items",
-    "_compute_resultado_alavancas",
     "_rcr_build_qty_by_item",
     "_rcr_render_item_row",
-    "_ref_sv",
-    "_render_referencia_bridge_rows",
     "_render_referencia_items_rows",
     "_rir_build_lookups",
     "_rir_render_cat_row",
@@ -72,10 +58,6 @@ __all__ = [
     "_xl_dr_totals_row",
     "_xl_dr_write_cell",
     "_xl_dr_write_data_row",
-    "_xl_resultado_cap_giro_rows",
-    "_xl_resultado_custo_composicao",
-    "_xl_resultado_indirect_cats",
-    "_xl_resultado_ref",
     "render_bdi",
     "render_cronograma_res",
     "render_diretos_res",

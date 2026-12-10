@@ -74,25 +74,11 @@ from ._planejamento import (  # ty: ignore[import-not-found]
 )
 from ._relatorio_pe import (  # ty: ignore[import-not-found]
     _rra_build_criticidade_lookup,
-    _rra_build_pe_row,
-    _rra_build_pe_rows,
-    _rra_gap_particionado,
-    _rra_particao_by_item,
-    _rra_safe_float,
-    _rra_totais_globais,
 )
 from ._relatorio_resultado import (  # ty: ignore[import-not-found]
     _rra_build_actionable_insights,
     _rra_build_relatorio,
     _rra_build_resultado_section,
-    _rrs_build_referencia,
-    _rrs_compute_core,
-    _rrs_compute_custos,
-    _rrs_compute_razao_margem,
-    _rrs_custo_indireto_calc,
-    _rrs_delta_pct,
-    _rrs_num,
-    _rrs_preco_venda_e_custo_total,
 )
 
 __all__ = [
@@ -149,22 +135,8 @@ __all__ = [
     "_rra_build_compressao_cronograma",
     "_rra_build_criticidade_lookup",
     "_rra_build_decomposicao_pool",
-    "_rra_build_pe_row",
-    "_rra_build_pe_rows",
     "_rra_build_relatorio",
     "_rra_build_resultado_section",
-    "_rra_gap_particionado",
-    "_rra_particao_by_item",
-    "_rra_safe_float",
-    "_rra_totais_globais",
-    "_rrs_build_referencia",
-    "_rrs_compute_core",
-    "_rrs_compute_custos",
-    "_rrs_compute_razao_margem",
-    "_rrs_custo_indireto_calc",
-    "_rrs_delta_pct",
-    "_rrs_num",
-    "_rrs_preco_venda_e_custo_total",
     "_week_to_month",
     "build_relatorio_executivo",
 ]

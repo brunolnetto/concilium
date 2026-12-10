@@ -161,6 +161,53 @@ Os critérios são apenas os estados dos gates P21 (`gates.status`,
 
 | Campanha GO (classificação EF, Pareto, shortlist, cubo, relatórios) | `vetor_EF` só da visão: gates P21, `profit_layer_share`, preço, custo e `cost_ratio_vs_catalog` exatos em `vetor_EF.exato`. EF: não avaliado/`UNKNOWN` → `NAO_AVALIADO`; `FAIL` → `FORA`; `PASS` → custo/catálogo ≤ 1 `DENTRO`, ≤ 11/10 `ATENCAO`, acima `FORA`. Pareto EF só com `PASS` (maior camada de lucro, menor preço); ranking idem. `meta_margem_pct`/`tolerancia_margem` são recusados (CLI/API/MCP). Relatório `concilium.campaign-report.v2`. |
 
-`cost_ratio_vs_catalog` = custo total ÷ benchmark de catálogo (PU×Q), racional exato. Consumidores de documento (Skill09, entregáveis, Excel) e
-as análises de ponto de equilíbrio continuam nos campos legados e são
-tratados nas próximas issues do épico #206 (#222–#233).
+`cost_ratio_vs_catalog` = custo total ÷ benchmark de catálogo (PU×Q), racional exato.
+
+## Consumidores de documento (#222)
+
+Todo documento monta o financeiro a partir de
+`application/scheduling/exact_financial_document.py`, que lê só a visão exata:
+
+- `resultado_section(canonical, benchmark_reference_projection=None)` → bloco
+  `RESULTADO` do `relatorio.json` (schema `concilium.resultado-documento.v2`):
+  `financeiro_exato` (`AVALIADO`/`NAO_AVALIADO`), `exato` (racionais: preço, custos
+  total/direto/indireto, camadas, participação do lucro, mínimo do perfil, catálogo,
+  BDI sobre catálogo, piso ponderado), `valores` (aproximações de exibição), `gates`
+  P21 e `referencia` (confronto com deltas exatos). Não avaliado → só `motivos`.
+- `markdown_lines`, `summary_sentence`, `table_rows`, `gate_line` → markdown, resumo
+  executivo, PDF e Excel mostram as mesmas linhas, com o racional exato ao lado.
+
+Não há `preco_venda_total`, `margem_pct`, `status_margem`, `resultado_bruto` nem
+semáforo em nenhum documento.
+
+| Documento | Fonte |
+|---|---|
+| `relatorio.json` `RESULTADO` | `resultado_section` |
+| `relatorio.md`, `resumo_executivo.md`, `relatorio.pdf` (e fallback) | `markdown_lines`/`summary_sentence`/`table_rows` |
+| Excel `RESULTADO`, `REFERÊNCIA`, KPIs de `INDIRETOS.RES` | `resultado_section` (racional exato na coluna de nota) |
+| Compressão de cronograma (custo semanal) | preço exato ÷ makespan; sem visão avaliada a seção não é gerada |
+| Tabelas de quantitativos (markdown/PDF), `PLANEJAMENTO` do `relatorio.json` | catálogo s/BDI; subtotais e PUs c/BDI de catálogo saíram |
+| `ACTIONABLE_INSIGHTS` | sem `status_margem`, `margem_*`, `delta_margem`, `margem_estimada` (`campos_legados_omitidos`); os modelos são remodelados em #223 |
+
+Análises ainda calculadas sobre os campos legados ficam **não avaliado** (bloco
+`analise_nao_avaliada(chave)`: `status`, `motivo`, `rebuild_issue`), sem número:
+
+| Análise | Onde | Reconstrução |
+|---|---|---|
+| Diagnóstico PE por item, três camadas de PU | `ponto_equilibrio_status`, `PRECO_UNITARIO_TRES_CAMADAS_status`, seção de viabilidade (md/PDF), aba `EQUILIBRIO` | #227 |
+| Alavancas de equilíbrio | `GRAFICOS.nao_avaliados.painel_equilibrio`, resumo executivo, aba `RESULTADO` | #225 |
+| Ponte N1→N3 | aba `REFERÊNCIA` | #226 |
+| Curva ABC | aba `ANALISE.CURVA_ABC` | #230 |
+| Fluxo de caixa / curva S | `GRAFICOS.nao_avaliados.financeiro`, abas `ANALISE.FC_CAIXA`, `ANALISE.S_CURVE`, PNG `scurve_custo` | #231 |
+| Cubo analítico e decomposição de pool | `decomposicao_pool`, aba `CUBO.COMP`, faces em R$ (`cube.FACES_NAO_AVALIADAS`), seção de origem da economia do pool | #232 |
+| Memorial de BDI | `memorial_bdi.json`/`.md`/`.pdf`, aba `MEMORIAL.BDI` | #233 |
+
+As faces físicas do cubo (diesel/combustível em kL, recursos, utilização de pool,
+estoque) continuam. Os construtores analíticos legados permanecem no código só como
+entrada das reconstruções W4; nenhum documento os chama. Os subtotais c/BDI de
+catálogo nas abas operacionais do Excel (`DIRETOS.DET`, `MEMORIAL.CATALOGO`,
+`MEMORIAL.MATERIAIS`) e os preços c/BDI por categoria de `INDIRETOS.RES` são
+tabelas de catálogo, ainda não tratadas nesta fatia.
+
+Aceite golden: `tests/integration/pipeline/test_formalism_golden_documents.py`
+(`relatorio.json`, markdown e Excel com os racionais do certificado P23).
