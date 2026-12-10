@@ -14,12 +14,12 @@ else:
 
 
 # #223: faces físicas (litros de diesel, recursos ativos) seguem; as monetárias ficam
-# NOT_EVALUATED até a reconstrução exata (#231 curva S, #232 cubo).
+# NOT_EVALUATED até a reconstrução exata (#232 cubo).
 FACES_FISICAS = frozenset({"diesel_temporal", "recursos_ativos_tempo"})
 # Faces reconstruídas sobre os ledgers exatos (P23 N15.4): avaliadas por requisição
 # a partir do resultado exato — sem linhas e com motivos quando ele não está avaliado.
-FACES_EXATAS = frozenset({"abc_curva"})
-_ANALISE_POR_FACE = {"s_curve_custo": "curva_s"}
+FACES_EXATAS = frozenset({"abc_curva", "s_curve_custo"})
+_ANALISE_POR_FACE: dict[str, str] = {}
 
 
 def _cubo_nao_avaliado(face: str | None = None) -> dict[str, Any]:
@@ -376,9 +376,14 @@ class _CuboAnaliticoMixin(_Base):
 
         if face in FACES_EXATAS:
             canonical, resolved_version = self._load_canonical_for_version(project_id, version)
-            rows, columns, chart_hint, unit_type, operator_meta = self._resolve_abc_curva_rows(
-                canonical, top_n, abc_threshold_a, abc_threshold_b
-            )
+            if face == "abc_curva":
+                rows, columns, chart_hint, unit_type, operator_meta = self._resolve_abc_curva_rows(
+                    canonical, top_n, abc_threshold_a, abc_threshold_b
+                )
+            else:
+                rows, columns, chart_hint, unit_type, operator_meta = self._resolve_s_curve_rows(
+                    canonical, granularidade, top_n
+                )
             return {
                 "version": resolved_version,
                 "face": face,

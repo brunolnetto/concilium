@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from concilium.domain.models.analytics.analitica import SCurve
 from concilium.domain.models.analytics.cubo_analitico import CuboAnalitico
 from concilium.domain.models.analytics.diagnostico_pe import DiagnosticoPERelatorio
 from concilium.domain.models.campaign.campanha_equipamento import AnaliseFrequenciaCampanhas
@@ -176,7 +175,7 @@ class CanonicalModel(BaseModel):
 
     # ADR-058: Artefatos analíticos do espaço ontológico.
     # #230 (P23 N15): curva ABC derivada sob demanda (`exact_abc_curve`), não persistida.
-    s_curve: "SCurve | None" = None
+    # #231 (P23 N16): curva S de custo derivada sob demanda (`exact_s_curve`), não persistida.
     cubo_analitico: "CuboAnalitico | None" = None  # cubo 4D: categoria×atividade×tempo×BDI
     # Tabela BDI efetiva usada para construir cubo_analitico e calcular preços (skill-06).
     # Persistida para garantir que o lazy-build do serviço e o _build_from_pool (ADR-086)

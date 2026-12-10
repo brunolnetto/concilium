@@ -48,22 +48,6 @@ def _accumulate_tempo_natureza_from_cubo(
     return direto_por_bucket, indireto_por_bucket
 
 
-def _accumulate_tempo_natureza_from_scurve(
-    canonical: Any, granularidade: FaceGranularity
-) -> tuple[dict[str, float], dict[str, float]]:
-    """Fallback: acumula custo direto/indireto por bucket via SCurveBuilder quando cubo não está disponível."""
-    from concilium.domain.services.analytics.s_curve_builder import SCurveBuilder
-
-    direto_por_bucket: dict[str, float] = defaultdict(float)
-    indireto_por_bucket: dict[str, float] = defaultdict(float)
-    s_curve = SCurveBuilder().build(canonical)
-    for agg in s_curve.agregacao_semanal:
-        bucket = bucket_from_week_iso(str(agg.semana_iso), granularidade)
-        direto_por_bucket[bucket] += float(agg.custo_direto_semana or 0.0)
-        indireto_por_bucket[bucket] += float(agg.custo_indireto_semana or 0.0)
-    return direto_por_bucket, indireto_por_bucket
-
-
 def _resolve_tempo_natureza_rows(
     canonical: Any, granularidade: FaceGranularity, top_n: int
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], str]:
@@ -75,7 +59,8 @@ def _resolve_tempo_natureza_rows(
     if cubo_obj is not None and getattr(cubo_obj, "celulas", None):
         direto_por_bucket, indireto_por_bucket = _accumulate_tempo_natureza_from_cubo(cubo_obj, granularidade)
     else:
-        direto_por_bucket, indireto_por_bucket = _accumulate_tempo_natureza_from_scurve(canonical, granularidade)
+        # #231: sem o construtor legado da curva S; a face monetária é NOT_EVALUATED (#232).
+        direto_por_bucket, indireto_por_bucket = {}, {}
 
     all_buckets = sorted(set(direto_por_bucket) | set(indireto_por_bucket))
     rows = [{"periodo": b, "natureza": "direto", "valor_rs": direto_por_bucket.get(b, 0.0)} for b in all_buckets] + [

@@ -204,11 +204,11 @@ Evidência: oráculo `missing_contract_terms` (`not_evaluated_reason_reference.p
 | `diagnostico_pe` | nulo | diagnóstico e backtracking de PE | #227 |
 | `backtracking_pe` | nulo | diagnóstico e backtracking de PE | #227 |
 | `curva_abc_insumo` | nulo | curva ABC | #230 — reconstruída (N15), derivada sob demanda e nunca persistida |
-| `s_curve` | nulo | curva S e fluxo de caixa | #231 |
+| `s_curve` | nulo | curva S de custo | #231 — reconstruída (N16), derivada sob demanda e nunca persistida |
 | `cubo_analitico` | nulo | cubo analítico (custos e margens) | #232 |
 | `memorial_calculo_bdi` | nulo | memorial de BDI | #233 — reconstruído (N14), derivado sob demanda e nunca persistido |
 
-**N12.4 — faces do cubo.** Só as faces físicas são avaliadas: `diesel_temporal` (litros) e `recursos_ativos_tempo` (contagens). As faces monetárias são `NOT_EVALUATED`, sem linhas nem totais, e não reconstroem o cubo: `tempo_natureza`, `tempo_componente`, `categoria_componente` e `atividade_componente` → #232; `abc_curva` → #230 (reconstruída: N15.4); `s_curve_custo` → #231. Uma face fora do contrato é rejeitada.
+**N12.4 — faces do cubo.** Só as faces físicas são avaliadas: `diesel_temporal` (litros) e `recursos_ativos_tempo` (contagens). As faces monetárias são `NOT_EVALUATED`, sem linhas nem totais, e não reconstroem o cubo: `tempo_natureza`, `tempo_componente`, `categoria_componente` e `atividade_componente` → #232; `abc_curva` → #230 (reconstruída: N15.4); `s_curve_custo` → #231 (reconstruída: N16.4). Uma face fora do contrato é rejeitada.
 
 Evidência: oráculo `resultado_exact_only_reference.py` e vetor `economic_resultado_exact_only_v1.json`; paridade com o modelo `Resultado`, a leitura do canônico, o adaptador P21, a Skill 06 e o contrato de projeção do cubo; E2E ouro do canônico persistido.
 
@@ -276,3 +276,17 @@ A curva ABC é derivada **sob demanda** dos lançamentos exatos do P20 registrad
 **N15.4 — face `abc_curva` do cubo.** A face é a mesma curva (mesmos itens, ordem, participações e classes, com os limiares pedidos convertidos exatamente do texto decimal), truncada nos `top_n` primeiros; fora do estado `AVALIADO` volta sem linhas, com os motivos.
 
 Evidência: oráculo `abc_curve_reference.py` e vetor `economic_abc_curve_v1.json`; paridade com `build_exact_abc_curve` sobre os lançamentos reais do adaptador P21 e E2E ouro.
+
+## N16 — curva S de custo exata (#231)
+
+A curva S de custo é derivada **sob demanda** dos saldos semanais exatos do P20 registrados no resultado (`p20_financial_reconciliation.weekly_balances` e `weekly_category_balances`); não é persistida (o `s_curve` legado continua descartado na leitura, N12.3). As contagens físicas de recursos por semana (face `recursos_ativos_tempo`) não fazem parte da curva S e continuam inteiras (#121/#123).
+
+**N16.1 — estado.** A curva é `AVALIADO` somente se o resultado exato está `AVALIADO` (N12.1) e o P20 registra os saldos semanais. Caso contrário é `NOT_EVALUATED` com os motivos do resultado exato (N11) ou `SALDOS_SEMANAIS_AUSENTES`. Com custo total zero não há curva: `NOT_EVALUATED` com `CUSTO_TOTAL_ZERO`.
+
+**N16.2 — semanas.** Cada saldo é uma semana ISO `AAAA-Www` válida, registrada uma única vez, com `direto = contractual_k + consumable_v` e `indireto = indirect`; `custo = direto + indireto`. A série cobre **todas** as semanas ISO da primeira à última registrada; uma semana sem saldo entra com valores zero. O detalhe por categoria de cada semana vem de `weekly_category_balances` e soma o `custo` da semana. São incoerências — `NOT_EVALUATED` com `CURVA_S_INCOERENTE`, sem número algum: semana inválida ou repetida; detalhe por categoria que não soma o custo da semana (ou categoria em semana sem saldo); `Σ direto ≠ pricing_diagnostics.direct_cost`; `Σ custo ≠ pricing_diagnostics.total_cost`.
+
+**N16.3 — acumulados.** Para a semana `k` na ordem cronológica: `acumulado_k = Σ_{j≤k} custo_j` e `pct_acumulado_k = acumulado_k / total` (exatos; o último é `1`, e a sequência é não decrescente).
+
+**N16.4 — face `s_curve_custo` do cubo.** A face agrupa as semanas da curva em períodos (`semana`, `mes`, `bimestre`, `trimestre`, `semestre`, `ano`), cada semana no período que contém a sua segunda-feira ISO; por período `custo` é a soma exata e `acumulado`/`pct_acumulado` são os da última semana do período. Os primeiros `top_n` períodos são listados; fora do estado `AVALIADO` a face volta sem linhas, com os motivos.
+
+Evidência: oráculo `s_curve_reference.py` e vetor `economic_s_curve_v1.json`; paridade com `build_exact_s_curve` sobre os saldos reais do adaptador P21 e E2E ouro.

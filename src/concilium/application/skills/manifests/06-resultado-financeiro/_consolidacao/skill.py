@@ -38,7 +38,6 @@ _ANALISES_LEGADAS: dict[str, str] = {
     "bridge_analysis": "ponte_n1_n4",
     "diagnostico_pe": "diagnostico_pe",
     "backtracking_pe": "diagnostico_pe",
-    "s_curve": "curva_s",
     "cubo_analitico": "cubo_analitico",
 }
 

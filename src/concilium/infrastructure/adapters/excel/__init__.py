@@ -77,7 +77,7 @@ class ExcelRenderer:
         render_calendario_operacional(self.wb, self.canonical)
         render_nao_avaliado(self.wb, "CUBO.COMP")  # #232
         render_curva_abc(self.wb, self.canonical)  # #230: curva ABC exata (P23 N15)
-        render_nao_avaliado(self.wb, "ANALISE.S_CURVE")  # #231
+        render_s_curve(self.wb, self.canonical)  # #231: curva S de custo exata (P23 N16)
         diretos_total_row = render_diretos(self.wb, self.canonical)
         render_diretos_res(self.wb, self.canonical)
         indiretos_refs = render_indiretos_ml(self.wb, self.canonical)

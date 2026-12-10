@@ -2,7 +2,7 @@
   "protocol": "formalism-resultado-exact-only/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "32fe821e15ff2591f6a5abbe5b63a149656b53b6",
+    "baseline_blob": "b8b73251636f5e8a6eaae1461e37ff7883f4c6d8",
     "clauses": ["N11", "N12", "N12.1", "N12.2", "N12.3", "N12.4"],
     "scope": "exact-only result state, legacy keys dropped on read, legacy analytics read empty and NOT_EVALUATED with their rebuild issue, cube face evaluation states",
     "rounding": "n/a (no number is produced)"
@@ -43,9 +43,9 @@
     {"case_id": "abc_is_read_null", "hand_check": "legacy curva_abc_insumo is dropped on read; the curve is rebuilt and derived on demand (N12.3 -> N15, #230).",
      "case": {"kind": "read_analytic", "field": "curva_abc_insumo", "persisted": {"itens": []}},
      "expected": {"value": null, "status": "DERIVED_ON_DEMAND", "norm": "N15"}},
-    {"case_id": "s_curve_is_read_null", "hand_check": "s_curve -> null and #231 (N12.3).",
+    {"case_id": "s_curve_is_read_null", "hand_check": "legacy s_curve is dropped on read; the cost S-curve is rebuilt and derived on demand (N12.3 -> N16, #231).",
      "case": {"kind": "read_analytic", "field": "s_curve", "persisted": {"agregacao_semanal": []}},
-     "expected": {"value": null, "status": "NOT_EVALUATED", "rebuild_issue": "#231"}},
+     "expected": {"value": null, "status": "DERIVED_ON_DEMAND", "norm": "N16"}},
     {"case_id": "cube_is_read_null", "hand_check": "cubo_analitico -> null and #232 (N12.3).",
      "case": {"kind": "read_analytic", "field": "cubo_analitico", "persisted": {"celulas": []}},
      "expected": {"value": null, "status": "NOT_EVALUATED", "rebuild_issue": "#232"}},
@@ -74,9 +74,9 @@
     {"case_id": "abc_face_not_evaluated", "hand_check": "ABC face rebuilt on the exact postings, evaluated per request (N12.4 -> N15.4, #230).",
      "case": {"kind": "cube_face", "face": "abc_curva"},
      "expected": {"status": "AVALIADO", "norm": "N15"}},
-    {"case_id": "s_curve_face_not_evaluated", "hand_check": "S-curve face -> #231 (N12.4).",
+    {"case_id": "s_curve_face_not_evaluated", "hand_check": "S-curve face rebuilt on the exact weekly balances, evaluated per request (N12.4 -> N16.4, #231).",
      "case": {"kind": "cube_face", "face": "s_curve_custo"},
-     "expected": {"status": "NOT_EVALUATED", "rebuild_issue": "#231", "rows": [], "totais": null}},
+     "expected": {"status": "AVALIADO", "norm": "N16"}},
     {"case_id": "unknown_face_is_rejected", "hand_check": "outside the projection contract (N12.4).",
      "case": {"kind": "cube_face", "face": "margem_temporal"},
      "expected_error": "unsupported cube face"}

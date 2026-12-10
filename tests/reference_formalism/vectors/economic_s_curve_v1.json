@@ -1,0 +1,1162 @@
+{
+  "protocol": "formalism-s-curve/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "b8b73251636f5e8a6eaae1461e37ff7883f4c6d8",
+    "clauses": [
+      "N16",
+      "N16.1",
+      "N16.2",
+      "N16.3",
+      "N16.4"
+    ],
+    "scope": "exact cost S-curve over the P20 weekly balances: contiguous ISO weeks, exact cumulative cost and share, period face, fail-closed",
+    "rounding": "none (exact rationals)"
+  },
+  "vectors": [
+    {
+      "case_id": "fixture_real_adapter_balances",
+      "hand_check": "W01: k 14 + v 5/2 = direct 33/2, ind 9, cost 51/2 = total; categories EQ 14 + IND 9 + MAT 5/2 = 51/2; pct 1 (N16.2/N16.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "14",
+            "consumable_v": "5/2",
+            "indirect": "9"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "14"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "9"
+          },
+          {
+            "week": "2026-W01",
+            "category": "MAT",
+            "amount": "5/2"
+          }
+        ],
+        "direct_cost": "33/2",
+        "total_cost": "51/2"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "AVALIADO",
+        "total_direto": "33/2",
+        "total_indireto": "9",
+        "total": "51/2",
+        "n_semanas": 1,
+        "semanas": [
+          {
+            "semana": "2026-W01",
+            "direto": "33/2",
+            "indireto": "9",
+            "custo": "51/2",
+            "por_categoria": {
+              "EQ": "14",
+              "IND": "9",
+              "MAT": "5/2"
+            },
+            "acumulado": "51/2",
+            "pct_acumulado": "1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "gap_week_filled_with_zero",
+      "hand_check": "W01 12, W02 25, W03 absent -> 0, W04 3; cumulative 12, 37, 37, 40 of 40 -> 3/10, 37/40, 37/40, 1 (N16.2/N16.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "AVALIADO",
+        "total_direto": "38",
+        "total_indireto": "2",
+        "total": "40",
+        "n_semanas": 4,
+        "semanas": [
+          {
+            "semana": "2026-W01",
+            "direto": "10",
+            "indireto": "2",
+            "custo": "12",
+            "por_categoria": {
+              "EQ": "10",
+              "IND": "2"
+            },
+            "acumulado": "12",
+            "pct_acumulado": "3/10"
+          },
+          {
+            "semana": "2026-W02",
+            "direto": "25",
+            "indireto": "0",
+            "custo": "25",
+            "por_categoria": {
+              "EQ": "20",
+              "MAT": "5"
+            },
+            "acumulado": "37",
+            "pct_acumulado": "37/40"
+          },
+          {
+            "semana": "2026-W03",
+            "direto": "0",
+            "indireto": "0",
+            "custo": "0",
+            "por_categoria": {},
+            "acumulado": "37",
+            "pct_acumulado": "37/40"
+          },
+          {
+            "semana": "2026-W04",
+            "direto": "3",
+            "indireto": "0",
+            "custo": "3",
+            "por_categoria": {
+              "MO": "3"
+            },
+            "acumulado": "40",
+            "pct_acumulado": "1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "year_boundary_weeks_are_consecutive",
+      "hand_check": "2026-W53 then 2027-W01 (2026 has 53 ISO weeks): two consecutive weeks 4 + 4 (N16.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2027-W01",
+            "contractual_k": "4",
+            "consumable_v": "0",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W53",
+            "contractual_k": "4",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W53",
+            "category": "MO",
+            "amount": "4"
+          },
+          {
+            "week": "2027-W01",
+            "category": "MO",
+            "amount": "4"
+          }
+        ],
+        "direct_cost": "8",
+        "total_cost": "8"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "AVALIADO",
+        "total_direto": "8",
+        "total_indireto": "0",
+        "total": "8",
+        "n_semanas": 2,
+        "semanas": [
+          {
+            "semana": "2026-W53",
+            "direto": "4",
+            "indireto": "0",
+            "custo": "4",
+            "por_categoria": {
+              "MO": "4"
+            },
+            "acumulado": "4",
+            "pct_acumulado": "1/2"
+          },
+          {
+            "semana": "2027-W01",
+            "direto": "4",
+            "indireto": "0",
+            "custo": "4",
+            "por_categoria": {
+              "MO": "4"
+            },
+            "acumulado": "8",
+            "pct_acumulado": "1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_by_month",
+      "hand_check": "month of the ISO Monday: W01 (Mon 2025-12-29) -> 2025-12; W02, W03, W04 -> 2026-01: costs 12 and 28, cumulative 12 and 40 (N16.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40",
+        "granularidade": "mes"
+      },
+      "expected": {
+        "curva": {
+          "schema": "concilium.exact-s-curve.v1",
+          "status": "AVALIADO",
+          "total_direto": "38",
+          "total_indireto": "2",
+          "total": "40",
+          "n_semanas": 4,
+          "semanas": [
+            {
+              "semana": "2026-W01",
+              "direto": "10",
+              "indireto": "2",
+              "custo": "12",
+              "por_categoria": {
+                "EQ": "10",
+                "IND": "2"
+              },
+              "acumulado": "12",
+              "pct_acumulado": "3/10"
+            },
+            {
+              "semana": "2026-W02",
+              "direto": "25",
+              "indireto": "0",
+              "custo": "25",
+              "por_categoria": {
+                "EQ": "20",
+                "MAT": "5"
+              },
+              "acumulado": "37",
+              "pct_acumulado": "37/40"
+            },
+            {
+              "semana": "2026-W03",
+              "direto": "0",
+              "indireto": "0",
+              "custo": "0",
+              "por_categoria": {},
+              "acumulado": "37",
+              "pct_acumulado": "37/40"
+            },
+            {
+              "semana": "2026-W04",
+              "direto": "3",
+              "indireto": "0",
+              "custo": "3",
+              "por_categoria": {
+                "MO": "3"
+              },
+              "acumulado": "40",
+              "pct_acumulado": "1"
+            }
+          ]
+        },
+        "face": [
+          {
+            "periodo": "2025-12",
+            "custo": "12",
+            "acumulado": "12",
+            "pct_acumulado": "3/10"
+          },
+          {
+            "periodo": "2026-01",
+            "custo": "28",
+            "acumulado": "40",
+            "pct_acumulado": "1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "face_by_week_top_n",
+      "hand_check": "weekly face truncated to the first 2 periods (N16.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40",
+        "granularidade": "semana",
+        "top_n": 2
+      },
+      "expected": {
+        "curva": {
+          "schema": "concilium.exact-s-curve.v1",
+          "status": "AVALIADO",
+          "total_direto": "38",
+          "total_indireto": "2",
+          "total": "40",
+          "n_semanas": 4,
+          "semanas": [
+            {
+              "semana": "2026-W01",
+              "direto": "10",
+              "indireto": "2",
+              "custo": "12",
+              "por_categoria": {
+                "EQ": "10",
+                "IND": "2"
+              },
+              "acumulado": "12",
+              "pct_acumulado": "3/10"
+            },
+            {
+              "semana": "2026-W02",
+              "direto": "25",
+              "indireto": "0",
+              "custo": "25",
+              "por_categoria": {
+                "EQ": "20",
+                "MAT": "5"
+              },
+              "acumulado": "37",
+              "pct_acumulado": "37/40"
+            },
+            {
+              "semana": "2026-W03",
+              "direto": "0",
+              "indireto": "0",
+              "custo": "0",
+              "por_categoria": {},
+              "acumulado": "37",
+              "pct_acumulado": "37/40"
+            },
+            {
+              "semana": "2026-W04",
+              "direto": "3",
+              "indireto": "0",
+              "custo": "3",
+              "por_categoria": {
+                "MO": "3"
+              },
+              "acumulado": "40",
+              "pct_acumulado": "1"
+            }
+          ]
+        },
+        "face": [
+          {
+            "periodo": "2026-W01",
+            "custo": "12",
+            "acumulado": "12",
+            "pct_acumulado": "3/10"
+          },
+          {
+            "periodo": "2026-W02",
+            "custo": "25",
+            "acumulado": "37",
+            "pct_acumulado": "37/40"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "direct_mismatch",
+      "hand_check": "weeks give direct 38 but recorded direct cost 37 -> CURVA_S_INCOERENTE (N16.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "37",
+        "total_cost": "39"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CURVA_S_INCOERENTE",
+            "detail": "totals"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "total_mismatch",
+      "hand_check": "weeks give total 40 but recorded total cost 41 -> CURVA_S_INCOERENTE (N16.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "41"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CURVA_S_INCOERENTE",
+            "detail": "totals"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "categories_do_not_sum_week",
+      "hand_check": "W02 categories sum 20 != week cost 25 -> CURVA_S_INCOERENTE (N16.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CURVA_S_INCOERENTE",
+            "detail": "categories of 2026-W02"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "category_in_week_without_balance",
+      "hand_check": "category row in W03 that has no balance -> CURVA_S_INCOERENTE (N16.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          },
+          {
+            "week": "2026-W03",
+            "category": "MO",
+            "amount": "0"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CURVA_S_INCOERENTE",
+            "detail": "category week 2026-W03"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "repeated_week",
+      "hand_check": "W01 recorded twice -> CURVA_S_INCOERENTE (N16.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W01",
+            "contractual_k": "0",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CURVA_S_INCOERENTE",
+            "detail": "week 2026-W01"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "invalid_week",
+      "hand_check": "2026-W60 is not an ISO week -> CURVA_S_INCOERENTE (N16.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W60",
+            "contractual_k": "0",
+            "consumable_v": "0",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CURVA_S_INCOERENTE",
+            "detail": "week 2026-W60"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "balances_absent",
+      "hand_check": "evaluated result without weekly balances -> SALDOS_SEMANAIS_AUSENTES (N16.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": null,
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "SALDOS_SEMANAIS_AUSENTES",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "not_evaluated_result_passes_reasons",
+      "hand_check": "exact result NAO_AVALIADO -> NOT_EVALUATED with its reasons (N16.1).",
+      "case": {
+        "financeiro": {
+          "status": "NAO_AVALIADO",
+          "motivos": [
+            {
+              "code": "P21_NAO_AVALIADO",
+              "detail": "missing p21_pricing_evidence"
+            }
+          ]
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "40"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "P21_NAO_AVALIADO",
+            "detail": "missing p21_pricing_evidence"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "zero_total",
+      "hand_check": "single zero week, totals 0 -> CUSTO_TOTAL_ZERO (N16.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "0",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [],
+        "direct_cost": "0",
+        "total_cost": "0"
+      },
+      "expected": {
+        "schema": "concilium.exact-s-curve.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUSTO_TOTAL_ZERO",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "not_evaluated_face_has_no_rows",
+      "hand_check": "face over a NOT_EVALUATED curve -> no rows (N16.4).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "weekly_balances": [
+          {
+            "week": "2026-W01",
+            "contractual_k": "10",
+            "consumable_v": "0",
+            "indirect": "2"
+          },
+          {
+            "week": "2026-W02",
+            "contractual_k": "20",
+            "consumable_v": "5",
+            "indirect": "0"
+          },
+          {
+            "week": "2026-W04",
+            "contractual_k": "3",
+            "consumable_v": "0",
+            "indirect": "0"
+          }
+        ],
+        "weekly_category_balances": [
+          {
+            "week": "2026-W01",
+            "category": "EQ",
+            "amount": "10"
+          },
+          {
+            "week": "2026-W01",
+            "category": "IND",
+            "amount": "2"
+          },
+          {
+            "week": "2026-W02",
+            "category": "EQ",
+            "amount": "20"
+          },
+          {
+            "week": "2026-W02",
+            "category": "MAT",
+            "amount": "5"
+          },
+          {
+            "week": "2026-W04",
+            "category": "MO",
+            "amount": "3"
+          }
+        ],
+        "direct_cost": "38",
+        "total_cost": "41",
+        "granularidade": "mes"
+      },
+      "expected": {
+        "curva": {
+          "schema": "concilium.exact-s-curve.v1",
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "CURVA_S_INCOERENTE",
+              "detail": "totals"
+            }
+          ]
+        },
+        "face": []
+      }
+    }
+  ]
+}

@@ -114,7 +114,6 @@ def test_projection_uses_precomputed_cubo_analitico_without_rebuilding(monkeypat
         ("tempo_componente", "#232"),
         ("categoria_componente", "#232"),
         ("atividade_componente", "#232"),
-        ("s_curve_custo", "#231"),
     ],
 )
 def test_monetary_faces_are_not_evaluated(monkeypatch, face, issue):
@@ -137,7 +136,7 @@ def test_monetary_faces_are_not_evaluated(monkeypatch, face, issue):
 def test_contract_marks_face_status():
     faces = ConciliumService.get_cubo_projection_contract()["faces"]
     avaliadas = {f for f, spec in faces.items() if spec["status"] == "AVALIADO"}
-    assert avaliadas == {"diesel_temporal", "recursos_ativos_tempo", "abc_curva"}
+    assert avaliadas == {"diesel_temporal", "recursos_ativos_tempo", "abc_curva", "s_curve_custo"}
 
 
 def test_abc_face_is_the_exact_curve_without_the_legacy_cube(monkeypatch):

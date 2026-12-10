@@ -1,19 +1,13 @@
 """Tests for ADR-058: Analytical richness of the ontological space.
 
 Covers (the ABC curve is exact since #230: tests/unit/application/scheduling/test_exact_abc_curve_parity.py):
-- SCurve: cumulative invariant, weekly aggregation
-- AgregacaoSemanalEquipamentos: equipment count per week
-- SCurveBuilder: deterministic, handles missing schedule
+- AgregacaoSemanalEquipamentos / build_recursos_ativos_semanais: physical counts per week
+  (the cost S-curve is exact since #231: tests/unit/application/scheduling/test_exact_s_curve_parity.py)
 """
 
 from __future__ import annotations
 
-import math
-
-from concilium.domain.models.analytics.analitica import (
-    SCurve,
-)
-from concilium.domain.services.analytics.s_curve_builder import SCurveBuilder
+from concilium.domain.services.analytics.recursos_ativos_builder import build_recursos_ativos_semanais
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -174,308 +168,63 @@ def _make_canonical(with_schedule: bool = True):
 
 
 # ---------------------------------------------------------------------------
-# SCurveBuilder
+# build_recursos_ativos_semanais — contagens físicas (a curva S de custo é exata, #231)
 # ---------------------------------------------------------------------------
 
 
-class TestSCurveBuilder:
-    def test_builds_successfully_with_schedule(self):
-        canonical = _make_canonical(with_schedule=True)
-        sc = SCurveBuilder().build(canonical)
-        assert isinstance(sc, SCurve)
-        assert len(sc.semanas_iso) > 0
+class TestRecursosAtivosSemanais:
+    def test_builds_one_row_per_scheduled_week(self):
+        rows = build_recursos_ativos_semanais(_make_canonical(with_schedule=True))
+        assert [r.semana_iso for r in rows] == sorted({f"2026-W{w:02d}" for w in [*range(24, 40), *range(34, 46)]})
+        assert [r.semana_offset for r in rows] == list(range(len(rows)))
 
-    def test_cumulative_monotone(self):
-        canonical = _make_canonical(with_schedule=True)
-        sc = SCurveBuilder().build(canonical)
-        prev = 0.0
-        for c in sc.custo_acumulado:
-            assert c >= prev - 1e-6
-            prev = c
+    def test_counts_are_hand_checked(self):
+        rows = {r.semana_iso: r for r in build_recursos_ativos_semanais(_make_canonical(with_schedule=True))}
+        # W24: só eap-01 com 3 equipes x 1 escavadeira
+        assert (rows["2026-W24"].n_equipes_totais, rows["2026-W24"].equipamentos_ativos) == (3, {"EQ-ESCAV-38T": 3})
+        # W34: eap-01 (3 equipes) + eap-02 (2 equipes x escavadeira + trator)
+        w34 = rows["2026-W34"]
+        assert w34.n_equipes_totais == 5
+        assert w34.equipamentos_ativos == {"EQ-ESCAV-38T": 5, "EQ-TRATOR": 2}
+        assert w34.n_equipamentos_unicos == 2
 
-    def test_pct_acumulado_ends_near_one(self):
-        canonical = _make_canonical(with_schedule=True)
-        sc = SCurveBuilder().build(canonical)
-        if sc.pct_acumulado:
-            assert math.isclose(sc.pct_acumulado[-1], 1.0, abs_tol=0.001)
-
-    def test_aggregation_has_equipamentos(self):
-        canonical = _make_canonical(with_schedule=True)
-        sc = SCurveBuilder().build(canonical)
-        # Active weeks should have equipamentos
-        active = [a for a in sc.agregacao_semanal if a.n_equipes_totais > 0]
-        assert len(active) > 0
-        for agr in active:
-            assert agr.n_equipamentos_unicos >= 0
-            assert agr.custo_direto_semana >= 0
-
-    def test_resource_counts_serialize_without_int_float_warnings(self):
-        """Real SCurveBuilder output respects the integer physical-count contract."""
+    def test_counts_are_integral_and_serialize_without_warnings(self):
         from pydantic import TypeAdapter
 
+        from concilium.domain.models.analytics.analitica import AgregacaoSemanalEquipamentos
+
+        rows = build_recursos_ativos_semanais(_make_canonical(with_schedule=True))
+        assert all(type(r.n_equipes_totais) is int and type(r.n_equipamentos_unicos) is int for r in rows)
+        assert all(type(u) is int for r in rows for u in r.equipamentos_ativos.values())
+        adapter = TypeAdapter(tuple[AgregacaoSemanalEquipamentos, ...])
+        restored = adapter.validate_json(adapter.dump_json(rows, warnings="error"))
+        assert restored == rows
+
+    def test_no_monetary_field(self):
+        from dataclasses import fields
+
+        from concilium.domain.models.analytics.analitica import AgregacaoSemanalEquipamentos
+
+        assert not [f.name for f in fields(AgregacaoSemanalEquipamentos) if "custo" in f.name]
+
+    def test_legacy_s_curve_is_dropped_on_read(self):
         canonical = _make_canonical(with_schedule=True)
-        scurve = SCurveBuilder().build(canonical)
-        active = [row for row in scurve.agregacao_semanal if row.n_equipes_totais > 0]
-        assert active
-        assert all(type(row.n_equipes_totais) is int for row in active)
-        assert all(type(units) is int for row in active for units in row.equipamentos_ativos.values())
-        assert all(type(row.n_equipamentos_unicos) is int for row in active)
+        data = canonical.model_dump(mode="json")
+        data["s_curve"] = {"agregacao_semanal": [], "custo_semanal": [1e9]}
+        loaded = type(canonical).model_validate(data)
+        assert "s_curve" not in loaded.model_dump()
 
-        # Unlike suppressing warnings, warnings="error" fails immediately if
-        # any nested field violates its declared physical integer schema.
-        TypeAdapter(SCurve).dump_json(scurve, warnings="error")
-        canonical.model_copy(update={"s_curve": scurve}).model_dump_json(
-            warnings="error"
-        )
+    def test_empty_schedule_returns_no_rows(self):
+        assert build_recursos_ativos_semanais(_make_canonical(with_schedule=False)) == ()
 
-    def test_integer_resource_counts_survive_canonical_roundtrip(self):
-        from pydantic import TypeAdapter
-
-        canonical = _make_canonical(with_schedule=True)
-        canonical.cronograma.scheduled_activities[0].distribuicao_semanal[
-            "2026-W24"
-        ].num_equipes = 2
-        scurve = SCurveBuilder().build(canonical)
-        row = next(row for row in scurve.agregacao_semanal if row.semana_iso == "2026-W24")
-        assert type(row.n_equipes_totais) is int
-        assert row.n_equipes_totais == 2
-        assert row.equipamentos_ativos["EQ-ESCAV-38T"] == 2
-        assert row.n_equipamentos_unicos == 1
-
-        TypeAdapter(SCurve).dump_python(scurve, mode="json", warnings="error")
-        restored_curve = TypeAdapter(SCurve).validate_json(
-            TypeAdapter(SCurve).dump_json(scurve, warnings="error")
-        )
-        restored_row = next(
-            item for item in restored_curve.agregacao_semanal
-            if item.semana_iso == "2026-W24"
-        )
-        # #223: a curva S legada (custo) não sobrevive à leitura do canônico.
-        serialized = canonical.model_copy(update={"s_curve": scurve}).model_dump_json(warnings="error")
-        assert type(canonical).model_validate_json(serialized).s_curve is None
-        assert type(restored_row.n_equipes_totais) is int
-        assert restored_row.n_equipes_totais == 2
-        assert type(restored_row.equipamentos_ativos["EQ-ESCAV-38T"]) is int
-        assert restored_row.equipamentos_ativos["EQ-ESCAV-38T"] == 2
-        assert type(restored_row.n_equipamentos_unicos) is int
-        assert restored_row.n_equipamentos_unicos == 1
-
-    def test_total_matches_sum_of_weekly(self):
-        canonical = _make_canonical(with_schedule=True)
-        sc = SCurveBuilder().build(canonical)
-        computed_total = sum(sc.custo_semanal)
-        assert math.isclose(computed_total, sc.total_custo_direto + sc.total_custo_indireto, rel_tol=0.01)
-
-    def test_empty_schedule_returns_empty(self):
-        canonical = _make_canonical(with_schedule=False)
-        sc = SCurveBuilder().build(canonical)
-        assert sc.total_projeto == 0.0
-        assert len(sc.semanas_iso) == 0
-
-    def test_all_tuples_same_length(self):
-        canonical = _make_canonical(with_schedule=True)
-        sc = SCurveBuilder().build(canonical)
-        n = len(sc.semanas_iso)
-        assert len(sc.custo_semanal) == n
-        assert len(sc.custo_acumulado) == n
-        assert len(sc.pct_acumulado) == n
-        assert len(sc.agregacao_semanal) == n
-
-    def test_to_dict_json_serializable(self):
-        import json
-
-        canonical = _make_canonical(with_schedule=True)
-        sc = SCurveBuilder().build(canonical)
-        d = sc.to_dict()
-        json_str = json.dumps(d, ensure_ascii=False, default=str)
-        assert len(json_str) > 50
-
-    def test_build_uses_pool_costs_when_available(self):
-        """Covers the custo_por_semana_pool non-empty branch in SCurveBuilder.build."""
-        from unittest.mock import patch
-
-        canonical = _make_canonical(with_schedule=True)
-        pool_costs = {"2026-W23": 10000.0, "2026-W24": 20000.0}
-
-        with patch(
-            "concilium.domain.services.analytics.s_curve_builder._scb_collect_direct_costs_pool",
-            return_value=pool_costs,
-        ):
-            sc = SCurveBuilder().build(canonical)
-        assert isinstance(sc, SCurve)
-        # pool costs must be reflected in total
-        assert sc.total_custo_direto >= 0
-
-    def test_build_empty_when_no_schedule_weeks(self):
-        """Covers _scb_collect_semanas returning (None, None) — _empty() branch."""
-
-        canonical = _make_canonical(with_schedule=False)
-        sc = SCurveBuilder().build(canonical)
-        assert sc.total_projeto == 0.0
-        assert sc.semanas_iso == ()
-
-    def test_build_empty_when_activities_have_no_weeks(self):
-        """scheduled_activities is non-empty but every distribuicao_semanal is
-        empty → _scb_collect_semanas returns (None, None) via the build()
-        code path (not just the helper in isolation)."""
-        from concilium.domain.models.canonical import Cronograma, ScheduledActivityCanonical
-
-        canonical = _make_canonical(with_schedule=False)
-        sched_activities = [
-            ScheduledActivityCanonical(
-                activity_id="eap-01",
-                start_week=0,
-                end_week=0,
-                duration_weeks=0,
-                distribuicao_semanal={},
-            ),
-        ]
-        cronograma = Cronograma(
-            algorithm="manual_allocation",
-            quality_score=1.0,
-            makespan_weeks=1,
-            is_feasible=True,
-            scheduled_activities=sched_activities,
-        )
-        canonical = canonical.model_copy(update={"cronograma": cronograma})
-        sc = SCurveBuilder().build(canonical)
-        assert sc.total_projeto == 0.0
-        assert sc.semanas_iso == ()
-
-    def test_build_skips_equipamento_with_blank_equip_id(self):
-        """An EquipamentoEquipeDireta with a falsy equip_id (default "") must
-        not be aggregated into equip_por_semana."""
+    def test_blank_equip_id_is_not_counted(self):
         from concilium.domain.models.canonical import EquipamentoEquipeDireta
 
         canonical = _make_canonical(with_schedule=True)
         equipes = list(canonical.equipes_diretas)
         equipes[0] = equipes[0].model_copy(
-            update={
-                "equipamentos": [
-                    EquipamentoEquipeDireta(
-                        equip_id="",
-                        descricao="Sem ID",
-                        num_unidades=1,
-                        custo_mensal=1000.0,
-                    ),
-                ]
-            }
+            update={"equipamentos": [EquipamentoEquipeDireta(equip_id="", descricao="Sem ID", num_unidades=1)]}
         )
-        canonical = canonical.model_copy(update={"equipes_diretas": equipes})
-        sc = SCurveBuilder().build(canonical)
-        assert sc.total_projeto >= 0.0
-
-
-# ---------------------------------------------------------------------------
-# SCurveBuilder helper functions
-# ---------------------------------------------------------------------------
-
-
-class TestSCurveBuilderHelpers:
-    def test_extend_weeks_no_op_when_within_length(self):
-        """max_offset < len(semanas_sorted) → returns unchanged list."""
-        from concilium.domain.services.analytics.s_curve_builder import _scb_extend_weeks_for_offsets
-
-        weeks = ["2026-W01", "2026-W02", "2026-W03"]
-        result = _scb_extend_weeks_for_offsets(weeks, max_offset=1)
-        assert result == weeks
-
-    def test_extend_weeks_appends_when_offset_exceeds_length(self):
-        """max_offset >= len(semanas_sorted) → appends new ISO weeks."""
-        from concilium.domain.services.analytics.s_curve_builder import _scb_extend_weeks_for_offsets
-
-        weeks = ["2026-W01", "2026-W02"]
-        result = _scb_extend_weeks_for_offsets(weeks, max_offset=3)
-        assert len(result) == 4  # needs to reach index 3
-        assert result[:2] == weeks
-        assert all("-W" in w for w in result)
-
-    def test_extend_weeks_empty_list_returns_empty(self):
-        """Empty semanas_sorted → returned as-is."""
-        from concilium.domain.services.analytics.s_curve_builder import _scb_extend_weeks_for_offsets
-
-        result = _scb_extend_weeks_for_offsets([], max_offset=5)
-        assert result == []
-
-    def test_build_curves_zero_total_proj_gives_zero_pct(self):
-        """total_proj == 0 → pct_acum is all zeros."""
-        from concilium.domain.services.analytics.s_curve_builder import _scb_build_curves
-
-        custo_acum, pct_acum = _scb_build_curves([0.0, 0.0, 0.0], total_proj=0.0)
-        assert custo_acum == [0.0, 0.0, 0.0]
-        assert pct_acum == [0.0, 0.0, 0.0]
-
-    def test_build_curves_normal(self):
-        """Normal case: pct_acum ends at 1.0."""
-        import math
-
-        from concilium.domain.services.analytics.s_curve_builder import _scb_build_curves
-
-        custo_acum, pct_acum = _scb_build_curves([100.0, 200.0, 300.0], total_proj=600.0)
-        assert custo_acum[-1] == 600.0
-        assert math.isclose(pct_acum[-1], 1.0, abs_tol=1e-6)
-
-    def test_collect_direct_costs_pool_returns_empty_on_exception(self):
-        """CuboPoolInstancialBuilder.build raises → returns empty dict."""
-        from unittest.mock import MagicMock, patch
-
-        from concilium.domain.services.analytics.s_curve_builder import _scb_collect_direct_costs_pool
-
-        with patch(
-            "concilium.domain.services.analytics.cubo_pool_builder.CuboPoolInstancialBuilder.build",
-            side_effect=Exception("fail"),
-        ):
-            result = _scb_collect_direct_costs_pool(MagicMock())
-        assert result == {}
-
-    def test_collect_semanas_returns_none_when_no_weeks(self):
-        """No distribuicao_semanal keys → returns (None, None)."""
-        from unittest.mock import MagicMock
-
-        from concilium.domain.services.analytics.s_curve_builder import _scb_collect_semanas
-
-        sa = MagicMock()
-        sa.distribuicao_semanal = {}
-        result = _scb_collect_semanas([sa])
-        assert result == (None, None)
-
-
-# ─── domain/models/analytics/analitica.py (10 missing: 59-60, 91, 93-98, 100) ─
-
-
-class TestAnaliticaModels:
-
-
-
-
-
-    def test_scurve_to_dict(self):
-        from concilium.domain.models.analytics.analitica import AgregacaoSemanalEquipamentos, SCurve
-
-        agreg = AgregacaoSemanalEquipamentos(
-            semana_iso="2026-W01",
-            semana_offset=0,
-            equipamentos_ativos={},
-            n_equipamentos_unicos=0,
-            n_equipes_totais=0,
-            custo_direto_semana=8000.0,
-            custo_indireto_semana=2000.0,
-            custo_total_semana=10000.0,
-        )
-        scurve = SCurve(
-            projeto_id="p1",
-            gerado_em="2026",
-            total_custo_direto=100000.0,
-            total_custo_indireto=20000.0,
-            total_projeto=120000.0,
-            semanas_iso=("2026-W01",),
-            custo_semanal=(10000.0,),
-            custo_acumulado=(10000.0,),
-            pct_acumulado=(0.1,),
-            agregacao_semanal=(agreg,),
-        )
-        d = scurve.to_dict()
-        assert d["projeto_id"] == "p1"
-
-
-
+        rows = build_recursos_ativos_semanais(canonical.model_copy(update={"equipes_diretas": equipes}))
+        w24 = next(r for r in rows if r.semana_iso == "2026-W24")
+        assert w24.equipamentos_ativos == {} and w24.n_equipes_totais == 3

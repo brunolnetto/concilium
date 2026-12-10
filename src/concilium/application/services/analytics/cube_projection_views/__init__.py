@@ -41,7 +41,6 @@ from ._indireto_shared import (
 from ._tempo_natureza_componente import (
     _accrue_tempo_natureza_cell,
     _accumulate_tempo_natureza_from_cubo,
-    _accumulate_tempo_natureza_from_scurve,
     _resolve_tempo_componente_rows,
     _resolve_tempo_natureza_rows,
 )
@@ -66,7 +65,6 @@ __all__ = [
     "_accrue_tempo_natureza_cell",
     "_accumulate_direto_base_by_item",
     "_accumulate_tempo_natureza_from_cubo",
-    "_accumulate_tempo_natureza_from_scurve",
     "_build_bdi_multipliers_from_cubo",
     "_build_indireto_component_totals",
     "_build_pool_particao_by_item",

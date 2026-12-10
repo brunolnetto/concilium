@@ -1,4 +1,4 @@
-"""render_curva_abc fora do estado avaliado (P23 N15) e exceção silenciosa em render_s_curve."""
+"""render_curva_abc (P23 N15) e render_s_curve (P23 N16) sobre o resultado exato."""
 
 from __future__ import annotations
 
@@ -23,12 +23,22 @@ def test_render_curva_abc_without_exact_result_shows_only_the_notice():
     assert not any(isinstance(t, (int, float)) for t in textos)
 
 
-def test_render_s_curve_swallows_builder_exception():
+def test_render_s_curve_without_exact_result_shows_only_the_notice():
     wb = Workbook()
-    canonical = _Empty()
 
-    # canonical.s_curve é None e SCurveBuilder().build() lança AttributeError ao
-    # acessar canonical_in.cronograma -> retorno silencioso.
-    render_s_curve(wb, canonical)
+    # Sem resultado exato a curva S (P23 N16) não é avaliada: só o aviso, nenhum valor.
+    render_s_curve(wb, _Empty())
 
-    assert "ANALISE.S_CURVE" not in wb.sheetnames
+    textos = [c.value for row in wb["ANALISE.S_CURVE"].iter_rows() for c in row if c.value is not None]
+    assert any("NÃO AVALIADO" in str(t) for t in textos)
+    assert not any(isinstance(t, (int, float)) for t in textos)
+
+
+def test_render_s_curve_prints_the_exact_weeks():
+    from tests.support.exact_financial import canonical, evaluated_resultado
+
+    wb = Workbook()
+    render_s_curve(wb, canonical(evaluated_resultado()))
+    textos = [c.value for row in wb["ANALISE.S_CURVE"].iter_rows() for c in row if c.value is not None]
+    assert "2026-W01" in textos and "51/2" in textos
+    assert not any(isinstance(t, str) and "NÃO AVALIADO" in t for t in textos)

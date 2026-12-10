@@ -10,6 +10,7 @@ from . import (
     estoque_temporal,
     linha_recursos_tempo,
     pool_utilizacao_temporal,
+    scurve_custo,
 )
 
 # (build_fn, filename, aceita_graficos_dict)
@@ -34,7 +35,6 @@ FACES_NAO_AVALIADAS: dict[str, str] = {
     "bar_categoria_componente.png": "cubo_analitico",
     "bar_atividade_componente.png": "cubo_analitico",
     "bar_direto_atividade_temporal.png": "cubo_analitico",
-    "scurve_custo.png": "curva_s",
     "pool_ciclo_vida.png": "cubo_analitico",
     "pool_custo_estado.png": "cubo_analitico",
     "pool_economia.png": "cubo_analitico",
@@ -57,6 +57,22 @@ def _build_graficos_dict(relatorio):
     if isinstance(relatorio, dict):
         return relatorio.get("GRAFICOS", {})
     return {}
+
+
+# Faces financeiras reconstruídas sobre os ledgers exatos: não dependem do cubo legado
+# e só produzem gráfico quando a análise exata está AVALIADO.
+_EXACT_FACE_BUILDERS: list[tuple[Callable[..., bytes | None], str]] = [
+    (scurve_custo.build, "scurve_custo.png"),  # #231 (P23 N16)
+]
+
+
+def _build_exact_faces(canonical) -> dict[str, bytes]:
+    result: dict[str, bytes] = {}
+    for build_fn, fname in _EXACT_FACE_BUILDERS:
+        png = build_fn(canonical)
+        if png:
+            result[fname] = png
+    return result
 
 
 def _build_faces(canonical, cubo, graficos_dict):
@@ -82,12 +98,13 @@ def build_all(
     """
     if canonical is None:
         return {}
+    exatas = _build_exact_faces(canonical)
     cubo = _resolve_cubo(canonical)
     if cubo is None:
-        return {}
+        return exatas
     graficos_dict = _build_graficos_dict(relatorio)
     # #222: sem fallback por relatório — ele lia subtotais de catálogo c/BDI e o PE legado.
-    return _build_faces(canonical, cubo, graficos_dict)
+    return {**_build_faces(canonical, cubo, graficos_dict), **exatas}
 
 
 __all__ = ["FACES_NAO_AVALIADAS", "build_all"]
