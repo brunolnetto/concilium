@@ -23,12 +23,6 @@ from unittest.mock import patch
 import pytest
 
 from concilium.application.services.analytics.cube_projection_views import (
-    FACE_UNIT_TYPES,
-    _build_bdi_multipliers_from_cubo,
-    _build_indireto_component_totals,
-    _indireto_component_shares,
-    _normalize_bdi_component,
-    _split_operational_cost_with_bdi,
     bucket_from_week_iso,
     build_cube_projection_payload,
     resolve_abc_curva_rows,
@@ -125,262 +119,6 @@ class TestBucketFromWeekIso:
 
 
 # ===========================================================================
-# _normalize_bdi_component
-# ===========================================================================
-
-
-class TestNormalizeBdiComponent:
-    def test_overhead_ac(self):
-        assert _normalize_bdi_component("overhead_ac") == "Overhead BDI"
-
-    def test_overhead_df(self):
-        assert _normalize_bdi_component("overhead_df") == "Overhead BDI"
-
-    def test_overhead_r(self):
-        assert _normalize_bdi_component("overhead_r") == "Overhead BDI"
-
-    def test_overhead_cr(self):
-        assert _normalize_bdi_component("overhead_cr") == "Overhead BDI"
-
-    def test_tributo_cofins(self):
-        assert _normalize_bdi_component("tributo_cofins") == "Tributos"
-
-    def test_tributo_iss(self):
-        assert _normalize_bdi_component("tributo_iss") == "Tributos"
-
-    def test_tributo_pis(self):
-        assert _normalize_bdi_component("tributo_pis") == "Tributos"
-
-    def test_tributo_cssl(self):
-        assert _normalize_bdi_component("tributo_cssl") == "Tributos"
-
-    def test_tributo_ir(self):
-        assert _normalize_bdi_component("tributo_ir") == "Tributos"
-
-    def test_margem_l(self):
-        assert _normalize_bdi_component("margem_l") == "Lucro (L)"
-
-    def test_custo_direto(self):
-        assert _normalize_bdi_component("custo_direto") == "Custo operacional"
-
-    def test_custo_indireto(self):
-        assert _normalize_bdi_component("custo_indireto") == "Custo operacional"
-
-    def test_unknown_passthrough(self):
-        assert _normalize_bdi_component("alguma_coisa_estranha") == "alguma_coisa_estranha"
-
-
-# ===========================================================================
-# _build_bdi_multipliers_from_cubo
-# ===========================================================================
-
-
-class TestBuildBdiMultipliersFromCubo:
-    def _make_cubo_with_bdi(self) -> SimpleNamespace:
-        """custo_operacional=100, overhead=10, lucro=20, tributos=15."""
-        return _make_cubo(
-            _make_celula(componente_bdi="custo_direto", valor_rs=100.0),
-            _make_celula(componente_bdi="overhead_ac", valor_rs=10.0),
-            _make_celula(componente_bdi="margem_l", valor_rs=20.0),
-            _make_celula(componente_bdi="tributo_iss", valor_rs=15.0),
-        )
-
-    def test_multipliers_are_ratios(self):
-        result = _build_bdi_multipliers_from_cubo(self._make_cubo_with_bdi())
-        assert result["Overhead BDI"] == pytest.approx(0.10)
-        assert result["Lucro (L)"] == pytest.approx(0.20)
-        assert result["Tributos"] == pytest.approx(0.15)
-
-    def test_zero_base_returns_zeros(self):
-        cubo = _make_cubo()  # no celulas
-        result = _build_bdi_multipliers_from_cubo(cubo)
-        assert result == {"Overhead BDI": 0.0, "Lucro (L)": 0.0, "Tributos": 0.0}
-
-    def test_none_celulas_returns_zeros(self):
-        cubo = SimpleNamespace(celulas=None)
-        result = _build_bdi_multipliers_from_cubo(cubo)
-        assert result == {"Overhead BDI": 0.0, "Lucro (L)": 0.0, "Tributos": 0.0}
-
-    def test_valor_rs_none_treated_as_zero(self):
-        cubo = _make_cubo(
-            SimpleNamespace(
-                atividade_id="A",
-                categoria="mao_obra",
-                semana_iso="2026-W01",
-                componente_bdi="custo_direto",
-                valor_rs=None,
-                consumo_diesel_L=0.0,
-            )
-        )
-        result = _build_bdi_multipliers_from_cubo(cubo)
-        assert result == {"Overhead BDI": 0.0, "Lucro (L)": 0.0, "Tributos": 0.0}
-
-    def test_overhead_aggregates_multiple_components(self):
-        cubo = _make_cubo(
-            _make_celula(componente_bdi="custo_direto", valor_rs=100.0),
-            _make_celula(componente_bdi="overhead_ac", valor_rs=5.0),
-            _make_celula(componente_bdi="overhead_df", valor_rs=5.0),
-        )
-        result = _build_bdi_multipliers_from_cubo(cubo)
-        assert result["Overhead BDI"] == pytest.approx(0.10)
-
-
-# ===========================================================================
-# _split_operational_cost_with_bdi
-# ===========================================================================
-
-
-class TestSplitOperationalCostWithBdi:
-    def test_proportional_split(self):
-        multipliers = {"Overhead BDI": 0.10, "Lucro (L)": 0.20, "Tributos": 0.15}
-        result = _split_operational_cost_with_bdi(100.0, multipliers)
-        assert result["Custo operacional"] == pytest.approx(100.0)
-        assert result["Overhead BDI"] == pytest.approx(10.0)
-        assert result["Lucro (L)"] == pytest.approx(20.0)
-        assert result["Tributos"] == pytest.approx(15.0)
-
-    def test_zero_base_cost(self):
-        multipliers = {"Overhead BDI": 0.10, "Lucro (L)": 0.20, "Tributos": 0.15}
-        result = _split_operational_cost_with_bdi(0.0, multipliers)
-        for v in result.values():
-            assert v == 0.0
-
-    def test_none_base_cost_treated_as_zero(self):
-        multipliers = {"Overhead BDI": 0.10, "Lucro (L)": 0.20, "Tributos": 0.15}
-        result = _split_operational_cost_with_bdi(None, multipliers)  # type: ignore[arg-type]
-        assert result["Custo operacional"] == 0.0
-
-    def test_missing_multiplier_keys_default_to_zero(self):
-        result = _split_operational_cost_with_bdi(100.0, {})
-        assert result["Overhead BDI"] == 0.0
-        assert result["Lucro (L)"] == 0.0
-        assert result["Tributos"] == 0.0
-
-
-# ===========================================================================
-# _build_indireto_component_totals
-# ===========================================================================
-
-
-class TestBuildIndiretoComponentTotals:
-    def _make_ind(
-        self,
-        custo_total=100.0,
-        funcoes=None,
-        equipamentos=None,
-        verbas_mensais=None,
-        verbas_fixas=None,
-        mobilizacoes=None,
-    ):
-        return SimpleNamespace(
-            custo_total=custo_total,
-            funcoes=funcoes or [],
-            equipamentos=equipamentos or [],
-            verbas_mensais=verbas_mensais or [],
-            verbas_fixas=verbas_fixas or [],
-            mobilizacoes=mobilizacoes or [],
-        )
-
-    def test_empty_indiretos(self):
-        canonical = _make_canonical(indiretos=[])
-        result = _build_indireto_component_totals(canonical)
-        assert result == {"mao_obra": 0.0, "equipamento": 0.0, "verbas": 0.0}
-
-    def test_none_indiretos(self):
-        canonical = SimpleNamespace(indiretos=None)
-        result = _build_indireto_component_totals(canonical)
-        assert result == {"mao_obra": 0.0, "equipamento": 0.0, "verbas": 0.0}
-
-    def test_proportional_scaling(self):
-        """When sub=50 but custo_total=100, factor=2 is applied."""
-        ind = self._make_ind(
-            custo_total=100.0,
-            funcoes=[{"custo_total": 20.0}],
-            equipamentos=[{"custo_total": 10.0}],
-            verbas_mensais=[{"custo_total": 20.0}],
-        )
-        canonical = _make_canonical(indiretos=[ind])
-        result = _build_indireto_component_totals(canonical)
-        # sub=50, factor=2: mao=40, eq=20, verbas=40
-        assert result["mao_obra"] == pytest.approx(40.0)
-        assert result["equipamento"] == pytest.approx(20.0)
-        assert result["verbas"] == pytest.approx(40.0)
-
-    def test_custo_total_fallback_to_verbas_when_sub_zero(self):
-        """When no sub-items, custo_total is added to verbas."""
-        ind = self._make_ind(custo_total=75.0)
-        canonical = _make_canonical(indiretos=[ind])
-        result = _build_indireto_component_totals(canonical)
-        assert result["verbas"] == pytest.approx(75.0)
-        assert result["mao_obra"] == pytest.approx(0.0)
-        assert result["equipamento"] == pytest.approx(0.0)
-
-    def test_verbas_fixas_included(self):
-        ind = self._make_ind(
-            custo_total=30.0,
-            verbas_fixas=[{"custo_total": 30.0}],
-        )
-        canonical = _make_canonical(indiretos=[ind])
-        result = _build_indireto_component_totals(canonical)
-        assert result["verbas"] == pytest.approx(30.0)
-
-    def test_mobilizacoes_added_to_verbas(self):
-        mob = SimpleNamespace(custo_total=50.0)
-        ind = self._make_ind(
-            custo_total=50.0,
-            mobilizacoes=[mob],
-        )
-        canonical = _make_canonical(indiretos=[ind])
-        result = _build_indireto_component_totals(canonical)
-        # sub=50, custo_total=50, factor=1, so verbas=50
-        assert result["verbas"] == pytest.approx(50.0)
-
-    def test_dict_entry_with_quantidade_custo_unitario(self):
-        """_extract_cost_from_entry handles qtd*unit when no cost keys."""
-        ind = self._make_ind(
-            custo_total=20.0,
-            funcoes=[{"quantidade": 2.0, "custo_unitario": 10.0}],
-        )
-        canonical = _make_canonical(indiretos=[ind])
-        result = _build_indireto_component_totals(canonical)
-        assert result["mao_obra"] == pytest.approx(20.0)
-
-    def test_multiple_indiretos_accumulated(self):
-        ind1 = self._make_ind(custo_total=50.0)  # all to verbas
-        ind2 = self._make_ind(custo_total=50.0)  # all to verbas
-        canonical = _make_canonical(indiretos=[ind1, ind2])
-        result = _build_indireto_component_totals(canonical)
-        assert result["verbas"] == pytest.approx(100.0)
-
-
-# ===========================================================================
-# _indireto_component_shares
-# ===========================================================================
-
-
-class TestIndiretoComponentShares:
-    def test_equal_split(self):
-        ind = SimpleNamespace(
-            custo_total=30.0,
-            funcoes=[{"custo_total": 10.0}],
-            equipamentos=[{"custo_total": 10.0}],
-            verbas_mensais=[{"custo_total": 10.0}],
-            verbas_fixas=[],
-            mobilizacoes=[],
-        )
-        canonical = _make_canonical(indiretos=[ind])
-        shares = _indireto_component_shares(canonical)
-        assert shares["mao_obra"] == pytest.approx(1 / 3)
-        assert shares["equipamento"] == pytest.approx(1 / 3)
-        assert shares["verbas"] == pytest.approx(1 / 3)
-
-    def test_zero_total_returns_verbas_one(self):
-        canonical = _make_canonical(indiretos=[])
-        shares = _indireto_component_shares(canonical)
-        assert shares == {"mao_obra": 0.0, "equipamento": 0.0, "verbas": 1.0}
-
-
-# ===========================================================================
 # resolve_cubo_projection_rows
 # ===========================================================================
 
@@ -395,140 +133,6 @@ class TestResolveCuboProjectionRows:
             _make_celula(componente_bdi="margem_l", valor_rs=20.0),
             _make_celula(componente_bdi="tributo_iss", valor_rs=15.0),
         )
-
-    # -- tempo_componente ------------------------------------------------
-
-    def test_tempo_componente_returns_rows_with_expected_keys(self):
-        rows, columns, chart_hint = resolve_cubo_projection_rows(
-            self._cubo_stub(),
-            face="tempo_componente",
-            granularidade="mes",
-            top_n=200,
-            canonical=None,
-        )
-        assert chart_hint == "line"
-        col_ids = {c["id"] for c in columns}
-        assert col_ids == {"periodo", "componente_bdi", "valor_rs"}
-        assert all("periodo" in r and "componente_bdi" in r and "valor_rs" in r for r in rows)
-
-    def test_tempo_componente_aggregates_normalized_components(self):
-        rows, _, _ = resolve_cubo_projection_rows(
-            self._cubo_stub(),
-            face="tempo_componente",
-            granularidade="mes",
-            top_n=200,
-            canonical=None,
-        )
-        by_comp = {r["componente_bdi"]: r["valor_rs"] for r in rows}
-        assert "Custo operacional" in by_comp
-        assert "Overhead BDI" in by_comp
-        assert "Lucro (L)" in by_comp
-        assert "Tributos" in by_comp
-
-    def test_tempo_componente_with_canonical_adds_indireto(self):
-        canonical = _make_canonical(
-            indiretos=[
-                SimpleNamespace(
-                    categoria="ADM",
-                    custo_total=50.0,
-                    funcoes=[],
-                    equipamentos=[],
-                    verbas_mensais=[],
-                    verbas_fixas=[],
-                    mobilizacoes=[],
-                )
-            ]
-        )
-        rows, _, _ = resolve_cubo_projection_rows(
-            self._cubo_stub(),
-            face="tempo_componente",
-            granularidade="mes",
-            top_n=200,
-            canonical=canonical,
-        )
-        # At minimum direto rows exist
-        assert len(rows) >= 4
-
-    # -- categoria_componente --------------------------------------------
-
-    def test_categoria_componente_chart_hint_is_heatmap(self):
-        _, _, chart_hint = resolve_cubo_projection_rows(
-            self._cubo_stub(),
-            face="categoria_componente",
-            granularidade="mes",
-            top_n=200,
-            canonical=None,
-        )
-        assert chart_hint == "heatmap"
-
-    def test_categoria_componente_columns(self):
-        _, columns, _ = resolve_cubo_projection_rows(
-            self._cubo_stub(),
-            face="categoria_componente",
-            granularidade="mes",
-            top_n=200,
-            canonical=None,
-        )
-        col_ids = {c["id"] for c in columns}
-        assert col_ids == {"categoria", "componente_bdi", "valor_rs"}
-
-    def test_categoria_componente_top_n_limits_rows(self):
-        rows, _, _ = resolve_cubo_projection_rows(
-            self._cubo_stub(),
-            face="categoria_componente",
-            granularidade="mes",
-            top_n=2,
-            canonical=None,
-        )
-        assert len(rows) <= 2
-
-    # -- atividade_componente --------------------------------------------
-
-    def test_atividade_componente_chart_hint_is_heatmap(self):
-        _, _, chart_hint = resolve_cubo_projection_rows(
-            self._cubo_stub(),
-            face="atividade_componente",
-            granularidade="mes",
-            top_n=200,
-            canonical=None,
-        )
-        assert chart_hint == "heatmap"
-
-    def test_atividade_componente_row_keys(self):
-        rows, _, _ = resolve_cubo_projection_rows(
-            self._cubo_stub(),
-            face="atividade_componente",
-            granularidade="mes",
-            top_n=200,
-            canonical=None,
-        )
-        assert all("atividade_id" in r and "componente_bdi" in r and "valor_rs" in r for r in rows)
-
-    def test_atividade_componente_with_canonical_indiretos(self):
-        canonical = _make_canonical(
-            indiretos=[
-                SimpleNamespace(
-                    categoria="ADM",
-                    custo_total=100.0,
-                    funcoes=[],
-                    equipamentos=[],
-                    verbas_mensais=[],
-                    verbas_fixas=[],
-                    mobilizacoes=[],
-                )
-            ]
-        )
-        rows, _, _ = resolve_cubo_projection_rows(
-            self._cubo_stub(),
-            face="atividade_componente",
-            granularidade="mes",
-            top_n=200,
-            canonical=canonical,
-        )
-        ids = [r["atividade_id"] for r in rows]
-        assert any("indireto.ADM" in aid for aid in ids)
-
-    # -- diesel_temporal --------------------------------------------------
 
     def test_diesel_temporal_chart_hint_is_bar_stacked(self):
         cubo = _make_cubo(
@@ -868,41 +472,20 @@ class TestBuildCubeProjectionPayload:
 
     # -- cubo-based branches ----------------------------------------------
 
-    def test_tempo_componente_payload_keys(self):
-        cubo = _make_cubo(_make_celula(componente_bdi="custo_direto", valor_rs=100.0))
+    @pytest.mark.parametrize(
+        "face", ["tempo_natureza", "tempo_componente", "categoria_componente", "atividade_componente"]
+    )
+    def test_exact_cube_face_payload_keys(self, face):
         payload = build_cube_projection_payload(
-            canonical=_make_canonical(),
-            cubo=cubo,
-            face="tempo_componente",
+            canonical=canonical(evaluated_resultado()),
+            cubo=_make_cubo(),
+            face=face,
             granularidade="mes",
             top_n=200,
         )
         assert EXPECTED_PAYLOAD_KEYS.issubset(payload.keys())
-        assert payload["operator_meta"] == {}
-        assert payload["unit_type"] == FACE_UNIT_TYPES["tempo_componente"]
-
-    def test_categoria_componente_payload_keys(self):
-        cubo = _make_cubo(_make_celula(componente_bdi="custo_direto", valor_rs=100.0))
-        payload = build_cube_projection_payload(
-            canonical=_make_canonical(),
-            cubo=cubo,
-            face="categoria_componente",
-            granularidade="mes",
-            top_n=200,
-        )
-        assert EXPECTED_PAYLOAD_KEYS.issubset(payload.keys())
-        assert payload["face"] == "categoria_componente"
-
-    def test_atividade_componente_payload_keys(self):
-        cubo = _make_cubo(_make_celula(componente_bdi="custo_direto", valor_rs=100.0))
-        payload = build_cube_projection_payload(
-            canonical=_make_canonical(),
-            cubo=cubo,
-            face="atividade_componente",
-            granularidade="mes",
-            top_n=200,
-        )
-        assert EXPECTED_PAYLOAD_KEYS.issubset(payload.keys())
+        assert payload["unit_type"] == "currency_brl"
+        assert payload["operator_meta"]["status"] == "AVALIADO" and payload["rows"]
 
     def test_diesel_temporal_payload_keys(self):
         cubo = _make_cubo(_make_celula(consumo_diesel_L=100.0, semana_iso="2026-W10"))
@@ -915,18 +498,6 @@ class TestBuildCubeProjectionPayload:
         )
         assert EXPECTED_PAYLOAD_KEYS.issubset(payload.keys())
         assert payload["unit_type"] == "volume_liters"
-
-    def test_tempo_natureza_payload_keys(self):
-        # #231: sem cubo não há fallback pela curva S legada — a face não tem linhas (#232).
-        payload = build_cube_projection_payload(
-            canonical=SimpleNamespace(),
-            cubo=_make_cubo(),
-            face="tempo_natureza",
-            granularidade="mes",
-            top_n=200,
-        )
-        assert EXPECTED_PAYLOAD_KEYS.issubset(payload.keys())
-        assert payload["unit_type"] == "currency_brl"
 
     # -- abc_threshold custom values --------------------------------------
 

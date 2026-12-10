@@ -51,7 +51,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
         relatorio_criticidade=stale,
         relatorio_sensibilidade=stale,
         relatorio_intervencao=stale,
-        cubo_analitico=stale,
         # Exogenous planning input must *not* be erased by a schedule failure.
         fator_calendario_semanal={"2026-W01": 0.8},
         calendario_operacional=[stale],
@@ -122,7 +121,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
         "relatorio_criticidade",
         "relatorio_sensibilidade",
         "relatorio_intervencao",
-        "cubo_analitico",
     ):
         assert getattr(output.canonical, name) is None, name
     assert output.canonical.fator_calendario_semanal == {"2026-W01": 0.8}

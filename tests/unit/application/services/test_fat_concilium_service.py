@@ -1260,26 +1260,25 @@ class TestGetCuboAnalitico:
         result = svc.get_cubo_analitico("p1")
         assert result["cubo_analitico"] is None
 
-    def test_never_serializes_or_rebuilds_the_cube(self):
-        """#223: o cubo é valorado pelo construtor legado — NOT_EVALUATED, sem rebuild."""
+    def test_never_serializes_or_rebuilds_the_legacy_cube(self):
+        """#232 (P23 N18): o cubo vem do resultado exato; o construtor legado nunca é usado."""
         from unittest.mock import patch
 
-        svc, deps = _make_svc()
-        cubo = MagicMock()
-        canonical = MagicMock()
-        canonical.cubo_analitico = cubo
-        project = _make_project_mock()
-        project.load_canonical.return_value = canonical
-        deps.repository.get_project.return_value = project
+        from tests.support.exact_financial import canonical as exact_canonical
+        from tests.support.exact_financial import evaluated_resultado, unknown_resultado
+
+        svc, _deps = _make_svc()
         with patch(
             "concilium.domain.services.analytics.cubo_analitico_builder.CuboAnaliticoBuilder.build"
         ) as build:
-            result = svc.get_cubo_analitico("p1", version="v1")
-        assert result["cubo_analitico"] is None
-        assert result["status"] == "NOT_EVALUATED"
-        assert result["rebuild_issue"] == "#232"
+            svc._load_canonical_for_version = MagicMock(return_value=(exact_canonical(evaluated_resultado()), "v1"))
+            evaluated = svc.get_cubo_analitico("p1", version="v1")
+            svc._load_canonical_for_version = MagicMock(return_value=(exact_canonical(unknown_resultado()), "v1"))
+            not_evaluated = svc.get_cubo_analitico("p1", version="v1")
         build.assert_not_called()
-        cubo.to_dict.assert_not_called()
+        assert evaluated["status"] == "AVALIADO" and evaluated["cubo_analitico"]["total_preco"] == "159/5"
+        assert not_evaluated["status"] == "NOT_EVALUATED" and not_evaluated["cubo_analitico"] is None
+        assert not_evaluated["motivos"]
 
 
 # ─── get_cubo_projection_contract (static) ───────────────────────────────────

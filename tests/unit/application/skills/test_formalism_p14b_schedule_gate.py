@@ -62,7 +62,6 @@ def _with_stale_schedule(canonical: CanonicalModel) -> CanonicalModel:
             "cronograma": Cronograma(scheduled_activities=[], is_feasible=True),
             "intervalos_atividade": ["stale-interval"],
             "resultado": object(),
-            "cubo_analitico": object(),
             "mob_schedule": object(),
             "indiretos": [{"stale": True}],
             # These are legitimate Skill 03 resource configuration. Skill 05
@@ -145,7 +144,6 @@ def test_zero_practicability_blocks_canonical_schedule_and_price() -> None:
     assert result.canonical.cronograma is None
     assert result.canonical.intervalos_atividade == []
     assert result.canonical.resultado is None
-    assert result.canonical.cubo_analitico is None
     assert result.canonical.mob_schedule is None
     # An ambiguous legacy pool is retained for audit, but its capacity is not trusted.
     assert {item.id for item in result.canonical.tipos_recurso} >= {
@@ -188,7 +186,6 @@ def test_incomplete_scope_reports_validation_not_fake_extra_weeks() -> None:
     assert result.canonical.cronograma is None
     assert result.canonical.intervalos_atividade == []
     assert result.canonical.resultado is None
-    assert result.canonical.cubo_analitico is None
     assert result.canonical.mob_schedule is None
 
 
@@ -202,7 +199,6 @@ def test_p14c_failed_reschedule_clears_stale_schedule_projections(monkeypatch) -
             "curvas_forca": ["stale-force"],
             "analise_campanhas": {"stale": True},
             "resultado": {"stale": True},
-            "cubo_analitico": {"stale": True},
             "mob_schedule": {"stale": True},
         }
     )
@@ -230,7 +226,6 @@ def test_p14c_failed_reschedule_clears_stale_schedule_projections(monkeypatch) -
     assert outcome.canonical.curvas_forca == []
     assert outcome.canonical.analise_campanhas is None
     assert outcome.canonical.resultado is None
-    assert outcome.canonical.cubo_analitico is None
     assert outcome.canonical.mob_schedule is None
 
 
@@ -241,7 +236,6 @@ def test_p14c_malformed_team_allocation_clears_stale_schedule_and_finance() -> N
             "intervalos_atividade": ["stale-interval"],
             "resultado": {"stale": True},
             "resultado_reconciliado": {"stale": True},
-            "cubo_analitico": {"stale": True},
             "mob_schedule": {"stale": True},
         }
     )
@@ -263,7 +257,6 @@ def test_p14c_malformed_team_allocation_clears_stale_schedule_and_finance() -> N
     assert outcome.canonical.intervalos_atividade == []
     assert outcome.canonical.resultado is None
     assert outcome.canonical.resultado_reconciliado is None
-    assert outcome.canonical.cubo_analitico is None
     assert outcome.canonical.mob_schedule is None
 
 
@@ -287,7 +280,6 @@ def test_p14c_unknown_certification_intent_clears_stale_outputs() -> None:
     assert outcome.canonical.cronograma is None
     assert outcome.canonical.intervalos_atividade == []
     assert outcome.canonical.resultado is None
-    assert outcome.canonical.cubo_analitico is None
     assert outcome.canonical.mob_schedule is None
 
 
@@ -308,7 +300,6 @@ def test_p14c_empty_eap_precondition_clears_stale_outputs() -> None:
     assert outcome.canonical.cronograma is None
     assert outcome.canonical.intervalos_atividade == []
     assert outcome.canonical.resultado is None
-    assert outcome.canonical.cubo_analitico is None
     assert outcome.canonical.mob_schedule is None
 
 
@@ -367,7 +358,6 @@ def test_p14c_pool_violation_invalidates_stale_mobilization_and_indirect_costs(m
     assert outcome.canonical.recurso_pool[0] == canonical.recurso_pool[0]
     assert outcome.canonical.recurso_pool[1].proveniencia == "LEGACY_UNVERIFIED"
     assert outcome.canonical.resultado is None
-    assert outcome.canonical.cubo_analitico is None
     assert outcome.canonical.constraint_violations[-1].code == "forced-pool-violation"
     witness = outcome.canonical.p15_physical_resolution
     assert witness is not None and witness["status"] == "FAIL"
@@ -476,7 +466,6 @@ def test_p14c_certified_rejection_invalidates_cached_financial_cube() -> None:
         update={
             "resultado": object(),
             "resultado_reconciliado": object(),
-            "cubo_analitico": object(),
             "plan_space_result": object(),
         }
     )
@@ -490,7 +479,6 @@ def test_p14c_certified_rejection_invalidates_cached_financial_cube() -> None:
     assert outcome.canonical.cronograma is None
     assert outcome.canonical.resultado is None
     assert outcome.canonical.resultado_reconciliado is None
-    assert outcome.canonical.cubo_analitico is None
     assert outcome.canonical.plan_space_result is None
 
 
@@ -527,7 +515,6 @@ def test_p14c_valid_new_schedule_invalidates_old_financial_projections(intent: s
             "resultado": object(),
             "resultado_reconciliado": object(),
             "ponto_equilibrio": [object()],
-            "cubo_analitico": object(),
             "plan_space_result": object(),
             # This run has no replenishable-resource schedule, so old stock
             # must also be replaced by the newly computed *physical* output.
@@ -548,7 +535,6 @@ def test_p14c_valid_new_schedule_invalidates_old_financial_projections(intent: s
     assert outcome.canonical.resultado is None
     assert outcome.canonical.resultado_reconciliado is None
     assert outcome.canonical.ponto_equilibrio == []
-    assert outcome.canonical.cubo_analitico is None
     assert outcome.canonical.plan_space_result is None
     assert outcome.canonical.recursos_consumiveis == []
     assert outcome.canonical.resumo_estoque_consumiveis == []
@@ -801,7 +787,6 @@ def test_p14c_invalid_graph_preserves_no_historical_financial_projection(
     canonical = _canonical(1.0, unidade="t").model_copy(
         update={
             "resultado": object(), "resultado_reconciliado": object(),
-            "cubo_analitico": object(),
         }
     )
     inputs = {"certification_intent": intent}
@@ -819,7 +804,6 @@ def test_p14c_invalid_graph_preserves_no_historical_financial_projection(
     assert outcome.canonical.cronograma is None
     assert outcome.canonical.resultado is None
     assert outcome.canonical.resultado_reconciliado is None
-    assert outcome.canonical.cubo_analitico is None
 
 def test_p14d_certified_scope_extension_closes_exactly_with_partial_final_week() -> None:
     """Run real Skill04 CERTIFIED path: extension closes Q and final week is partial."""

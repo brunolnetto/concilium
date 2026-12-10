@@ -13,33 +13,30 @@ else:
 
 
 
-# #223: faces físicas (litros de diesel, recursos ativos) seguem; as monetárias ficam
-# NOT_EVALUATED até a reconstrução exata (#232 cubo).
+# Faces físicas (litros de diesel, recursos ativos): quantidades, sem valor monetário.
 FACES_FISICAS = frozenset({"diesel_temporal", "recursos_ativos_tempo"})
-# Faces reconstruídas sobre os ledgers exatos (P23 N15.4): avaliadas por requisição
-# a partir do resultado exato — sem linhas e com motivos quando ele não está avaliado.
-FACES_EXATAS = frozenset({"abc_curva", "s_curve_custo"})
-_ANALISE_POR_FACE: dict[str, str] = {}
-
-
-def _cubo_nao_avaliado(face: str | None = None) -> dict[str, Any]:
-    from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
-
-    bloco = analise_nao_avaliada(_ANALISE_POR_FACE.get(face or "", "cubo_analitico"))
-    return {"status": bloco["status"], "motivo": bloco["motivo"], "rebuild_issue": bloco["rebuild_issue"]}
+# Faces monetárias reconstruídas sobre os ledgers exatos (P23 N15.4, N16.4, N18.4):
+# avaliadas por requisição a partir do resultado exato — sem linhas e com motivos
+# quando ele não está avaliado.
+FACES_CUBO_EXATO = frozenset({"tempo_natureza", "tempo_componente", "categoria_componente", "atividade_componente"})
+FACES_EXATAS = frozenset({"abc_curva", "s_curve_custo"}) | FACES_CUBO_EXATO
 
 class _CuboAnaliticoMixin(_Base):
     """Métodos de cubo_analitico de ConciliumService."""
 
     def get_cubo_analitico(self, project_id: str, version: str | None = None) -> dict[str, Any]:
-        """Cubo analítico completo — NOT_EVALUATED (#223).
+        """Cubo analítico exato (P23 N18, #232), derivado do resultado exato na leitura.
 
-        Suas células são valoradas pelo construtor legado (custo, overhead, margem e
-        tributos sobre campos financeiros legados); não é reconstruído na leitura. Volta
-        nulo com o motivo e a issue de reconstrução (#232).
+        Fora do estado ``AVALIADO`` o cubo é nulo, com o estado e os motivos.
         """
-        _canonical, resolved_version = self._load_canonical_for_version(project_id, version)
-        return {"version": resolved_version, "cubo_analitico": None, **_cubo_nao_avaliado()}
+        from concilium.application.scheduling.exact_cube import build_exact_cube
+
+        canonical, resolved_version = self._load_canonical_for_version(project_id, version)
+        cubo = build_exact_cube(canonical)
+        if cubo["status"] != "AVALIADO":
+            return {"version": resolved_version, "cubo_analitico": None, "status": cubo["status"],
+                    "motivos": cubo["motivos"]}
+        return {"version": resolved_version, "cubo_analitico": cubo, "status": "AVALIADO", "motivos": []}
 
     @staticmethod
     def get_cubo_pool_projection_contract() -> dict[str, Any]:
@@ -223,7 +220,9 @@ class _CuboAnaliticoMixin(_Base):
             "recursos_ativos_tempo",
         }
         allowed_granularidade = set(contract["granularidades"])
-        allowed_categoria = {"mao_obra", "equipamento", "diesel", "material"}
+        # vocabulário legado da UI + códigos exatos (P23 N18.4)
+        allowed_categoria = {"mao_obra", "equipamento", "diesel", "material", "indireto"}
+        allowed_categoria |= {"MO", "EQ", "MAT", "COMB", "IND"}
         allowed_componentes = {
             "custo_direto",
             "overhead_ac",
@@ -243,7 +242,12 @@ class _CuboAnaliticoMixin(_Base):
             raise ValueError(f"Granularidade inválida: {granularidade}")
         if categoria is not None and categoria not in allowed_categoria:
             raise ValueError(f"Categoria inválida: {categoria}")
-        if componente_bdi is not None and componente_bdi not in allowed_componentes:
+        allowed_componentes |= {"custo", "overhead_rsg", "lucro"}
+        if (
+            componente_bdi is not None
+            and componente_bdi not in allowed_componentes
+            and not componente_bdi.startswith("tributo:")
+        ):
             raise ValueError(f"Componente BDI inválido: {componente_bdi}")
         from concilium.application.scheduling.exact_abc_curve import abc_thresholds
 
@@ -281,12 +285,11 @@ class _CuboAnaliticoMixin(_Base):
         canonical, resolved_version = self._load_canonical_for_version(project_id, version)
         if canonical is None:
             return None, resolved_version, None
-        cubo = getattr(canonical, "cubo_analitico", None)
-        if cubo is None:
-            from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
+        # Só a face física diesel_temporal (litros) usa o cubo legado (#232: as monetárias
+        # vêm do cubo exato, P23 N18); ele não é persistido no canônico.
+        from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
 
-            cubo = CuboAnaliticoBuilder().build(canonical)
-        return canonical, resolved_version, cubo
+        return canonical, resolved_version, CuboAnaliticoBuilder().build(canonical)
 
     def _build_cube_projection_result(
         self,
@@ -376,10 +379,30 @@ class _CuboAnaliticoMixin(_Base):
 
         if face in FACES_EXATAS:
             canonical, resolved_version = self._load_canonical_for_version(project_id, version)
+            filtros: dict[str, Any] = {}
             if face == "abc_curva":
                 rows, columns, chart_hint, unit_type, operator_meta = self._resolve_abc_curva_rows(
                     canonical, top_n, abc_threshold_a, abc_threshold_b
                 )
+            elif face in FACES_CUBO_EXATO:
+                from ..analytics.cube_projection_views import resolve_exact_cube_rows
+
+                bounded_top_n = max(1, min(int(top_n), 2000))
+                rows, columns, chart_hint, unit_type, operator_meta = resolve_exact_cube_rows(
+                    canonical,
+                    face,
+                    granularidade,
+                    bounded_top_n,
+                    categoria=categoria,
+                    componente=componente_bdi,
+                    atividade_id=atividade_id,
+                )
+                filtros = {
+                    "categoria": categoria,
+                    "componente_bdi": componente_bdi,
+                    "atividade_id": atividade_id,
+                    "top_n": bounded_top_n,
+                }
             else:
                 rows, columns, chart_hint, unit_type, operator_meta = self._resolve_s_curve_rows(
                     canonical, granularidade, top_n
@@ -395,25 +418,9 @@ class _CuboAnaliticoMixin(_Base):
                 "chart_hint": chart_hint,
                 "unit_type": unit_type,
                 "operator_meta": operator_meta,
-                "filtros_aplicados": {},
+                "filtros_aplicados": filtros,
                 "status": operator_meta["status"],
                 "motivos": operator_meta.get("motivos", []),
-            }
-
-        if face not in FACES_FISICAS:
-            # #223: faces monetárias (custo/BDI/margem/tributos, ABC, curva S) vinham do
-            # construtor legado — sem linhas nem totais até #230/#231/#232.
-            _canonical, resolved_version = self._load_canonical_for_version(project_id, version)
-            return {
-                "version": resolved_version,
-                "face": face,
-                "granularidade": granularidade,
-                "measure_profile": resolved_measure_profile,
-                "aggregation_mode": resolved_aggregation_mode,
-                "rows": [],
-                "columns": [],
-                "filtros_aplicados": {},
-                **_cubo_nao_avaliado(face),
             }
 
         canonical, resolved_version, cubo = self._load_canonical_and_cubo(project_id, version)

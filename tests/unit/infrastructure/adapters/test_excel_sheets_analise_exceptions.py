@@ -64,3 +64,25 @@ def test_render_fluxo_caixa_without_exact_result_shows_only_the_notice():
     textos = [c.value for row in wb["ANALISE.FC_CAIXA"].iter_rows() for c in row if c.value is not None]
     assert any("NÃO AVALIADO" in str(t) for t in textos)
     assert not any(isinstance(t, (int, float)) for t in textos)
+
+
+def test_render_cubo_comp_prints_the_exact_composition():
+    from concilium.infrastructure.adapters.excel.sheets.analise import render_cubo_comp
+    from tests.support.exact_financial import canonical, evaluated_resultado
+
+    wb = Workbook()
+    render_cubo_comp(wb, canonical(evaluated_resultado()))
+    textos = [c.value for row in wb["CUBO.COMP"].iter_rows() for c in row if c.value is not None]
+    # EQ: custo 14, overhead_ac 7/5, lucro 7/5; MAT (atividade A): custo 5/2, 5/8, 5/8
+    assert {"EQ", "MAT", "IND", "A", "SEM_ATIVIDADE:INSTANCE", "7/5", "5/8", "9/4"} <= set(textos)
+    assert not any(isinstance(t, str) and "NÃO AVALIADO" in t for t in textos)
+
+
+def test_render_cubo_comp_without_exact_result_shows_only_the_notice():
+    from concilium.infrastructure.adapters.excel.sheets.analise import render_cubo_comp
+
+    wb = Workbook()
+    render_cubo_comp(wb, _Empty())
+    textos = [c.value for row in wb["CUBO.COMP"].iter_rows() for c in row if c.value is not None]
+    assert any("NÃO AVALIADO" in str(t) for t in textos)
+    assert not any(isinstance(t, (int, float)) for t in textos)

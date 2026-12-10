@@ -410,7 +410,7 @@ def render_pool_economia_origem(canonical: object | None) -> list[str]:
         analise_nao_avaliada,
     )
 
-    return analise_markdown_lines(analise_nao_avaliada("cubo_analitico"), "## Origem da Economia do Pool")
+    return analise_markdown_lines(analise_nao_avaliada("decomposicao_pool"), "## Origem da Economia do Pool")
 
 
 # ── Cubo de estoque consumível (ADR-128 F6 / ADR-184) ──────────────────────────────

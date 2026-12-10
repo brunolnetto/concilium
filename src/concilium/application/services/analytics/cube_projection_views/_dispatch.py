@@ -10,11 +10,9 @@ from collections import defaultdict
 from typing import Any, Literal
 
 from ._bdi_pool import FACE_UNIT_TYPES
-from ._categoria_atividade_componente import _resolve_atividade_componente_rows, _resolve_categoria_componente_rows
 from ._diesel import _resolve_diesel_temporal_rows
+from ._exact_cube import EXACT_CUBE_FACES, resolve_exact_cube_rows
 from ._indireto_shared import bucket_from_week_iso
-from ._tempo_natureza_componente import _resolve_tempo_componente_rows, _resolve_tempo_natureza_rows
-from ._temporal_categoria import _resolve_direto_temporal_categoria_rows, _resolve_indireto_temporal_categoria_rows
 
 FaceGranularity = Literal["semana", "mes", "bimestre", "trimestre", "semestre", "ano"]
 
@@ -41,27 +39,12 @@ def resolve_cubo_projection_rows(
     top_n: int,
     canonical: Any = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], str]:
-    if face == "direto_temporal_categoria":
-        return _resolve_direto_temporal_categoria_rows(cubo, canonical, granularidade, top_n)
+    """Faces físicas do cubo legado (só ``diesel_temporal``, em litros).
 
-    if face == "indireto_temporal_categoria":
-        return _resolve_indireto_temporal_categoria_rows(canonical, granularidade, top_n)
-
-    if face == "tempo_natureza":
-        return _resolve_tempo_natureza_rows(canonical, granularidade, top_n)
-
-    if face == "tempo_componente":
-        return _resolve_tempo_componente_rows(cubo, canonical, granularidade, top_n)
-
-    if face == "categoria_componente":
-        return _resolve_categoria_componente_rows(cubo, canonical, top_n)
-
-    if face == "atividade_componente":
-        return _resolve_atividade_componente_rows(cubo, canonical, top_n)
-
+    #232: as faces monetárias vêm do cubo exato (``resolve_exact_cube_rows``, P23 N18.4).
+    """
     if face == "diesel_temporal":
         return _resolve_diesel_temporal_rows(cubo, granularidade, top_n)
-
     raise ValueError(f"Face de projeção não suportada: {face}")
 
 
@@ -220,8 +203,21 @@ def build_cube_projection_payload(
     top_n: int,
     abc_threshold_a: float = 0.80,
     abc_threshold_b: float = 0.95,
+    categoria: str | None = None,
+    componente_bdi: str | None = None,
+    atividade_id: str | None = None,
 ) -> dict[str, Any]:
-    if face == "abc_curva":
+    if face in EXACT_CUBE_FACES:
+        rows, columns, chart_hint, unit_type, operator_meta = resolve_exact_cube_rows(
+            canonical,
+            face,
+            granularidade,
+            top_n,
+            categoria=categoria,
+            componente=componente_bdi,
+            atividade_id=atividade_id,
+        )
+    elif face == "abc_curva":
         rows, columns, chart_hint, unit_type, operator_meta = resolve_abc_curva_rows(
             canonical, top_n, abc_threshold_a, abc_threshold_b
         )

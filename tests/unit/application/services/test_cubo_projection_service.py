@@ -69,74 +69,41 @@ def test_projection_rejects_aggregation_mode_incompatible_with_face():
         )
 
 
-def test_projection_builds_cubo_analitico_when_not_precomputed(monkeypatch):
-    """Covers the true branch of `if cubo is None`: when canonical has no
-    precomputed cubo_analitico, CuboAnaliticoBuilder must build one on the
-    fly before projecting."""
+def test_diesel_face_builds_the_physical_cube():
+    """diesel_temporal (litros) é a única face ainda servida pelo cubo físico legado."""
     canonical = _make_canonical(n_atividades=2, with_schedule=True)
-    canonical.cubo_analitico = None
-    service = _make_service(canonical)
-
-    payload = service.get_cubo_analitico_projection(
-        "proj-123",
-        face="diesel_temporal",
-    )
+    payload = _make_service(canonical).get_cubo_analitico_projection("proj-123", face="diesel_temporal")
     assert isinstance(payload["rows"], list)
     assert set(payload["totais"]) == {"total_consumo_diesel_L"}
 
 
-def test_projection_uses_precomputed_cubo_analitico_without_rebuilding(monkeypatch):
-    """Covers the false branch of `if cubo is None`: when canonical already has
-    a precomputed cubo_analitico, CuboAnaliticoBuilder must NOT be invoked."""
+@pytest.mark.parametrize("face", ["tempo_natureza", "tempo_componente", "categoria_componente", "atividade_componente"])
+def test_monetary_faces_are_the_exact_cube(monkeypatch, face):
+    """#232 (P23 N18.4): faces em R$ vêm do cubo exato; o cubo legado nunca é construído."""
     from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
-
-    canonical = _make_canonical(n_atividades=2, with_schedule=True)
-    canonical.cubo_analitico = CuboAnaliticoBuilder().build(canonical)
-    service = _make_service(canonical)
-
-    def _boom(*args, **kwargs):
-        raise AssertionError("CuboAnaliticoBuilder.build should not be called when precomputed")
-
-    monkeypatch.setattr(CuboAnaliticoBuilder, "build", _boom)
-
-    payload = service.get_cubo_analitico_projection(
-        "proj-123",
-        face="diesel_temporal",
-    )
-    assert isinstance(payload["rows"], list)
-    assert set(payload["totais"]) == {"total_consumo_diesel_L"}
-
-
-@pytest.mark.parametrize(
-    ("face", "issue"),
-    [
-        ("tempo_natureza", "#232"),
-        ("tempo_componente", "#232"),
-        ("categoria_componente", "#232"),
-        ("atividade_componente", "#232"),
-    ],
-)
-def test_monetary_faces_are_not_evaluated(monkeypatch, face, issue):
-    """#223: faces em R$ vinham do construtor legado — sem linhas, sem totais, sem rebuild."""
-    from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
+    from tests.support.exact_financial import canonical as exact_canonical
+    from tests.support.exact_financial import evaluated_resultado, unknown_resultado
 
     def _boom(*args, **kwargs):
         raise AssertionError("o cubo legado não pode ser construído para uma face monetária")
 
     monkeypatch.setattr(CuboAnaliticoBuilder, "build", _boom)
-    canonical = _make_canonical(n_atividades=2, with_schedule=True)
-    canonical.cubo_analitico = None
-    payload = _make_service(canonical).get_cubo_analitico_projection("proj-123", face=face)
-    assert payload["status"] == "NOT_EVALUATED"
-    assert payload["rebuild_issue"] == issue
-    assert payload["rows"] == []
+    payload = _make_service(exact_canonical(evaluated_resultado())).get_cubo_analitico_projection(
+        "proj-123", face=face
+    )
+    assert payload["status"] == "AVALIADO" and payload["rows"]
+    assert all("valor_exato" in row for row in payload["rows"])
+    payload = _make_service(exact_canonical(unknown_resultado())).get_cubo_analitico_projection(
+        "proj-123", face=face
+    )
+    assert payload["status"] == "NOT_EVALUATED" and payload["rows"] == [] and payload["motivos"]
     assert "totais" not in payload
 
 
 def test_contract_marks_face_status():
     faces = ConciliumService.get_cubo_projection_contract()["faces"]
     avaliadas = {f for f, spec in faces.items() if spec["status"] == "AVALIADO"}
-    assert avaliadas == {"diesel_temporal", "recursos_ativos_tempo", "abc_curva", "s_curve_custo"}
+    assert avaliadas == set(faces)  # #232: todas as faces avaliadas (físicas ou exatas)
 
 
 def test_abc_face_is_the_exact_curve_without_the_legacy_cube(monkeypatch):
