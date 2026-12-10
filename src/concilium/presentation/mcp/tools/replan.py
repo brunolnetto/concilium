@@ -6,7 +6,7 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
-from concilium.domain.constants import META_MARGEM_PADRAO
+from concilium.application.scheduling.exact_financial_view import build_exact_financial_view, compact_view
 from concilium.infrastructure.auth.permission_guard import permission
 
 
@@ -115,23 +115,6 @@ def _lever_simulate_items(
     return itens_sim, fe_atuais, fe_novos, total_custo_atual, total_custo_novo
 
 
-def _lever_custo_indireto(resultado: Any) -> float:
-    custo_indireto = 0.0
-    if resultado and resultado.custo:
-        for k in ("indireto_adm", "indireto_top", "indireto_lab", "indireto_qsms", "indireto_mob"):
-            custo_indireto += float(getattr(resultado.custo, k, 0.0) or 0.0)
-    return custo_indireto
-
-
-def _lever_margens(
-    resultado: Any, total_custo_atual: float, total_custo_novo: float, custo_indireto: float
-) -> tuple[float, float]:
-    venda = float(getattr(getattr(resultado, "venda", None), "total_com_bdi", 0.0) or 0.0) if resultado else 0.0
-    margem_atual = (venda - total_custo_atual - custo_indireto) / venda if venda > 0 else 0.0
-    margem_nova = (venda - total_custo_novo - custo_indireto) / venda if venda > 0 else 0.0
-    return margem_atual, margem_nova
-
-
 def _simular_lever_adjust(canonical: Any, parametros: dict) -> dict:
     """Estimativa linear do impacto de levers sobre os PEs sem re-executar o pipeline.
 
@@ -141,11 +124,9 @@ def _simular_lever_adjust(canonical: Any, parametros: dict) -> dict:
     Não substitui a execução do pipeline — fornece feedback imediato ao
     engenheiro antes de decidir se vale re-planejar formalmente.
     """
-    meta_margem = float(parametros.get("meta_margem_pct", META_MARGEM_PADRAO))
     fator_eq, horas_novo, dias_novo, prod_factor = _lever_prod_factor(canonical, parametros)
 
     pes = list(getattr(canonical, "ponto_equilibrio", []) or [])
-    resultado = getattr(canonical, "resultado", None)
 
     itens_sim, fe_atuais, fe_novos, total_custo_atual, total_custo_novo = _lever_simulate_items(pes, prod_factor)
 
@@ -153,9 +134,6 @@ def _simular_lever_adjust(canonical: Any, parametros: dict) -> dict:
     n_crit_novo = sum(1 for fe in fe_novos if fe > 1.25)
     fe_med_atual = (sum(fe_atuais) / len(fe_atuais)) if fe_atuais else 0
     fe_med_novo = (sum(fe_novos) / len(fe_novos)) if fe_novos else 0
-
-    custo_indireto = _lever_custo_indireto(resultado)
-    margem_atual, margem_nova = _lever_margens(resultado, total_custo_atual, total_custo_novo, custo_indireto)
 
     return {
         "tipo": "lever_adjust",
@@ -173,10 +151,14 @@ def _simular_lever_adjust(canonical: Any, parametros: dict) -> dict:
             "custo_direto_atual": round(total_custo_atual, 2),
             "custo_direto_estimado": round(total_custo_novo, 2),
             "delta_custo": round(total_custo_novo - total_custo_atual, 2),
-            "margem_pct_atual": round(margem_atual, 4),
-            "margem_pct_estimada": round(margem_nova, 4),
-            "meta_margem_pct": meta_margem,
-            "meta_atingida_estimada": margem_nova >= meta_margem,
+        },
+        # #221: nenhuma margem (P − C)/P nem "meta atingida". O estado financeiro é o da
+        # visão exata do plano atual; o efeito exato de um lever é NOT_EVALUATED até #229.
+        "financeiro_exato_atual": compact_view(build_exact_financial_view(canonical)),
+        "financeiro_exato_estimado": {
+            "status": "NOT_EVALUATED",
+            "reason": "A simulação linear de levers não produz preço nem gates exatos; reexecute o pipeline.",
+            "rebuild_issue": 229,
         },
         "itens": itens_sim,
         "nota": (
@@ -238,7 +220,9 @@ def register(server: FastMCP) -> None:
         para leitura de baseline.
 
         Tipos suportados:
-          - ``lever_adjust``: ajuste de fator_equipes, horas_dia, dias_semana, meta_margem_pct
+          - ``lever_adjust``: ajuste de fator_equipes, horas_dia, dias_semana. Não estima margem
+            (#221): devolve a visão financeira exata atual e ``financeiro_exato_estimado``
+            NOT_EVALUATED.
 
         Para replanejamento definitivo, use ``disparar_pipeline`` após confirmar os parâmetros.
         """
