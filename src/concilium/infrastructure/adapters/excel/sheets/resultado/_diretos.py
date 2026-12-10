@@ -39,16 +39,6 @@ def _xl_dr_sem_vals(sem: SubtotalCategorias | None) -> tuple:
     )
 
 
-def _xl_dr_com_vals(com: SubtotalCategorias | None) -> tuple:
-    return (
-        com.mao_obra if com else 0.0,
-        com.equipamentos if com else 0.0,
-        com.diesel if com else 0.0,
-        com.material if com else 0.0,
-        com.total if com else 0.0,
-    )
-
-
 def _xl_dr_write_cell(ws: Worksheet, row: int, col: int, v: object, fill: PatternFill | None) -> None:
     cell = ws.cell(row=row, column=col, value=v)
     cell.fill = fill
@@ -83,7 +73,6 @@ def _xl_dr_write_data_row(
     p: Planejamento,
     eap_item: EapItem | None,
     sem: SubtotalCategorias | None,
-    com: SubtotalCategorias | None,
     fill: PatternFill | None,
 ) -> None:
     vals: list = [
@@ -92,22 +81,21 @@ def _xl_dr_write_data_row(
         eap_item.unidade if eap_item else "un",
         p.quantitativo,
         *_xl_dr_sem_vals(sem),
-        *_xl_dr_com_vals(com),
     ]
     for col, v in enumerate(vals, 1):
         _xl_dr_write_cell(ws, row, col, v, fill)
 
 
 def render_diretos_res(wb: Workbook, canonical: CanonicalModel) -> int | None:
-    """DIRETOS.RES — Custos diretos resumidos por EAP (MO/EQ/COMB/MAT s/BDI e c/BDI)."""
+    """DIRETOS.RES — Custos diretos de catálogo por EAP (MO/EQ/COMB/MAT, só s/BDI — #223 fatia C)."""
     ws = wb.create_sheet("DIRETOS.RES")
     eap_ordem = {e.item_id: (e.ordem if e.ordem is not None else 9999) for e in canonical.eap}
     plan_sorted = sorted(canonical.planejamento, key=lambda p: eap_ordem.get(p.item_id, 9999))
-    NCOLS = 14
-    _set_col_widths(ws, [12, 42, 6, 13, 15, 15, 13, 13, 17, 15, 15, 13, 13, 17])
+    NCOLS = 9
+    _set_col_widths(ws, [12, 42, 6, 13, 15, 15, 13, 13, 17])
     _freeze(ws, "C3")
     row = 1
-    _title_row(ws, row, "DIRETOS RESUMIDO — COMPONENTES MO/EQ/COMB/MAT s/BDI e c/BDI", NCOLS)
+    _title_row(ws, row, "DIRETOS RESUMIDO — COMPONENTES MO/EQ/COMB/MAT s/BDI (catálogo)", NCOLS)
     row += 1
     _header_row(
         ws,
@@ -122,11 +110,6 @@ def render_diretos_res(wb: Workbook, canonical: CanonicalModel) -> int | None:
             "Comb. s/BDI",
             "MAT s/BDI",
             "Total s/BDI",
-            "MO c/BDI",
-            "EQ c/BDI",
-            "Comb. c/BDI",
-            "MAT c/BDI",
-            "Total c/BDI",
         ],
     )
     row += 1
@@ -135,18 +118,14 @@ def render_diretos_res(wb: Workbook, canonical: CanonicalModel) -> int | None:
     for i, p in enumerate(plan_sorted):
         eap_item = next((e for e in canonical.eap if e.item_id == p.item_id), None)
         sem = p.subtotal.sem_bdi if p.subtotal else None
-        com = p.subtotal.com_bdi if p.subtotal else None
         fill = _fill(_C["white"]) if i % 2 == 0 else _fill(_C["row_alt"])
-        _xl_dr_write_data_row(ws, row, p, eap_item, sem, com, fill)
+        _xl_dr_write_data_row(ws, row, p, eap_item, sem, fill)
         row += 1
     row += 1
     total_row = row
     _xl_dr_totals_row(ws, row, data_start, NCOLS, _fill(_C["nav_dk"]))
     wb.defined_names["DIRETOS_RES_SEM_BDI"] = DefinedName(
         "DIRETOS_RES_SEM_BDI", attr_text=f"'DIRETOS.RES'!${get_column_letter(9)}${total_row}"
-    )
-    wb.defined_names["DIRETOS_RES_COM_BDI"] = DefinedName(
-        "DIRETOS_RES_COM_BDI", attr_text=f"'DIRETOS.RES'!${get_column_letter(14)}${total_row}"
     )
     return total_row
 

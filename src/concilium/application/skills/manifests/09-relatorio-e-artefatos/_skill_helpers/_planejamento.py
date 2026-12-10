@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from concilium.domain.models.canonical import CanonicalModel, SubtotalSemBdiComBdi, ValidacaoItem
+from concilium.domain.models.canonical import CanonicalModel, SubtotalCatalogo, ValidacaoItem
 
 _MESES_PT = {
     1: "Jan",
@@ -56,7 +56,7 @@ def _build_planejamento_row(
     has_criticidade: bool,
 ) -> dict:
     """Constrói uma linha de PLANEJAMENTO (item + camadas de precificação NEP-042)."""
-    subtotal = p.subtotal if p.subtotal is not None else SubtotalSemBdiComBdi()
+    subtotal = p.subtotal if p.subtotal is not None else SubtotalCatalogo()
     row = {
         "item_id": p.item_id,
         "cpu_id": p.cpu_id,

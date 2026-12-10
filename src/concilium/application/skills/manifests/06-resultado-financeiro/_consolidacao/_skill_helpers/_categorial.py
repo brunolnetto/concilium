@@ -156,7 +156,7 @@ def _build_custo_categorial_bottom_up(canonical_in: CanonicalModel) -> dict[str,
     }
 
     # ADR-091: custo_total já é o custo total de todas as frentes — não multiplicar por
-    # num_equipes_base para evitar dupla contagem (mesma correção de _br_build_venda_custo).
+    # num_equipes_base para evitar dupla contagem (ADR-091).
     nfrentes_por_item: dict[str, int] = {
         eq.item_id: 1  # custo_inst_* já incluem todas as frentes
         for eq in canonical_in.equipes_diretas

@@ -13,7 +13,6 @@ run_consolidacao_financeira = load_skill_stage(
     "06-resultado-financeiro", "_consolidacao", "run_consolidacao_financeira"
 )
 from concilium.domain.models.canonical import (
-    BdiCategorias,
     CanonicalModel,
     Coordenadas,
     EquipamentoEquipeDireta,
@@ -25,8 +24,8 @@ from concilium.domain.models.canonical import (
     PrecoUnitarioCategoria,
     Projeto,
     RegimeTrabalho,
+    SubtotalCatalogo,
     SubtotalCategorias,
-    SubtotalSemBdiComBdi,
 )
 
 
@@ -247,28 +246,13 @@ class TestSkillConsolidar:
                 equipamentos=preco_unit * 0.5,
                 total=preco_unit,
             ),
-            bdi=BdiCategorias(material=0, diesel=0.27, mao_obra=0.27, equipamentos=0.27),
-            preco_unitario_com_bdi=PrecoUnitarioCategoria(
-                material=0,
-                diesel=preco_unit * 0.1 * 1.27,
-                mao_obra=preco_unit * 0.4 * 1.27,
-                equipamentos=preco_unit * 0.5 * 1.27,
-                total=preco_unit * 1.27,
-            ),
-            subtotal=SubtotalSemBdiComBdi(
+            subtotal=SubtotalCatalogo(
                 sem_bdi=SubtotalCategorias(
                     material=0,
                     diesel=preco_unit * 0.1 * q,
                     mao_obra=preco_unit * 0.4 * q,
                     equipamentos=preco_unit * 0.5 * q,
                     total=custo_venda,
-                ),
-                com_bdi=SubtotalCategorias(
-                    material=0,
-                    diesel=preco_unit * 0.1 * q * 1.27,
-                    mao_obra=preco_unit * 0.4 * q * 1.27,
-                    equipamentos=preco_unit * 0.5 * q * 1.27,
-                    total=custo_venda * 1.27,
                 ),
             ),
         )
@@ -720,24 +704,13 @@ def _planejamento_01() -> Planejamento:
         cpu_id="ESCO-CARGA-1CAT-DMT2000",
         quantitativo=80_000,
         preco_unitario=PrecoUnitarioCategoria(equipamentos=5.0, material=1.0, diesel=1.5, mao_obra=0.5, total=8.0),
-        bdi=BdiCategorias(equipamentos=0.25, material=0.15, diesel=0.15, mao_obra=0.0),
-        preco_unitario_com_bdi=PrecoUnitarioCategoria(
-            equipamentos=6.25, material=1.15, diesel=1.725, mao_obra=0.5, total=9.625
-        ),
-        subtotal=SubtotalSemBdiComBdi(
+        subtotal=SubtotalCatalogo(
             sem_bdi=SubtotalCategorias(
                 equipamentos=400_000,
                 material=80_000,
                 diesel=120_000,
                 mao_obra=40_000,
                 total=640_000,
-            ),
-            com_bdi=SubtotalCategorias(
-                equipamentos=500_000,
-                material=92_000,
-                diesel=138_000,
-                mao_obra=40_000,
-                total=770_000,
             ),
         ),
     )
@@ -984,28 +957,13 @@ class TestConsolidarCoberturaBranches:
                 equipamentos=preco_unit * 0.5,
                 total=preco_unit,
             ),
-            bdi=BdiCategorias(material=0, diesel=0.27, mao_obra=0.27, equipamentos=0.27),
-            preco_unitario_com_bdi=PrecoUnitarioCategoria(
-                material=0,
-                diesel=preco_unit * 0.1 * 1.27,
-                mao_obra=preco_unit * 0.4 * 1.27,
-                equipamentos=preco_unit * 0.5 * 1.27,
-                total=preco_unit * 1.27,
-            ),
-            subtotal=SubtotalSemBdiComBdi(
+            subtotal=SubtotalCatalogo(
                 sem_bdi=SubtotalCategorias(
                     material=0,
                     diesel=preco_unit * 0.1 * q,
                     mao_obra=preco_unit * 0.4 * q,
                     equipamentos=preco_unit * 0.5 * q,
                     total=custo_venda,
-                ),
-                com_bdi=SubtotalCategorias(
-                    material=0,
-                    diesel=preco_unit * 0.1 * q * 1.27,
-                    mao_obra=preco_unit * 0.4 * q * 1.27,
-                    equipamentos=preco_unit * 0.5 * q * 1.27,
-                    total=custo_venda * 1.27,
                 ),
             ),
         )

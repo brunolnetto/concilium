@@ -1,4 +1,4 @@
-"""BDI profile/resolver models: IndiretoComBdi, Decomposicao, Perfil*, resolver functions."""
+"""BDI profile/resolver models: Decomposicao, Perfil*, resolver functions."""
 
 from __future__ import annotations
 
@@ -10,28 +10,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ._base import TaxRegimeVersion, TaxSimulationScenario
 from ._components import DEFAULT_BDI_TABELA, ComponentesBdi, TabelaBdi
-
-
-class IndiretoComBdi(BaseModel):
-    """Custo indireto com BDI-INDIRETO aplicado (ADR-023 §D4)."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    categoria: Literal["TOP", "ADM", "LAB", "QSMS", "MOB"]
-    custo_sem_bdi: float = Field(ge=0)
-    bdi_aplicado: float = Field(ge=0, description="BDI-INDIRETO efetivo do projeto")
-    custo_com_bdi: float = Field(ge=0)
-
-    @model_validator(mode="after")
-    def _check_custo_com_bdi(self) -> IndiretoComBdi:
-        expected = round(self.custo_sem_bdi * (1 + self.bdi_aplicado), 2)
-        if abs(self.custo_com_bdi - expected) > 0.02:
-            raise ValueError(
-                f"custo_com_bdi={self.custo_com_bdi} diverge do esperado {expected} "
-                f"(sem_bdi={self.custo_sem_bdi}, bdi={self.bdi_aplicado})"
-            )
-        return self
-
 
 # ── D3 — Decomposição de Custo de Equipamento ────────────────────────────
 

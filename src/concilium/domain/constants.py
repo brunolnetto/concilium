@@ -271,13 +271,6 @@ ZSCORE_OUTLIER: float = 2.5  # desvios-padrão — threshold de aviso (outlier l
 ZSCORE_EXTREMO: float = 3.5  # desvios-padrão — threshold de erro (outlier severo)
 
 
-# ── Limites financeiros de plausibilidade por item ────────────────────────────
-#
-# Margem mínima aceitável entre preço de venda (com BDI) e custo direto da equipe.
-# Abaixo deste limiar o item apresenta risco financeiro e deve ser sinalizado.
-# Referência: política de precificação MendesLobo (Revisão 2024).
-MARGEM_MINIMA: float = 0.05  # 5 % — margem mínima sobre preço de venda por item
-
 # ── Política de precificação padrão ──────────────────────────────────────────
 #
 # Defaults de tributação. Altere AQUI — nunca diretamente nos callers.

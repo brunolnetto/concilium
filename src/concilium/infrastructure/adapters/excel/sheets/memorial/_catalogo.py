@@ -54,7 +54,6 @@ def _xl_catalogo_secao1_header(ws: Any, row: int, NCOLS: int) -> int:
             "PU EQ s/BDI",
             "PU Diesel s/BDI",
             "PU Total s/BDI",
-            "PU Total c/BDI",
             "nEq",
             "Custo Fixo/Mês",
             "Perm. Efet. (m)",
@@ -65,7 +64,6 @@ def _xl_catalogo_secao1_header(ws: Any, row: int, NCOLS: int) -> int:
 
 def _xl_catalogo_secao1_row(ws: Any, row: int, item: Any, p: Any, eq: Any, fill: Any) -> None:
     pu = getattr(p, "preco_unitario", None) if p else None
-    pu_bdi = getattr(p, "preco_unitario_com_bdi", None) if p else None
 
     vals = [
         item.item_id,
@@ -78,7 +76,6 @@ def _xl_catalogo_secao1_row(ws: Any, row: int, item: Any, p: Any, eq: Any, fill:
         _xl_catalogo_fv(pu, "equipamentos"),
         _xl_catalogo_fv(pu, "diesel"),
         _xl_catalogo_fv(pu, "total"),
-        _xl_catalogo_fv(pu_bdi, "total"),
         int(_xl_catalogo_fv(eq, "num_equipes_base", 1)) if eq else 1,
         _xl_catalogo_fv(eq, "custo_fixo_mensal"),
         _xl_catalogo_fv(eq, "permanencia_efetiva_meses"),
@@ -90,7 +87,6 @@ def _xl_catalogo_secao1_row(ws: Any, row: int, item: Any, p: Any, eq: Any, fill:
         None,
         "#,##0.##",
         "0.0000",
-        "#,##0.0000",
         "#,##0.0000",
         "#,##0.0000",
         "#,##0.0000",

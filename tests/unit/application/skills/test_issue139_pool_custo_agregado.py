@@ -221,30 +221,6 @@ class TestResolveCustoEquipeAgregado:
         assert CONSOLID._resolve_custo_equipe_agregado(eq) == pytest.approx(1_000.0)
 
 
-class TestBrBuildVendaCustoPoolAware:
-    def test_soma_mistura_pool_e_nao_pool_corretamente(self):
-        """1 equipe com pool (custo_total já agregado) + 1 sem pool (custo_total 1 frente,
-        precisa de custo_operacional_agregado) — soma deve refletir os dois corretamente,
-        não tratar ambos como já agregados nem multiplicar a coberta por pool de novo."""
-        eq_pool = _mk_equipe_consolid(
-            "eap-A",
-            custo_total=6_000.0,
-            custo_operacional_agregado=12_000.0,
-            num_equipes_base=3,
-            contrato_tipo_id="ESC",
-        )
-        eq_sem_pool = _mk_equipe_consolid(
-            "eap-B", custo_total=1_000.0, custo_operacional_agregado=4_000.0, num_equipes_base=1
-        )
-        canonical_in = SimpleNamespace(
-            planejamento=[],
-            equipes_diretas=[eq_pool, eq_sem_pool],
-        )
-        _venda_sem_bdi, _venda_com_bdi, custo_direto_equipe, _mat, custo_direto_pool = (
-            CONSOLID._br_build_venda_custo(canonical_in)
-        )
-        assert custo_direto_equipe == pytest.approx(6_000.0 + 4_000.0)
-        assert custo_direto_pool == pytest.approx(custo_direto_equipe)
 
 
 class TestAplicarReconciliacaoPlanejamentoSincronizaAgregado:

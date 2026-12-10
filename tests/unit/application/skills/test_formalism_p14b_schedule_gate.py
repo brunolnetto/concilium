@@ -375,7 +375,6 @@ def test_p14c_pool_violation_invalidates_stale_mobilization_and_indirect_costs(m
     assert outcome.canonical.tipos_recurso[0] == canonical.tipos_recurso[0]
     assert outcome.canonical.recurso_pool[0] == canonical.recurso_pool[0]
     assert outcome.canonical.recurso_pool[1].proveniencia == "LEGACY_UNVERIFIED"
-    assert outcome.canonical.indiretos_com_bdi == []
     assert outcome.canonical.resultado is None
     assert outcome.canonical.s_curve is None
     assert outcome.canonical.cubo_analitico is None

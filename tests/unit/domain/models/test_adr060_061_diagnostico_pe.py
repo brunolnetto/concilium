@@ -478,7 +478,6 @@ class TestBacktrackingPEBuilder:
     def _make_minimal_canonical(self):
         from concilium.application.skills import run_escopo_e_eap
         from concilium.domain.models.canonical import (
-            BdiCategorias,
             Cronograma,
             DistribuicaoSemanal,
             EquipeDireta,
@@ -486,8 +485,8 @@ class TestBacktrackingPEBuilder:
             Planejamento,
             PrecoUnitarioCategoria,
             ScheduledActivityCanonical,
+            SubtotalCatalogo,
             SubtotalCategorias,
-            SubtotalSemBdiComBdi,
         )
 
         inputs = {
@@ -543,18 +542,14 @@ class TestBacktrackingPEBuilder:
         )
         # Planejamento mínimo para que BacktrackingPEBuilder tenha C_cat
         pu = PrecoUnitarioCategoria(mao_obra=300.0, equipamentos=350.0, diesel=80.0, material=0.0, total=730.0)
-        pu_bdi = PrecoUnitarioCategoria(mao_obra=390.0, equipamentos=455.0, diesel=104.0, material=0.0, total=949.0)
-        subtotal = SubtotalSemBdiComBdi(
+        subtotal = SubtotalCatalogo(
             sem_bdi=SubtotalCategorias(mao_obra=30000, equipamentos=35000, diesel=8000, material=0, total=73000),
-            com_bdi=SubtotalCategorias(mao_obra=39000, equipamentos=45500, diesel=10400, material=0, total=94900),
         )
         plan = Planejamento(
             item_id="eap-01",
             cpu_id="C",
             quantitativo=100.0,
             preco_unitario=pu,
-            bdi=BdiCategorias(),
-            preco_unitario_com_bdi=pu_bdi,
             subtotal=subtotal,
         )
         return canonical.model_copy(
@@ -854,7 +849,6 @@ class TestBacktrackingPEBuilderBranches:
         """Canonical with a schedule entry having fator_calendario < 1."""
         from concilium.application.skills import run_escopo_e_eap
         from concilium.domain.models.canonical import (
-            BdiCategorias,
             Cronograma,
             DistribuicaoSemanal,
             EquipeDireta,
@@ -862,8 +856,8 @@ class TestBacktrackingPEBuilderBranches:
             Planejamento,
             PrecoUnitarioCategoria,
             ScheduledActivityCanonical,
+            SubtotalCatalogo,
             SubtotalCategorias,
-            SubtotalSemBdiComBdi,
         )
 
         inputs = {
@@ -923,18 +917,14 @@ class TestBacktrackingPEBuilderBranches:
             scheduled_activities=sched,
         )
         pu = PrecoUnitarioCategoria(mao_obra=300.0, equipamentos=350.0, diesel=80.0, material=0.0, total=730.0)
-        pu_bdi = PrecoUnitarioCategoria(mao_obra=390.0, equipamentos=455.0, diesel=104.0, material=0.0, total=949.0)
-        subtotal = SubtotalSemBdiComBdi(
+        subtotal = SubtotalCatalogo(
             sem_bdi=SubtotalCategorias(mao_obra=30000, equipamentos=35000, diesel=8000, material=0, total=73000),
-            com_bdi=SubtotalCategorias(mao_obra=39000, equipamentos=45500, diesel=10400, material=0, total=94900),
         )
         plan = Planejamento(
             item_id="eap-01",
             cpu_id="C",
             quantitativo=100.0,
             preco_unitario=pu,
-            bdi=BdiCategorias(),
-            preco_unitario_com_bdi=pu_bdi,
             subtotal=subtotal,
         )
         return canonical.model_copy(

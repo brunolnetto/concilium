@@ -18,7 +18,6 @@ from ._balanco_pe import (  # ty: ignore[import-not-found]
 )
 from ._bdi_resolucao import (  # ty: ignore[import-not-found]
     _build_abc_analytics,
-    _build_memorial_bdi,
     _classificar_margem,
     _get_bdi_value,
     _resolve_bdi_full,
@@ -85,13 +84,8 @@ from ._resultado import (  # ty: ignore[import-not-found]
     _lesao_from_sched,
 )
 from ._venda_custo import (  # ty: ignore[import-not-found]
-    _br_append_gap_catalogo_validacao,
-    _br_build_venda_custo,
     _build_activity_direct_cost,
     _build_custos_atividades,
-    _bvc_apply_fallback,
-    _bvc_totais_planejamento,
-    _calc_venda_com_bdi,
     _catv_from_equipes,
     _catv_from_scheduled,
     _cpu_familia,
@@ -104,7 +98,6 @@ __all__ = [
     "_apply_pe_mitigacao",
     "_as_bool",
     "_build_abc_analytics",
-    "_build_memorial_bdi",
     "_classificar_margem",
     "_get_bdi_value",
     "_resolve_bdi_full",
@@ -118,8 +111,6 @@ __all__ = [
     "_bpe_build_sched_por_item",
     "_bpe_collect_pe_items",
     "_bpe_process_equipe",
-    "_br_append_gap_catalogo_validacao",
-    "_br_build_venda_custo",
     "_build_activity_direct_cost",
     "_bridge_append_clima_n4_validacao",
     "_bridge_append_ok_validacao",
@@ -137,9 +128,6 @@ __all__ = [
     "_build_pe_for_equipe",
     "_build_ponto_equilibrio",
     "enrich_pe_bdi_equivalente",
-    "_bvc_apply_fallback",
-    "_bvc_totais_planejamento",
-    "_calc_venda_com_bdi",
     "_cat_accumulate_equipe_heuristica",
     "_cat_accumulate_equipe_inst",
     "_cat_accumulate_equipes_sem_particao",

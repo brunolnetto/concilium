@@ -1,12 +1,11 @@
 """Gate de aprovação de plano — issue #121 (fase 2).
 
 As validações que sinalizam inconsistência entre preço de venda e custo
-operacional (`VAL-COB-NEG`, `VAL-PROD-04`, `VAL-PROD-VS-PU`,
+operacional (`VAL-PROD-04`, `VAL-PROD-VS-PU`,
 `VAL-GAP-CATALOGO-OPERACIONAL`, `VAL-STALE-UPSTREAM`,
 `VAL-PROD-PU-FALLBACK-DESYNC`) são deliberadamente `AVISO`, não `ERRO` —
 promovê-las a `ERRO` bloquearia as skills 07-15 e impediria a geração do
-próprio relatório financeiro que o gestor usa para diagnosticar o problema
-(ver `domain/services/validador_cobertura_item.py`).
+próprio relatório financeiro que o gestor usa para diagnosticar o problema.
 
 O bloqueio certo não é na execução das skills — é na aprovação da versão, o
 momento em que o resultado passa a ser tratado como definitivo. Este módulo
@@ -21,8 +20,8 @@ plano esteja `AVALIADO` e que os gates P21 estejam `PASS`. Os critérios são s�
 os estados dos gates (PROFITABILITY e piso regulatório V2): não há faixa de
 margem nem `(P − C)/P`. Como projetos reais ainda não alcançam o caminho exato
 (dados de catálogo, #235), `justificativa_override` desbloqueia — e fica no
-audit trail. `VAL-COB-NEG` (margem por item em ponto flutuante, cálculo legado)
-saiu do conjunto bloqueante.
+audit trail. `VAL-COB-*` (margem por item em ponto flutuante sobre o PU c/BDI de
+catálogo) não existe mais (#223 fatia C: catálogo só sem BDI).
 """
 
 from __future__ import annotations

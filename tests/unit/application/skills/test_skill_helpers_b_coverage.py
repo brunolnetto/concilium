@@ -30,7 +30,6 @@ def _load():
 _mod = _load()
 
 _build_abc_analytics = _mod._build_abc_analytics
-_build_memorial_bdi = _mod._build_memorial_bdi
 _get_bdi_value = _mod._get_bdi_value
 _rbf_resolve_tabela_perfil = _mod._rbf_resolve_tabela_perfil
 _rbf_try_tax_scenario = _mod._rbf_try_tax_scenario
@@ -154,49 +153,6 @@ class TestBuildAbcAnalytics:
 # ---------------------------------------------------------------------------
 # _build_memorial_bdi
 # ---------------------------------------------------------------------------
-
-
-class TestBuildMemorialBdi:
-    """Lines 75-81 (success), 96-101 (except → None)."""
-
-    def test_success_returns_builder_result(self):
-        """Lines 75-81: MemorialBDIBuilder().build returns a value."""
-        fake_memorial = MagicMock(name="memorial")
-        builder_cls = MagicMock()
-        builder_cls.return_value.build.return_value = fake_memorial
-
-        with patch(
-            "concilium.domain.services.financial.memorial_bdi_builder.MemorialBDIBuilder",
-            builder_cls,
-        ):
-            result = _build_memorial_bdi(
-                _fake_canonical(),
-                bdi_fonte="DEFAULT_BDI_TABELA",
-                bdi_regime="pre_reforma",
-                bdi_tabela=DEFAULT_BDI_TABELA,
-                bdi_override=False,
-            )
-
-        assert result is fake_memorial
-
-    def test_exception_returns_none(self):
-        """Lines 96-101: exception → None."""
-        builder_cls = MagicMock()
-        builder_cls.return_value.build.side_effect = RuntimeError("memorial exploded")
-
-        with patch(
-            "concilium.domain.services.financial.memorial_bdi_builder.MemorialBDIBuilder",
-            builder_cls,
-        ):
-            result = _build_memorial_bdi(
-                _fake_canonical(),
-                bdi_fonte="DEFAULT_BDI_TABELA",
-                bdi_regime="pre_reforma",
-                bdi_tabela=DEFAULT_BDI_TABELA,
-                bdi_override=False,
-            )
-
-        assert result is None
 
 
 # ---------------------------------------------------------------------------

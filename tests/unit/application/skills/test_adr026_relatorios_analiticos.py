@@ -196,12 +196,11 @@ class TestSkill07CriticidadeEnrichment:
     def _make_canonical(with_criticidade: bool = False) -> CanonicalModel:
         """Helper estático para fixtures de classe — sem acesso a self."""
         from concilium.domain.models.canonical import (
-            BdiCategorias,
             EapItem,
             Planejamento,
             PrecoUnitarioCategoria,
+            SubtotalCatalogo,
             SubtotalCategorias,
-            SubtotalSemBdiComBdi,
         )
 
         eap = [
@@ -209,20 +208,17 @@ class TestSkill07CriticidadeEnrichment:
                 item_id="item-01", ordem=1, cpu_id="CPU-001", descricao="Serviço A", unidade="m³", quantitativo=100.0
             )
         ]
-        bdi = BdiCategorias(material=0.05, diesel=0.26, mao_obra=0.35, equipamentos=0.30)
         preco_unit = PrecoUnitarioCategoria(material=10.0, diesel=5.0, mao_obra=20.0, equipamentos=15.0, total=50.0)
-        preco_com = PrecoUnitarioCategoria(material=10.5, diesel=6.3, mao_obra=27.0, equipamentos=19.5, total=63.3)
         sub_sem = SubtotalCategorias(material=1000.0, diesel=500.0, mao_obra=2000.0, equipamentos=1500.0, total=5000.0)
-        sub_com = SubtotalCategorias(material=1050.0, diesel=630.0, mao_obra=2700.0, equipamentos=1950.0, total=6330.0)
         planejamento = [
             Planejamento(
                 item_id="item-01",
                 cpu_id="CPU-001",
                 quantitativo=100.0,
                 preco_unitario=preco_unit,
-                bdi=bdi,
-                preco_unitario_com_bdi=preco_com,
-                subtotal=SubtotalSemBdiComBdi(sem_bdi=sub_sem, com_bdi=sub_com),
+                subtotal=SubtotalCatalogo(
+                    sem_bdi=sub_sem,
+                ),
             )
         ]
         crit_report = _make_criticidade_result(1) if with_criticidade else None
@@ -247,12 +243,11 @@ class TestSkill07CriticidadeEnrichment:
 
     def _canonical_with_resultado(self, with_criticidade: bool = False) -> CanonicalModel:
         from concilium.domain.models.canonical import (
-            BdiCategorias,
             EapItem,
             Planejamento,
             PrecoUnitarioCategoria,
+            SubtotalCatalogo,
             SubtotalCategorias,
-            SubtotalSemBdiComBdi,
         )
 
         eap = [
@@ -260,20 +255,17 @@ class TestSkill07CriticidadeEnrichment:
                 item_id="item-01", ordem=1, cpu_id="CPU-001", descricao="Serviço A", unidade="m³", quantitativo=100.0
             )
         ]
-        bdi = BdiCategorias(material=0.05, diesel=0.26, mao_obra=0.35, equipamentos=0.30)
         preco_unit = PrecoUnitarioCategoria(material=10.0, diesel=5.0, mao_obra=20.0, equipamentos=15.0, total=50.0)
-        preco_com = PrecoUnitarioCategoria(material=10.5, diesel=6.3, mao_obra=27.0, equipamentos=19.5, total=63.3)
         sub_sem = SubtotalCategorias(material=1000.0, diesel=500.0, mao_obra=2000.0, equipamentos=1500.0, total=5000.0)
-        sub_com = SubtotalCategorias(material=1050.0, diesel=630.0, mao_obra=2700.0, equipamentos=1950.0, total=6330.0)
         planejamento = [
             Planejamento(
                 item_id="item-01",
                 cpu_id="CPU-001",
                 quantitativo=100.0,
                 preco_unitario=preco_unit,
-                bdi=bdi,
-                preco_unitario_com_bdi=preco_com,
-                subtotal=SubtotalSemBdiComBdi(sem_bdi=sub_sem, com_bdi=sub_com),
+                subtotal=SubtotalCatalogo(
+                    sem_bdi=sub_sem,
+                ),
             )
         ]
         crit_report = _make_criticidade_result(1) if with_criticidade else None
@@ -353,32 +345,28 @@ class TestRenderPlanejamentoCriticidade:
         from openpyxl import Workbook
 
         from concilium.domain.models.canonical import (
-            BdiCategorias,
             EapItem,
             Planejamento,
             PrecoUnitarioCategoria,
+            SubtotalCatalogo,
             SubtotalCategorias,
-            SubtotalSemBdiComBdi,
         )
         from concilium.infrastructure.adapters.excel_adapter import render_planejamento_ml
 
         eap = [
             EapItem(item_id="item-01", ordem=1, cpu_id="CPU-001", descricao="Aterro", unidade="m³", quantitativo=50.0)
         ]
-        bdi = BdiCategorias(material=0.05, diesel=0.26, mao_obra=0.35, equipamentos=0.30)
         preco = PrecoUnitarioCategoria(material=10.0, diesel=5.0, mao_obra=20.0, equipamentos=15.0, total=50.0)
-        preco_c = PrecoUnitarioCategoria(material=10.5, diesel=6.3, mao_obra=27.0, equipamentos=19.5, total=63.3)
         sub_s = SubtotalCategorias(material=500.0, diesel=250.0, mao_obra=1000.0, equipamentos=750.0, total=2500.0)
-        sub_c = SubtotalCategorias(material=525.0, diesel=315.0, mao_obra=1350.0, equipamentos=975.0, total=3165.0)
         plano = [
             Planejamento(
                 item_id="item-01",
                 cpu_id="CPU-001",
                 quantitativo=50.0,
                 preco_unitario=preco,
-                bdi=bdi,
-                preco_unitario_com_bdi=preco_c,
-                subtotal=SubtotalSemBdiComBdi(sem_bdi=sub_s, com_bdi=sub_c),
+                subtotal=SubtotalCatalogo(
+                    sem_bdi=sub_s,
+                ),
             )
         ]
         crit_report = _make_criticidade_result(1) if with_criticidade else None

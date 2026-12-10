@@ -10,7 +10,6 @@ import importlib.util
 import sys
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
 import pytest
 
@@ -59,67 +58,8 @@ class TestCalcVendaComBdiMissingRate:
             indiretos=[],
         )
 
-    def test_missing_bdi_rate_logs_warning_returns_zero(self):
-        """Lines 163-165: _bdi called with missing key → warning + return 0.0."""
-        canonical = self._make_empty_canonical()
-        bdi_rates = {}  # no keys → every lookup triggers the warning branch
-        vd, vi, ct = _cons._calc_venda_com_bdi(canonical, bdi_rates)
-        assert vd == 0.0
-        assert vi == 0.0
-        assert ct == 0.0
 
-    def test_uses_prebuilt_activity_artifacts_without_rebuilding(self):
-        from concilium.domain.models.canonical import AtividadeCustoCompleto
 
-        canonical = self._make_empty_canonical()
-        artifacts = [
-            AtividadeCustoCompleto(
-                atividade_id="EAP-01",
-                semana_inicio=0,
-                semana_fim=0,
-                custo_operacional_direto=100.0,
-                custo_direto_com_bdi=120.0,
-            )
-        ]
-        with patch.object(_cons, "_build_custos_atividades", side_effect=AssertionError("must not rebuild")):
-            venda_direta, _venda_indireta, _custo_indireto = _cons._calc_venda_com_bdi(
-                canonical,
-                {"mao_obra": 0.0, "equipamentos": 0.0, "material": 0.0, "indireto": 0.0},
-                custos_atividades=artifacts,
-            )
-
-        assert venda_direta == 120.0
-
-    def test_prices_activity_mobilization_as_indirect_cost(self):
-        from concilium.domain.models.canonical import (
-            AtividadeCustoCompleto,
-            InsumoComponenteAtividade,
-            MobilizacaoAtividade,
-        )
-
-        canonical = self._make_empty_canonical()
-        artifacts = [
-            AtividadeCustoCompleto(
-                atividade_id="EAP-01",
-                semana_inicio=0,
-                semana_fim=0,
-                mobilizacao=MobilizacaoAtividade(
-                    atividade_id="EAP-01",
-                    fase="both",
-                    equipamentos=InsumoComponenteAtividade(nome="MOB_DEMOB", custo_total=100.0),
-                ),
-            )
-        ]
-
-        venda_direta, venda_indireta, custo_indireto = _cons._calc_venda_com_bdi(
-            canonical,
-            {"mao_obra": 0.0, "equipamentos": 0.0, "material": 0.0, "indireto": 0.25},
-            custos_atividades=artifacts,
-        )
-
-        assert venda_direta == 0.0
-        assert venda_indireta == 125.0
-        assert custo_indireto == 0.0
 
 
 class TestValidateAcAdmSobreposicao:
@@ -198,12 +138,6 @@ class TestBrBuildVendaCustoFallback:
             equipes_diretas=[eq],
         )
 
-    def test_empty_planejamento_nonzero_equipes_triggers_fallback(self):
-        """Lines 273, 275: venda_sem_bdi and venda_com_bdi both fall back to custo_direto_equipe."""
-        canonical = self._make_canonical_no_planejamento(custo_total=5000.0)
-        vsb, vcb, cde, cm, cdp = _cons._br_build_venda_custo(canonical)
-        assert vsb == 5000.0
-        assert vcb == 5000.0
 
 
 class TestBuildCustoAtvFallback:

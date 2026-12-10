@@ -1,7 +1,9 @@
 """Skill 06 (_precificacao) — Planejamento e BDI.
 
-Calcula preço unitário (sem e com BDI) por item da EAP, decomposto em 4 categorias:
-material, diesel, mão de obra, equipamentos (ADR-023: BDI auditável via TabelaBdi).
+Calcula o preço unitário de catálogo (só sem BDI, #223) por item da EAP, decomposto em
+4 categorias: material, diesel, mão de obra, equipamentos. As alíquotas de BDI declaradas
+são resolvidas e validadas (VAL-POL-BDI), mas não são aplicadas ao catálogo: o BDI entra
+só no preço exato do P21, pelas camadas de markup declaradas.
 
 Ordem de precedência para BDI (mesma ordem de _consolidacao/_bdi_resolucao.py):
     1. inputs["bdi_aplicado"]            — override manual (4 categorias flat)
@@ -12,7 +14,7 @@ Ordem de precedência para BDI (mesma ordem de _consolidacao/_bdi_resolucao.py):
     5. DEFAULT_BDI_TABELA                — valores padrão da planilha rfi_catalog.xlsm
        (abril/2026), fallback final sem nenhum dado de projeto/jurisdição
 
-Mapeamento de categorias ADR-023 -> modelo flat Planejamento.bdi:
+Mapeamento de categorias ADR-023 -> alíquotas flat validadas:
     MAO_OBRA  -> mao_obra
     MATERIAL  -> material
     DIESEL    -> diesel
@@ -41,7 +43,6 @@ from ._skill_helpers import (  # ty: ignore[import-not-found]
     _build_lookups,
     _build_sched_por_item,
     _process_eap_item,
-    _validate_coverage,
 )
 
 _CATEGORIA_MAP = {
@@ -343,7 +344,6 @@ def _process_eap_items(
     lookups: tuple[dict, dict, dict],
     equipe_lookup: dict,
     planejamento_item_overrides: Any,
-    bdi_aplicado: dict,
     repo: RepositorioInsumo,
     jurisdicao_id: str | None,
     overrides: dict | None,
@@ -372,7 +372,6 @@ def _process_eap_items(
             prod_lookup,
             equipe_lookup,
             planejamento_item_overrides,
-            bdi_aplicado,
             repo,
             jurisdicao_id,
             overrides,
@@ -435,27 +434,6 @@ def _registrar_validacoes_pos_processamento(
         )
 
 
-def _validar_cobertura_ou_pular(
-    benchmark_mode: bool,
-    canonical_in: CanonicalModel,
-    plan_out: list[Planejamento],
-    validacoes: list[ValidacaoItem],
-) -> None:
-    if benchmark_mode:
-        validacoes.append(
-            ValidacaoItem(
-                codigo="VAL-COB-SKIPPED-BENCHMARK",
-                status="INFO",
-                mensagem=(
-                    "Modo benchmark: validacao de cobertura operacional (VAL-COB-*) desabilitada "
-                    "para preservar comparacao em baseline de catalogo."
-                ),
-            )
-        )
-    else:
-        _validate_coverage(canonical_in, plan_out, validacoes)
-
-
 def run_precificacao_unitaria(
     canonical_in: CanonicalModel,
     inputs: dict[str, Any],
@@ -496,7 +474,6 @@ def run_precificacao_unitaria(
         lookups,
         equipe_lookup,
         planejamento_item_overrides,
-        bdi_aplicado,
         repo,
         jurisdicao_id,
         overrides,
@@ -510,7 +487,6 @@ def run_precificacao_unitaria(
     )
 
     _registrar_validacoes_pos_processamento(benchmark_mode, erros_eap, erros_insumo, equip_sem_decomp, validacoes)
-    _validar_cobertura_ou_pular(benchmark_mode, canonical_in, plan_out, validacoes)
 
     novo = canonical_in.model_copy(update={"planejamento": plan_out})
     return SkillResult(novo, validacoes)

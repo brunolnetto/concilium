@@ -12,7 +12,6 @@ run_consolidacao_financeira = load_skill_stage(
     "06-resultado-financeiro", "_consolidacao", "run_consolidacao_financeira"
 )
 from concilium.domain.models.canonical import (  # noqa: E402
-    BdiCategorias,
     CanonicalModel,
     Coordenadas,
     EapItem,
@@ -25,8 +24,8 @@ from concilium.domain.models.canonical import (  # noqa: E402
     PrecoUnitarioCategoria,
     Projeto,
     RegimeTrabalho,
+    SubtotalCatalogo,
     SubtotalCategorias,
-    SubtotalSemBdiComBdi,
 )
 
 
@@ -183,13 +182,8 @@ def test_skill08_does_not_raise_when_ponto_equilibrio_has_no_custo_realizado():
         cpu_id="CPU-X",
         quantitativo=100.0,
         preco_unitario=PrecoUnitarioCategoria(material=270.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0, total=270.0),
-        bdi=BdiCategorias(material=0.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0),
-        preco_unitario_com_bdi=PrecoUnitarioCategoria(
-            material=270.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0, total=270.0
-        ),
-        subtotal=SubtotalSemBdiComBdi(
+        subtotal=SubtotalCatalogo(
             sem_bdi=SubtotalCategorias(material=27000.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0, total=27000.0),
-            com_bdi=SubtotalCategorias(material=27000.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0, total=27000.0),
         ),
     )
     indireto = Indireto(categoria="ADM", descricao="ADM", custo_total=100.0)

@@ -5,7 +5,7 @@ description: Use when calculating unit prices with and without BDI per EAP item,
 
 # Skill 06 — Planejamento e BDI
 
-Calcula preço unitário (sem e com BDI) por item da EAP, decompondo em 4 categorias (material, diesel, mão de obra, equipamentos) conforme DEC-14. Multiplica pelo quantitativo para obter subtotais. Esta skill é o coração do "preço de venda" do orçamento.
+Calcula o preço unitário de catálogo (só sem BDI, #223) por item da EAP, decompondo em 4 categorias (material, diesel, mão de obra, equipamentos) conforme DEC-14. Multiplica pelo quantitativo para obter subtotais. Esta skill é o coração do "preço de venda" do orçamento.
 
 ## Quando ativar
 
@@ -41,9 +41,11 @@ Após `equipes-diretas`. Pode rodar em paralelo com `indiretos` se necessário (
 Campos populados por item:
 - `item_id`, `cpu_id`, `quantitativo`
 - `preco_unitario` — decomposto em `{material, diesel, mao_obra, equipamentos, total}` (sem BDI)
-- `bdi` — `{material, diesel, mao_obra, equipamentos}` em decimal
-- `preco_unitario_com_bdi` — mesma estrutura de `preco_unitario` mas pós-BDI
-- `subtotal` — `{sem_bdi: {...}, com_bdi: {...}}`, cada um decomposto em 4 categorias + total
+- `subtotal` — `{sem_bdi: {...}}`, decomposto em 4 categorias + total
+
+Não há `bdi`, `preco_unitario_com_bdi` nem `subtotal.com_bdi` (#223 fatia C: preço de catálogo
+puro; o BDI é flexível e só entra no preço exato do P21). Canônicos antigos com esses campos são
+lidos sem eles.
 
 **Validações executadas**:
 - `VAL-EAP-01` (ERRO): toda EAP_ITEM referencia uma CPU existente no snapshot
@@ -68,23 +70,19 @@ para cada item_eap:
 
     preco_unit_total_sem_bdi = soma(preco_unit_categoria.valores)
 
-    # Aplicar BDI por categoria (DEC-14)
-    bdi_aplicado = perfil.faixas_bdi_por_categoria  # ex: {material: 0, diesel: 0.27, ...}
-
-    para cada categoria:
-        preco_unit_com_bdi[categoria] = preco_unit_categoria[categoria] * (1 + bdi_aplicado[categoria])
-
-    preco_unit_total_com_bdi = soma(preco_unit_com_bdi.valores)
+    # #223 fatia C: o preço de catálogo é só sem BDI. As alíquotas de BDI declaradas são
+    # resolvidas e validadas (VAL-POL-BDI), mas não são aplicadas aqui — o BDI entra só no
+    # preço exato do P21, pelas camadas de markup declaradas (P23 N9/N13).
+    # Override planejamento_item_overrides.preco_unitario_com_bdi → VAL-PLAN-OVR-COM-BDI-RECUSADO (ERRO).
 
     # Subtotais (multiplicar pelo quantitativo)
     para cada categoria:
         subtotal_sem_bdi[categoria] = preco_unit_categoria[categoria] * item_eap.quantitativo
-        subtotal_com_bdi[categoria] = preco_unit_com_bdi[categoria] * item_eap.quantitativo
 ```
 
 ## Notas de implementação
 
-- **DEC-14**: BDI por 4 categorias é fundamental aqui. Note que a categoria `material` frequentemente tem BDI=0 (porque já vem com margem do fornecedor) e as demais têm BDI próprio. As 4 categorias precisam estar todas presentes mesmo que o valor seja zero.
+- **DEC-14**: as alíquotas de BDI por 4 categorias são validadas aqui (não aplicadas ao catálogo, #223). Note que a categoria `material` frequentemente tem BDI=0 (porque já vem com margem do fornecedor) e as demais têm BDI próprio. As 4 categorias precisam estar todas presentes mesmo que o valor seja zero.
 - A categoria `categoria_custo` em cada `composicao_item` deve ser populada já no catálogo. Se vier vazia, defina regra: tipo do insumo (MATERIAL->material, EQUIPAMENTO->equipamentos, etc.) com fallback explícito.
 - Atenção aos números — a planilha original tem subtotais com casas decimais variando. Sugiro fixar arredondamento em 2 casas em outputs e mais casas em cálculo intermediário, com nota explícita no canônico.
 - A reconciliação de ponto de equilíbrio (delta entre custo da equipe direta — `05-equipes-e-alocacao` — e custo de venda da CPU — esta skill) é feita pela skill `_consolidacao`. Aqui só preparamos os dados.
@@ -105,15 +103,8 @@ Cada construtora pode usar fórmula diferente para chegar ao percentual de BDI p
       "preco_unitario": {
         "material": 0, "diesel": 1.47, "mao_obra": 3.86, "equipamentos": 0.97, "total": 6.30
       },
-      "bdi": {
-        "material": 0, "diesel": 0.27, "mao_obra": 0.27, "equipamentos": 0.27
-      },
-      "preco_unitario_com_bdi": {
-        "material": 0, "diesel": 1.87, "mao_obra": 4.91, "equipamentos": 1.23, "total": 8.01
-      },
       "subtotal": {
-        "sem_bdi": {"material": 0, "diesel": 183750, "mao_obra": 482500, "equipamentos": 121250, "total": 787500},
-        "com_bdi": {"material": 0, "diesel": 233375, "mao_obra": 613575, "equipamentos": 153925, "total": 1000875}
+        "sem_bdi": {"material": 0, "diesel": 183750, "mao_obra": 482500, "equipamentos": 121250, "total": 787500}
       }
     }
   ],

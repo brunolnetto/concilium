@@ -23,8 +23,8 @@ from ._preco_cpu import (  # ty: ignore[import-not-found]
     _resolve_beta_praticabilidade,
 )
 from ._validacao import (  # ty: ignore[import-not-found]
-    _apply_com_bdi_override,
     _apply_sem_bdi_override,
+    _recusar_override_com_bdi,
     _validate_encargos_separacao,
 )
 
@@ -102,7 +102,6 @@ def _process_eap_item(
     prod_lookup: dict,
     equipe_lookup: dict,
     planejamento_item_overrides: Any,
-    bdi_aplicado: dict,
     repo: RepositorioInsumo,
     jurisdicao_id: str | None,
     overrides: dict | None,
@@ -119,12 +118,19 @@ def _process_eap_item(
     catalog_session: object | None = None,  # ADR-100
     sched_por_item: dict | None = None,
 ) -> None:
+    # #223 fatia C (P23 N13.2): override c/BDI é recusado antes de qualquer outra coisa,
+    # para nunca sumir em silêncio quando o item falha por outro motivo.
+    _recusar_override_com_bdi(
+        item.item_id,
+        planejamento_item_overrides.get(item.item_id) if isinstance(planejamento_item_overrides, dict) else None,
+        validacoes,
+    )
     cpu = _resolve_cpu_com_fallback(item, cpu_lookup, validacoes, erros_eap)
     if cpu is None:
         return
     if not _validar_producao_id_ref(cpu, prod_lookup, validacoes):
         return
-    early = _try_early_override(item, planejamento_item_overrides, bdi_aplicado, validacoes)
+    early = _try_early_override(item, planejamento_item_overrides, validacoes)
     if early is not None:
         plan_out.append(early)
         return
@@ -157,13 +163,10 @@ def _process_eap_item(
         planejamento_item_overrides.get(item.item_id, {}) if isinstance(planejamento_item_overrides, dict) else {}
     )
     _apply_sem_bdi_override(item.item_id, item_override, preco_cat, validacoes)
-    preco_cat_com_bdi = _apply_com_bdi_override(item.item_id, item_override, preco_cat, bdi_aplicado, validacoes)
     plan_out.append(
         _build_planejamento_entry(
             item,
             preco_cat,
-            preco_cat_com_bdi,
-            bdi_aplicado,
             precificacao_via_fallback_composicao=usou_fallback_composicao,
             produtividade_catalogo=produtividade_catalogo,
             beta_praticabilidade=beta_praticabilidade,

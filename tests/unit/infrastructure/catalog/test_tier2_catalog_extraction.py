@@ -227,7 +227,8 @@ class TestConsolidateReference:
         assert result["_fonte"] == "canonical_consolidado"
         assert result["equipes_detalhadas"][0]["equipe_id"] == "EQ-1"
         assert result["planejamento_detalhado"][0]["subtotal_sem_bdi"] == 9000
-        assert result["planejamento_detalhado"][0]["subtotal_com_bdi"] == 10500
+        # #223 fatia C: catálogo só sem BDI — nenhum subtotal c/BDI é extraído.
+        assert "subtotal_com_bdi" not in result["planejamento_detalhado"][0]
 
     def test_empty_canonical_yields_empty_lists(self, tmp_path):
         _proj_dir, v1_dir = _make_consolidation_repo(tmp_path, "PROJ2", "Obra Vazia")

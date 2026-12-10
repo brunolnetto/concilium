@@ -1,7 +1,7 @@
 """Skill 06 (_indiretos) — Indiretos (ADR-009, ADR-023 §D4).
 
 Dimensiona custos indiretos com granularidade semanal.
-ADR-023 §D4: também emite IndiretoComBdi com BDI-INDIRETO aplicado sobre cada categoria.
+#223 fatia C: custos indiretos só sem BDI (o BDI entra só no preço exato do P21).
 
 Categorias suportadas: ADM, TOP, LAB, QSMS, MOB.
 
@@ -15,7 +15,6 @@ Inputs (no dict 'inputs'):
                           MOB, anterior ao schema categorias_config (ver _custo_mob_composicional)
     perc_encargos:        float — default 0.92
     categorias_config:    list[dict] — lista de IndirectoCategoria serializadas (ADR-009 novo)
-    tabela_bdi:           TabelaBdi serializada — para bdi_indireto (ADR-023 §D4); opcional
 """
 
 from __future__ import annotations
@@ -33,7 +32,6 @@ from concilium.domain.services.financial.roster_custo_mo import parse_roster_mo
 from concilium.infrastructure.repositories.insumo import RepositorioInsumo
 
 from ._skill_helpers import (  # ty: ignore[import-not-found]
-    _apply_bdi_to_indiretos,
     _apply_dv4_scale_to_categoria,
     _build_indireto_from_cat_obj,
     _build_semanal_breakdown,
@@ -271,13 +269,11 @@ def run_custos_indiretos(
 
     _validate_dv4_policy(dv4_policy, validacoes, policy_scale)
     _validate_razao_indireto_direto(perfil, canonical_in, indiretos_out, validacoes)
-    indiretos_com_bdi_out = _apply_bdi_to_indiretos(inputs.get("tabela_bdi"), indiretos_out, validacoes)
 
     novo = canonical_in.model_copy(
         update={
             "indiretos": indiretos_out,
             "indiretos_semanal": indiretos_semanal_out,
-            "indiretos_com_bdi": indiretos_com_bdi_out,
         }
     )
     custo_total_semanal = sum(s.custo_semanal for s in indiretos_semanal_out)

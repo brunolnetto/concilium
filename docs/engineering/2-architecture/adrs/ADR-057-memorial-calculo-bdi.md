@@ -1,6 +1,6 @@
 # ADR-057: Memorial de Cálculo BDI — Auditabilidade Ponta a Ponta
 
-**Status:** Implementado  
+**Status:** Implementado — emendado: o `MemorialBDIBuilder` legado e a aba Excel MEMORIAL.BDI calculada saíram (#222/#223); a reconstrução sobre os ledgers exatos é #233.  
 **Data:** 2026-05-16  
 **Autor:** Engenheiro Sênior  
 **Relacionado:** ADR-023 (BDI Diferenciado), ADR-039 (The Bridge), ADR-056 (Remediação Débito), ADR-055 (CBS/IBS)

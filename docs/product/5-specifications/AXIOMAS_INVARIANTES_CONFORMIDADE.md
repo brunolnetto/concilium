@@ -6,6 +6,8 @@
 
 ---
 
+> **Superado em parte (#223 fatia C, P23 N13):** preço de catálogo é só sem BDI. `planejamento[].bdi`, `preco_unitario_com_bdi`, `subtotal.com_bdi` e `indiretos_com_bdi` não existem mais; o BDI entra só no preço exato do P21 (camadas de markup, N9).
+
 ## PARTE 1: AXIOMAS (Verdades Fundamentais)
 
 ### A1: Encargos de Mão de Obra

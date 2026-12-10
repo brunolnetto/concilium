@@ -141,8 +141,8 @@ def _equipe_planejamento_minimos():
     from concilium.domain.models.canonical import (
         Planejamento,
         PrecoUnitarioCategoria,
+        SubtotalCatalogo,
         SubtotalCategorias,
-        SubtotalSemBdiComBdi,
     )
 
     equipe = EquipeDireta(
@@ -165,10 +165,8 @@ def _equipe_planejamento_minimos():
         cpu_id="CPU-X",
         quantitativo=100.0,
         preco_unitario=PrecoUnitarioCategoria(material=0, diesel=0, mao_obra=100, equipamentos=100, total=200),
-        preco_unitario_com_bdi=PrecoUnitarioCategoria(material=0, diesel=0, mao_obra=115, equipamentos=115, total=230),
-        subtotal=SubtotalSemBdiComBdi(
+        subtotal=SubtotalCatalogo(
             sem_bdi=SubtotalCategorias(material=0, diesel=0, mao_obra=10_000, equipamentos=10_000, total=20_000),
-            com_bdi=SubtotalCategorias(material=0, diesel=0, mao_obra=11_500, equipamentos=11_500, total=23_000),
         ),
     )
     return equipe, plan

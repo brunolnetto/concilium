@@ -376,7 +376,6 @@ def run_cronograma(
                 "instancias_recurso": [],
                 "resumo_utilizacao_contratos": [],
                 "indiretos_semanal": [],
-                "indiretos_com_bdi": [],
                 "resultado_reconciliado": None,
                 "memorial_calculo_bdi": None,
                 "tabela_bdi_efetiva": None,
