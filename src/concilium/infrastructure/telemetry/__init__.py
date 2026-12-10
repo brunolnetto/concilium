@@ -118,17 +118,14 @@ def _setup_logging() -> None:
     global _active_log_providers
 
     from opentelemetry._logs import set_logger_provider
+
+    # LoggingHandler vem de opentelemetry-instrumentation-logging (dependência
+    # declarada). O fallback para o handler interno do SDK foi removido: o
+    # opentelemetry-sdk 1.46 apagou aquele módulo.
+    from opentelemetry.instrumentation.logging.handler import LoggingHandler
     from opentelemetry.sdk._logs import LoggerProvider
     from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
     from opentelemetry.sdk.resources import SERVICE_NAME, Resource
-
-    # LoggingHandler: preferir opentelemetry-instrumentation-logging (se instalado),
-    # com fallback para o SDK nativo (_internal). O linter tende a reescrever para o
-    # pacote de instrumentação; o try/except torna o import resiliente a ambos.
-    try:
-        from opentelemetry.instrumentation.logging.handler import LoggingHandler
-    except ImportError:
-        from opentelemetry.sdk._logs._internal import LoggingHandler
 
     telemetry = get_telemetry()
     resource = Resource({SERVICE_NAME: telemetry.otel_service_name})

@@ -42,7 +42,7 @@ def _get_trace_context() -> tuple[str, str]:
 
         span = trace.get_current_span()
         ctx = span.get_span_context()
-        if ctx and ctx.is_valid:
+        if ctx.is_valid:
             return format(ctx.trace_id, "032x"), format(ctx.span_id, "016x")
     except Exception:
         pass

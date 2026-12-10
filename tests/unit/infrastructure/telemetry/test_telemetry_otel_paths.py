@@ -24,7 +24,6 @@ Linhas alvo:
 
 from __future__ import annotations
 
-import warnings
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -155,37 +154,17 @@ class TestSetupLoggingConsole:
         # se chegou aqui sem exceção, o caminho foi percorrido
 
 
-class TestSetupLoggingHandlerFallbackImport:
-    def test_fallback_to_sdk_internal_when_instrumentation_package_missing(self):
-        """Linhas 82-84: se opentelemetry.instrumentation.logging.handler não
-        está instalado, cai no fallback opentelemetry.sdk._logs._internal."""
-        import builtins
+class TestSetupLoggingHandlerImport:
+    def test_logging_handler_comes_from_the_instrumentation_package(self):
+        """The SDK-internal fallback is gone (opentelemetry-sdk 1.46 deleted the module);
+        the handler comes from the declared opentelemetry-instrumentation-logging dependency."""
+        import inspect
 
         import concilium.infrastructure.telemetry as tel
 
-        real_import = builtins.__import__
-
-        def _fake_import(name, *args, **kwargs):
-            if name == "opentelemetry.instrumentation.logging.handler":
-                raise ImportError("no instrumentation package")
-            return real_import(name, *args, **kwargs)
-
-        with (
-            patch(
-                "concilium.infrastructure.telemetry.get_telemetry",
-                return_value=_telemetry_settings(console=False, endpoint=None),
-            ),
-            patch("opentelemetry.sdk._logs.LoggerProvider"),
-            patch("opentelemetry._logs.set_logger_provider"),
-            patch("concilium.infrastructure.telemetry._otel_console", return_value=False),
-            patch.object(builtins, "__import__", side_effect=_fake_import),
-            # The fallback path instantiates the deprecated sdk._logs._internal.LoggingHandler
-            # on purpose (that's exactly what this test exercises) — its DeprecationWarning
-            # is expected here, not a signal to fix.
-            warnings.catch_warnings(),
-        ):
-            warnings.simplefilter("ignore", DeprecationWarning)
-            tel._setup_logging()
+        source = inspect.getsource(tel._setup_logging)
+        assert "from opentelemetry.instrumentation.logging.handler import LoggingHandler" in source
+        assert "_logs._internal" not in source
 
 
 class TestSetupLoggingOtlpEndpoint:

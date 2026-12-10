@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from concilium.application.replanning.models import ReplannCandidate
+from concilium.domain.datetimes import as_utc, parse_utc
 from concilium.domain.models.canonical import CanonicalModel, ValidacaoItem
 
 _MAX_DEADLINE_EXTENSION_WEEKS = 2
@@ -68,11 +69,11 @@ class ReplannValidator:
         # Parse if string
         if isinstance(last_approved_at, str):
             try:
-                last_dt = datetime.fromisoformat(last_approved_at.replace("Z", "+00:00"))
+                last_dt = parse_utc(last_approved_at)
             except ValueError:
                 return validacoes
         elif isinstance(last_approved_at, datetime):
-            last_dt = last_approved_at
+            last_dt = as_utc(last_approved_at)
         else:
             return validacoes
 

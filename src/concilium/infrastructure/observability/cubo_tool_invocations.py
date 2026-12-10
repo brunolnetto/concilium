@@ -8,8 +8,9 @@ Silver guarda os dois timestamps brutos, não a duração pronta.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Any, ClassVar
+
+from concilium.domain.datetimes import parse_utc
 
 from .cubo_base import Cubo
 
@@ -20,8 +21,9 @@ def _duration_ms(started_at: str, finished_at: str) -> int:
     if not started_at or not finished_at:
         return 0
     try:
-        start = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
-        end = datetime.fromisoformat(finished_at.replace("Z", "+00:00"))
+        # Um timestamp sem fuso é lido como UTC: misturar naive e aware lançaria TypeError.
+        start = parse_utc(started_at)
+        end = parse_utc(finished_at)
         return max(0, round((end - start).total_seconds() * 1000))
     except ValueError:
         return 0

@@ -19,6 +19,7 @@ from typing import Any
 from concilium.application.jobs.models import JobDTO, JobListDTO, JobStatsDTO, SystemStatsDTO
 from concilium.application.jobs.repository import JobRepository, get_job_repository
 from concilium.application.jobs.state import PipelineJobStateMachine
+from concilium.domain.datetimes import parse_utc
 from concilium.infrastructure.settings import JobsSettings, get_jobs
 
 
@@ -90,7 +91,7 @@ class JobService:
         for job in jobs:
             sm: PipelineJobStateMachine | None = job.get("state_machine")
             if sm and sm.is_terminal and job.get("finalizado_em"):
-                finalizado_em = datetime.fromisoformat(job["finalizado_em"])
+                finalizado_em = parse_utc(job["finalizado_em"])
                 if finalizado_em < cutoff:
                     jobs_para_remover.append(job["job_id"])
 
