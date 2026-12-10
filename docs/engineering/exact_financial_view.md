@@ -250,5 +250,8 @@ Consumidores que passam a responder NOT_EVALUATED (sem número):
 | Benchmark Q5 | confronto de PE | `NAO_AVALIADO`; `ponto_equilibrio_ferramenta` saiu do confronto |
 | `RelatorioSensibilidade` / `RelatorioIntervencao` | margem, `status_margem`, `repair_viavel`, `delta_margem`... | schema 2.0.0: `financeiro_exato`, `gates_p21`, `efeito_levers` NOT_EVALUATED (#229) |
 
+Norma: P23 N12 (oráculo `resultado_exact_only_reference.py`, vetor
+`economic_resultado_exact_only_v1.json`).
+
 Fingerprint do certificado: a fonte `canonical` (dump do canônico inteiro) muda com a
 remodelagem; as fontes `pricing` e `ledger` não mudam.
