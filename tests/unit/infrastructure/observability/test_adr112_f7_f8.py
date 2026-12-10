@@ -170,7 +170,9 @@ class TestCrossDomainBuilder:
                 },
             ],
         )
-        builder = CrossDomainBuilder(storage, canonical_provider=lambda pid: {"financeiro_exato": "AVALIADO", "custo_direto": "1"})
+        builder = CrossDomainBuilder(
+            storage, canonical_provider=lambda pid: {"financeiro_exato": "AVALIADO", "custo_direto": "1"}
+        )
         path = builder.write()
         assert path == "observability/gold/cross_domain.json"
         assert storage.blob_existe(path)
