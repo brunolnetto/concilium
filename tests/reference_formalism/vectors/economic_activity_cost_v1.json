@@ -1,0 +1,1694 @@
+{
+  "protocol": "formalism-activity-cost-view/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "895f6015888b92f50c40ad27f00100b770f5604f",
+    "clauses": [
+      "N20",
+      "N20.1",
+      "N20.2",
+      "N20.3"
+    ],
+    "scope": "exact per-activity cost: P17 chain-owned contractual K plus the activity's P20 consumables, fail-closed",
+    "rounding": "none (exact rationals)"
+  },
+  "vectors": [
+    {
+      "case_id": "base_view",
+      "hand_check": "A: K 10 + allocated 6 + MAT 5 + COMB 1 = 22; B: 6 + 3 + MAT 7 = 16; C (consumables only, not in P17): MAT 2; activities 40, outside (SOURCE indirect) 8, total 48 = P20; shares 11/20, 2/5, 1/20 (N20.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "i1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i2"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i3"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i4"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i5"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a2"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "COMB",
+            "amount": "1",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a3"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "7",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "B"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "a4"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "2",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "C"
+            ],
+            "activity_id": "C"
+          },
+          {
+            "event_id": [
+              "s1"
+            ],
+            "nature": "INDIRECT",
+            "category": "IND",
+            "amount": "8",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "SOURCE",
+            "owner_id": [
+              "S"
+            ],
+            "activity_id": null
+          }
+        ],
+        "p17": {
+          "status": "RECONCILED",
+          "reasons": [],
+          "activity_costs": [
+            {
+              "activity_id": "A",
+              "exact_p16_active_k": "10",
+              "allocated_p16_standby_and_mobility": "6"
+            },
+            {
+              "activity_id": "B",
+              "exact_p16_active_k": "6",
+              "allocated_p16_standby_and_mobility": "3"
+            }
+          ]
+        },
+        "p20_total": "48"
+      },
+      "expected": {
+        "schema": "concilium.exact-activity-cost.v1",
+        "status": "AVALIADO",
+        "total_atividades": "40",
+        "fora_de_atividades": "8",
+        "total": "48",
+        "n_atividades": 3,
+        "atividades": [
+          {
+            "atividade": "A",
+            "contratual_ativo": "10",
+            "standby_mobilizacao": "6",
+            "consumiveis": {
+              "MAT": "5",
+              "COMB": "1"
+            },
+            "total": "22",
+            "participacao": "11/20"
+          },
+          {
+            "atividade": "B",
+            "contratual_ativo": "6",
+            "standby_mobilizacao": "3",
+            "consumiveis": {
+              "MAT": "7"
+            },
+            "total": "16",
+            "participacao": "2/5"
+          },
+          {
+            "atividade": "C",
+            "contratual_ativo": "0",
+            "standby_mobilizacao": "0",
+            "consumiveis": {
+              "MAT": "2"
+            },
+            "total": "2",
+            "participacao": "1/20"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "fixture_real_adapter",
+      "hand_check": "fixture: P17 gives A active 14 + allocated 9 (the MOB event); A's MAT 5/2; total 51/2 = P20 total, nothing outside (N20.2).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "ACTIVE"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "14",
+            "source": "R",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R",
+              "ACTIVE"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "POOL",
+              "R",
+              "MOB"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "9",
+            "source": "R",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R",
+              "MOB"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "CONSUMABLE",
+              "c1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5/2",
+            "source": "ORE",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "p17": {
+          "status": "RECONCILED",
+          "reasons": [],
+          "activity_costs": [
+            {
+              "activity_id": "A",
+              "exact_p16_active_k": "14",
+              "allocated_p16_standby_and_mobility": "9"
+            }
+          ]
+        },
+        "p20_total": "51/2"
+      },
+      "expected": {
+        "schema": "concilium.exact-activity-cost.v1",
+        "status": "AVALIADO",
+        "total_atividades": "51/2",
+        "fora_de_atividades": "0",
+        "total": "51/2",
+        "n_atividades": 1,
+        "atividades": [
+          {
+            "atividade": "A",
+            "contratual_ativo": "14",
+            "standby_mobilizacao": "9",
+            "consumiveis": {
+              "MAT": "5/2"
+            },
+            "total": "51/2",
+            "participacao": "1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "p17_not_reconciled",
+      "hand_check": "P17 status NOGO -> P17_NAO_RECONCILIADO with its reasons (N20.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "i1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i2"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i3"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i4"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i5"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a2"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "COMB",
+            "amount": "1",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a3"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "7",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "B"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "a4"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "2",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "C"
+            ],
+            "activity_id": "C"
+          },
+          {
+            "event_id": [
+              "s1"
+            ],
+            "nature": "INDIRECT",
+            "category": "IND",
+            "amount": "8",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "SOURCE",
+            "owner_id": [
+              "S"
+            ],
+            "activity_id": null
+          }
+        ],
+        "p17": {
+          "status": "NOGO",
+          "reasons": [
+            "pool witness missing"
+          ],
+          "activity_costs": []
+        },
+        "p20_total": "48"
+      },
+      "expected": {
+        "schema": "concilium.exact-activity-cost.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "P17_NAO_RECONCILIADO",
+            "detail": [
+              "pool witness missing"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "p17_absent",
+      "hand_check": "no P17 recorded -> P17_NAO_RECONCILIADO (N20.1).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "i1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i2"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i3"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i4"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i5"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a2"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "COMB",
+            "amount": "1",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a3"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "7",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "B"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "a4"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "2",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "C"
+            ],
+            "activity_id": "C"
+          },
+          {
+            "event_id": [
+              "s1"
+            ],
+            "nature": "INDIRECT",
+            "category": "IND",
+            "amount": "8",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "SOURCE",
+            "owner_id": [
+              "S"
+            ],
+            "activity_id": null
+          }
+        ],
+        "p17": null,
+        "p20_total": "48"
+      },
+      "expected": {
+        "schema": "concilium.exact-activity-cost.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "P17_NAO_RECONCILIADO",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "duplicate_activity",
+      "hand_check": "A listed twice in P17 -> CUSTO_ATIVIDADE_INCOERENTE (N20.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "i1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i2"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i3"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i4"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i5"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a2"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "COMB",
+            "amount": "1",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a3"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "7",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "B"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "a4"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "2",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "C"
+            ],
+            "activity_id": "C"
+          },
+          {
+            "event_id": [
+              "s1"
+            ],
+            "nature": "INDIRECT",
+            "category": "IND",
+            "amount": "8",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "SOURCE",
+            "owner_id": [
+              "S"
+            ],
+            "activity_id": null
+          }
+        ],
+        "p17": {
+          "status": "RECONCILED",
+          "reasons": [],
+          "activity_costs": [
+            {
+              "activity_id": "A",
+              "exact_p16_active_k": "10",
+              "allocated_p16_standby_and_mobility": "6"
+            },
+            {
+              "activity_id": "A",
+              "exact_p16_active_k": "6",
+              "allocated_p16_standby_and_mobility": "3"
+            }
+          ]
+        },
+        "p20_total": "48"
+      },
+      "expected": {
+        "schema": "concilium.exact-activity-cost.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUSTO_ATIVIDADE_INCOERENTE",
+            "detail": "duplicate A"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "allocation_does_not_close",
+      "hand_check": "A allocated 5 instead of 6: 24 != 25 INSTANCE events -> CUSTO_ATIVIDADE_INCOERENTE (N20.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "i1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i2"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i3"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i4"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i5"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a2"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "COMB",
+            "amount": "1",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a3"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "7",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "B"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "a4"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "2",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "C"
+            ],
+            "activity_id": "C"
+          },
+          {
+            "event_id": [
+              "s1"
+            ],
+            "nature": "INDIRECT",
+            "category": "IND",
+            "amount": "8",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "SOURCE",
+            "owner_id": [
+              "S"
+            ],
+            "activity_id": null
+          }
+        ],
+        "p17": {
+          "status": "RECONCILED",
+          "reasons": [],
+          "activity_costs": [
+            {
+              "activity_id": "A",
+              "exact_p16_active_k": "10",
+              "allocated_p16_standby_and_mobility": "5"
+            },
+            {
+              "activity_id": "B",
+              "exact_p16_active_k": "6",
+              "allocated_p16_standby_and_mobility": "3"
+            }
+          ]
+        },
+        "p20_total": "48"
+      },
+      "expected": {
+        "schema": "concilium.exact-activity-cost.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUSTO_ATIVIDADE_INCOERENTE",
+            "detail": "P17 allocation does not close to the INSTANCE events"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "activity_event_outside_consumables",
+      "hand_check": "an ACTIVITY-owned EQ event -> CUSTO_ATIVIDADE_INCOERENTE (N20.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "i1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i2"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i3"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i4"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i5"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a2"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "COMB",
+            "amount": "1",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a3"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "7",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "B"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "a4"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "2",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "C"
+            ],
+            "activity_id": "C"
+          },
+          {
+            "event_id": [
+              "s1"
+            ],
+            "nature": "INDIRECT",
+            "category": "IND",
+            "amount": "8",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "SOURCE",
+            "owner_id": [
+              "S"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "a5"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "1",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          }
+        ],
+        "p17": {
+          "status": "RECONCILED",
+          "reasons": [],
+          "activity_costs": [
+            {
+              "activity_id": "A",
+              "exact_p16_active_k": "10",
+              "allocated_p16_standby_and_mobility": "6"
+            },
+            {
+              "activity_id": "B",
+              "exact_p16_active_k": "6",
+              "allocated_p16_standby_and_mobility": "3"
+            }
+          ]
+        },
+        "p20_total": "49"
+      },
+      "expected": {
+        "schema": "concilium.exact-activity-cost.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUSTO_ATIVIDADE_INCOERENTE",
+            "detail": "activity event outside MAT/COMB"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "total_mismatch",
+      "hand_check": "activities 40 + outside 8 = 48 but P20 total 49 -> CUSTO_ATIVIDADE_INCOERENTE (N20.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "i1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i2"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i3"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i4"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i5"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a2"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "COMB",
+            "amount": "1",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a3"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "7",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "B"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "a4"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "2",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "C"
+            ],
+            "activity_id": "C"
+          },
+          {
+            "event_id": [
+              "s1"
+            ],
+            "nature": "INDIRECT",
+            "category": "IND",
+            "amount": "8",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "SOURCE",
+            "owner_id": [
+              "S"
+            ],
+            "activity_id": null
+          }
+        ],
+        "p17": {
+          "status": "RECONCILED",
+          "reasons": [],
+          "activity_costs": [
+            {
+              "activity_id": "A",
+              "exact_p16_active_k": "10",
+              "allocated_p16_standby_and_mobility": "6"
+            },
+            {
+              "activity_id": "B",
+              "exact_p16_active_k": "6",
+              "allocated_p16_standby_and_mobility": "3"
+            }
+          ]
+        },
+        "p20_total": "49"
+      },
+      "expected": {
+        "schema": "concilium.exact-activity-cost.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUSTO_ATIVIDADE_INCOERENTE",
+            "detail": "activities + outside != P20 total"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "zero_cost",
+      "hand_check": "all amounts zero -> CUSTO_ATIVIDADES_ZERO (N20.3).",
+      "case": {
+        "financeiro": {
+          "status": "AVALIADO"
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "i1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "0",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          }
+        ],
+        "p17": {
+          "status": "RECONCILED",
+          "reasons": [],
+          "activity_costs": [
+            {
+              "activity_id": "A",
+              "exact_p16_active_k": "0",
+              "allocated_p16_standby_and_mobility": "0"
+            }
+          ]
+        },
+        "p20_total": "0"
+      },
+      "expected": {
+        "schema": "concilium.exact-activity-cost.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "CUSTO_ATIVIDADES_ZERO",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "not_evaluated_result_passes_reasons",
+      "hand_check": "exact result NAO_AVALIADO -> NOT_EVALUATED with its reasons (N20.1).",
+      "case": {
+        "financeiro": {
+          "status": "NAO_AVALIADO",
+          "motivos": [
+            {
+              "code": "P21_NAO_AVALIADO",
+              "detail": "missing p21_pricing_evidence"
+            }
+          ]
+        },
+        "event_attribution": [
+          {
+            "event_id": [
+              "i1"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "EQ",
+            "amount": "10",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i2"
+            ],
+            "nature": "CONTRACTUAL_IDLE",
+            "category": "EQ",
+            "amount": "4",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i3"
+            ],
+            "nature": "MOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "2",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i4"
+            ],
+            "nature": "DEMOBILIZATION_EVENT",
+            "category": "IND",
+            "amount": "3",
+            "source": "R1",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "R1"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "i5"
+            ],
+            "nature": "CONTRACTUAL_ACTIVE",
+            "category": "MO",
+            "amount": "6",
+            "source": "M",
+            "week": "2026-W01",
+            "owner_scope": "INSTANCE",
+            "owner_id": [
+              "M"
+            ],
+            "activity_id": null
+          },
+          {
+            "event_id": [
+              "a1"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "5",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a2"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "COMB",
+            "amount": "1",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "A"
+            ],
+            "activity_id": "A"
+          },
+          {
+            "event_id": [
+              "a3"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "7",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "B"
+            ],
+            "activity_id": "B"
+          },
+          {
+            "event_id": [
+              "a4"
+            ],
+            "nature": "CONSUMABLE_ACQUISITION",
+            "category": "MAT",
+            "amount": "2",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "ACTIVITY",
+            "owner_id": [
+              "C"
+            ],
+            "activity_id": "C"
+          },
+          {
+            "event_id": [
+              "s1"
+            ],
+            "nature": "INDIRECT",
+            "category": "IND",
+            "amount": "8",
+            "source": "S",
+            "week": "2026-W01",
+            "owner_scope": "SOURCE",
+            "owner_id": [
+              "S"
+            ],
+            "activity_id": null
+          }
+        ],
+        "p17": {
+          "status": "RECONCILED",
+          "reasons": [],
+          "activity_costs": [
+            {
+              "activity_id": "A",
+              "exact_p16_active_k": "10",
+              "allocated_p16_standby_and_mobility": "6"
+            },
+            {
+              "activity_id": "B",
+              "exact_p16_active_k": "6",
+              "allocated_p16_standby_and_mobility": "3"
+            }
+          ]
+        },
+        "p20_total": "48"
+      },
+      "expected": {
+        "schema": "concilium.exact-activity-cost.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "P21_NAO_AVALIADO",
+            "detail": "missing p21_pricing_evidence"
+          }
+        ]
+      }
+    }
+  ]
+}

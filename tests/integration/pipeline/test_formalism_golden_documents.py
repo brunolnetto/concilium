@@ -322,3 +322,27 @@ def test_pool_decomposition_is_exact_and_reconciles_with_the_ledger(golden: dict
     for png in ("pool_custo_estado.png", "pool_ciclo_vida.png"):
         assert _one(golden["root"], png).read_bytes().startswith(b"\x89PNG")
     assert not sorted(golden["root"].rglob("pool_economia.png"))
+
+
+def test_activity_cost_view_is_exact_and_closes_with_the_ledger(golden: dict[str, Any]) -> None:
+    """#256 (P23 N20): on the golden runs the exact per-activity cost view is evaluated,
+    matches the independent oracle, and activities plus the non-activity cost are the
+    certified total cost."""
+    from concilium.application.scheduling.exact_activity_cost import build_exact_activity_costs
+    from tests.reference_formalism.activity_cost_view_reference import evaluate
+
+    canonical = golden["canonical"]
+    view = build_exact_activity_costs(canonical)
+    assert view["status"] == "AVALIADO", view.get("motivos")
+    p20 = json.loads(json.dumps(canonical.resultado.p20_financial_reconciliation, default=str))
+    p17 = json.loads(json.dumps(canonical.p17_cost_reconciliation, default=str))
+    oracle = evaluate({
+        "financeiro": {"status": "AVALIADO"},
+        "event_attribution": p20["event_attribution"],
+        "p17": p17,
+        "p20_total": p20["totals"]["total"],
+    })
+    assert view == oracle
+    assert Fraction(view["total"]) == golden["cost"]
+    scheduled = {sa.activity_id for sa in canonical.cronograma.scheduled_activities}
+    assert {r["atividade"] for r in view["atividades"]} == scheduled
