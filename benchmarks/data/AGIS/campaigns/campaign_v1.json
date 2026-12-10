@@ -2,8 +2,6 @@
   "campaign_version": "v1",
   "descricao": "Exploração Classe 1+2 — AGIS Ferrovia Transnordestina",
   "perfil_expectativas": {
-    "meta_margem_pct": 0.10,
-    "tolerancia_margem": 0.03,
     "prazo_contratual_semanas": 56
   },
   "sweep": [

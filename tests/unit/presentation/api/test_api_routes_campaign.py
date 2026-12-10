@@ -311,6 +311,29 @@ class TestRunCampaign:
                 run_campaign("proj-1", self._req(), BackgroundTasks(), service=svc)
         assert exc.value.status_code == 422
 
+    def test_margin_band_in_config_is_rejected_422(self, tmp_path):
+        """#221: a campaign config that still carries a margin band is refused."""
+        from concilium.presentation.api.routes.campaign import run_campaign
+
+        svc = _svc()
+        storage = MagicMock(projects_root=tmp_path, config_root=tmp_path)
+        campaign_file = tmp_path / "PROJ-1" / "campaigns" / "campaign_v1.json"
+        campaign_file.parent.mkdir(parents=True)
+        campaign_file.write_text(
+            '{"perfil_expectativas": {"meta_margem_pct": 0.15}, "sweep": [{"campo": "x", "valores": [1]}]}',
+            encoding="utf-8",
+        )
+        with (
+            patch("concilium.infrastructure.settings.get_storage", return_value=storage),
+            patch(
+                "concilium.presentation.cli.commands_campaign._load_project_base_spec",
+                return_value={"foo": "bar"},
+            ),
+        ):
+            with pytest.raises(HTTPException) as exc:
+                run_campaign("proj-1", self._req(), BackgroundTasks(), service=svc)
+        assert exc.value.status_code == 422 and "meta_margem_pct" in exc.value.detail
+
     def test_happy_path_queues_background_task(self, tmp_path):
         from concilium.presentation.api.routes.campaign import run_campaign
 
@@ -319,7 +342,7 @@ class TestRunCampaign:
         campaign_file = tmp_path / "PROJ-1" / "campaigns" / "campaign_v1.json"
         campaign_file.parent.mkdir(parents=True)
         campaign_file.write_text(
-            '{"perfil_expectativas": {"meta_margem_pct": 0.15}, "sweep": [{"campo": "x", "valores": [1, 2]}],'
+            '{"perfil_expectativas": {"prazo_contratual_semanas": 40}, "sweep": [{"campo": "x", "valores": [1, 2]}],'
             ' "top_k": 3, "campaign_version": "v2"}',
             encoding="utf-8",
         )

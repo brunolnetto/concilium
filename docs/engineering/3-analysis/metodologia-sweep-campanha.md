@@ -16,7 +16,7 @@ Uma **campanha** é a execução sistematizada de múltiplos cenários de um mes
 - Pool de equipamentos dimensionado para prazo mínimo ou custo mínimo?
 - DMT 2.000m ou DMT 3.000m para movimentação de terra?
 
-Em vez de o engenheiro testar cada combinação manualmente — refazendo cronograma, pool e orçamento a cada rodada —, a campanha faz isso de forma exaustiva e sistemática, produzindo ao final uma **shortlist curada** dos cenários que melhor equilibram prazo e margem.
+Em vez de o engenheiro testar cada combinação manualmente — refazendo cronograma, pool e orçamento a cada rodada —, a campanha faz isso de forma exaustiva e sistemática, produzindo ao final uma **shortlist curada** dos cenários que melhor equilibram prazo e resultado financeiro exato (gates P21, camada de lucro e preço).
 
 ---
 
@@ -143,7 +143,7 @@ Cada ponto do grid é um cenário completo, avaliado independentemente pela pipe
     b. Executar pipeline completa (skills 01–08)
     c. Extrair vetores O e EF do canonical resultante
     d. Classificar O (IDEAL / ATENÇÃO / CRÍTICO)
-    e. Classificar EF (DENTRO / ATENÇÃO / FORA da expectativa)
+    e. Classificar EF pelos gates P21 exatos (DENTRO / ATENÇÃO / FORA / NÃO AVALIADO)
     f. Registrar viabilidade (APROVADO / REPROVADO)
 5. Calcular fronteiras de Pareto em O e EF
 6. Curar shortlist (top-k cenários recomendados)
@@ -163,11 +163,26 @@ O perfil define os critérios contra os quais cada cenário é avaliado:
 
 | Parâmetro | Default | Descrição |
 |---|---|---|
-| `meta_margem_pct` | 10% | Margem bruta mínima esperada |
-| `tolerancia_margem` | 3 p.p. | Faixa de atenção abaixo da meta |
 | `prazo_contratual_semanas` | derivado das datas | Prazo máximo do contrato |
 
 O perfil é constante para toda a campanha — o que varia é o cenário, não o critério de avaliação.
+
+**Espaço EF sem faixa de margem (#221).** `meta_margem_pct` e `tolerancia_margem` foram
+removidos: uma config que ainda os traz é recusada (CLI sai com erro, API responde 422,
+MCP devolve `erro`). O espaço EF vem só da visão financeira exata do canônico:
+
+| Classificação EF | Regra (racionais exatos) |
+|---|---|
+| `NAO_AVALIADO` | visão não avaliada ou gates P21 `UNKNOWN` — nunca entra na fronteira EF |
+| `FORA_EXPECTATIVA` | gates P21 `FAIL` (piso regulatório ou margem mínima do perfil de BDI), fidelidade de benchmark reprovada, ou custo total > 11/10 do benchmark de catálogo |
+| `ATENCAO` | gates `PASS` e 1 < custo/catálogo ≤ 11/10 |
+| `DENTRO_EXPECTATIVA` | gates `PASS` e custo/catálogo ≤ 1 |
+
+Fronteira de Pareto EF: só cenários com gates `PASS`; domina quem tem camada de lucro
+(÷ preço) maior ou igual e preço menor ou igual, com uma desigualdade estrita. O ranking da
+shortlist usa as classificações e, em seguida, maior camada de lucro e menor preço exatos.
+O relatório da campanha (`meta.schema = concilium.campaign-report.v2`) traz os racionais
+em `vetor_EF.exato`; os floats são só para exibição e para o cubo.
 
 ---
 
@@ -178,8 +193,6 @@ O perfil é constante para toda a campanha — o que varia é o cenário, não o
   "campaign_version": "v1",
   "descricao": "Exploração Classe 1+2+3 — AGIS Ferrovia Transnordestina",
   "perfil_expectativas": {
-    "meta_margem_pct": 0.10,
-    "tolerancia_margem": 0.03,
     "prazo_contratual_semanas": 56
   },
   "sweep": [

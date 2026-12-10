@@ -73,9 +73,9 @@ def _derive_insights(cubo: dict, cenarios: list[dict]) -> list[str]:
     if prazo_insight:
         insights.append(prazo_insight)
 
-    margem_insight = _insight_best_lever(resumos, "margem_pct", "margem")
-    if margem_insight:
-        insights.append(margem_insight)
+    lucro_insight = _insight_best_lever(resumos, "profit_layer_share", "camada de lucro (exata)")
+    if lucro_insight:
+        insights.append(lucro_insight)
 
     para_insight = _insight_paralelismo(resumos, cenarios)
     if para_insight:
@@ -96,5 +96,3 @@ def _marginal_range(medias: list) -> float:
     if len(valid) < 2:
         return 0.0
     return abs(max(valid) - min(valid))
-
-

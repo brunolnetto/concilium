@@ -130,13 +130,12 @@ Cubo de alocação de recursos com 7 faces analíticas (ADR-086):
 ## Grupo 6 — Replanejamento
 
 ### `simular_cenario_replan(project_id, tipo, parametros)`
-Estimativa linear do impacto de mudanças de regime ou frentes **sem re-executar a pipeline**. Retorna `delta_custo`, `delta_margem`, itens impactados. Use para feedback imediato antes de decidir se vale re-planejar formalmente.
+Mostra a visão financeira exata atual e os gates P21 **sem re-executar a pipeline**. O efeito exato de um lever é `NOT_EVALUATED` até #229 (não há mais estimativa linear de custo/margem). Use para ver o estado atual antes de decidir se vale re-planejar formalmente.
 
 Parâmetros suportados (`tipo = "lever_adjust"`):
 - `fator_equipes` — multiplicador de frentes
 - `horas_dia` — override de horas por dia
 - `dias_semana` — override de dias por semana
-- `meta_margem_pct` — nova meta de margem
 
 > **Limitação:** modelo linear — subestima impacto de mudanças grandes. Para cenários críticos, use `disparar_pipeline` após ajustar o spec.
 

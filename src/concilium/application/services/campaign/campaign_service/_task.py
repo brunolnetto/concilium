@@ -148,7 +148,7 @@ def _run_campaign_task(task: _CampaignTask) -> CenarioAvaliado:
                 vetor_O=v_O,
                 vetor_EF=v_EF,
                 classificacao_O=classificar_O(v_O, task.perfil),
-                classificacao_EF=classificar_EF(v_EF, task.perfil),
+                classificacao_EF=classificar_EF(v_EF),
                 motivo_nao_avaliado=motivo_nao_avaliado,
             )
         except Exception as exc:
@@ -157,14 +157,12 @@ def _run_campaign_task(task: _CampaignTask) -> CenarioAvaliado:
                 parametros_variados=task.variados,
                 viabilidade="ERRO",
                 vetor_O=VetorEspacoO(),
-                vetor_EF=VetorEspacoEF(),
+                vetor_EF=VetorEspacoEF(motivos=["Cenário falhou antes do financeiro exato."]),
                 classificacao_O="CRITICO",
-                classificacao_EF="FORA_EXPECTATIVA",
+                classificacao_EF="NAO_AVALIADO",
                 erro=str(exc),
             )
         finally:
             _cleanup_scenario_projects(scenario_projects_root, scenario_slug, actual_project_slug)
 
     return result
-
-

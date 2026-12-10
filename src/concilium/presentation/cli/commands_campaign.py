@@ -6,8 +6,6 @@ from pathlib import Path
 
 import typer
 
-from concilium.domain.constants import META_MARGEM_PADRAO, TOLERANCIA_MARGEM_PADRAO
-
 
 def campaign(
     project_id: str = typer.Argument(..., help="ID ou slug do projeto (ex: AGIS)"),
@@ -92,14 +90,13 @@ def _resolve_campaign_file(campaign_file: Path | None, projects_root: Path, slug
 
 def _build_campaign_bundle(cfg: dict, base_spec: dict):
     """Monta o GoResearchCampaignBundle a partir da config de campanha e do base_spec."""
-    from concilium.domain.models.campaign.campaign import GoResearchCampaignBundle, ParametroSweep, PerfilExpectativas
+    from concilium.domain.models.campaign.campaign import GoResearchCampaignBundle, ParametroSweep, perfil_de_config
 
-    perf_raw = cfg.get("perfil_expectativas") or {}
-    perfil = PerfilExpectativas(
-        meta_margem_pct=perf_raw.get("meta_margem_pct", META_MARGEM_PADRAO),
-        tolerancia_margem=perf_raw.get("tolerancia_margem", TOLERANCIA_MARGEM_PADRAO),
-        prazo_contratual_semanas=perf_raw.get("prazo_contratual_semanas"),
-    )
+    try:
+        perfil = perfil_de_config(cfg.get("perfil_expectativas"))
+    except ValueError as exc:
+        typer.echo(f"[ERRO] {exc}", err=True)
+        raise typer.Exit(1) from exc
     sweep = [ParametroSweep(campo=s["campo"], valores=s["valores"]) for s in (cfg.get("sweep") or [])]
     return GoResearchCampaignBundle(
         base_spec=base_spec,

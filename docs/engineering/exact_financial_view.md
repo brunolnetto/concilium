@@ -159,7 +159,8 @@ Os critérios são apenas os estados dos gates P21 (`gates.status`,
 | Benchmark: diffs de etapa (06), `benchmark trace`, reconciliação, comparação de algoritmos | Preço/custo total/indireto exatos da visão; checkpoints 04→06 = catálogo exato vs. subtotal sem BDI e camadas exatas fechando o preço. Sem visão → `NAO_AVALIADO`, nunca o campo legado. |
 | Telemetria de negócio | `concilium.project.financeiro_exato` (contador): só status (`AVALIADO`/`NAO_AVALIADO`) e `gates.status`; nenhum valor. O gauge de margem saiu. |
 
-`cost_ratio_vs_catalog` (custo total ÷ benchmark de catálogo, racional exato) é
-exposto pela visão para a campanha (fatia 2b da #221: ranking/Pareto/cubo). Consumidores de documento (Skill09, entregáveis, Excel) e
+| Campanha GO (classificação EF, Pareto, shortlist, cubo, relatórios) | `vetor_EF` só da visão: gates P21, `profit_layer_share`, preço, custo e `cost_ratio_vs_catalog` exatos em `vetor_EF.exato`. EF: não avaliado/`UNKNOWN` → `NAO_AVALIADO`; `FAIL` → `FORA`; `PASS` → custo/catálogo ≤ 1 `DENTRO`, ≤ 11/10 `ATENCAO`, acima `FORA`. Pareto EF só com `PASS` (maior camada de lucro, menor preço); ranking idem. `meta_margem_pct`/`tolerancia_margem` são recusados (CLI/API/MCP). Relatório `concilium.campaign-report.v2`. |
+
+`cost_ratio_vs_catalog` = custo total ÷ benchmark de catálogo (PU×Q), racional exato. Consumidores de documento (Skill09, entregáveis, Excel) e
 as análises de ponto de equilíbrio continuam nos campos legados e são
 tratados nas próximas issues do épico #206 (#222–#233).

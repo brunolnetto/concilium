@@ -41,6 +41,7 @@ from concilium.domain.models.campaign.campaign import (
     VetorEspacoEF,
     VetorEspacoO,
 )
+from tests.support.campaign_exact import exact_ef
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -52,9 +53,10 @@ def _make_cenario(
 ):
     perfil = PerfilExpectativas()
     v_O = VetorEspacoO(prazo_semanas=prazo, fe_nec_medio=fe_nec, itens_criticos_pct=0.0, gap_pool_total=gap)
-    v_EF = VetorEspacoEF(margem_pct=margem, custo_indireto=custo_ind, ratio_pool_vs_cat=0.95)
+    # #221: "margem" = exact profit-layer share, "custo_ind" = exact price (lower is better).
+    v_EF = exact_ef(margem, price=custo_ind)
     cl_O = classificar_O(v_O, perfil)
-    cl_EF = classificar_EF(v_EF, perfil)
+    cl_EF = classificar_EF(v_EF)
     return CenarioAvaliado(
         cenario_id=cid,
         parametros_variados={"objetivo": cid},
@@ -277,7 +279,7 @@ class TestGetMetricaELabelVariados:
 
     def test_get_metrica_from_vetor_EF(self):
         c = _make_cenario("c1", margem=0.15)
-        result = _get_metrica(c, "margem_pct")
+        result = _get_metrica(c, "profit_layer_share")
         assert result == pytest.approx(0.15)
 
     def test_get_metrica_not_found_returns_none(self):
@@ -693,7 +695,7 @@ class TestBuildJustificativaBranches:
             itens_criticos_pct=None,
             gap_pool_total=0.0,
         )
-        v_EF = VetorEspacoEF(margem_pct=None, custo_indireto=None, ratio_pool_vs_cat=None)
+        v_EF = VetorEspacoEF()  # #221: exact view not evaluated
         perfil = PerfilExpectativas()
         return CenarioAvaliado(
             cenario_id="xn",
@@ -702,7 +704,7 @@ class TestBuildJustificativaBranches:
             vetor_O=v_O,
             vetor_EF=v_EF,
             classificacao_O=classificar_O(v_O, perfil),
-            classificacao_EF=classificar_EF(v_EF, perfil),
+            classificacao_EF=classificar_EF(v_EF),
         )
 
     def test_fe_nec_none_no_fe_destaque(self):
@@ -721,28 +723,30 @@ class TestBuildJustificativaBranches:
         just = _build_justificativa(c, "test")
         assert not any("criticos" in d for d in just.destaques_O)
 
-    def test_margem_none_no_margem_destaque(self):
-        """Line 586->588: margem_pct is None → no margem destaque."""
+    def test_not_evaluated_ef_has_only_the_not_evaluated_destaque_and_alert(self):
+        """#221: no exact view → no number in the EF highlights, and an explicit alert."""
         from concilium.application.services.campaign.campaign_service import _build_justificativa
 
         c = self._make_with_none_fields()
         just = _build_justificativa(c, "test")
-        assert not any("Margem" in d for d in just.destaques_EF)
+        assert just.destaques_EF == ["Financeiro exato não avaliado"]
+        assert any("não avaliado" in a for a in just.alertas)
 
-    def test_ratio_none_no_pool_destaque(self):
-        """Line 588->594: ratio_pool_vs_cat is None → no pool destaque."""
+    def test_ratio_none_no_catalog_destaque(self):
         from concilium.application.services.campaign.campaign_service import _build_justificativa
 
         c = self._make_with_none_fields()
+        c.vetor_EF = exact_ef(ratio=None)
         just = _build_justificativa(c, "test")
-        assert not any("Pool" in d for d in just.destaques_EF)
+        assert not any("catálogo" in d for d in just.destaques_EF)
+        assert any("Camada de lucro" in d for d in just.destaques_EF)
 
     def test_ratio_above_1_above_market_label(self):
         """Line 592: ratio > 1 → 'acima mercado' label."""
         from concilium.application.services.campaign.campaign_service import _build_justificativa
 
         v_O = VetorEspacoO(prazo_semanas=40)
-        v_EF = VetorEspacoEF(margem_pct=0.12, ratio_pool_vs_cat=1.2)
+        v_EF = exact_ef("3/25", ratio="6/5")
         perfil = PerfilExpectativas()
         c = CenarioAvaliado(
             cenario_id="r2",
@@ -751,17 +755,17 @@ class TestBuildJustificativaBranches:
             vetor_O=v_O,
             vetor_EF=v_EF,
             classificacao_O=classificar_O(v_O, perfil),
-            classificacao_EF=classificar_EF(v_EF, perfil),
+            classificacao_EF=classificar_EF(v_EF),
         )
         just = _build_justificativa(c, "test")
-        assert any("acima mercado" in d for d in just.destaques_EF)
+        assert any("acima do catálogo" in d for d in just.destaques_EF)
 
     def test_itens_criticos_nonzero_pct_destaque(self):
         """Line 582->583: non-zero non-None itens_criticos → percentage destaque."""
         from concilium.application.services.campaign.campaign_service import _build_justificativa
 
         v_O = VetorEspacoO(prazo_semanas=40, itens_criticos_pct=0.3)
-        v_EF = VetorEspacoEF(margem_pct=0.12)
+        v_EF = exact_ef("3/25")
         perfil = PerfilExpectativas()
         c = CenarioAvaliado(
             cenario_id="cr",
@@ -770,7 +774,7 @@ class TestBuildJustificativaBranches:
             vetor_O=v_O,
             vetor_EF=v_EF,
             classificacao_O=classificar_O(v_O, perfil),
-            classificacao_EF=classificar_EF(v_EF, perfil),
+            classificacao_EF=classificar_EF(v_EF),
         )
         just = _build_justificativa(c, "test")
         assert any("criticos" in d for d in just.destaques_O)
@@ -1031,9 +1035,7 @@ class TestRunCampaignTask:
         spec_obj.slug = "myproj-abc123"
         reason = "Benchmark fidelity was not evaluated: reference projection is unavailable."
         runner_instance = MagicMock()
-        runner_instance.run.return_value = {
-            "quality_gates": {"decision": "NOT_EVALUATED", "reason": reason}
-        }
+        runner_instance.run.return_value = {"quality_gates": {"decision": "NOT_EVALUATED", "reason": reason}}
 
         with (
             patch(
@@ -1070,7 +1072,7 @@ class TestRunCampaignTask:
 
         assert result.viabilidade == "ERRO"
         assert result.classificacao_O == "CRITICO"
-        assert result.classificacao_EF == "FORA_EXPECTATIVA"
+        assert result.classificacao_EF == "NAO_AVALIADO"
         assert result.erro == "boom"
 
     def test_exception_path_no_actual_slug_cleans_scenario_slug_only(self, tmp_path):

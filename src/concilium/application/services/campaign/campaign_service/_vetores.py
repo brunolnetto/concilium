@@ -180,17 +180,6 @@ def _idle_pool_pct(canonical: dict) -> float | None:
     return idle_pct
 
 
-def _custo_indireto_total(custo: dict) -> float:
-    return round(
-        sum(v for k, v in custo.items() if "indireto" in k and isinstance(v, (int, float))),
-        2,
-    )
-
-
-def _ratio_pool_vs_cat(custo_pool: float | None, pu_q: float | None) -> float | None:
-    return round(custo_pool / pu_q, 4) if (custo_pool and pu_q and pu_q > 0) else None
-
-
 def _fidelidade_gates(report: dict) -> bool | None:
     gates = (report.get("quality_gates") or {}) if report else {}
     decision = gates.get("decision")
@@ -199,46 +188,53 @@ def _fidelidade_gates(report: dict) -> bool | None:
     return decision in {"APROVADO", "APROVADO_COM_RESSALVAS"}
 
 
-def _montar_vetor_EF(
-    margem: float | None,
-    custo_pool: float | None,
-    custo_ind: float,
-    preco_venda: float | None,
-    ratio: float | None,
-    comp: dict[str, Any],
-    fidelidade: bool | None,
-) -> VetorEspacoEF:
-    return VetorEspacoEF(
-        margem_pct=round(margem, 4) if margem is not None else None,
-        custo_execucao_pool=custo_pool,
-        custo_indireto=custo_ind if custo_ind else None,
-        preco_venda=preco_venda,
-        ratio_pool_vs_cat=ratio,
+def _exato_da_visao(view: dict[str, Any]) -> dict[str, str | None]:
+    cost = view.get("cost") or {}
+    return {
+        "price": view.get("price"),
+        "cost_total": cost.get("total"),
+        "cost_indirect": cost.get("indirect"),
+        "catalog_benchmark": view.get("catalog_benchmark"),
+        "profit_layer_share": view.get("profit_layer_share"),
+        "cost_ratio_vs_catalog": view.get("cost_ratio_vs_catalog"),
+    }
+
+
+def extrair_vetor_EF(canonical: dict, report: dict) -> VetorEspacoEF:
+    """Vetor EF a partir da visão financeira exata do canônico (#221).
+
+    Nada vem de ``resultado.margem_pct``/``custo``/``venda``. Sem visão avaliada, o vetor
+    sai NAO_AVALIADO com os motivos e sem números; a composição do cubo (ADR-108) segue.
+    """
+    from concilium.application.scheduling.exact_financial_view import (
+        AVALIADO,
+        build_exact_financial_view,
+        display_float,
+        reason_lines,
+    )
+
+    comp = _cubo_analitico_agregado(canonical)
+    vetor = VetorEspacoEF(
+        fidelidade_gates=_fidelidade_gates(report),
         share_mo_pct=comp.get("share_mo"),
         share_eq_pct=comp.get("share_eq"),
         share_comb_pct=comp.get("share_comb"),
         concentracao_atividade=comp.get("hhi"),
-        fidelidade_gates=fidelidade,
     )
-
-
-def extrair_vetor_EF(canonical: dict, report: dict) -> VetorEspacoEF:
-    resultado = canonical.get("resultado") or {}
-    custo = resultado.get("custo") or {}
-    venda = resultado.get("venda") or {}
-
-    margem = resultado.get("margem_pct")
-    custo_pool = custo.get("direto_equipes")
-    custo_ind = _custo_indireto_total(custo)
-    preco_venda = venda.get("total_com_bdi")
-    pu_q = venda.get("total_sem_bdi")
-    ratio = _ratio_pool_vs_cat(custo_pool, pu_q)
-
-    fidelidade = _fidelidade_gates(report)
-
-    # ADR-108: composição de custo do cubo_analitico
-    comp = _cubo_analitico_agregado(canonical)
-
-    return _montar_vetor_EF(margem, custo_pool, custo_ind, preco_venda, ratio, comp, fidelidade)
-
-
+    view = build_exact_financial_view(canonical)
+    if view.get("status") != AVALIADO:
+        vetor.financeiro_exato = str(view.get("status") or "NAO_AVALIADO")
+        vetor.motivos = reason_lines(view)
+        return vetor
+    exato = _exato_da_visao(view)
+    vetor.financeiro_exato = AVALIADO
+    gates = view.get("gates") or {}
+    vetor.gates_p21 = gates.get("status")
+    vetor.motivos = [str(r) for r in gates.get("reasons") or []] if vetor.gates_p21 != "PASS" else []
+    vetor.exato = exato
+    vetor.preco_venda = display_float(exato["price"])
+    vetor.custo_total = display_float(exato["cost_total"])
+    vetor.custo_indireto = display_float(exato["cost_indirect"])
+    vetor.profit_layer_share = display_float(exato["profit_layer_share"])
+    vetor.cost_ratio_vs_catalog = display_float(exato["cost_ratio_vs_catalog"])
+    return vetor

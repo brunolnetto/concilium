@@ -109,6 +109,28 @@ class TestExplorarConfiguracoesGo:
             )
         assert "erro" in result
 
+    def test_explorar_rejects_margin_target(self, monkeypatch, tmp_path):
+        """#221: meta_margem_pct is refused with an explanation (no margin band)."""
+        tools = _register_tools(monkeypatch, tmp_path)
+        storage_mock = MagicMock()
+        storage_mock.projects_root = tmp_path / "projetos"
+        storage_mock.config_root = tmp_path / "config"
+        with (
+            patch("concilium.infrastructure.settings.get_storage", return_value=storage_mock),
+            patch(
+                "concilium.presentation.cli.commands_campaign._load_project_base_spec",
+                return_value={"foo": "bar"},
+            ),
+            patch("concilium.application.services.campaign.campaign_service.executar_campanha") as mock_exec,
+        ):
+            result = tools["explorar_configuracoes_go"](
+                project_id="PROJ",
+                parametros_sweep=[{"campo": "a", "valores": [1]}],
+                meta_margem_pct=0.10,
+            )
+        assert "meta_margem_pct" in result["erro"] and "gates P21" in result["erro"]
+        mock_exec.assert_not_called()
+
     def test_explorar_exception_returns_erro(self, monkeypatch, tmp_path):
         tools = _register_tools(monkeypatch, tmp_path)
 

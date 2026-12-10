@@ -200,7 +200,7 @@ def render_campaign_report_pdf(report: dict, md_text: str) -> bytes | None:
             ]
 
         def _build_shortlist_table(shortlist: list) -> Table:
-            sl_headers = ["Rank", "ID", "Motivo", "Prazo", "fe_nec", "Margem", "MO%", "EQ%", "Utiliz.%"]
+            sl_headers = ["Rank", "ID", "Motivo", "Prazo", "fe_nec", "Lucro/preço", "MO%", "EQ%", "Utiliz.%"]
             sl_data = [[Paragraph(f"<b>{h}</b>", st_small_c) for h in sl_headers]]
             for item in shortlist:
                 vO = item.get("vetor_O", {})
@@ -212,7 +212,7 @@ def render_campaign_report_pdf(report: dict, md_text: str) -> bytes | None:
                         Paragraph(_safe(str(item.get("motivo_inclusao", "-")))[:30], st_small),
                         Paragraph(_fmt_int(vO.get("prazo_semanas")), st_small_c),
                         Paragraph(_fmt_f3(vO.get("fe_nec_medio")), st_small_c),
-                        Paragraph(_fmt_pct(vEF.get("margem_pct")), st_small_r),
+                        Paragraph(_fmt_pct(vEF.get("profit_layer_share")), st_small_r),
                         Paragraph(_fmt_pct(vEF.get("share_mo_pct")), st_small_r),
                         Paragraph(_fmt_pct(vEF.get("share_eq_pct")), st_small_r),
                         Paragraph(_fmt_pct(vO.get("utilizacao_recursos_pct")), st_small_r),
@@ -235,7 +235,7 @@ def render_campaign_report_pdf(report: dict, md_text: str) -> bytes | None:
                 Paragraph(_safe(params[:30]), st_small),
                 Paragraph(_fmt_int(vO.get("prazo_semanas")), st_small_c),
                 Paragraph(_fmt_f3(vO.get("fe_nec_medio")), st_small_c),
-                Paragraph(_fmt_pct(vEF.get("margem_pct")), st_small_r),
+                Paragraph(_fmt_pct(vEF.get("profit_layer_share")), st_small_r),
                 Paragraph(_fmt_pct(vEF.get("share_mo_pct")), st_small_r),
                 Paragraph(_fmt_pct(vEF.get("share_eq_pct")), st_small_r),
                 Paragraph(f"<font color='{cl_O_color}'>{_safe(cl_O)}</font>", st_small_c),
@@ -249,7 +249,7 @@ def render_campaign_report_pdf(report: dict, md_text: str) -> bytes | None:
                 "Parâmetros",
                 "Prazo",
                 "fe_nec",
-                "Margem",
+                "Lucro/preço",
                 "MO%",
                 "EQ%",
                 "O-class",
@@ -425,5 +425,3 @@ def render_campaign_report_pdf(report: dict, md_text: str) -> bytes | None:
             return fallback_buf.getvalue()
         except Exception:
             return None
-
-
