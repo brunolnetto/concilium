@@ -26,6 +26,7 @@ RESULTADO_KEYS = frozenset({
     "markup_layers",
     "pricing_authority",
     "p20_financial_reconciliation",
+    "catalog_envelope",
 })
 
 # N12.3: field -> (empty value, rebuild issue).

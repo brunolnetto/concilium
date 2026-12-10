@@ -1,0 +1,458 @@
+{
+  "protocol": "formalism-catalog-envelope-items/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "03a00898e5bd3ed2288edaea7ebe6781c7adba86",
+    "clauses": [
+      "N22"
+    ],
+    "scope": "persisted per-item catalog envelope C^cat_i, read fail-closed against the catalog benchmark and its fingerprint",
+    "rounding": "Fraction exact"
+  },
+  "vectors": [
+    {
+      "case_id": "two_items_close_with_benchmark",
+      "hand_check": "A: 290+200=490; B: 28+150=178; 490+178=668 = benchmark (catalog_envelope_v1 hand case).",
+      "case": {
+        "exato": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "catalog_benchmark": "668",
+        "envelope": {
+          "schema": "concilium.catalog-envelope.v1",
+          "fingerprint": "9d07a061df657ee193347b8ad2a49a9727b3081bfc7bcb0a420c0c8b805e06ba",
+          "total": "668",
+          "itens": [
+            {
+              "item": "A",
+              "contratual": "290",
+              "consumivel": "200",
+              "total": "490"
+            },
+            {
+              "item": "B",
+              "contratual": "28",
+              "consumivel": "150",
+              "total": "178"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "schema": "concilium.catalog-envelope.v1",
+        "status": "AVALIADO",
+        "fingerprint": "9d07a061df657ee193347b8ad2a49a9727b3081bfc7bcb0a420c0c8b805e06ba",
+        "total": "668",
+        "itens": [
+          {
+            "item": "A",
+            "contratual": "290",
+            "consumivel": "200",
+            "total": "490"
+          },
+          {
+            "item": "B",
+            "contratual": "28",
+            "consumivel": "150",
+            "total": "178"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "fractional_items",
+      "hand_check": "A: 1461/7 + 1/3 = 4390/21; B: 0 + 5/2; total 4390/21+5/2 = 8885/42.",
+      "case": {
+        "exato": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "catalog_benchmark": "8885/42",
+        "envelope": {
+          "schema": "concilium.catalog-envelope.v1",
+          "fingerprint": "2e745b04080d39472140b164b5561a7ac643b02aada857e92ec24e0d649a8030",
+          "total": "8885/42",
+          "itens": [
+            {
+              "item": "A",
+              "contratual": "1461/7",
+              "consumivel": "1/3",
+              "total": "4390/21"
+            },
+            {
+              "item": "B",
+              "contratual": "0",
+              "consumivel": "5/2",
+              "total": "5/2"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "schema": "concilium.catalog-envelope.v1",
+        "status": "AVALIADO",
+        "fingerprint": "2e745b04080d39472140b164b5561a7ac643b02aada857e92ec24e0d649a8030",
+        "total": "8885/42",
+        "itens": [
+          {
+            "item": "A",
+            "contratual": "1461/7",
+            "consumivel": "1/3",
+            "total": "4390/21"
+          },
+          {
+            "item": "B",
+            "contratual": "0",
+            "consumivel": "5/2",
+            "total": "5/2"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "exact_result_not_evaluated",
+      "hand_check": "Exact result NOT_EVALUATED: its reasons pass through, no number.",
+      "case": {
+        "exato": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "PRECO_AUSENTE",
+              "message": "sem preço",
+              "detail": null
+            }
+          ]
+        },
+        "catalog_benchmark": "668",
+        "envelope": {
+          "schema": "concilium.catalog-envelope.v1",
+          "fingerprint": "9d07a061df657ee193347b8ad2a49a9727b3081bfc7bcb0a420c0c8b805e06ba",
+          "total": "668",
+          "itens": [
+            {
+              "item": "A",
+              "contratual": "290",
+              "consumivel": "200",
+              "total": "490"
+            },
+            {
+              "item": "B",
+              "contratual": "28",
+              "consumivel": "150",
+              "total": "178"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "schema": "concilium.catalog-envelope.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PRECO_AUSENTE",
+            "message": "sem preço",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "envelope_absent",
+      "hand_check": "Evaluated result without a persisted envelope: ENVELOPE_AUSENTE.",
+      "case": {
+        "exato": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "catalog_benchmark": "668",
+        "envelope": null
+      },
+      "expected": {
+        "schema": "concilium.catalog-envelope.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "ENVELOPE_AUSENTE",
+            "message": "O resultado não persiste o envelope de catálogo por item (N22.1).",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "total_differs_from_benchmark",
+      "hand_check": "Items close to 668 but the benchmark is 669.",
+      "case": {
+        "exato": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "catalog_benchmark": "669",
+        "envelope": {
+          "schema": "concilium.catalog-envelope.v1",
+          "fingerprint": "9d07a061df657ee193347b8ad2a49a9727b3081bfc7bcb0a420c0c8b805e06ba",
+          "total": "668",
+          "itens": [
+            {
+              "item": "A",
+              "contratual": "290",
+              "consumivel": "200",
+              "total": "490"
+            },
+            {
+              "item": "B",
+              "contratual": "28",
+              "consumivel": "150",
+              "total": "178"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "schema": "concilium.catalog-envelope.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "ENVELOPE_INCOERENTE",
+            "message": "O envelope de catálogo por item não fecha com o benchmark de catálogo (N22.2).",
+            "detail": "total != catalog_benchmark"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "item_does_not_close",
+      "hand_check": "A: 290+200 != 491.",
+      "case": {
+        "exato": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "catalog_benchmark": "669",
+        "envelope": {
+          "schema": "concilium.catalog-envelope.v1",
+          "fingerprint": "1a92cb2ae732fe2716b6cf97ecd899d0d1a23c39b36cf138ab9736db1d61f8c1",
+          "total": "669",
+          "itens": [
+            {
+              "item": "A",
+              "contratual": "290",
+              "consumivel": "200",
+              "total": "491"
+            },
+            {
+              "item": "B",
+              "contratual": "28",
+              "consumivel": "150",
+              "total": "178"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "schema": "concilium.catalog-envelope.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "ENVELOPE_INCOERENTE",
+            "message": "O envelope de catálogo por item não fecha com o benchmark de catálogo (N22.2).",
+            "detail": "A: contratual + consumivel != total"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "repeated_item",
+      "hand_check": "Item A twice.",
+      "case": {
+        "exato": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "catalog_benchmark": "980",
+        "envelope": {
+          "schema": "concilium.catalog-envelope.v1",
+          "fingerprint": "9f1a73ce13f5b55e44b6711ac49ab54938e8fa44b3f3c2abad91861d3361244c",
+          "total": "980",
+          "itens": [
+            {
+              "item": "A",
+              "contratual": "290",
+              "consumivel": "200",
+              "total": "490"
+            },
+            {
+              "item": "A",
+              "contratual": "290",
+              "consumivel": "200",
+              "total": "490"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "schema": "concilium.catalog-envelope.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "ENVELOPE_INCOERENTE",
+            "message": "O envelope de catálogo por item não fecha com o benchmark de catálogo (N22.2).",
+            "detail": "item id 'A' empty or repeated"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "negative_value",
+      "hand_check": "B consumable -1.",
+      "case": {
+        "exato": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "catalog_benchmark": "517",
+        "envelope": {
+          "schema": "concilium.catalog-envelope.v1",
+          "fingerprint": "5977b0a405de04ba792125342c3298da07d94302d7b004df0391780f1a6162ec",
+          "total": "517",
+          "itens": [
+            {
+              "item": "A",
+              "contratual": "290",
+              "consumivel": "200",
+              "total": "490"
+            },
+            {
+              "item": "B",
+              "contratual": "28",
+              "consumivel": "-1",
+              "total": "27"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "schema": "concilium.catalog-envelope.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "ENVELOPE_INCOERENTE",
+            "message": "O envelope de catálogo por item não fecha com o benchmark de catálogo (N22.2).",
+            "detail": "B: negative value"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "fingerprint_mismatch",
+      "hand_check": "Valid numbers, fingerprint of another envelope.",
+      "case": {
+        "exato": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "catalog_benchmark": "668",
+        "envelope": {
+          "schema": "concilium.catalog-envelope.v1",
+          "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+          "total": "668",
+          "itens": [
+            {
+              "item": "A",
+              "contratual": "290",
+              "consumivel": "200",
+              "total": "490"
+            },
+            {
+              "item": "B",
+              "contratual": "28",
+              "consumivel": "150",
+              "total": "178"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "schema": "concilium.catalog-envelope.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "ENVELOPE_INCOERENTE",
+            "message": "O envelope de catálogo por item não fecha com o benchmark de catálogo (N22.2).",
+            "detail": "fingerprint mismatch"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "legacy_schema",
+      "hand_check": "Another schema is not read.",
+      "case": {
+        "exato": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "catalog_benchmark": "668",
+        "envelope": {
+          "schema": "concilium.catalog-envelope.v0",
+          "fingerprint": "9d07a061df657ee193347b8ad2a49a9727b3081bfc7bcb0a420c0c8b805e06ba",
+          "total": "668",
+          "itens": [
+            {
+              "item": "A",
+              "contratual": "290",
+              "consumivel": "200",
+              "total": "490"
+            },
+            {
+              "item": "B",
+              "contratual": "28",
+              "consumivel": "150",
+              "total": "178"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "schema": "concilium.catalog-envelope.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "ENVELOPE_INCOERENTE",
+            "message": "O envelope de catálogo por item não fecha com o benchmark de catálogo (N22.2).",
+            "detail": "schema 'concilium.catalog-envelope.v0'"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "no_items",
+      "hand_check": "Empty item list.",
+      "case": {
+        "exato": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "catalog_benchmark": "0",
+        "envelope": {
+          "schema": "concilium.catalog-envelope.v1",
+          "fingerprint": "x",
+          "total": "0",
+          "itens": []
+        }
+      },
+      "expected": {
+        "schema": "concilium.catalog-envelope.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "ENVELOPE_INCOERENTE",
+            "message": "O envelope de catálogo por item não fecha com o benchmark de catálogo (N22.2).",
+            "detail": "no items"
+          }
+        ]
+      }
+    }
+  ]
+}

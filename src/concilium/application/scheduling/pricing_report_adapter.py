@@ -11,7 +11,7 @@ from datetime import timedelta
 from fractions import Fraction
 from typing import Literal, cast
 
-from concilium.application.scheduling.catalog_cost_envelope import derive_catalog_cost_envelope
+from concilium.application.scheduling.catalog_cost_envelope import CatalogCostEnvelope, derive_catalog_cost_envelope
 from concilium.application.scheduling.markup_layers import FORMULA as MARKUP_FORMULA
 from concilium.application.scheduling.markup_layers import (
     LayerRates,
@@ -605,6 +605,7 @@ def build_pricing_report_evidence_context(
         "markup_layers_provenance": markup_layers_provenance,
         "bdi_floor_by_category": bdi_floor_by_category,
         "catalog": catalog,
+        "catalog_envelope": envelope,
         "catalog_metadata": catalog_metadata,
         "operational_basis_fingerprint": operational_basis_fingerprint,
         "regulatory_basis": regulatory_basis,
@@ -629,6 +630,7 @@ def _unknown(result: Resultado, validations: list, intent: str, reason: str) -> 
         "reason": reason,
     }
     result.pricing_authority = "P21_C_PRICING_GATES_UNKNOWN_NOT_PROJECT_GO"
+    result.catalog_envelope = None
     result.financeiro_exato = "NAO_AVALIADO"
     result.motivo_nao_avaliado = reason
     validations.append(
@@ -972,6 +974,14 @@ def apply_pricing_report_evidence(
         "currency_source": diagnostics.currency_source,
         "currency_metadata_fingerprint": diagnostics.currency_metadata_fingerprint,
     }
+    # N22 (#255): the per-item catalog envelope behind the benchmark; only the
+    # envelope derived from this catalog, whose total is the benchmark, is kept.
+    envelope = context.get("catalog_envelope")
+    result.catalog_envelope = (
+        envelope.persisted()
+        if isinstance(envelope, CatalogCostEnvelope) and envelope.total == catalog.amount
+        else None
+    )
     # N10: the declared scope and, when DECLARED, the cost of the journal. A
     # NO_SITE_INDIRECTS scope carries no cost (null, not a computed zero).
     site = reconciliation.site_indirects
