@@ -130,20 +130,27 @@ def _build_bar_categoria_componente(relatorio: dict, plt, fig_to_bytes) -> tuple
 
 
 def _build_bar_atividade_componente(relatorio: dict, plt, fig_to_bytes) -> tuple[str, bytes] | None:
-    """4) Ponto de equilibrio -> bar_atividade_componente.png"""
+    """4) Ponto de equilíbrio exato (P23 N24, #257) -> bar_atividade_componente.png.
+
+    Só com a visão exata avaliada: catálogo × custo exato por item (exibição dos racionais).
+    """
+    from fractions import Fraction
+
+    status = relatorio.get("ponto_equilibrio_status")
+    if not isinstance(status, dict) or status.get("status") != "AVALIADO":
+        return None
     pe_rows = _dict_rows(relatorio.get("ponto_equilibrio"))
-    pe_rows = [row for row in pe_rows if _float0(row.get("custo_venda_cpu", 0)) > 0]
     if not pe_rows:
         return None
     try:
-        items = [str(row.get("item_id", "?")) for row in pe_rows]
-        venda = [_float0(row.get("custo_venda_cpu", 0)) / 1e6 for row in pe_rows]
-        operacional = [_float0(row.get("custo_operacional_real", 0)) / 1e6 for row in pe_rows]
+        items = [str(row["item"]) for row in pe_rows]
+        venda = [float(Fraction(str(row["catalogo"]))) / 1e6 for row in pe_rows]
+        operacional = [float(Fraction(str(row["custo"]))) / 1e6 for row in pe_rows]
         y = list(range(len(items)))
         height = 0.35
         fig, ax = plt.subplots(figsize=(12, max(4, len(items) * 0.65 + 2)))
-        ax.barh([idx + height / 2 for idx in y], venda, height, color="#1a3a5c", alpha=0.85, label="Venda")
-        ax.barh([idx - height / 2 for idx in y], operacional, height, color="#c05c18", alpha=0.75, label="Operacional")
+        ax.barh([idx + height / 2 for idx in y], venda, height, color="#1a3a5c", alpha=0.85, label="Catálogo")
+        ax.barh([idx - height / 2 for idx in y], operacional, height, color="#c05c18", alpha=0.75, label="Custo exato")
         ax.set_yticks(y)
         ax.set_yticklabels(items, fontsize=8)
         ax.set_xlabel("R$ (Mi)", fontsize=9)

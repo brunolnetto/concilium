@@ -438,3 +438,86 @@ def render_cubo_comp(wb, canonical) -> None:
     ws.cell(row=row, column=1, value="Valores aproximados para exibição dos racionais exatos.").font = _font(
         italic=True, size=9
     )
+
+
+def render_equilibrio(wb, canonical) -> None:
+    """EQUILIBRIO — ponto de equilíbrio por item exato (P23 N24, #257).
+
+    Custo exato do item (N20) contra o envelope de catálogo (N22): gap, R_i com estado,
+    alocação e PUs. Fora do estado ``AVALIADO`` só o aviso e os motivos. Gap e R_i
+    exatos (racionais) ao lado dos valores de exibição.
+    """
+    from concilium.application.scheduling.exact_break_even import build_exact_break_even
+    from concilium.application.scheduling.exact_financial_view import display_float
+
+    pe = build_exact_break_even(canonical)
+    ws = wb.create_sheet("EQUILIBRIO")
+    NCOLS = 12
+    _set_col_widths(ws, [14, 12, 18, 18, 16, 9, 9, 16, 14, 14, 26, 18])
+    row = 1
+    _title_row(ws, row, "PONTO DE EQUILÍBRIO POR ITEM — CUSTO EXATO × CATÁLOGO (P23 N24)", NCOLS)
+    row += 2
+    if pe["status"] != "AVALIADO":
+        ws.cell(row=row, column=1, value="NÃO AVALIADO — nenhum valor é exibido (P23 N24).").font = _font(bold=True)
+        for motivo in pe.get("motivos") or [{"message": "Motivo não registrado."}]:
+            row += 1
+            detalhe = f" ({motivo['detail']})" if motivo.get("detail") else ""
+            ws.cell(row=row, column=1, value=f"{motivo.get('message') or motivo.get('code')}{detalhe}")
+        return
+    ws.cell(
+        row=row,
+        column=1,
+        value="gap = custo − catálogo (positivo = mais caro que o catálogo); R = custo / catálogo: "
+        "OK ≤ 1,25 < AVISO ≤ 1,5 < ERRO. Alocação = standby + mob/desmob.",
+    ).font = _font(italic=True, size=9)
+    row += 2
+    _header_row(
+        ws,
+        row,
+        ["Item", "Quantidade", "Custo (R$)", "Catálogo (R$)", "Gap (R$)", "R", "Estado", "Alocação (R$)",
+         "PU catálogo", "PU operacional", "Gap exato", "R exato"],
+    )
+    row += 1
+    ws.freeze_panes = f"A{row}"
+    fills = [_fill(_C["white"]), _fill(_C["row_alt"])]
+    cores = {"OK": _C["verde"], "AVISO": _C["amarelo"], "ERRO": _C["vermelho"]}
+    linhas = [*pe["itens"], {"item": "TOTAL", "quantidade": None, **pe["totais"]}]
+    for i, item in enumerate(linhas):
+        fill = fills[i % 2]
+        total = item["item"] == "TOTAL"
+        valores = [
+            item["item"],
+            display_float(item["quantidade"]) if item.get("quantidade") else None,
+            display_float(item["custo"]),
+            display_float(item["catalogo"]),
+            display_float(item["gap"]),
+            display_float(item["razao"]),
+            item["estado"],
+            display_float(item["alocacao"]),
+            display_float(item["pu_catalogo"]) if item.get("pu_catalogo") else None,
+            display_float(item["pu_operacional"]) if item.get("pu_operacional") else None,
+            item["gap"],
+            item["razao"],
+        ]
+        for j, v in enumerate(valores, 1):
+            cell = ws.cell(row=row, column=j, value=v)
+            cell.fill = fill
+            cell.border = _border()
+            if total:
+                cell.font = _font(bold=True)
+            if j in (3, 4, 5, 8, 9, 10):
+                cell.number_format = "R$ #,##0.00"
+            if j == 6:
+                cell.number_format = "0.0000"
+            if j == 7:
+                cell.font = _font(bold=True, color=cores.get(str(v), _C["preto"]))
+                cell.alignment = _align("center")
+        row += 1
+    decomposicao = pe["decomposicao"]
+    motivo = (decomposicao.get("motivos") or [{}])[0].get("message", "")
+    ws.cell(row=row + 1, column=1, value=f"Decomposição do gap: {decomposicao['status']} — {motivo}").font = _font(
+        italic=True, size=9
+    )
+    ws.cell(row=row + 2, column=1, value="Valores aproximados para exibição dos racionais exatos.").font = _font(
+        italic=True, size=9
+    )

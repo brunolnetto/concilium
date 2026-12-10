@@ -5,7 +5,7 @@ Covers all missing lines including:
 - chart 1: resumo_utilizacao_contratos -> bar_tempo_natureza.png
 - chart 2: instancias_recurso -> linha_recursos_tempo.png
 - chart 3: PLANEJAMENTO -> bar_categoria_componente.png
-- chart 4: ponto_equilibrio -> bar_atividade_componente.png
+- chart 4: ponto_equilibrio exato (P23 N24) -> bar_atividade_componente.png
 - exception-swallowing paths inside each chart block
 - empty / falsy data paths (no chart produced)
 - all charts produced together
@@ -100,13 +100,14 @@ def _plano_row(**kwargs):
 
 
 def _pe_row(**kwargs):
-    base = {
-        "item_id": "ITEM-001",
-        "custo_venda_cpu": 2_000_000,
-        "custo_operacional_real": 1_500_000,
-    }
+    """Linha da visão exata do PE por item (P23 N24): racionais em texto."""
+    base = {"item": "ITEM-001", "catalogo": "2000000", "custo": "3000001/2"}
     base.update(kwargs)
     return base
+
+
+def _pe_relatorio(*rows):
+    return {"ponto_equilibrio": list(rows) or [_pe_row()], "ponto_equilibrio_status": {"status": "AVALIADO"}}
 
 
 # ---------------------------------------------------------------------------
@@ -466,125 +467,62 @@ class TestChart3Planejamento:
 
 
 class TestChart4PontoEquilibrio:
+    """#257 (P23 N24): o gráfico só existe com a visão exata avaliada (catálogo × custo exato)."""
+
     def test_produces_bar_atividade_componente(self):
-        """Valid pe_rows -> bar_atividade_componente.png in output."""
         build = _import_fn()
         mock_plt, mock_fig, mock_ax = _make_plt_mock()
         mock_plt.subplots.return_value = (mock_fig, mock_ax)
-        relatorio = {"ponto_equilibrio": [_pe_row()]}
         with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_atividade_componente.png" in result
+            result = build(_pe_relatorio())
         assert result["bar_atividade_componente.png"] == b"PNG"
+        labels = [c.kwargs.get("label") for c in mock_ax.barh.call_args_list]
+        assert labels == ["Catálogo", "Custo exato"]
+        catalogo = mock_ax.barh.call_args_list[0].args[1]
+        assert catalogo == [2.0]
 
-    def test_zero_custo_venda_filtered_out(self):
-        """Rows with custo_venda_cpu <= 0 are filtered; if none remain, no chart."""
-        build = _import_fn()
-        mock_plt, *_ = _make_plt_mock()
-        relatorio = {
-            "ponto_equilibrio": [
-                {"item_id": "X", "custo_venda_cpu": 0, "custo_operacional_real": 1_000_000},
-                {"item_id": "Y", "custo_venda_cpu": None, "custo_operacional_real": 1_000_000},
-            ]
-        }
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_atividade_componente.png" not in result
-
-    def test_none_custo_venda_filtered_out(self):
-        """None custo_venda_cpu treated as 0.0 -> filtered out."""
-        build = _import_fn()
-        mock_plt, *_ = _make_plt_mock()
-        relatorio = {"ponto_equilibrio": [{"item_id": "Z", "custo_venda_cpu": None, "custo_operacional_real": 500_000}]}
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_atividade_componente.png" not in result
-
-    def test_positive_custo_venda_included(self):
-        """Positive custo_venda_cpu -> row included -> chart produced."""
+    def test_multiple_rows(self):
         build = _import_fn()
         mock_plt, mock_fig, mock_ax = _make_plt_mock()
         mock_plt.subplots.return_value = (mock_fig, mock_ax)
-        relatorio = {"ponto_equilibrio": [_pe_row(custo_venda_cpu=5_000_000, custo_operacional_real=3_000_000)]}
         with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
+            result = build(_pe_relatorio(_pe_row(item="A"), _pe_row(item="B")))
         assert "bar_atividade_componente.png" in result
 
-    def test_none_custo_operacional_coerced_to_zero(self):
-        """None custo_operacional_real defaults to 0."""
-        build = _import_fn()
-        mock_plt, mock_fig, mock_ax = _make_plt_mock()
-        mock_plt.subplots.return_value = (mock_fig, mock_ax)
-        row = {"item_id": "A", "custo_venda_cpu": 2_000_000, "custo_operacional_real": None}
-        relatorio = {"ponto_equilibrio": [row]}
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_atividade_componente.png" in result
-
-    def test_missing_item_id_defaults_to_question_mark(self):
-        """Missing item_id defaults to '?'."""
-        build = _import_fn()
-        mock_plt, mock_fig, mock_ax = _make_plt_mock()
-        mock_plt.subplots.return_value = (mock_fig, mock_ax)
-        row = {"custo_venda_cpu": 1_000_000, "custo_operacional_real": 800_000}
-        relatorio = {"ponto_equilibrio": [row]}
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_atividade_componente.png" in result
-
-    def test_empty_ponto_equilibrio_skips_chart(self):
-        """Empty ponto_equilibrio -> chart not in output."""
+    def test_not_evaluated_skips_chart(self):
         build = _import_fn()
         mock_plt, *_ = _make_plt_mock()
-        relatorio = {"ponto_equilibrio": []}
+        relatorio = {"ponto_equilibrio": [_pe_row()], "ponto_equilibrio_status": {"status": "NOT_EVALUATED"}}
         with _patched_init_mpl(mock_plt):
             result = build(relatorio)
         assert "bar_atividade_componente.png" not in result
 
-    def test_none_ponto_equilibrio_skips_chart(self):
-        """None ponto_equilibrio -> chart skipped."""
+    def test_missing_status_skips_chart(self):
+        """Linhas sem o bloco de estado (ex.: payload legado) não geram gráfico."""
         build = _import_fn()
         mock_plt, *_ = _make_plt_mock()
-        relatorio = {"ponto_equilibrio": None}
+        legado = {"item_id": "X", "custo_venda_cpu": 2_000_000, "custo_operacional_real": 1_500_000}
         with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
+            result = build({"ponto_equilibrio": [legado]})
         assert "bar_atividade_componente.png" not in result
 
-    def test_non_dict_rows_filtered(self):
-        """Non-dict rows filtered out."""
+    def test_empty_rows_skip_chart(self):
         build = _import_fn()
         mock_plt, *_ = _make_plt_mock()
-        relatorio = {"ponto_equilibrio": ["not dict", 1, None]}
         with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_atividade_componente.png" not in result
+            result = build(_pe_relatorio())
+            vazio = build({"ponto_equilibrio": [], "ponto_equilibrio_status": {"status": "AVALIADO"}})
+        assert "bar_atividade_componente.png" in result
+        assert "bar_atividade_componente.png" not in vazio
 
     def test_exception_in_chart4_swallowed(self):
-        """Exception in chart4 block swallowed."""
         build = _import_fn()
         mock_plt, mock_fig, mock_ax = _make_plt_mock()
         mock_ax.barh.side_effect = ValueError("fail")
         mock_plt.subplots.return_value = (mock_fig, mock_ax)
-        relatorio = {"ponto_equilibrio": [_pe_row()]}
         with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert isinstance(result, dict)
+            result = build(_pe_relatorio())
         assert "bar_atividade_componente.png" not in result
-
-    def test_multiple_pe_rows(self):
-        """Multiple ponto_equilibrio rows -> chart produced."""
-        build = _import_fn()
-        mock_plt, mock_fig, mock_ax = _make_plt_mock()
-        mock_plt.subplots.return_value = (mock_fig, mock_ax)
-        relatorio = {
-            "ponto_equilibrio": [
-                _pe_row(item_id="A"),
-                _pe_row(item_id="B"),
-            ]
-        }
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_atividade_componente.png" in result
 
 
 # ---------------------------------------------------------------------------
@@ -618,7 +556,7 @@ class TestAllChartsTogther:
             "resumo_utilizacao_contratos": [_resumo_row()],
             "instancias_recurso": [_instancia_row()],
             "PLANEJAMENTO": [_plano_row()],
-            "ponto_equilibrio": [_pe_row()],
+            **_pe_relatorio(),
         }
         with _patched_init_mpl(mock_plt):
             result = build(relatorio)
@@ -644,7 +582,7 @@ class TestAllChartsTogther:
         relatorio = {
             "resumo_utilizacao_contratos": [_resumo_row()],
             "PLANEJAMENTO": [_plano_row()],
-            "ponto_equilibrio": [_pe_row()],
+            **_pe_relatorio(),
         }
         with _patched_init_mpl(mock_plt):
             result = build(relatorio)

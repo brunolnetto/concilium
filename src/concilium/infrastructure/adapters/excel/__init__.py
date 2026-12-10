@@ -13,6 +13,7 @@ from concilium.domain.models.canonical import CanonicalModel
 from .sheets.analise import (
     render_cubo_comp,
     render_curva_abc,
+    render_equilibrio,
     render_fluxo_caixa,
     render_histograma_eq,
     render_histograma_mo,
@@ -28,7 +29,6 @@ from .sheets.memorial import (
     render_memorial_materiais,
 )
 from .sheets.memorial._bdi_exato import render_memorial_bdi_exato
-from .sheets.nao_avaliado import render_nao_avaliado
 from .sheets.operacional import (
     render_cronograma,
     render_diretos,
@@ -90,7 +90,7 @@ class ExcelRenderer:
         render_equipe(self.wb, self.canonical)
         for cat in ("QSMS", "TOP", "LAB", "ADM"):
             render_equipe_indireto(self.wb, self.canonical, cat)
-        render_nao_avaliado(self.wb, "EQUILIBRIO")  # #227
+        render_equilibrio(self.wb, self.canonical)  # #257: ponto de equilíbrio exato (P23 N24)
         render_resultado_ml(
             self.wb,
             self.canonical,

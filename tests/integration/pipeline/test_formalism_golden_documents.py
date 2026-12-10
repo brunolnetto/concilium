@@ -114,10 +114,7 @@ def test_excel_resultado_sheet_prints_the_certified_ledger(golden: dict[str, Any
     assert Fraction(notes["Preço de venda"].removeprefix("exato: ")) == golden["price"]
     assert Fraction(notes["Custo total"].removeprefix("exato: ")) == golden["cost"]
     assert Fraction(notes["Participação do lucro no preço"].removeprefix("exato: ")) == golden["share"]
-    for aba, issue in (("EQUILIBRIO", "#227"),):  # CUBO.COMP é exato (#232, N18)
-        values = [c.value for row in wb[aba].iter_rows() for c in row if c.value is not None]
-        assert any(isinstance(v, str) and issue in v for v in values), aba
-        assert not any(isinstance(v, (int, float)) for v in values), aba
+    # EQUILIBRIO é exata (#257, N24) — ver test_break_even_documents_print_the_exact_view.
 
 
 def test_canonical_resultado_is_exact_only_and_legacy_analytics_are_not_evaluated(golden: dict[str, Any]) -> None:
@@ -432,3 +429,46 @@ def test_break_even_per_item_is_exact(golden: dict[str, Any]) -> None:
         "atividades": [{"atividade": a.atividade_id, "eap_item_id": a.eap_item_id} for a in canonical.atividades],
     })
     assert pe == expected
+
+
+def test_break_even_documents_print_the_exact_view(golden: dict[str, Any]) -> None:
+    """#257 parte B: relatorio.json (PU em duas camadas exatas), aba EQUILIBRIO, relatório
+    markdown e PDF mostram a visão exata do PE por item, nenhum valor legado."""
+    from openpyxl import load_workbook
+
+    from concilium.application.runtime.deliverables.reports.financial_report_markdown import (
+        render_financial_report_markdown,
+    )
+    from concilium.application.runtime.deliverables.reports.financial_report_pdf import (
+        render_financial_report_pdf,
+    )
+    from concilium.application.scheduling.exact_financial_view import format_money
+
+    pe = build_exact_break_even(golden["canonical"])
+    relatorio = json.loads(_one(golden["root"], "relatorio.json").read_text(encoding="utf-8"))
+    assert relatorio["PRECO_UNITARIO_TRES_CAMADAS"] == [
+        {k: r[k] for k in ("item", "quantidade", "pu_catalogo", "pu_operacional")} for r in pe["itens"]
+    ]
+    assert relatorio["PRECO_UNITARIO_TRES_CAMADAS_status"]["status"] == "AVALIADO"
+    assert relatorio["analise_composicional_status"]["rebuild_issue"] == "#258"
+
+    wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
+    rows = [[c.value for c in row] for row in wb["EQUILIBRIO"].iter_rows()]
+    header = next(r for r in rows if r and r[0] == "Item")
+    col_gap, col_r = header.index("Gap exato"), header.index("R exato")
+    exatos = {r[0]: (r[col_gap], r[col_r]) for r in rows[rows.index(header) + 1 :] if r[0] and r[col_gap]}
+    expected = {r["item"]: (r["gap"], r["razao"]) for r in pe["itens"]}
+    expected["TOTAL"] = (pe["totais"]["gap"], pe["totais"]["razao"])
+    assert exatos == expected
+
+    text = render_financial_report_markdown(relatorio, golden["canonical"])
+    secao = text.split("## Análise de Viabilidade (Ponto de Equilíbrio)")[1].split("\n---\n")[0]
+    for r in pe["itens"]:
+        valores = " | ".join(format_money(r[k]) for k in ("custo", "catalogo", "gap"))
+        assert f"| {r['item']} | {valores} |" in secao
+    assert "Não avaliado" not in secao.split("Decomposição")[0]
+    for legado in ("custo_venda_cpu", "autônomo", "Operacional autônomo"):
+        assert legado not in secao
+
+    pdf = render_financial_report_pdf(relatorio, "golden")
+    assert pdf is not None and pdf.startswith(b"%PDF")

@@ -194,7 +194,8 @@ Análises ainda calculadas sobre os campos legados ficam **não avaliado** (bloc
 
 | Análise | Onde | Reconstrução |
 |---|---|---|
-| Diagnóstico PE por item, três camadas de PU | `ponto_equilibrio_status`, `PRECO_UNITARIO_TRES_CAMADAS_status`, seção de viabilidade (md/PDF), aba `EQUILIBRIO` | #227 |
+| Decomposição do gap do PE por item (N23.3) | `analise_composicional_status`, `ponto_equilibrio_status.decomposicao` | #258 |
+| Simulação de cenário sobre o PE | MCP `simular_cenario_replan` (`ponto_equilibrio`) | #267 |
 | Alavancas de equilíbrio | `GRAFICOS.nao_avaliados.painel_equilibrio`, resumo executivo, aba `RESULTADO` | #225 |
 | Ponte N1→N3 | aba `REFERÊNCIA` | #226 |
 | Curva ABC | aba `ANALISE.CURVA_ABC` | #230 |
@@ -429,4 +430,7 @@ os motivos, sem número. A camada "autônoma" do legado não existe (N23.2). A d
 gap (N23.3) é o #258 e aparece como `NOT_EVALUATED`. O campo `ponto_equilibrio` legado saiu
 do canônico (descartado na leitura). Servem a visão: `relatorio.json` (`ponto_equilibrio` e
 `ponto_equilibrio_status`), o MCP `consultar_ponto_equilibrio` e o suporte de serviço;
-relatórios markdown/PDF, aba EQUILIBRIO e `PRECO_UNITARIO_TRES_CAMADAS` seguem na parte B.
+também a seção de viabilidade dos relatórios markdown e PDF, a aba `EQUILIBRIO` (gap e R exatos
+ao lado da exibição), o gráfico `bar_atividade_componente.png` (catálogo × custo exato, só com a
+visão avaliada) e `PRECO_UNITARIO_TRES_CAMADAS` — agora com duas camadas exatas (`pu_catalogo`,
+`pu_operacional`); a camada "operacional autônoma" foi removida (N23.2).

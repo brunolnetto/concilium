@@ -38,7 +38,7 @@ def _pe_nao_avaliado() -> dict[str, Any]:
     """Bloco NOT_EVALUATED do ponto de equilíbrio (#223): sem custos, PUs, gaps nem frentes."""
     from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
 
-    bloco = analise_nao_avaliada("ponto_equilibrio")
+    bloco = analise_nao_avaliada("simulacao_pe")
     return {"status": bloco["status"], "reason": bloco["motivo"], "rebuild_issue": bloco["rebuild_issue"]}
 
 
@@ -46,7 +46,7 @@ def _simular_lever_adjust(canonical: Any, parametros: dict) -> dict:
     """Parâmetros aplicados de um ajuste de levers, sem estimativa financeira (#223).
 
     O efeito sobre custos e frentes equivalentes (razão de custo sobre o catálogo)
-    vinha do ponto de equilíbrio legado: NOT_EVALUATED até #227/#229.
+    vinha do ponto de equilíbrio legado: NOT_EVALUATED até #267 (o PE exato é N24, #257).
     """
     fator_eq, horas_novo, dias_novo, prod_factor = _lever_prod_factor(canonical, parametros)
     return {

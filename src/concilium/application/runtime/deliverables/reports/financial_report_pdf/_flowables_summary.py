@@ -100,16 +100,61 @@ def _build_resultado_financeiro_flowables(resultado: dict, styles: dict, rl: dic
     return [KeepTogether([Paragraph("Resultado Financeiro (exato)", styles["h2"]), Spacer(1, 1 * mm), fin_tbl, footer])]
 
 
-def _build_viabilidade_flowables(ponto_equilibrio: list, styles: dict, rl: dict, usable_w: float) -> list:
-    """'Análise de Viabilidade': não avaliado até a reconstrução exata do diagnóstico PE (#227, #222)."""
-    from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
+def _build_viabilidade_flowables(
+    ponto_equilibrio: list, styles: dict, rl: dict, usable_w: float, status: dict | None = None
+) -> list:
+    """'Análise de Viabilidade': ponto de equilíbrio por item exato (P23 N24, #257).
 
-    Paragraph = rl["Paragraph"]
-    motivo = analise_nao_avaliada("ponto_equilibrio")["motivo"]
-    return [
-        Paragraph("Análise de Viabilidade", styles["h2"]),
-        Paragraph(f"<i>não avaliado</i>: {_safe_text(motivo)}", styles["body"]),
-    ]
+    ``ponto_equilibrio`` são as linhas do relatório e ``status`` o bloco
+    ``ponto_equilibrio_status``; fora de ``AVALIADO`` só os motivos, nenhum número.
+    """
+    from fractions import Fraction
+
+    from concilium.application.scheduling.exact_financial_view import format_money
+
+    Paragraph, Table, TableStyle, colors = rl["Paragraph"], rl["Table"], rl["TableStyle"], rl["colors"]
+    status = status or {}
+    titulo = Paragraph("Análise de Viabilidade", styles["h2"])
+    if status.get("status") != "AVALIADO":
+        motivos = [
+            str(m.get("message") or m.get("code")) for m in status.get("motivos") or [] if isinstance(m, dict)
+        ] or ["motivo não registrado."]
+        return [titulo, Paragraph(f"<i>não avaliado</i> (P23 N24): {_safe_text('; '.join(motivos))}", styles["body"])]
+    st_body, st_money = styles["body"], styles["money"]
+    cab = ["Item", "Custo (R$)", "Catálogo (R$)", "Gap (R$)", "R", "Estado", "Alocação (R$)"]
+    data = [[Paragraph(f"<b>{c}</b>", st_body) for c in cab]]
+    for row in [*(ponto_equilibrio or []), {"item": "Total", **(status.get("totais") or {})}]:
+        razao = f"{float(Fraction(row['razao'])):.4f}".replace(".", ",")
+        data.append([
+            Paragraph(_safe_text(str(row["item"])), st_body),
+            Paragraph(format_money(row["custo"]), st_money),
+            Paragraph(format_money(row["catalogo"]), st_money),
+            Paragraph(format_money(row["gap"]), st_money),
+            Paragraph(razao, st_money),
+            Paragraph(_safe_text(str(row["estado"])), st_body),
+            Paragraph(format_money(row["alocacao"]), st_money),
+        ])
+    widths = [0.16, 0.16, 0.16, 0.14, 0.10, 0.10, 0.18]
+    tbl = Table(data, colWidths=[usable_w * w for w in widths])
+    tbl.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#d9e2ec")),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#bcccdc")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f5f7fa")]),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ]
+        )
+    )
+    nota = Paragraph(
+        _safe_text(
+            "gap = custo − catálogo (positivo = mais caro que o catálogo); R = custo / catálogo "
+            "(OK ≤ 1,25 < AVISO ≤ 1,5 < ERRO); alocação = standby + mob/desmob. "
+            "Decomposição do gap não avaliada (#258). Valores aproximados dos racionais exatos."
+        ),
+        styles["caption"],
+    )
+    return [titulo, tbl, nota]
 
 
 def _distribuicao_totais(planejamento: list) -> tuple[float, float, float, float, float]:

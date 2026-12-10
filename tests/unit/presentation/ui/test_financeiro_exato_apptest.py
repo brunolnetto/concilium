@@ -95,8 +95,8 @@ def _run(monkeypatch, app, target: str, api) -> AppTest:
 def test_evaluated_run_shows_layers_and_gate_states_without_margin(monkeypatch) -> None:
     summary = {"financeiro_exato": _view(evaluated_resultado())}
     at = _run(monkeypatch, _summary_app, _SUMMARY_API, _fake_api(summary, GO))
-    # #223: o ponto de equilíbrio legado aparece sempre como não avaliado (#227); o resto da
-    # página é o financeiro exato avaliado, sem nenhum "não avaliado".
+    # Sem visão de PE no resumo, a métrica de PE é "não avaliado" (#257); o resto da página é o
+    # financeiro exato avaliado, sem nenhum "não avaliado".
     text = "\n".join(line for line in _page_text(at).splitlines() if not line.startswith("Ponto de Equilíbrio"))
 
     for expected in ("Custo total=R$ 25,50", "Overhead=R$ 2,02", "Lucro=R$ 4,28", "Tributos=R$ 0,00", "Preço=R$ 31,80"):
@@ -140,3 +140,18 @@ def test_compare_shows_exact_deltas_or_not_evaluated(monkeypatch) -> None:
     assert not at.exception, at.exception
     text = _page_text(at)
     assert "não avaliado" in text and "versão direita" in text and "R$" not in text
+
+
+def test_break_even_metric_shows_the_exact_ratio_or_not_evaluated(monkeypatch) -> None:
+    """#257 (P23 N24): a métrica de PE mostra R = custo/catálogo exato e o estado; sem a visão,
+    "não avaliado" com o motivo."""
+    pe = {"schema": "concilium.exact-break-even.v1", "status": "AVALIADO",
+          "totais": {"razao": "19/15", "estado": "AVISO"}, "itens": []}
+    at = _run(monkeypatch, _summary_app, _SUMMARY_API, _fake_api({"ponto_equilibrio": pe}))
+    text = _page_text(at)
+    assert "Ponto de Equilíbrio=R = 1,2667" in text and "Estado: AVISO" in text
+
+    nao = {"status": "NOT_EVALUATED", "motivos": [{"code": "ENVELOPE_AUSENTE", "message": "Sem envelope."}]}
+    at = _run(monkeypatch, _summary_app, _SUMMARY_API, _fake_api({"ponto_equilibrio": nao}))
+    text = _page_text(at)
+    assert "Ponto de Equilíbrio=não avaliado" in text and "Sem envelope." in text

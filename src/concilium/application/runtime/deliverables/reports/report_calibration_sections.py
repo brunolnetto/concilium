@@ -33,17 +33,47 @@ def _render_list_insights(insights: list) -> list[str]:
 
 
 def render_equilibrium_section(
-    ponto_equilibrio: list[dict[str, Any]] | None = None, resultado: dict[str, Any] | None = None
+    ponto_equilibrio: list[dict[str, Any]] | None = None, status: dict[str, Any] | None = None
 ) -> list[str]:
-    """Ponto de equilíbrio por item: não avaliado até a reconstrução exata (#227, #222)."""
-    from concilium.application.scheduling.exact_financial_document import (
-        analise_markdown_lines,
-        analise_nao_avaliada,
-    )
+    """Ponto de equilíbrio por item exato (P23 N24, #257): ``ponto_equilibrio`` são as linhas e
+    ``status`` o bloco ``ponto_equilibrio_status`` do relatório (estado, motivos, totais)."""
+    from fractions import Fraction
 
-    return analise_markdown_lines(
-        analise_nao_avaliada("ponto_equilibrio"), "## Análise de Viabilidade (Ponto de Equilíbrio)"
-    )
+    from concilium.application.scheduling.exact_financial_view import format_money
+
+    heading = "## Análise de Viabilidade (Ponto de Equilíbrio)"
+    status = status or {}
+    if status.get("status") != "AVALIADO":
+        motivos = [
+            f"{m.get('message') or m.get('code')}" + (f" ({m['detail']})" if m.get("detail") else "")
+            for m in status.get("motivos") or []
+            if isinstance(m, dict)
+        ] or ["motivo não registrado."]
+        return [heading, "", f"_Não avaliado_ (P23 N24): {'; '.join(motivos)}", "", "---", ""]
+
+    def razao(value: str) -> str:
+        return f"{float(Fraction(value)):.4f}".replace(".", ",")
+
+    lines = [
+        heading,
+        "",
+        "Custo exato do item contra o envelope de catálogo: gap = custo − catálogo (positivo = mais caro "
+        "que o catálogo); R = custo / catálogo (OK ≤ 1,25 < AVISO ≤ 1,5 < ERRO); alocação = standby + mob/desmob.",
+        "",
+        "| Item | Custo (R$) | Catálogo (R$) | Gap (R$) | R | Estado | Alocação (R$) |",
+        "|---|---:|---:|---:|---:|:---:|---:|",
+    ]
+    totais = status.get("totais") or {}
+    for row in [*(ponto_equilibrio or []), {"item": "**Total**", **totais}]:
+        lines.append(
+            f"| {row['item']} | {format_money(row['custo'])} | {format_money(row['catalogo'])} | "
+            f"{format_money(row['gap'])} | {razao(row['razao'])} | {row['estado']} | {format_money(row['alocacao'])} |"
+        )
+    decomposicao = status.get("decomposicao") or {}
+    if decomposicao.get("status") != "AVALIADO":
+        motivo = (decomposicao.get("motivos") or [{}])[0].get("message") or "motivo não registrado."
+        lines += ["", f"_Decomposição do gap não avaliada_: {motivo}"]
+    return [*lines, "", "---", ""]
 
 
 def render_insights_section(insights: Any) -> list[str]:
