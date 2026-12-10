@@ -17,7 +17,6 @@ from concilium.application.runtime.deliverables.reports.memorial_bdi_markdown im
 from concilium.application.scheduling.exact_financial_document import (
     AVALIADO,
     LINHAS,
-    analise_nao_avaliada,
     markdown_lines,
     resultado_section,
     summary_sentence,
@@ -132,6 +131,9 @@ class TestDocuments:
         _no_sentinel(text)
 
     def test_memorial_not_evaluated(self):
-        bloco = {"meta": {"projeto": "P"}, **analise_nao_avaliada("memorial_bdi")}
+        from concilium.application.scheduling.exact_bdi_memorial import build_exact_bdi_memorial
+        from tests.support.exact_financial import canonical, unknown_resultado
+
+        bloco = {"meta": {"projeto": "P"}, **build_exact_bdi_memorial(canonical(unknown_resultado()))}
         text = render_memorial_bdi_markdown(bloco)
-        assert "#233" in text and "R$" not in text
+        assert "_não avaliado_" in text and "R$" not in text

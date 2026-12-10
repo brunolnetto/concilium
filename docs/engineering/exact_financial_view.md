@@ -278,3 +278,27 @@ Canônicos persistidos com as chaves antigas são lidos sem elas.
 
 Norma: P23 N13 (oráculo `catalog_sem_bdi_reference.py`, vetor
 `economic_catalog_sem_bdi_v1.json`).
+
+## Memorial de BDI exato (#233, W4)
+
+O memorial de BDI é **derivado sob demanda** do resultado exato
+(`application/scheduling/exact_bdi_memorial.build_exact_bdi_memorial(canonical)`) e não é
+persistido: o campo legado `CanonicalModel.memorial_calculo_bdi` e o modelo
+`MemorialCalculoBDI` saíram (o valor persistido continua descartado na leitura).
+
+Para cada categoria (MO, EQ, MAT, COMB, IND) o memorial traz as taxas declaradas
+(AC, R+S+G, DF, L, tributos sobre o preço), o BDI pela fórmula do TCU
+`β = (1+AC+RSG)(1+DF)(1+L)/(1−T) − 1`, o piso e os valores do ledger (custo, overhead,
+lucro, tributos, preço). Ele só é `AVALIADO` se o resultado exato está avaliado e os
+valores reproduzem o preço (`preço = custo·(1+β)` e soma das partes, por categoria e no
+total); senão é `NOT_EVALUATED` com motivos (`CAMADAS_AUSENTES`, `MEMORIAL_INCOERENTE` ou
+os motivos do resultado exato) e nenhum número. Os gates são copiados de `pricing_gates`.
+
+| Leitor | Agora |
+|---|---|
+| Skill09 `memorial_bdi.json` (e `memorial_bdi.md`/`.pdf`) | o memorial exato; sem resultado, nenhum arquivo |
+| Excel MEMORIAL.BDI | taxas, β, piso, valores e gates, cada valor com o racional exato; ou só o aviso |
+
+Não há encargos sociais, decomposição percentual de custo, aplicação por item nem preço
+de catálogo com BDI (N13). Norma: P23 N14 (oráculo `bdi_memorial_reference.py`, vetor
+`economic_bdi_memorial_v1.json`); a linha do memorial em N12.3 passa a apontar para N14.

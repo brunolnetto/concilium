@@ -465,7 +465,6 @@ def test_p14c_preview_clears_previously_cached_successful_finance() -> None:
             "resultado": object(),
             "resultado_reconciliado": object(),
             "ponto_equilibrio": [object()],
-            "memorial_calculo_bdi": object(),
         }
     )
     outcome = run_cronograma(
@@ -479,7 +478,6 @@ def test_p14c_preview_clears_previously_cached_successful_finance() -> None:
     assert outcome.canonical.resultado is None
     assert outcome.canonical.resultado_reconciliado is None
     assert outcome.canonical.ponto_equilibrio == []
-    assert outcome.canonical.memorial_calculo_bdi is None
 
 
 
@@ -544,7 +542,6 @@ def test_p14c_valid_new_schedule_invalidates_old_financial_projections(intent: s
             "cubo_analitico": object(),
             "s_curve": object(),
             "plan_space_result": object(),
-            "memorial_calculo_bdi": object(),
             # This run has no replenishable-resource schedule, so old stock
             # must also be replaced by the newly computed *physical* output.
             "recursos_consumiveis": [object()],
@@ -567,7 +564,6 @@ def test_p14c_valid_new_schedule_invalidates_old_financial_projections(intent: s
     assert outcome.canonical.cubo_analitico is None
     assert outcome.canonical.s_curve is None
     assert outcome.canonical.plan_space_result is None
-    assert outcome.canonical.memorial_calculo_bdi is None
     assert outcome.canonical.recursos_consumiveis == []
     assert outcome.canonical.resumo_estoque_consumiveis == []
 
