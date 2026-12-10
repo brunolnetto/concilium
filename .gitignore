@@ -87,7 +87,7 @@ benchmarks/projetos/.nep039/
 *.log
 
 # Telemetria OTel gerada localmente (logs/metrics/traces NDJSON) — runtime, não fonte
-observability/
+/observability/
 
 # Outputs de execução de benchmark (zip gerado por run), distinto de artifacts/ fonte
 benchmarks/data/*/artifacts/outputs/
