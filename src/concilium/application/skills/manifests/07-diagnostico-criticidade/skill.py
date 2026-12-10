@@ -1,16 +1,16 @@
 """Skill 07 — Diagnóstico de Criticidade (Consolidado).
 
 Consolida:
-1. Criticidade de Prazo (antiga 08)
-2. Criticidade de Custo e Recursos (antiga 09)
-
-Objetivo: Fornecer um diagnóstico de saúde 360° (Prazo, Custo, Recurso, Sensibilidade).
+1. Criticidade de Prazo (antiga 08) — física: duração do projeto e caminho crítico.
+2. Criticidade de Custo e Recursos (antiga 09) — sobre o custo exato por atividade
+   (P23 N20/N21, #228); nenhum custo de equipe legado é lido. Sem custo exato, a
+   criticidade de custo é ``NOT_EVALUATED`` com os motivos, sem classe alguma.
 """
 
 from __future__ import annotations
 
-import math
-from typing import Any, Literal
+from fractions import Fraction
+from typing import Any
 
 from concilium.application.skills.base import SkillResult
 from concilium.domain.models.canonical import (
@@ -18,7 +18,6 @@ from concilium.domain.models.canonical import (
     CostCriticalityResult,
     CriticidadeProfile,
     DimensaoCriticidade,
-    EquipeDireta,
     ValidacaoItem,
 )
 
@@ -29,36 +28,6 @@ def _periodo_to_ordinal(p):
         return int(y) * 53 + int(w)
     y, m = p.split("-")
     return int(y) * 12 + int(m)
-
-
-def _percentil_rank(values):
-    n = len(values)
-    if n == 0:
-        return []
-    sorted_vals = sorted(values)
-    return [sorted_vals.index(v) / max(n - 1, 1) for v in values]
-
-
-def _rank_descending(values):
-    indexed = sorted(enumerate(values), key=lambda x: -x[1])
-    ranks = [0] * len(values)
-    for pos, (orig_idx, _) in enumerate(indexed):
-        ranks[orig_idx] = pos + 1
-    return ranks
-
-
-def _classify(rank: int, n: int, on_frontier: bool) -> Literal["A+", "A", "B", "C"]:
-    """Classifica atividade por rank lexicográfico em A+/A/B/C."""
-    top_20 = math.ceil(n * 0.2)
-    top_40 = math.ceil(n * 0.4)
-    top_70 = math.ceil(n * 0.7)
-    if on_frontier and rank <= top_20:
-        return "A+"
-    if rank <= top_40:
-        return "A"
-    if rank <= top_70:
-        return "B"
-    return "C"
 
 
 def _build_timings(scheduled_activities: list) -> dict:
@@ -91,175 +60,66 @@ def _build_atvs_crit_recurso(alocacoes: list) -> set:
     return {a.atividade_id for a in alocacoes if a.criticidade_recurso == "CONSTRANGIDO"}
 
 
-def _build_raw_item(
-    eq: EquipeDireta, timings: dict, proj_dur: int, custo_total_obra: float, atvs_crit_recurso: set
-) -> dict:
-    aid = eq.item_id
-    t = timings.get(aid, {"duration": 0, "start_m": 0, "end_m": 0})
-    dur_share = t["duration"] / proj_dur if proj_dur > 0 else 0
-    cost_share = eq.custo_total / custo_total_obra if custo_total_obra > 0 else 0
-    return {
-        "atividade_id": aid,
-        "cost_share": cost_share,
-        "duration_share": dur_share,
-        "is_time_critical": aid in atvs_crit_recurso,
-        "recurso_critico": aid in atvs_crit_recurso,
-        "recurso_float": 1.0 if aid in atvs_crit_recurso else 0.0,
-        "margin_sensitivity": eq.custo_mao_obra_mensal * eq.permanencia_meses / (eq.custo_total or 1),
-    }
-
-
-def _build_raw_list(
-    equipes: list,
-    timings: dict,
-    proj_dur: int,
-    custo_total_obra: float,
-    atvs_crit_recurso: set,
-) -> list:
-    return [_build_raw_item(eq, timings, proj_dur, custo_total_obra, atvs_crit_recurso) for eq in equipes]
-
-
-def _compute_rankings(raw: list) -> tuple:
-    pcts_custo = _percentil_rank([r["cost_share"] for r in raw])
-    pcts_dur = _percentil_rank([r["duration_share"] for r in raw])
-    pcts_rec = _percentil_rank([r["recurso_float"] for r in raw])
-    pcts_sens = _percentil_rank([r["margin_sensitivity"] for r in raw])
-    ranks_custo = _rank_descending([r["cost_share"] for r in raw])
-    ranks_dur = _rank_descending([r["duration_share"] for r in raw])
-    ranks_rec = _rank_descending([r["recurso_float"] for r in raw])
-    ranks_sens = _rank_descending([r["margin_sensitivity"] for r in raw])
-    return pcts_custo, pcts_dur, pcts_rec, pcts_sens, ranks_custo, ranks_dur, ranks_rec, ranks_sens
-
-
-def _compute_severity_scores(raw: list) -> list[float]:
-    """Combina dimensões de criticidade em um score único determinístico.
-
-    Priorizamos custo e duração (impacto financeiro/cronograma), sem perder sinal de
-    recurso e sensibilidade. Pesos estáveis evitam classificação por ordem de entrada.
-    """
-    scores: list[float] = []
-    for r in raw:
-        score = (
-            float(r["cost_share"]) * 0.50
-            + float(r["duration_share"]) * 0.25
-            + float(r["recurso_float"]) * 0.15
-            + float(r["margin_sensitivity"]) * 0.10
-        )
-        scores.append(score)
-    return scores
-
-
-def _build_lexicographic_ranks(raw: list, severity_scores: list[float]) -> list[int]:
-    order = sorted(range(len(raw)), key=lambda idx: (-severity_scores[idx], str(raw[idx]["atividade_id"])))
-    ranks = [0] * len(raw)
-    for pos, idx in enumerate(order, 1):
-        ranks[idx] = pos
-    return ranks
-
-
-def _build_profiles(
-    raw: list,
-    pcts_custo: list,
-    pcts_dur: list,
-    pcts_rec: list,
-    pcts_sens: list,
-    ranks_custo: list,
-    ranks_dur: list,
-    ranks_rec: list,
-    ranks_sens: list,
-) -> list:
-    severity_scores = _compute_severity_scores(raw)
-    lex_ranks = _build_lexicographic_ranks(raw, severity_scores)
-    top_20 = math.ceil(len(raw) * 0.2)
-    profiles: list[CriticidadeProfile] = []
-    for i, r in enumerate(raw):
-        rank_lex = lex_ranks[i]
-        on_frontier = rank_lex <= top_20
-        profiles.append(
-            CriticidadeProfile(
-                atividade_id=r["atividade_id"],
-                custo=DimensaoCriticidade(
-                    valor_raw=r["cost_share"], rank=ranks_custo[i], percentil=round(pcts_custo[i], 4)
-                ),
-                duracao=DimensaoCriticidade(
-                    valor_raw=r["duration_share"], rank=ranks_dur[i], percentil=round(pcts_dur[i], 4)
-                ),
-                recurso=DimensaoCriticidade(
-                    valor_raw=r["recurso_float"], rank=ranks_rec[i], percentil=round(pcts_rec[i], 4)
-                ),
-                sensibilidade=DimensaoCriticidade(
-                    valor_raw=round(r["margin_sensitivity"], 4), rank=ranks_sens[i], percentil=round(pcts_sens[i], 4)
-                ),
-                pareto_frontier=on_frontier,
-                rank_lexicografico=rank_lex,
-                classe=_classify(rank_lex, len(raw), on_frontier),
-                interpretacao="Análise consolidada",
-            )
-        )
-    return profiles
-
-
-def _check_equipes_disponivel(canonical_in: CanonicalModel, validacoes: list[ValidacaoItem]) -> bool:
-    """Verifica se equipes_diretas tem custo utilizável, com degradação graciosa.
-
-    ADR-XXX: Graceful degradation for minimalista benchmarks
-    If equipes_diretas is empty or has zero cost, it means pool-based costing
-    (from rcpsp_spec) was not used. Costs may come from skill-06/08 via PUxQ.
-    Proceed with cronograma analysis only, returning AVISO instead of ERRO.
-    """
-    custo_total_obra = sum(eq.custo_total for eq in (canonical_in.equipes_diretas or []))
-    equipes_disponivel = bool(canonical_in.equipes_diretas) and len(canonical_in.equipes_diretas) > 0
-
-    if equipes_disponivel and custo_total_obra == 0:
-        validacoes.append(
-            ValidacaoItem(
-                codigo="VAL-CC-01",
-                status="ERRO",
-                mensagem="Equipes diretas sem custo. Diagnóstico limitado ao cronograma. "
-                "(Custos calculados por skill-06/08 via PUxQ)",
-            )
-        )
-        equipes_disponivel = False  # Degrade gracefully
-
-    return equipes_disponivel
-
-
-def _validate_diag_preconditions(canonical_in: CanonicalModel, validacoes: list[ValidacaoItem]) -> SkillResult | None:
-    """Retorna SkillResult de erro se pré-condições não são atendidas, senão None."""
-    if not canonical_in.equipes_diretas:
-        validacoes.append(ValidacaoItem(codigo="VAL-DIAG-PRE", status="ERRO", mensagem="Equipes diretas necessárias."))
-        return SkillResult(canonical_in, validacoes)
-
-    if not canonical_in.cronograma:
-        validacoes.append(ValidacaoItem(codigo="VAL-DIAG-PRE", status="ERRO", mensagem="Cronograma necessário."))
-        return SkillResult(canonical_in, validacoes)
-
-    return None
+def _dimensao(d: dict[str, Any]) -> DimensaoCriticidade:
+    return DimensaoCriticidade(
+        valor_raw=float(Fraction(d["valor"])),
+        rank=int(d["rank"]),
+        percentil=round(float(Fraction(d["percentil"])), 4),
+        valor_exato=d["valor"],
+    )
 
 
 def _build_cost_criticality_report(
-    canonical_in: CanonicalModel,
-    timings: dict,
-    proj_dur: int,
-    equipes_disponivel: bool,
+    canonical_in: CanonicalModel, timings: dict, proj_dur: int
 ) -> CostCriticalityResult:
-    """Constrói o relatório de criticidade de custo, ou vazio se equipes indisponível.
+    """Criticidade de custo exata (P23 N21, #228).
 
-    ADR-XXX: Build cost criticality only if equipes data is available
-    Otherwise skip detailed resource analysis (cost comes from skill-06/08 via PUxQ)
+    Custo = participação exata da atividade no custo por atividade (N20); duração e
+    recurso são físicos. Sem a visão exata, ``NOT_EVALUATED`` sem classe alguma.
     """
-    if not equipes_disponivel:
-        # Graceful degradation: empty criticality report when equipes unavailable
-        return CostCriticalityResult(atividades=[], n_pareto_frontier=0, n_atividades=0, criterio_primario="custo")
+    from concilium.application.scheduling.exact_activity_cost import build_exact_activity_costs
+    from concilium.application.scheduling.exact_cost_criticality import build_exact_cost_criticality
 
-    custo_total_obra = sum(eq.custo_total for eq in (canonical_in.equipes_diretas or []))
-    atvs_crit_recurso = _build_atvs_crit_recurso(canonical_in.alocacoes)
-    raw = _build_raw_list(canonical_in.equipes_diretas, timings, proj_dur, custo_total_obra, atvs_crit_recurso)
-    rankings = _compute_rankings(raw)
-    profiles = _build_profiles(raw, *rankings)
-    return CostCriticalityResult(
-        atividades=profiles, n_pareto_frontier=len(profiles), n_atividades=len(profiles), criterio_primario="custo"
+    exact = build_exact_cost_criticality(
+        build_exact_activity_costs(canonical_in),
+        {aid: int(t["duration"]) for aid, t in timings.items()},
+        proj_dur if timings else 0,
+        _build_atvs_crit_recurso(canonical_in.alocacoes),
     )
+    if exact["status"] != "AVALIADO":
+        return CostCriticalityResult(
+            schema_exato=exact["schema"], status="NOT_EVALUATED", motivos=exact["motivos"], criterio_primario="custo"
+        )
+    profiles = [
+        CriticidadeProfile(
+            atividade_id=row["atividade"],
+            custo=_dimensao(row["custo"]),
+            duracao=_dimensao(row["duracao"]),
+            recurso=_dimensao(row["recurso"]),
+            escore_exato=row["escore"],
+            pareto_frontier=row["pareto_frontier"],
+            rank_lexicografico=row["rank_lexicografico"],
+            classe=row["classe"],
+            interpretacao="Análise consolidada (custo exato, P23 N21)",
+        )
+        for row in exact["atividades"]
+    ]
+    return CostCriticalityResult(
+        atividades=profiles,
+        n_pareto_frontier=exact["n_pareto_frontier"],
+        n_atividades=exact["n_atividades"],
+        criterio_primario="custo",
+        schema_exato=exact["schema"],
+        status="AVALIADO",
+    )
+
+
+def _validate_diag_preconditions(canonical_in: CanonicalModel, validacoes: list[ValidacaoItem]) -> SkillResult | None:
+    """Retorna SkillResult de erro se não há cronograma, senão None."""
+    if not canonical_in.cronograma:
+        validacoes.append(ValidacaoItem(codigo="VAL-DIAG-PRE", status="ERRO", mensagem="Cronograma necessário."))
+        return SkillResult(canonical_in, validacoes)
+    return None
 
 
 def run_diagnostico_criticidade(
@@ -267,8 +127,6 @@ def run_diagnostico_criticidade(
     inputs: dict[str, Any],
 ) -> SkillResult:
     validacoes: list[ValidacaoItem] = []
-
-    equipes_disponivel = _check_equipes_disponivel(canonical_in, validacoes)
 
     early_result = _validate_diag_preconditions(canonical_in, validacoes)
     if early_result is not None:
@@ -282,7 +140,16 @@ def run_diagnostico_criticidade(
     if not timings:
         validacoes.append(ValidacaoItem(codigo="VAL-DIAG-01", status="AVISO", mensagem="Sem execução no cronograma"))
 
-    report = _build_cost_criticality_report(canonical_in, timings, proj_dur, equipes_disponivel)
+    report = _build_cost_criticality_report(canonical_in, timings, proj_dur)
+    if report.status != "AVALIADO":
+        motivos = "; ".join(str(m.get("message") or m.get("code")) for m in report.motivos) or "motivo não registrado"
+        validacoes.append(
+            ValidacaoItem(
+                codigo="VAL-CC-NAO-AVALIADO",
+                status="AVISO",
+                mensagem=f"Criticidade de custo não avaliada sem o custo exato por atividade (P23 N21): {motivos}.",
+            )
+        )
 
     novo = canonical_in.model_copy(
         update={

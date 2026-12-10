@@ -18,6 +18,7 @@ evaluated and reproduces the certified price. All runs are ``slow``.
 
 from __future__ import annotations
 
+import importlib
 import json
 import re
 from fractions import Fraction
@@ -346,3 +347,38 @@ def test_activity_cost_view_is_exact_and_closes_with_the_ledger(golden: dict[str
     assert Fraction(view["total"]) == golden["cost"]
     scheduled = {sa.activity_id for sa in canonical.cronograma.scheduled_activities}
     assert {r["atividade"] for r in view["atividades"]} == scheduled
+
+
+def test_cost_criticality_is_exact(golden: dict[str, Any]) -> None:
+    """#228 (P23 N21): on the golden runs the persisted Skill07 cost criticality is evaluated
+    on the exact per-activity cost, matches the independent oracle and reads no legacy
+    team cost (the classes do not move when the legacy team costs are scrambled)."""
+    from concilium.application.scheduling.exact_activity_cost import build_exact_activity_costs
+    from tests.reference_formalism.cost_criticality_reference import evaluate
+
+    skill07 = importlib.import_module("concilium.application.skills.manifests.07-diagnostico-criticidade.skill")
+    canonical = golden["canonical"]
+    report = canonical.cost_criticality_report
+    assert report is not None and report.status == "AVALIADO", report and report.motivos
+
+    timings, _end, _start, proj_dur, _crit = skill07._analyze_schedule_timings(
+        canonical.cronograma.scheduled_activities
+    )
+    oracle = evaluate({
+        "custo": json.loads(json.dumps(build_exact_activity_costs(canonical), default=str)),
+        "timings": {aid: t["duration"] for aid, t in timings.items()},
+        "D": proj_dur,
+        "constrangidas": [a.atividade_id for a in canonical.alocacoes if a.criticidade_recurso == "CONSTRANGIDO"],
+    })
+    got = [(p.atividade_id, p.classe, p.rank_lexicografico, p.escore_exato, p.custo.valor_exato)
+           for p in report.atividades]
+    assert got == [(r["atividade"], r["classe"], r["rank_lexicografico"], r["escore"], r["custo"]["valor"])
+                   for r in oracle["atividades"]]
+
+    scrambled = canonical.model_copy(update={
+        "equipes_diretas": [e.model_copy(update={"custo_total": 1e12 * (i + 1), "custo_mao_obra_mensal": 1e9})
+                            for i, e in enumerate(canonical.equipes_diretas)],
+    })
+    again = skill07._build_cost_criticality_report(scrambled, timings, proj_dur)
+    assert [(p.atividade_id, p.classe) for p in again.atividades] == [(p.atividade_id, p.classe)
+                                                                      for p in report.atividades]

@@ -807,6 +807,14 @@ class TestSkillAdapterSaidaAgis:
         assert row["quantitativo"] == 80_000
 
 
+def _exact_cost_view(monkeypatch, shares: dict[str, str]) -> None:
+    """#228 (P23 N21): a criticidade de custo lê a visão exata de custo por atividade (N20)."""
+    view = {"status": "AVALIADO", "atividades": [{"atividade": a, "participacao": p} for a, p in shares.items()]}
+    monkeypatch.setattr(
+        "concilium.application.scheduling.exact_activity_cost.build_exact_activity_costs", lambda _c: view
+    )
+
+
 class TestSkillCriticality:
     def test_falha_sem_cronograma(self):
         can = _canonical_com_resultado().model_copy(update={"cronograma": None})
@@ -819,7 +827,8 @@ class TestSkillCriticality:
         assert not result.has_errors
         assert result.canonical.cost_criticality_report is not None
 
-    def test_atividades_presentes_no_report(self):
+    def test_atividades_presentes_no_report(self, monkeypatch):
+        _exact_cost_view(monkeypatch, {"eap-01": "1"})
         can = _canonical_com_resultado()
         result = run_diagnostico_criticidade(can, {})
         report = result.canonical.cost_criticality_report
@@ -845,12 +854,13 @@ class TestSkillCriticality:
 
 
 class TestSkillCostCriticality:
-    def test_falha_sem_equipes_ou_planejamento(self):
+    def test_sem_equipes_nao_e_erro(self):
+        """#228: a criticidade de custo não lê equipes (custo legado); sem custo exato fica NOT_EVALUATED."""
         can = _canonical_com_resultado().model_copy(update={"equipes_diretas": [], "planejamento": []})
         result = run_diagnostico_criticidade(can, {})
-        assert result.has_errors
-        # Skill emite VAL-DIAG-PRE quando equipes ou cronograma estão ausentes
-        assert any(v.codigo == "VAL-DIAG-PRE" for v in result.validacoes)
+        assert not result.has_errors
+        report = result.canonical.cost_criticality_report
+        assert report.status == "NOT_EVALUATED" and report.atividades == []
 
     def test_aviso_sem_criticality_report(self):
         # Skill produz cost_criticality_report mesmo sem criticality_report prévio
@@ -1017,8 +1027,9 @@ class TestConsolidarCoberturaBranches:
 class TestCostCriticalityBranches:
     """Cobre branches adicionais de run_diagnostico_criticidade."""
 
-    def test_com_perfil_nao_interfere_com_pareto(self):
+    def test_com_perfil_nao_interfere_com_pareto(self, monkeypatch):
         """ADR-020: perfil é aceito mas não afeta algoritmo Pareto+lexicográfico."""
+        _exact_cost_view(monkeypatch, {"eap-01": "1"})
         can = _canonical_com_resultado()
         result = run_diagnostico_criticidade(can, {})
         assert not result.has_errors
@@ -1027,48 +1038,25 @@ class TestCostCriticalityBranches:
         assert len(report.atividades) > 0
         assert report.atividades[0].classe in ("A+", "A", "B", "C")
 
-    def test_custo_zero_retorna_erro(self):
-        """Cobre branch 'Custo total zero'."""
-        from datetime import UTC, datetime
-
-        from concilium.domain.models.canonical import EapItem
-
-        meta = Meta(gerado_em=datetime.now(UTC), contexto_id="mendeslobo")
-        proj = _projeto_07()
-        can = CanonicalModel(
-            meta=meta,
-            projeto=proj,
-            eap=[EapItem(item_id="eap-01", ordem=1, cpu_id="CPU-X", descricao="t", unidade="m3", quantitativo=100)],
-            equipes_diretas=[
-                EquipeDireta(
-                    equipe_id="eq1",
-                    item_id="eap-01",
-                    cpu_id="CPU-X",
-                    nome="t",
-                    funcoes=[],
-                    equipamentos=[],
-                    custo_mao_obra_mensal=0,
-                    custo_equipamentos_mensal=0,
-                    custo_fixo_mensal=0,
-                    permanencia_meses=1,
-                    custo_total=0,
-                )
-            ],
-            planejamento=[_planejamento_01()],
+    def test_custo_de_equipe_legado_e_ignorado(self, monkeypatch):
+        """#228: o custo de equipe legado (zero aqui) não interfere — sem VAL-CC-01."""
+        _exact_cost_view(monkeypatch, {"eap-01": "1"})
+        can = _canonical_com_resultado()
+        can = can.model_copy(
+            update={"equipes_diretas": [e.model_copy(update={"custo_total": 0}) for e in can.equipes_diretas]}
         )
         result = run_diagnostico_criticidade(can, {})
-        assert result.has_errors
-        assert any(v.codigo == "VAL-CC-01" and v.status == "ERRO" for v in result.validacoes)
+        assert not result.has_errors
+        assert not any(v.codigo == "VAL-CC-01" for v in result.validacoes)
+        assert result.canonical.cost_criticality_report.status == "AVALIADO"
 
-    def test_com_sensitivity_data_customizado(self):
-        """Cobre branch 'sensitivity_data' fornecido no input (ignorado pelo skill atual)."""
+    def test_com_sensitivity_data_customizado(self, monkeypatch):
+        """``sensitivity_data`` é ignorado; a sensibilidade de margem foi removida (#228)."""
+        _exact_cost_view(monkeypatch, {"eap-01": "1"})
         can = _canonical_com_resultado()
-        # sensitivity_data no input é aceito mas não altera o cálculo da skill atual
         result = run_diagnostico_criticidade(can, {"sensitivity_data": {"eap-01": 0.8}})
         assert not result.has_errors
-        atv = result.canonical.cost_criticality_report.atividades[0]
-        # sensibilidade.valor_raw = custo_mao_obra * permanencia / custo_total = 10200*7/210000 = 0.34
-        assert atv.sensibilidade.valor_raw == pytest.approx(0.34, abs=1e-2)
+        assert result.canonical.cost_criticality_report.atividades[0].sensibilidade is None
 
     def test_com_criticality_report_popula_duration_share(self):
         """Cobre branch 'for item in criticality_report.atividades'."""
@@ -1090,8 +1078,9 @@ class TestCriticalityBranches:
         result = run_diagnostico_criticidade(can, {})
         assert not result.has_errors
 
-    def test_com_atividades_lista(self):
+    def test_com_atividades_lista(self, monkeypatch):
         """Cobre branch 'elif canonical_in.atividades'."""
+        _exact_cost_view(monkeypatch, {"eap-01": "1"})
         can = _canonical_com_resultado()
         atividades = [
             Atividade(

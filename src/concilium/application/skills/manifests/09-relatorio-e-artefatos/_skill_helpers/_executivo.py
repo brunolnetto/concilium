@@ -37,22 +37,22 @@ def _rre_estado_exato(canonical_in: Any) -> tuple[FinanceiroExatoRelatorio, str]
 
 
 def _rre_build_criticidade(ccr, proj, now) -> tuple:
-    """Builds RelatorioCriticidade, its artifact and validation, or (None, None, None)."""
+    """Builds RelatorioCriticidade from the exact cost criticality (P23 N21, #228), its artifact
+    and validation, or (None, None, None). Fora de AVALIADO: sem itens, com os motivos."""
     if not ccr:
         return None, None, None
     itens_crit = []
-    for item in getattr(ccr, "itens", []):
+    for prof in getattr(ccr, "atividades", []) or []:
         itens_crit.append(
             ItemCriticidadeRelatorio(
-                atividade_id=str(getattr(item, "atividade_id", getattr(item, "item_id", ""))),
-                descricao=str(getattr(item, "descricao", "")),
-                classificacao=getattr(item, "classificacao", "C"),
-                pareto_frontier=bool(getattr(item, "pareto_frontier", False)),
-                custo_share=float(getattr(item, "custo_share", 0.0)),
-                duracao_share=float(getattr(item, "duracao_share", 0.0)),
-                sensibilidade=float(getattr(item, "sensibilidade", 0.0)),
-                recurso_status=getattr(item, "recurso_status", "LIVRE"),
-                decisoes_vinculadas=list(getattr(item, "decisoes_vinculadas", [])),
+                atividade_id=str(prof.atividade_id),
+                descricao="",
+                classificacao=prof.classe,
+                pareto_frontier=bool(prof.pareto_frontier),
+                custo_share=float(prof.custo.valor_raw),
+                duracao_share=float(prof.duracao.valor_raw),
+                custo_share_exato=prof.custo.valor_exato,
+                recurso_status="CONSTRANGIDO" if prof.recurso.valor_raw > 0 else "LIVRE",
             )
         )
     relatorio = RelatorioCriticidade(
@@ -60,6 +60,8 @@ def _rre_build_criticidade(ccr, proj, now) -> tuple:
         versao=str(proj.revisao),
         gerado_em=now,
         itens=itens_crit,
+        status=getattr(ccr, "status", "NOT_EVALUATED"),
+        motivos=list(getattr(ccr, "motivos", []) or []),
     ).calcular_estatisticas()
     artifact = ArtifactEnvelope.create(
         payload=relatorio,
@@ -71,7 +73,11 @@ def _rre_build_criticidade(ccr, proj, now) -> tuple:
     validacao = ValidacaoItem(
         codigo="VAL-REX-CRIT",
         status="OK",
-        mensagem=f"Criticidade: {relatorio.total_A_mais} A+, {relatorio.total_A} A.",
+        mensagem=(
+            f"Criticidade: {relatorio.total_A_mais} A+, {relatorio.total_A} A."
+            if relatorio.status == "AVALIADO"
+            else "Criticidade de custo não avaliada (P23 N21): sem custo exato por atividade."
+        ),
     )
     return relatorio, artifact, validacao
 

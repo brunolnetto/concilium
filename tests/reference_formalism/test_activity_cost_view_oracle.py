@@ -11,7 +11,7 @@ import pytest
 from tests.reference_formalism.activity_cost_view_reference import VERSION, evaluate
 
 PATH = Path(__file__).parent / "vectors" / "economic_activity_cost_v1.json"
-BLOB_PINNED = "895f6015888b92f50c40ad27f00100b770f5604f"
+BLOB_PINNED = "dcfe32f0c1539765bf0e932a7d1f990da510de36"
 
 
 def goldens() -> list[dict]:

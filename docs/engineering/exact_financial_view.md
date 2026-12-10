@@ -389,3 +389,17 @@ atividade possui na atribuição de eventos do P20, com a participação exata d
 (`CUSTO_ATIVIDADE_INCOERENTE`: atividade repetida, valor negativo, alocação do P17 diferente dos
 eventos de instância, evento de atividade fora de `MAT`/`COMB`, atividades + fora de atividades ≠
 total do P20). É a base da criticidade de custo do Skill07 (#228) e das análises por item (#227).
+
+## Criticidade de custo exata (#228, W4)
+
+`application/scheduling/exact_cost_criticality.build_exact_cost_criticality` (P23 N21), chamada
+pelo Skill07, classifica as atividades em A+/A/B/C com a participação exata de custo da visão
+N20 e as dimensões físicas do cronograma (duração em períodos, recurso `CONSTRANGIDO`), escore
+`5/9·custo + 5/18·duração + 1/6·recurso` e limites de classe em aritmética inteira. Decisões do
+dono (2026-12-10): a sensibilidade de margem foi removida (o P17 não separa MO/EQ por
+atividade) e, sem custo exato, a criticidade de custo inteira fica `NOT_EVALUATED` com os
+motivos (o caminho crítico físico continua). Nenhum custo de equipe legado (`custo_total`,
+`custo_mao_obra_mensal`) é lido. O relatório persistido carrega `schema_exato`; um relatório
+sem ele (classificado sobre o custo legado) é descartado na leitura. O `RelatorioCriticidade`
+do Skill09 passa a ser montado das `atividades` do relatório exato (antes procurava um campo
+`itens` inexistente e saía sempre vazio), com a participação exata ao lado da exibição.

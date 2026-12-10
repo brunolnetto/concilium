@@ -353,8 +353,11 @@ class TestPipelineAnalitico:
         assert not r.has_errors
 
         can = projeto_analitico.load_canonical()
-        assert can.cost_criticality_report is not None
-        assert len(can.cost_criticality_report.atividades) > 0
+        report = can.cost_criticality_report
+        assert report is not None
+        # #228 (P23 N21): sem evidência P21 o financeiro exato não é avaliado — a criticidade
+        # de custo fica NOT_EVALUATED com os motivos, sem classe calculada sobre custo legado.
+        assert report.status == "NOT_EVALUATED" and report.atividades == [] and report.motivos
 
     def test_pipeline_diagnostico_gera_invocacoes_no_log(self, tmp_path, runtime, _session_pipeline_sk09):
         """Pipeline base + diagnósticos extras ≥ 6 entradas no invocations.log.
@@ -467,7 +470,7 @@ class TestValidacaoAgisComSeedData:
         # score field removed from criticality_report dict
 
     def test_09_cost_criticality_seed(self, amostra_terraplenagem_path: Path):
-        """Cost criticality com 3 itens de planejamento → itens classe ABC."""
+        """Cost criticality na amostra sem evidência P21 → NOT_EVALUATED (P23 N21.1)."""
         from concilium.application.skills import run_diagnostico_criticidade
 
         can = _carregar_amostra_canonical(amostra_terraplenagem_path)
@@ -475,8 +478,7 @@ class TestValidacaoAgisComSeedData:
         result = run_diagnostico_criticidade(can, {})
         assert not result.has_errors
 
-        items = result.canonical.cost_criticality_report.atividades
-        assert len(items) >= 1
-        assert items[0].atividade_id == "eap-01"
-        assert items[0].classe in ("A+", "A", "B", "C")
+        # #228 (P23 N21): a amostra não tem evidência P21 — sem custo exato, sem classe alguma.
+        report = result.canonical.cost_criticality_report
+        assert report.status == "NOT_EVALUATED" and report.atividades == [] and report.motivos
 

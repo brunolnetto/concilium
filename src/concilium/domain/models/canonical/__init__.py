@@ -92,6 +92,7 @@ from ._pool_recursos import (
     TipoRecurso,
 )
 from ._replan_criticidade import (
+    EXACT_COST_CRITICALITY_SCHEMA,
     CategoriaConvergencia,
     ControleVariavel,
     CostCriticalityResult,
@@ -129,6 +130,7 @@ __all__ = [
     "ComposicaoEquipeAtividade",
     "ConflitoPico",
     "Coordenadas",
+    "EXACT_COST_CRITICALITY_SCHEMA",
     "CostCriticalityResult",
     "CpuExposurePerfil",
     "CriticidadeProfile",

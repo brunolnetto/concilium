@@ -61,7 +61,12 @@ def _make_resultado():
 
 def _make_criticidade_result(n: int = 3):
     """Build a minimal CostCriticalityResult with n activities."""
-    from concilium.domain.models.canonical import CostCriticalityResult, CriticidadeProfile, DimensaoCriticidade
+    from concilium.domain.models.canonical import (
+        EXACT_COST_CRITICALITY_SCHEMA,
+        CostCriticalityResult,
+        CriticidadeProfile,
+        DimensaoCriticidade,
+    )
 
     atividades = []
     classes = ["A+", "A", "B", "C"]
@@ -72,7 +77,6 @@ def _make_criticidade_result(n: int = 3):
                 custo=DimensaoCriticidade(valor_raw=0.4 - i * 0.1, rank=i + 1, percentil=0.9 - i * 0.2),
                 duracao=DimensaoCriticidade(valor_raw=0.3, rank=i + 1, percentil=0.8),
                 recurso=DimensaoCriticidade(valor_raw=0.2, rank=i + 1, percentil=0.7),
-                sensibilidade=DimensaoCriticidade(valor_raw=0.1, rank=i + 1, percentil=0.5),
                 pareto_frontier=(i == 0),
                 rank_lexicografico=i + 1,
                 classe=classes[i % len(classes)],
@@ -83,6 +87,8 @@ def _make_criticidade_result(n: int = 3):
         atividades=atividades,
         n_pareto_frontier=1,
         n_atividades=n,
+        schema_exato=EXACT_COST_CRITICALITY_SCHEMA,  # #228: só o relatório exato é lido
+        status="AVALIADO",
     )
 
 
