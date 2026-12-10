@@ -610,7 +610,7 @@ class DiagnosticoPEBuilder:
         bdi_rates: dict[str, float] | None = None,
     ) -> DiagnosticoPERelatorio:
         projeto_id = str(getattr(getattr(canonical_in, "projeto", None), "nome", "?"))
-        deficit_items = [p for p in (canonical_in.ponto_equilibrio or []) if p.delta < 0]
+        deficit_items = [p for p in (getattr(canonical_in, "ponto_equilibrio", None) or []) if p.delta < 0]
 
         if not deficit_items:
             return _dpb_empty_relatorio(projeto_id)

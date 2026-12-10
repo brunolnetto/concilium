@@ -29,9 +29,10 @@ def build_summary(canonical: Any) -> dict[str, Any]:
     """
     if canonical is None:
         return {}
-    from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
+    from concilium.application.scheduling.exact_break_even import build_exact_break_even
 
     return {
         "financeiro_exato": build_exact_financial_view(canonical),
-        "ponto_equilibrio": analise_nao_avaliada("ponto_equilibrio"),
+        # #257 (P23 N24): ponto de equilíbrio por item exato, derivado sob demanda.
+        "ponto_equilibrio": build_exact_break_even(canonical),
     }

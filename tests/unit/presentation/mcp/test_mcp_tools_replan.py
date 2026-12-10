@@ -239,6 +239,7 @@ class TestConsultarPontoEquilibrio:
             patch("concilium.presentation.mcp.tools.escopo._resolve_escopo_id", return_value="default"),
         ):
             result = tools["consultar_ponto_equilibrio"](project_id="proj-1")
-        assert result["ponto_equilibrio"]["rebuild_issue"] == "#227"
+        assert result["ponto_equilibrio"]["schema"] == "concilium.exact-break-even.v1"
+        assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
         store.load_canonical.assert_called_once()
 

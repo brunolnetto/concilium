@@ -361,7 +361,6 @@ def run_cronograma(
                 "cronograma": None,
                 "intervalos_atividade": [],
                 "resultado": None,
-                "ponto_equilibrio": [],
                 "custos_atividades": [],
                 # These are *derived* from the rejected schedule, not exogenous
                 # calendar/practicability or physical resource definitions.

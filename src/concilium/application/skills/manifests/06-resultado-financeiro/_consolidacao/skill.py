@@ -33,8 +33,8 @@ from ._skill_helpers import _bdi_resolucao as _mod_b  # ty: ignore[import-not-fo
 from ._skill_helpers import _build_custos_atividades  # ty: ignore[import-not-found]
 
 # Análises legadas não avaliadas até a reconstrução exata (campo → chave em ANALISES_W4).
+# O ponto de equilíbrio por item foi reconstruído (P23 N24, #257): derivado sob demanda.
 _ANALISES_LEGADAS: dict[str, str] = {
-    "ponto_equilibrio": "ponto_equilibrio",
     "bridge_analysis": "ponte_n1_n4",
     "diagnostico_pe": "diagnostico_pe",
     "backtracking_pe": "diagnostico_pe",
@@ -106,7 +106,7 @@ def run_consolidacao_financeira(
         "analises_nao_avaliadas": {campo: analise_nao_avaliada(chave) for campo, chave in _ANALISES_LEGADAS.items()},
     }
     for campo in _ANALISES_LEGADAS:
-        update[campo] = [] if campo == "ponto_equilibrio" else None
+        update[campo] = None
     novo = canonical_in.model_copy(update=update)
     validacoes.append(
         ValidacaoItem(

@@ -233,8 +233,9 @@ class TestPipelineCompleto:
             assert not hasattr(res, legado)
 
         # #223: o PE legado não é calculado — vazio, com o motivo registrado
-        assert canonical.ponto_equilibrio == []
-        assert canonical.analises_nao_avaliadas["ponto_equilibrio"]["rebuild_issue"] == "#227"
+        # #257 (P23 N24): o PE por item é derivado sob demanda — nem campo nem bloco não avaliado.
+        assert "ponto_equilibrio" not in canonical.model_dump()
+        assert "ponto_equilibrio" not in canonical.analises_nao_avaliadas
 
         # Log de invocações deve ter 7 entradas (uma por skill invocada)
         lines = projeto_terraplenagem.read_lines(f"v1/{projeto_terraplenagem.INVOCATIONS_LOG}")
@@ -447,8 +448,10 @@ class TestValidacaoAgisComSeedData:
     def test_relatorio_analitico_margens_e_razoes(self, _relatorio_seed):
         """#222: análises sobre campos legados ficam "não avaliado" com a issue de reconstrução."""
         rel = _relatorio_seed.relatorio
+        # #257 (P23 N24): sem evidência P21 a visão exata não é avaliada — sem linhas, com motivos.
         assert rel["ponto_equilibrio"] == []
-        assert rel["ponto_equilibrio_status"]["rebuild_issue"] == "#227"
+        assert rel["ponto_equilibrio_status"]["status"] == "NOT_EVALUATED"
+        assert rel["ponto_equilibrio_status"]["motivos"]
         assert rel["PRECO_UNITARIO_TRES_CAMADAS"] == []
         assert set(rel["GRAFICOS"]["nao_avaliados"]) == {"financeiro", "painel_equilibrio"}
         assert "financeiro" not in rel["GRAFICOS"] and "painel_equilibrio" not in rel["GRAFICOS"]

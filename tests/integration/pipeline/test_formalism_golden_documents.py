@@ -28,6 +28,7 @@ from typing import Any
 
 import pytest
 
+from concilium.application.scheduling.exact_break_even import build_exact_break_even
 from concilium.application.scheduling.exact_financial_document import resultado_section
 from tests.support.golden_pipeline import load_canonical, oracle_c_cat_envelope, run, scenario
 
@@ -73,8 +74,9 @@ def test_relatorio_json_resultado_is_the_certified_ledger(golden: dict[str, Any]
     assert resultado == resultado_section(golden["canonical"])
     for legado in ("preco_venda_total", "margem_pct", "status_margem", "resultado_bruto"):
         assert legado not in resultado
-    assert relatorio["ponto_equilibrio"] == []
-    assert relatorio["ponto_equilibrio_status"]["rebuild_issue"] == "#227"
+    pe = build_exact_break_even(golden["canonical"])  # #257 (P23 N24)
+    assert relatorio["ponto_equilibrio"] == pe["itens"]
+    assert relatorio["ponto_equilibrio_status"] == {k: v for k, v in pe.items() if k != "itens"}
 
 
 def _markdown_exact(text: str, label: str) -> Fraction:
@@ -129,9 +131,9 @@ def test_canonical_resultado_is_exact_only_and_legacy_analytics_are_not_evaluate
     dumped = resultado.model_dump()
     for legado in ("venda", "custo", "margem_pct", "status_margem", "balanco_ponto_equilibrio"):
         assert legado not in dumped
-    assert canonical.ponto_equilibrio == []
-    derived = {"memorial_calculo_bdi", "curva_abc_insumo", "s_curve", "cubo_analitico"}  # N14-N18: on demand
-    for campo in LEGACY_FINANCIAL_ANALYTICS - {"ponto_equilibrio"} - derived:
+    # N14-N18, N24: derived on demand
+    derived = {"memorial_calculo_bdi", "curva_abc_insumo", "s_curve", "cubo_analitico", "ponto_equilibrio"}
+    for campo in LEGACY_FINANCIAL_ANALYTICS - derived:
         assert getattr(canonical, campo) is None, campo
     assert not derived & set(canonical.model_dump())
     assert set(canonical.analises_nao_avaliadas) == set(LEGACY_FINANCIAL_ANALYTICS) - derived
@@ -400,3 +402,33 @@ def test_catalog_envelope_per_item_is_persisted_and_exact(golden: dict[str, Any]
         item: (v["K"], v["V"], v["total"]) for item, v in oracle["activities"].items()
     }
     assert [i["item"] for i in envelope["itens"]] == [e.item_id for e in canonical.eap]
+
+
+def test_break_even_per_item_is_exact(golden: dict[str, Any]) -> None:
+    """#257 (P23 N24): on the golden runs the per-item break-even is evaluated; each item's
+    catalog side is the independent N2 oracle, its cost side the exact activity cost, the gap
+    their difference, and the items' cost plus the cost outside activities is the certified
+    cost. The MCP tool serves the same view."""
+    from concilium.application.scheduling.exact_activity_cost import build_exact_activity_costs
+    from tests.reference_formalism.break_even_reference import evaluate
+
+    canonical = golden["canonical"]
+    pe = build_exact_break_even(canonical)
+    assert pe["status"] == "AVALIADO", pe.get("motivos")
+    assert pe["decomposicao"]["status"] == "NOT_EVALUATED"
+
+    oracle_cat = oracle_c_cat_envelope(scenario(golden["scenario"]))["activities"]
+    custo = build_exact_activity_costs(canonical)
+    assert {r["item"]: r["catalogo"] for r in pe["itens"]} == {i: v["total"] for i, v in oracle_cat.items()}
+    for row in pe["itens"]:
+        assert Fraction(row["gap"]) == Fraction(row["custo"]) - Fraction(row["catalogo"])
+    assert Fraction(pe["totais"]["custo"]) + Fraction(custo["fora_de_atividades"]) == golden["cost"]
+
+    envelope = {"status": "AVALIADO", "itens": [{"item": i, "total": v["total"]} for i, v in oracle_cat.items()]}
+    expected = evaluate({
+        "custo": json.loads(json.dumps(custo)),
+        "envelope": envelope,
+        "eap": [{"item": e.item_id, "Q": str(e.quantitativo)} for e in canonical.eap],
+        "atividades": [{"atividade": a.atividade_id, "eap_item_id": a.eap_item_id} for a in canonical.atividades],
+    })
+    assert pe == expected

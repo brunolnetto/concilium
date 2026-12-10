@@ -199,7 +199,7 @@ Evidência: oráculo `missing_contract_terms` (`not_evaluated_reason_reference.p
 
 | Campo | Vazio | Análise | Reconstrução |
 |---|---|---|---|
-| `ponto_equilibrio` | `[]` | ponto de equilíbrio e diagnóstico PE por item | #227 |
+| `ponto_equilibrio` | `[]` | ponto de equilíbrio por item | #257 — reconstruído (N24), derivado sob demanda e nunca persistido |
 | `bridge_analysis` | nulo | ponte N1→N4 | #226 |
 | `diagnostico_pe` | nulo | diagnóstico e backtracking de PE | #227 |
 | `backtracking_pe` | nulo | diagnóstico e backtracking de PE | #227 |
@@ -409,3 +409,16 @@ Os três fatores multiplicativos são atribuídos na ordem fixa jornada → cale
 **N23.4 — pré-condições da decomposição.** A decomposição só é `AVALIADO` se: os fatores `f^J`, `f^C`, `f^P`, `φ` e `g` são lidos como racionais exatos da testemunha do cronograma (fatores persistidos arredondados não servem); a produtividade física por frente é igual ao `ρ_i` do catálogo; o custo contratual ativo do item é `Σ_j m_j T^K`; e as colunas somam `gap_i`. Qualquer falha deixa a decomposição `NOT_EVALUATED` com o motivo, sem coluna estimada; o gap, `R_i` e a coluna de alocação continuam exatos.
 
 **N23.5 — diagnóstico.** Os únicos fatores causais do gap são os de N23.3; o diagnóstico textual nomeia as colunas dominantes e nenhum outro fator.
+
+## N24 — visão exata do ponto de equilíbrio por item (#257)
+
+A visão do ponto de equilíbrio de N23.1 é derivada **sob demanda** da visão de custo por atividade (N20) e do envelope de catálogo por item (N22); não é persistida (o `ponto_equilibrio` legado continua descartado na leitura, N12.3). A decomposição de N23.3 é do #258: nesta visão ela é `NOT_EVALUATED` com `DECOMPOSICAO_PENDENTE`.
+
+**N24.1 — estado.** A visão é `AVALIADO` somente se N20 e N22 estão `AVALIADO` e a ligação atividade → item é coerente (N24.2). Caso contrário é `NOT_EVALUATED` com os motivos de N20 e, em seguida, os de N22 (cada um uma vez) ou com `PE_INCOERENTE` (o detalhe nomeia a condição), sem número algum.
+
+**N24.2 — ligação atividade → item.** Cada atividade de N20 pertence ao item da EAP de mesmo identificador; se não há tal item, ao `eap_item_id` da atividade em `atividades`. São incoerências: atividade sem item; item de atividade fora do envelope N22; item do envelope sem atividade; `C^cat_i = 0`; quantitativo do item não positivo.
+
+**N24.3 — linhas.** Os itens são os do envelope N22, na mesma ordem. Para cada item `i`, com `Q_i` o quantitativo da EAP como racional exato (decimal da sua representação):
+`custo = C_i = Σ C_a` das atividades do item (N20); `catalogo = C^cat_i` (N22); `gap = C_i − C^cat_i`; `razao = R_i = C_i / C^cat_i` e `estado` (`OK` se `R_i ≤ 5/4`, `AVISO` se `R_i ≤ 3/2`, senão `ERRO`); `alocacao = Σ standby_mobilizacao_a` das atividades do item (N20); `pu_catalogo = C^cat_i / Q_i`; `pu_operacional = C_i / Q_i`. Os totais são `custo = Σ C_i`, `catalogo = Σ C^cat_i`, `gap = Σ gap_i`, `alocacao = Σ alocacao_i` e `razao = custo / catalogo` com o mesmo critério de estado. O custo fora de atividades de N20 (indiretos, estoque) não entra no ponto de equilíbrio por item.
+
+Evidência: oráculo `break_even_reference.py` e vetor `economic_break_even_v1.json`; paridade com `build_exact_break_even` e E2E ouro.

@@ -74,11 +74,11 @@ def register(server: FastMCP) -> None:
     @server.tool()
     @permission("project:read")
     def consultar_ponto_equilibrio(project_id: str) -> dict[str, Any]:
-        """Ponto de equilíbrio do plano atual (ADR-162 P1).
+        """Ponto de equilíbrio por item do plano atual (P23 N24, #257).
 
-        #223: o ponto de equilíbrio legado (custo de venda × custo operacional, PUs)
-        não é calculado — devolve ``NOT_EVALUATED`` com a issue de reconstrução (#227)
-        e a visão financeira exata do plano.
+        Exato, derivado sob demanda: por item, custo exato (N20) × envelope de catálogo
+        (N22), gap, razão R_i com estado, alocação (standby + mob/desmob) e PUs; sem as
+        visões exatas, ``NOT_EVALUATED`` com os motivos. A decomposição do gap é #258.
         """
         try:
             from concilium.presentation.mcp._context import _project
@@ -99,9 +99,10 @@ def register(server: FastMCP) -> None:
             if canonical is None:
                 return {"erro": f"Canonical não encontrado para projeto '{project_id}'."}
 
-            # #223: o ponto de equilíbrio legado não é calculado — sem números, só o motivo.
+            from concilium.application.scheduling.exact_break_even import build_exact_break_even
+
             return {
-                "ponto_equilibrio": _pe_nao_avaliado(),
+                "ponto_equilibrio": build_exact_break_even(canonical),
                 "financeiro_exato": compact_view(build_exact_financial_view(canonical)),
             }
         except Exception as exc:
