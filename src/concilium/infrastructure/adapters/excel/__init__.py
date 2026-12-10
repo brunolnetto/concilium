@@ -25,6 +25,7 @@ from .sheets.memorial import (
     render_memorial_mao_obra,
     render_memorial_materiais,
 )
+from .sheets.memorial._bdi_exato import render_memorial_bdi_exato
 from .sheets.nao_avaliado import render_nao_avaliado
 from .sheets.operacional import (
     render_cronograma,
@@ -67,7 +68,7 @@ class ExcelRenderer:
         #222: as abas analíticas ainda calculadas sobre os campos financeiros legados
         trazem só o aviso "não avaliado" e a issue de reconstrução W4.
         """
-        render_nao_avaliado(self.wb, "MEMORIAL.BDI")  # #233
+        render_memorial_bdi_exato(self.wb, self.canonical)  # #233: memorial exato (P23 N14)
         render_memorial_catalogo(self.wb, self.canonical)
         render_memorial_mao_obra(self.wb, self.canonical)
         render_memorial_equipamentos(self.wb, self.canonical)

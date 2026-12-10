@@ -11,8 +11,9 @@ rationals. Every document of the run must show those same rationals:
   write markdown) → the "Racional exato" column;
 - ``resultado_planejamento.xlsx`` → the RESULTADO sheet "exato: …" notes.
 
-The legacy analytics (break-even, bridge, cube, cash flow, BDI memorial) render
-"não avaliado" with their W4 rebuild issue. All runs are ``slow``.
+The legacy analytics (break-even, bridge, cube, cash flow) render "não avaliado"
+with their W4 rebuild issue. The BDI memorial is rebuilt (P23 N14, #233): it is
+evaluated and reproduces the certified price. All runs are ``slow``.
 """
 
 from __future__ import annotations
@@ -109,7 +110,7 @@ def test_excel_resultado_sheet_prints_the_certified_ledger(golden: dict[str, Any
     assert Fraction(notes["Preço de venda"].removeprefix("exato: ")) == golden["price"]
     assert Fraction(notes["Custo total"].removeprefix("exato: ")) == golden["cost"]
     assert Fraction(notes["Participação do lucro no preço"].removeprefix("exato: ")) == golden["share"]
-    for aba, issue in (("EQUILIBRIO", "#227"), ("MEMORIAL.BDI", "#233"), ("CUBO.COMP", "#232")):
+    for aba, issue in (("EQUILIBRIO", "#227"), ("CUBO.COMP", "#232")):
         values = [c.value for row in wb[aba].iter_rows() for c in row if c.value is not None]
         assert any(isinstance(v, str) and issue in v for v in values), aba
         assert not any(isinstance(v, (int, float)) for v in values), aba
@@ -127,7 +128,32 @@ def test_canonical_resultado_is_exact_only_and_legacy_analytics_are_not_evaluate
     for legado in ("venda", "custo", "margem_pct", "status_margem", "balanco_ponto_equilibrio"):
         assert legado not in dumped
     assert canonical.ponto_equilibrio == []
-    for campo in LEGACY_FINANCIAL_ANALYTICS - {"ponto_equilibrio"}:
+    for campo in LEGACY_FINANCIAL_ANALYTICS - {"ponto_equilibrio", "memorial_calculo_bdi"}:
         assert getattr(canonical, campo) is None, campo
-    assert set(canonical.analises_nao_avaliadas) == set(LEGACY_FINANCIAL_ANALYTICS)
+    assert "memorial_calculo_bdi" not in canonical.model_dump()  # N14: derived on demand
+    assert set(canonical.analises_nao_avaliadas) == set(LEGACY_FINANCIAL_ANALYTICS) - {"memorial_calculo_bdi"}
     assert {b["status"] for b in canonical.analises_nao_avaliadas.values()} == {"NOT_EVALUATED"}
+
+
+def test_bdi_memorial_is_evaluated_and_reproduces_the_certified_price(golden: dict[str, Any]) -> None:
+    """#233 (P23 N14): on the golden runs the exact BDI memorial is evaluated, every
+    category reproduces its price through the TCU formula and the total is the
+    certified price — in the canonical, in ``memorial_bdi.json`` and in MEMORIAL.BDI."""
+    from openpyxl import load_workbook
+
+    from concilium.application.scheduling.exact_bdi_memorial import build_exact_bdi_memorial
+
+    memorial = build_exact_bdi_memorial(golden["canonical"])
+    assert memorial["status"] == "AVALIADO", memorial.get("motivos")
+    assert Fraction(memorial["total"]["preco"]) == golden["price"]
+    assert Fraction(memorial["total"]["custo"]) == golden["cost"]
+    for row in memorial["categorias"]:
+        assert Fraction(row["preco"]) == Fraction(row["custo"]) * (1 + Fraction(row["bdi"]))
+
+    written = json.loads(_one(golden["root"], "memorial_bdi.json").read_text(encoding="utf-8"))
+    assert {k: v for k, v in written.items() if k != "meta"} == memorial
+
+    wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
+    values = [c.value for row in wb["MEMORIAL.BDI"].iter_rows() for c in row if c.value is not None]
+    assert memorial["total"]["preco"] in values
+    assert not any(isinstance(v, str) and "NÃO AVALIADO" in v for v in values)

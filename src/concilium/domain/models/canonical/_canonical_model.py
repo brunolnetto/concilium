@@ -10,7 +10,6 @@ from concilium.domain.models.analytics.diagnostico_pe import DiagnosticoPERelato
 from concilium.domain.models.campaign.campanha_equipamento import AnaliseFrequenciaCampanhas
 from concilium.domain.models.financial.backtracking_pe import BacktrackingPERelatorio
 from concilium.domain.models.financial.bdi import TabelaBdi
-from concilium.domain.models.financial.memorial_bdi import MemorialCalculoBDI
 from concilium.domain.models.planning.calendario_operacional import CalendarioOperacionalSemanal
 from concilium.domain.models.planning.mobilizacao import CurvaForca
 from concilium.domain.models.project.constraint_violation import ConstraintViolation
@@ -191,10 +190,9 @@ class CanonicalModel(BaseModel):
     # ADR-059: Campanhas de permanência de equipamentos.
     analise_campanhas: "AnaliseFrequenciaCampanhas | None" = None
 
-    # ADR-057: Memorial de cálculo BDI — artefato de auditoria ponta a ponta.
-    # Gerado pela skill-06. Exportado como JSON e aba Excel MEMORIAL.BDI.
-    # Re-derivável de (bdi_tabela, planejamento, resultado) — persistência é cache auditável.
-    memorial_calculo_bdi: "MemorialCalculoBDI | None" = None
+    # #233 (P23 N14): o memorial de BDI é derivado sob demanda do resultado exato
+    # (`exact_bdi_memorial.build_exact_bdi_memorial`) e não é persistido; o legado
+    # `memorial_calculo_bdi` é descartado na leitura (LEGACY_FINANCIAL_ANALYTICS).
 
     # ADR-054: Curvas de força derivadas de políticas de mobilização.
     # Campo opcional — presente apenas quando WMP foi aplicado no run.

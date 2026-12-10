@@ -41,7 +41,6 @@ _ANALISES_LEGADAS: dict[str, str] = {
     "curva_abc_insumo": "curva_abc",
     "s_curve": "curva_s",
     "cubo_analitico": "cubo_analitico",
-    "memorial_calculo_bdi": "memorial_bdi",
 }
 
 

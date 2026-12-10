@@ -39,7 +39,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
         resumo_utilizacao_contratos=[stale],
         indiretos_semanal=[stale],
         resultado_reconciliado=stale,
-        memorial_calculo_bdi=stale,
         tabela_bdi_efetiva=stale,
         diagnostico_pe=stale,
         backtracking_pe=stale,
@@ -114,7 +113,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
     for name in (
         "analise_campanhas",
         "resultado_reconciliado",
-        "memorial_calculo_bdi",
         "tabela_bdi_efetiva",
         "diagnostico_pe",
         "backtracking_pe",

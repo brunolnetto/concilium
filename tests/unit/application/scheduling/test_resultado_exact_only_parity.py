@@ -17,6 +17,7 @@ from tests.reference_formalism.resultado_exact_only_reference import (
     LEGACY_ANALYTICS,
     MONETARY_FACES,
     PHYSICAL_FACES,
+    REBUILT_ANALYTICS,
     RESULTADO_KEYS,
     exact_state,
     read_analytic,
@@ -56,7 +57,9 @@ def test_reading_a_persisted_result_matches_the_vector(case: dict) -> None:
 
 
 def test_legacy_analytics_sets_agree() -> None:
-    assert LEGACY_FINANCIAL_ANALYTICS == set(LEGACY_ANALYTICS) == set(_skill06_map())
+    assert set(LEGACY_ANALYTICS) == set(_skill06_map())
+    assert LEGACY_FINANCIAL_ANALYTICS == set(LEGACY_ANALYTICS) | set(REBUILT_ANALYTICS)
+    assert not set(REBUILT_ANALYTICS) & set(CanonicalModel.model_fields)
 
 
 @pytest.mark.parametrize("case", _cases("read_analytic"), ids=lambda c: c["case_id"])
@@ -64,6 +67,13 @@ def test_skill06_and_canonical_read_match_the_vector(case: dict) -> None:
     from tests.unit.domain.models.test_cubo_analitico import _make_canonical
 
     field = case["case"]["field"]
+    if field in REBUILT_ANALYTICS:
+        # N14: dropped on read, never persisted, derived on demand.
+        assert read_analytic(field, None) == case["expected"]
+        payload = _make_canonical(n_atividades=1, with_schedule=False).model_dump(mode="json")
+        payload[field] = case["case"]["persisted"]
+        assert field not in CanonicalModel.model_validate(payload).model_dump()
+        return
     bloco = analise_nao_avaliada(_skill06_map()[field])
     assert (bloco["status"], bloco["rebuild_issue"]) == (case["expected"]["status"], case["expected"]["rebuild_issue"])
     assert read_analytic(field, None) == case["expected"]

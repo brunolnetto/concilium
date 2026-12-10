@@ -66,7 +66,6 @@ def _make_canonical(**kwargs):
         contratos_recurso=None,
         instancias_recurso=None,
         resultado=None,
-        memorial_calculo_bdi=None,
         cost_criticality_report=None,
         relatorio_criticidade=None,
         relatorio_sensibilidade=None,
@@ -309,22 +308,22 @@ class TestGerarExcelBytes:
 
 class TestGerarMemorialJsonBytes:
     def test_no_memorial_returns_none(self):
-        canonical = _make_canonical(memorial_calculo_bdi=None)
+        canonical = _make_canonical(resultado=None)
         result = _gerar_memorial_json_bytes(canonical)
         assert result is None
 
-    def test_with_memorial_returns_bytes(self):
-        """#222: o memorial legado não é publicado — só o aviso de não avaliado (#233)."""
+    def test_unevaluated_result_publishes_only_the_notice(self):
+        """#233 (P23 N14): resultado não avaliado → memorial NOT_EVALUATED, sem número."""
         import json
 
-        memorial = MagicMock()
-        memorial.to_dict.return_value = {"foo": "bar"}
-        canonical = _make_canonical(memorial_calculo_bdi=memorial)
+        from tests.support.exact_financial import unknown_resultado
+
+        canonical = _make_canonical(resultado=unknown_resultado())
         result = _gerar_memorial_json_bytes(canonical)
         assert isinstance(result, bytes)
         payload = json.loads(result)
-        assert payload["status"] == "NOT_EVALUATED" and payload["rebuild_issue"] == "#233"
-        assert b"foo" not in result
+        assert payload["status"] == "NOT_EVALUATED" and payload["motivos"]
+        assert "categorias" not in payload and "total" not in payload
 
 
 # ---------------------------------------------------------------------------

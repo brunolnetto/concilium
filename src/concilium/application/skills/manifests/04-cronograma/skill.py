@@ -377,7 +377,6 @@ def run_cronograma(
                 "resumo_utilizacao_contratos": [],
                 "indiretos_semanal": [],
                 "resultado_reconciliado": None,
-                "memorial_calculo_bdi": None,
                 "tabela_bdi_efetiva": None,
                 "diagnostico_pe": None,
                 "backtracking_pe": None,
