@@ -209,22 +209,27 @@ def test_status_with_invocations_log(env_cfg):
 
 
 def test_validate_with_canonical_resultado(env_cfg):
-    """validate shows margem when canonical has resultado (lines 334-337)."""
-    mock_resultado = MagicMock()
-    mock_resultado.margem_pct = 0.15
-    mock_resultado.status_margem = "APROVADO"
-    mock_resultado.validacoes = [MagicMock(status="OK", codigo="VAL-01")]
+    """validate shows the exact financial view, never the legacy margin (#206/#221).
+
+    The old assertion (`"Margem" in output or "15" in output`) passed only when the
+    timestamp in the output happened to contain "15" once PR #216 removed the margin line.
+    """
+    from tests.support.exact_financial import evaluated_resultado
+
+    resultado = evaluated_resultado(legacy={"margem_pct": 0.15, "status_margem": "APROVADO"})
 
     mock_projeto = MagicMock()
     mock_projeto.nome = "TestProj"
     mock_projeto.status = "ATIVO"
 
     mock_canonical = MagicMock()
-    mock_canonical.resultado = mock_resultado
+    mock_canonical.resultado = resultado
     mock_canonical.projeto = mock_projeto
     mock_canonical.eap = []
     mock_canonical.cronograma = []
     mock_canonical.equipes_diretas = []
+    mock_canonical.contratos_recurso = []
+    mock_canonical.p18_consumption_preview = {"schema": "fixture"}
 
     mock_project = MagicMock()
     mock_project.current_version.return_value = "v1"
@@ -234,7 +239,9 @@ def test_validate_with_canonical_resultado(env_cfg):
     with patch("concilium.presentation.cli.commands_validate.resolve_project", return_value=mock_project):
         result = runner.invoke(app, ["project", "validate", "ValResProj"])
     assert result.exit_code == 0
-    assert "Margem" in result.output or "15" in result.output
+    assert "Margem" not in result.output and "APROVADO" not in result.output
+    assert "Financeiro exato (" in result.output
+    assert "Gates de preço: PASS" in result.output
 
 
 # ── lines 362-364: approve when status transition raises ValueError ────────────
