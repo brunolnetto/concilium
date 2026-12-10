@@ -387,6 +387,7 @@ def run_cronograma(
                 "cost_criticality_report": None,
                 "replan_suggestions": None,
                 "plan_space_result": None,
+                "replan_exato": None,
                 "cpu_exposure_perfis": [],
                 "relatorio_criticidade": None,
                 "relatorio_sensibilidade": None,

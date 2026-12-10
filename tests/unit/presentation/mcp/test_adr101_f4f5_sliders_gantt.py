@@ -111,12 +111,15 @@ class TestSimularCenarioReplan:
         pf = result["parametros_aplicados"]["prod_factor"]
         assert abs(pf - 7 / 6) < 0.01
 
-    def test_meta_margem_atingida_sinalizado(self):
+    def test_no_margin_or_target_only_exact_state(self):
+        """#221: no (P - C)/P margin and no "meta atingida"; the exact state is attached."""
         mod = _load_replan()
         canonical = _make_canonical()
-        # Venda=80M, indireto=5M, custo_direto=2×10M=20M → margem=(80-5-20)/80=68.75%
         result = mod._simular_lever_adjust(canonical, {"meta_margem_pct": 0.10})
-        assert result["resumo"]["meta_atingida_estimada"] is True
+        for legacy in ("margem_pct_atual", "margem_pct_estimada", "meta_margem_pct", "meta_atingida_estimada"):
+            assert legacy not in result["resumo"]
+        assert result["financeiro_exato_atual"]["status"] == "NAO_AVALIADO"  # fixture has no exact evidence
+        assert result["financeiro_exato_estimado"]["status"] == "NOT_EVALUATED"
 
     def test_itens_criticos_reduzidos_com_mais_equipes(self):
         mod = _load_replan()
@@ -185,8 +188,13 @@ class TestDiagnosticoPeApp:
     def test_tem_slider_horas_dia(self):
         assert 'id="l-horas"' in self._html()
 
-    def test_tem_slider_margem(self):
-        assert 'id="l-margem"' in self._html()
+    def test_no_margin_slider_or_legacy_margin_reads(self):
+        """#221: the app shows the exact P21 gates and never the legacy margin."""
+        html = self._html()
+        assert 'id="l-margem"' not in html and "meta_margem_pct" not in html
+        for legacy in ("margem_pct", "status_margem", "resultado_financeiro", "total_com_bdi"):
+            assert legacy not in html
+        assert "pricing_gates" in html and "profitability_status" in html and "NÃO AVALIADO" in html
 
     def test_tem_botao_aplicar(self):
         assert "aplicarSimulacao" in self._html()

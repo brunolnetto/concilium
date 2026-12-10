@@ -20,6 +20,7 @@ import copy
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Literal
 
@@ -90,19 +91,43 @@ def _count_results_by_status(results: list) -> tuple:
     return total_ok, total_err
 
 
+def _exact_eligible(result: ScenarioResult) -> bool:
+    """Elegível a melhor cenário: visão exata AVALIADO com gates P21 PASS."""
+    view = result.metricas.get("financeiro_exato") or {}
+    return view.get("status") == "AVALIADO" and (view.get("gates") or {}).get("status") == "PASS"
+
+
+def _ranking_key(result: ScenarioResult) -> tuple[Fraction, Fraction]:
+    view = result.metricas["financeiro_exato"]
+    return (-Fraction(view["profit_layer_share"]), Fraction(view["price"]))
+
+
 def _enrich_ok_summary(summary: dict, ok_results: list) -> None:
-    custos = [r.metricas["custo_total"] for r in ok_results if "custo_total" in r.metricas]
-    margens = [r.metricas["margem_pct"] for r in ok_results if "margem_pct" in r.metricas]
-    if custos:
-        summary["custo_min"] = min(custos)
-        summary["custo_max"] = max(custos)
-        summary["custo_spread_pct"] = round((max(custos) - min(custos)) / min(custos) * 100, 1)
-    if margens:
-        summary["margem_min"] = min(margens)
-        summary["margem_max"] = max(margens)
-        best = max(ok_results, key=lambda r: r.metricas.get("margem_pct", -999))
-        summary["melhor_cenario"] = best.config.nome
-        summary["melhor_cenario_descricao"] = best.config.descricao
+    """Resumo exato (#221, decisão do proprietário 2026-12-10).
+
+    Só cenários com visão exata AVALIADO e gates P21 PASS são elegíveis; o melhor
+    é o de maior participação da camada de lucro no preço, desempate pelo menor
+    preço exato. Cenário não avaliado nunca é o melhor. Não há margem (P − C)/P.
+    """
+    evaluated = [r for r in ok_results if (r.metricas.get("financeiro_exato") or {}).get("status") == "AVALIADO"]
+    eligible = [r for r in evaluated if _exact_eligible(r) and r.metricas["financeiro_exato"].get("profit_layer_share")]
+    summary["cenarios_avaliados"] = len(evaluated)
+    summary["cenarios_nao_avaliados"] = len(ok_results) - len(evaluated)
+    summary["cenarios_elegiveis"] = [r.config.nome for r in eligible]
+    prices = [Fraction(r.metricas["financeiro_exato"]["price"]) for r in evaluated]
+    if prices:
+        summary["preco_min"] = str(min(prices))
+        summary["preco_max"] = str(max(prices))
+    if not eligible:
+        summary["melhor_cenario"] = None
+        summary["melhor_cenario_motivo"] = (
+            "Nenhum cenário com financeiro exato AVALIADO e gates P21 PASS; nada é escolhido por estimativa."
+        )
+        return
+    best = min(eligible, key=_ranking_key)  # min() mantém o primeiro em empate total
+    summary["melhor_cenario"] = best.config.nome
+    summary["melhor_cenario_descricao"] = best.config.descricao
+    summary["melhor_cenario_criterio"] = "maior profit_layer_share; desempate pelo menor preço exato"
 
 
 def _build_compare_summary(results: list, ok_results: list) -> dict:

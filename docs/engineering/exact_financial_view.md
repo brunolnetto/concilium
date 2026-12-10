@@ -140,7 +140,22 @@ lado não foi avaliado — nunca uma diferença contra zero.
 - CLI: `concilium audit`, `concilium validate project` (`text_lines`).
 - Serviços: `build_summary` (resumo da run), `compare_versions`.
 
-Consumidores de decisão (Skill08, campanha, cenários, aprovação de plano,
-benchmarks), de documento (Skill09, entregáveis, Excel) e as análises de
-ponto de equilíbrio continuam nos campos legados e são tratados nas próximas
-fatias do épico #206.
+## Consumidores de decisão (#221, fatia 1 — decisões do proprietário 2026-12-10)
+
+Os critérios são apenas os estados dos gates P21 (`gates.status`,
+`profitability_status`, `regulatory_status`), o preço exato e
+`profit_layer_share`. Não há faixa de margem nem `(P − C)/P`.
+
+| Consumidor | Regra |
+|---|---|
+| Aprovação de plano (`assert_pode_aprovar_plano`: MCP `aprovar_versao`, CLI `project approve`) | Libera só com a visão `AVALIADO` e gates `PASS`; `justificativa_override` desbloqueia e vai para o audit trail. `VAL-COB-NEG` (margem por item em float) saiu do conjunto bloqueante. `gerir_escopo(acao="aprovar")` recusa e aponta para `aprovar_versao`. |
+| Skill08 (`replan_exato`, schema `concilium.replan-exato.v1`) | `PASS` → `NAO_NECESSARIO`; `FAIL` → `NECESSARIO` com os motivos dos gates; visão não avaliada ou gate `UNKNOWN` → `NAO_AVALIADO` com motivos. Sugestões e alavancas `NOT_EVALUATED` até #229; `replan_suggestions`/`plan_space_result` ficam vazios. |
+| Cenários (`ScenarioRunner.compare`) | Elegíveis: visão `AVALIADO` e gates `PASS`. Melhor: maior `profit_layer_share`, desempate pelo menor preço exato. Não avaliado nunca é o melhor. |
+| MCP `simular_cenario_replan` / app `diagnostico-pe` | Mostram a visão exata atual; o efeito exato de um lever é `NOT_EVALUATED` (#229). Sem meta de margem. |
+| Observabilidade cross-domain (Gold) | Colunas `financeiro_exato`, `custo_direto`, `profit_layer_share`, `gates_p21` (racionais exatos). |
+
+Campanha (ranking/Pareto/cubo), benchmarks e a telemetria de margem
+(`record_project_margin`, chamada só pelo runner de benchmark) ficam na
+fatia 2 da #221. Consumidores de documento (Skill09, entregáveis, Excel) e
+as análises de ponto de equilíbrio continuam nos campos legados e são
+tratados nas próximas issues do épico #206 (#222–#233).

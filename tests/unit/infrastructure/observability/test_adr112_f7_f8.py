@@ -93,14 +93,15 @@ class TestCrossDomainBuilder:
                 },
             ],
         )
-        canonicals = {"AGIS": {"custo_direto": 16_500_000.0, "margem_pct": 0.14}}
+        canonicals = {"AGIS": {"financeiro_exato": "AVALIADO", "custo_direto": "16500000", "gates_p21": "PASS"}}
         builder = CrossDomainBuilder(storage, canonical_provider=lambda pid: canonicals.get(pid))
         rows = builder.build()
         assert len(rows) == 1
         row = rows[0]
         assert row["project_id"] == "AGIS"
-        assert row["custo_direto"] == 16_500_000.0
-        assert row["margem_pct"] == 0.14
+        assert row["custo_direto"] == "16500000"
+        assert row["gates_p21"] == "PASS"
+        assert "margem_pct" not in row
         assert 0.0 <= row["fallback_rate"] <= 1.0
         assert row["n_fallbacks"] == 1
         assert row["n_total"] == 2
@@ -128,7 +129,7 @@ class TestCrossDomainBuilder:
         assert len(rows) == 1
         assert rows[0]["project_id"] == "XYZ"
         assert rows[0]["custo_direto"] is None
-        assert rows[0]["margem_pct"] is None
+        assert rows[0]["financeiro_exato"] is None
 
     def test_logs_without_project_id_grouped_as_unknown(self, storage):
         from concilium.infrastructure.observability.cross_domain import CrossDomainBuilder
@@ -169,7 +170,9 @@ class TestCrossDomainBuilder:
                 },
             ],
         )
-        builder = CrossDomainBuilder(storage, canonical_provider=lambda pid: {"custo_direto": 1.0, "margem_pct": 0.1})
+        builder = CrossDomainBuilder(
+            storage, canonical_provider=lambda pid: {"financeiro_exato": "AVALIADO", "custo_direto": "1"}
+        )
         path = builder.write()
         assert path == "observability/gold/cross_domain.json"
         assert storage.blob_existe(path)

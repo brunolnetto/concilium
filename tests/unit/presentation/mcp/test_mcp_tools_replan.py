@@ -154,7 +154,8 @@ class TestReplanMcpTool:
         canonical = MagicMock(ponto_equilibrio=[], resultado=None, projeto=None)
         result = _simular_lever_adjust(canonical, {})
         assert result["resumo"]["custo_direto_atual"] == 0.0
-        assert result["resumo"]["margem_pct_atual"] == 0.0
+        assert "margem_pct_atual" not in result["resumo"]
+        assert result["financeiro_exato_atual"]["status"] == "NAO_AVALIADO"
 
 
 class TestConsultarPontoEquilibrio:

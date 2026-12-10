@@ -70,12 +70,13 @@
   <!-- Tab 1: Diagnóstico -->
   <div class="panel active" id="tab-diagnostico">
     <div class="card">
-      <div class="card-title">Resumo Financeiro</div>
-      <div class="metric-row"><span class="metric-label">Custo operacional real</span><span class="metric-value" id="m-custo-op">—</span></div>
-      <div class="metric-row"><span class="metric-label">Venda c/ BDI</span><span class="metric-value" id="m-venda">—</span></div>
-      <div class="metric-row"><span class="metric-label">Resultado financeiro</span><span class="metric-value" id="m-resultado">—</span></div>
-      <div class="metric-row"><span class="metric-label">Margem operacional</span><span class="metric-value" id="m-margem">—</span></div>
-      <div class="metric-row"><span class="metric-label">Status margem</span><span id="m-status">—</span></div>
+      <div class="card-title">Financeiro exato (gates P21)</div>
+      <div class="metric-row"><span class="metric-label">Situação</span><span class="metric-value" id="m-fin-status">—</span></div>
+      <div class="metric-row"><span class="metric-label">Custo total (exato)</span><span class="metric-value" id="m-custo-exato">—</span></div>
+      <div class="metric-row"><span class="metric-label">Preço (exato)</span><span class="metric-value" id="m-preco-exato">—</span></div>
+      <div class="metric-row"><span class="metric-label">Camada de lucro / mínimo</span><span class="metric-value" id="m-lucro-share">—</span></div>
+      <div class="metric-row"><span class="metric-label">Gate de rentabilidade</span><span id="m-gate-rent">—</span></div>
+      <div class="metric-row"><span class="metric-label">Gate do piso regulatório</span><span id="m-gate-reg">—</span></div>
     </div>
     <div class="card">
       <div class="card-title">Pool e Eficiência</div>
@@ -122,12 +123,6 @@
         <span class="lever-val" id="lv-dias">6 d</span>
         <span class="lever-delta neu" id="ld-dias">—</span>
       </div>
-      <div class="lever-row">
-        <span class="lever-label">Meta margem</span>
-        <input type="range" id="l-margem" min="5" max="30" step="1" value="10" oninput="updateLevers()">
-        <span class="lever-val" id="lv-margem">10%</span>
-        <span class="lever-delta neu" id="ld-margem">—</span>
-      </div>
 
       <div class="sim-impact" id="sim-impact" style="display:none">
         <div class="card-title" style="margin-bottom:8px">Impacto Estimado</div>
@@ -162,7 +157,20 @@
 
     let _canonical = null;
     let _projectId = null;
-    const BASE = {equipes:1.0, horas:8, dias:6, margem:10};
+    const BASE = {equipes:1.0, horas:8, dias:6};
+
+    // #221: valores exatos são racionais em string ("159/5"); float só para exibição.
+    const ratio = v => { if (typeof v !== 'string' || v==='') return null;
+      const [n,d] = v.split('/'); const x = Number(n) / Number(d ?? '1'); return Number.isFinite(x) ? x : null; };
+    // Mesmo critério de falha fechada da visão exata: sem diagnóstico P21 avaliado,
+    // preço operacional e gates registrados, nada é mostrado como número.
+    function exactView(r) {
+      const diag = r?.pricing_diagnostics ?? {}; const gates = r?.pricing_gates ?? {};
+      if (!diag.operational_price || diag.status === 'UNKNOWN' || !Object.keys(gates).length) return null;
+      return {cost: diag.total_cost, price: diag.operational_price, gates,
+              share: gates.profit_layer_share, min: gates.minimum_profit_margin};
+    }
+    const gateCls = s => s==='PASS'?'badge badge-ok':s==='FAIL'?'badge badge-crit':'badge badge-warn';
 
     function switchTab(t) {
       document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', ['diagnostico','levers'][i]===t));
@@ -175,15 +183,18 @@
     function render(data) {
       _canonical = data;
       _projectId = data?.projeto?.id ?? data?.meta?.contexto_id ?? null;
-      const r = data?.resultado;
-      if (r) {
-        document.getElementById('m-custo-op').textContent = fmt(r.custo?.total);
-        document.getElementById('m-venda').textContent = fmt(r.venda?.total_com_bdi??r.venda?.total_custo_plus);
-        document.getElementById('m-resultado').textContent = fmt(r.resultado_financeiro);
-        const mg = r.margem_pct??r.margem_operacional??r.margem_liquida??null;
-        const mgEl = document.getElementById('m-margem');
-        mgEl.textContent = pct(mg); mgEl.className = 'metric-value '+(mg==null?'':mg>=0.08?'ok':mg>=0.04?'warn':'crit');
-        document.getElementById('m-status').textContent = r.status_margem??'—';
+      const ev = exactView(data?.resultado);
+      const st = document.getElementById('m-fin-status');
+      if (!ev) {
+        st.textContent = 'NÃO AVALIADO — sem evidência exata (consulte consultar_status)'; st.className = 'metric-value warn';
+      } else {
+        st.textContent = 'AVALIADO'; st.className = 'metric-value ok';
+        document.getElementById('m-custo-exato').textContent = fmt(ratio(ev.cost));
+        document.getElementById('m-preco-exato').textContent = fmt(ratio(ev.price));
+        document.getElementById('m-lucro-share').textContent = `${pct(ratio(ev.share))} / ${pct(ratio(ev.min))}`;
+        for (const [id,key] of [['m-gate-rent','profitability_status'],['m-gate-reg','regulatory_status']]) {
+          const el = document.getElementById(id); el.textContent = ev.gates[key] ?? '—'; el.className = gateCls(ev.gates[key]);
+        }
       }
       const pes = data?.ponto_equilibrio??[];
       if (pes.length>0) {
@@ -215,12 +226,9 @@
       const eq  = parseFloat(document.getElementById('l-equipes').value);
       const hor = parseInt(document.getElementById('l-horas').value, 10);
       const dia = parseInt(document.getElementById('l-dias').value, 10);
-      const mar = parseInt(document.getElementById('l-margem').value, 10);
-
       document.getElementById('lv-equipes').textContent = eq.toFixed(1)+'×';
       document.getElementById('lv-horas').textContent   = hor+' h';
       document.getElementById('lv-dias').textContent    = dia+' d';
-      document.getElementById('lv-margem').textContent  = mar+'%';
 
       const prodFactor = (eq * hor * dia) / (BASE.equipes * BASE.horas * BASE.dias);
       setDelta('ld-equipes', eq, BASE.equipes, '×');
@@ -235,7 +243,6 @@
       const feNovo = feList.map(f => f/prodFactor);
       const feNovMed = feNovo.reduce((a,b)=>a+b,0)/feNovo.length;
 
-      const metaFe = 1.0 + (mar/100);
       const critAtual = feList.filter(f=>f>1.25).length;
       const critNovo  = feNovo.filter(f=>f>1.25).length;
 
@@ -250,10 +257,6 @@
       document.getElementById('si-delta-custo').textContent= (deltaCusto>=0?'+':'')+fmt(deltaCusto);
       document.getElementById('si-delta-custo').className  = 'strong '+(deltaCusto<0?'ok':deltaCusto>0?'crit':'neu');
       document.getElementById('sim-impact').style.display='';
-
-      const metaDelta = mar - BASE.margem;
-      setDelta('ld-margem', mar, BASE.margem, '%');
-      BASE.margem = mar;
     }
 
     function setDelta(id, val, base, unit) {
@@ -268,8 +271,7 @@
       document.getElementById('l-equipes').value = 1.0;
       document.getElementById('l-horas').value   = BASE.horas;
       document.getElementById('l-dias').value    = BASE.dias;
-      document.getElementById('l-margem').value  = 10;
-      BASE.equipes=1.0; BASE.margem=10;
+      BASE.equipes=1.0;
       updateLevers();
     }
 
@@ -278,7 +280,6 @@
       const eq  = parseFloat(document.getElementById('l-equipes').value);
       const hor = parseInt(document.getElementById('l-horas').value, 10);
       const dia = parseInt(document.getElementById('l-dias').value, 10);
-      const mar = parseInt(document.getElementById('l-margem').value, 10);
       document.getElementById('sim-msg').textContent = '⏳ Enviando para pipeline...';
       document.getElementById('btn-apply').disabled = true;
       window.parent.postMessage({
@@ -289,7 +290,7 @@
             project_id: _projectId,
             tipo:'lever_adjust',
             parametros:{
-              fator_equipes:eq, horas_dia:hor, dias_semana:dia, meta_margem_pct:mar/100
+              fator_equipes:eq, horas_dia:hor, dias_semana:dia
             }
           }
         }
@@ -301,10 +302,9 @@
       const eq  = parseFloat(document.getElementById('l-equipes').value);
       const hor = parseInt(document.getElementById('l-horas').value, 10);
       const dia = parseInt(document.getElementById('l-dias').value, 10);
-      const mar = parseInt(document.getElementById('l-margem').value, 10);
       const pid = _projectId ?? '<project_id>';
       return `Ajuste o regime de trabalho do projeto ${pid} para horas_dia=${hor}, `
-        + `dias_semana=${dia} (fator de equipes ${eq.toFixed(1)}×, meta de margem ${mar}%) `
+        + `dias_semana=${dia} (fator de equipes ${eq.toFixed(1)}×) `
         + `e dispare disparar_pipeline(project_id="${pid}", skill_id="04-cronograma") `
         + `para recalcular o cronograma e a análise financeira com os novos parâmetros.`;
     }

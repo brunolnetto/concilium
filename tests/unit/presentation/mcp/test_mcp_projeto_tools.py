@@ -736,6 +736,16 @@ class TestConsultarStatus:
 # ===========================================================================
 
 
+def _gates_pass_plan_store() -> MagicMock:
+    """Plan store with no invocations and an exact view AVALIADO with P21 gates PASS (#221)."""
+    from tests.support.exact_financial import canonical, evaluated_resultado
+
+    plano_store = MagicMock()
+    plano_store.read_invocations.return_value = []
+    plano_store.load_canonical.return_value = canonical(evaluated_resultado())
+    return plano_store
+
+
 class TestAprovarVersao:
     def test_no_active_plan_returns_erro(self, tools):
         """Lines 290-292: no active plan found → returns erro dict."""
@@ -789,6 +799,7 @@ class TestAprovarVersao:
         es = MagicMock()
         es.active_plan.return_value = active_plan
         es.approve_plan.return_value = ["plano-alt-01"]
+        es.plan.return_value = _gates_pass_plan_store()
         store.escopo.return_value = es
 
         with (
@@ -813,6 +824,7 @@ class TestAprovarVersao:
 
         es = MagicMock()
         es.approve_plan.return_value = []
+        es.plan.return_value = _gates_pass_plan_store()
         store.escopo.return_value = es
 
         with (
@@ -828,7 +840,7 @@ class TestAprovarVersao:
         assert result["plano_aprovado"] == "plano-explicit"
 
     def test_gate_bloqueia_sem_justificativa(self, tools):
-        """issue #121: VAL-COB-NEG na última invocação de skill-06 bloqueia aprovação."""
+        """issue #121: AVISO bloqueante na última invocação de skill-06 bloqueia aprovação."""
         store = _make_store(Path("/tmp/fake"))
         store.list_escopos.return_value = ["esc-001"]
 
@@ -838,7 +850,7 @@ class TestAprovarVersao:
         plano_store.read_invocations.return_value = [
             {
                 "skill": "06-resultado-financeiro",
-                "validacoes": [{"codigo": "VAL-COB-NEG", "status": "AVISO"}],
+                "validacoes": [{"codigo": "VAL-PROD-04", "status": "AVISO"}],
             }
         ]
         es = MagicMock()
@@ -853,7 +865,7 @@ class TestAprovarVersao:
             result = tools["aprovar_versao"](project_id="proj-001")
 
         assert "erro" in result
-        assert "VAL-COB-NEG" in result["erro"]
+        assert "VAL-PROD-04" in result["erro"]
         es.approve_plan.assert_not_called()
 
     def test_gate_libera_com_justificativa(self, tools):
@@ -867,7 +879,7 @@ class TestAprovarVersao:
         plano_store.read_invocations.return_value = [
             {
                 "skill": "06-resultado-financeiro",
-                "validacoes": [{"codigo": "VAL-COB-NEG", "status": "AVISO"}],
+                "validacoes": [{"codigo": "VAL-PROD-04", "status": "AVISO"}],
             }
         ]
         es = MagicMock()

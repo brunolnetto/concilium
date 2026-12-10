@@ -619,34 +619,9 @@ class TestGerenciarPlano:
         assert result["plano_id"] == "plano-default"
         es.create_plan.assert_called_once_with(nome="Novo Plano", hipotese=None)
 
-    def test_aprovar_with_plano_id(self, tools):
-        """acao='aprovar' with plano_id → calls es.approve_plan, returns plano_aprovado."""
-        es = MagicMock()
-        es.approve_plan.return_value = ["plano-old-1", "plano-old-2"]
-
-        store = self._make_store_with_escopo(es)
-
-        with (
-            patch("concilium.presentation.mcp.tools.escopo._project", return_value=store),
-            patch(
-                "concilium.presentation.mcp.tools.escopo._wrap_response",
-                side_effect=lambda x: x,
-            ),
-        ):
-            result = tools["gerir_escopo"](
-                project_id="proj-001",
-                entidade="plano",
-                escopo_id="esc-001",
-                acao="aprovar",
-                plano_id="plano-aprovado",
-            )
-
-        assert result["plano_aprovado"] == "plano-aprovado"
-        assert result["arquivados"] == ["plano-old-1", "plano-old-2"]
-        es.approve_plan.assert_called_once_with("plano-aprovado")
-
-    def test_aprovar_without_plano_id_returns_erro(self, tools):
-        """acao='aprovar' without plano_id → returns erro dict."""
+    @pytest.mark.parametrize("plano_id", ["plano-aprovado", None])
+    def test_aprovar_is_refused_and_points_to_aprovar_versao(self, tools, plano_id):
+        """acao='aprovar' never approves: it bypassed the approval gate and project:approve (#221)."""
         es = MagicMock()
         store = self._make_store_with_escopo(es)
 
@@ -656,10 +631,10 @@ class TestGerenciarPlano:
                 entidade="plano",
                 escopo_id="esc-001",
                 acao="aprovar",
+                plano_id=plano_id,
             )
 
-        assert "erro" in result
-        assert "plano_id" in result["erro"]
+        assert "aprovar_versao" in result["erro"]
         es.approve_plan.assert_not_called()
 
     def test_arquivar_with_plano_id(self, tools):

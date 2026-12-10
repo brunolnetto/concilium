@@ -343,8 +343,10 @@ class TestShowCrossDomain:
                 "n_fallbacks": 5,
                 "n_total": 20,
                 "fallback_rate": 0.25,
-                "custo_direto": 100000.0,
-                "margem_pct": 12.5,
+                "financeiro_exato": "AVALIADO",
+                "custo_direto": "100000",
+                "profit_layer_share": "1/8",
+                "gates_p21": "PASS",
             }
         ]
         builder, cfg = self._patch_cross_domain(rows=rows, storage=storage)
@@ -381,8 +383,8 @@ class TestShowCrossDomain:
                 "n_fallbacks": 0,
                 "n_total": 5,
                 "fallback_rate": 0.0,
-                "custo_direto": 0.0,
-                "margem_pct": 0.0,
+                "financeiro_exato": "NAO_AVALIADO",
+                "custo_direto": None,
             }
         ]
         cfg = SimpleNamespace(benchmark_projects_root="/data/benchmarks", root="/data")
