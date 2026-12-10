@@ -115,7 +115,8 @@ class TestDocuments:
         text = render_financial_report_markdown(_relatorio(_evaluated()))
         assert "Dimensionamento Financeiro (exato)" in text
         assert "R$ 31,80" in text
-        assert "Ponto de Equilíbrio" in text and "#227" in text
+        # #257: sem `ponto_equilibrio_status` no payload, a seção de PE é "não avaliado" (N24).
+        assert "Ponto de Equilíbrio" in text and "_Não avaliado_ (P23 N24)" in text
         _no_sentinel(text)
 
     def test_financial_report_markdown_not_evaluated(self):

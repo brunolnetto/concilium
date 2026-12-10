@@ -8,6 +8,25 @@ from ...helpers import financeiro_exato as fx
 from ...infra.api import api_call
 
 
+def _render_pe_metric(col, summary: dict | None) -> None:
+    """PE por item exato da run (P23 N24, #257): razão total custo/catálogo e estado; fora de
+    ``AVALIADO``, "não avaliado" com o motivo — nunca um número legado."""
+    from fractions import Fraction
+
+    pe = (summary or {}).get("ponto_equilibrio")
+    pe = pe if isinstance(pe, dict) else {}
+    totais_raw = pe.get("totais")
+    totais: dict = totais_raw if isinstance(totais_raw, dict) else {}
+    if pe.get("status") == "AVALIADO" and totais.get("razao"):
+        razao = f"{float(Fraction(str(totais['razao']))):.4f}".replace(".", ",")
+        col.metric("Ponto de Equilíbrio", f"R = {razao}", help="custo exato / envelope de catálogo (P23 N24)")
+        col.caption(f"Estado: {totais.get('estado', '-')}")
+        return
+    col.metric("Ponto de Equilíbrio", "não avaliado")
+    motivos = [m.get("message") or m.get("code") for m in pe.get("motivos") or [] if isinstance(m, dict)]
+    col.caption(motivos[0] if motivos else "Sem a visão exata (P23 N24).")
+
+
 def _collect_last_run(base_url: str, project_id: str, actor: str) -> tuple[dict, dict]:
     """Returns (last_run, summary) from the runs API."""
     try:
@@ -93,9 +112,7 @@ def render_version_summary(base_url: str, project: dict, actor: str) -> None:
     col_last.metric("Última execução", _ts_fmt)
     col_status.metric("Status", last_run.get("status", "-"))
     col_dur.metric("Versão da última run", last_run.get("version", "-"))
-    # #223: o ponto de equilíbrio legado não é calculado — não avaliado (#227).
-    col_pe.metric("Ponto de Equilíbrio", "não avaliado")
-    col_pe.caption("Reconstrução exata em #227.")
+    _render_pe_metric(col_pe, summary)  # #257: PE por item exato (P23 N24)
     if last_run:
         certificate = _collect_run_certificate(base_url, project_id, last_run.get("run_id"), actor)
         _render_exact_financial(summary, certificate, key=f"summary-{project_id}")
@@ -134,7 +151,7 @@ def _render_version_last_run_metrics(last: dict) -> None:
     _ts = str(last.get("started_at") or "-")
     col_status.metric("Status", last.get("status", "-"))
     col_ts.metric("Última execução", _ts[:16].replace("T", " ") if len(_ts) > 10 else _ts)
-    col_pe.metric("Ponto de Equilíbrio", "não avaliado")  # #223 → #227
+    _render_pe_metric(col_pe, summary)  # #257: PE por item exato (P23 N24)
     _render_exact_financial(summary, None, key=f"detail-{last.get('run_id') or 'run'}")
 
 

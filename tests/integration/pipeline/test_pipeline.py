@@ -443,7 +443,7 @@ class TestValidacaoAgisComSeedData:
         # #223: sem campos do PE legado na linha nem análise composicional numérica
         assert not {"delta_pct", "status_pe", "custo_venda_cpu"} & set(eq_row)
         assert rel["analise_composicional"] == []
-        assert rel["analise_composicional_status"]["rebuild_issue"] == "#227"
+        assert rel["analise_composicional_status"]["rebuild_issue"] == "#258"
 
     def test_relatorio_analitico_margens_e_razoes(self, _relatorio_seed):
         """#222: análises sobre campos legados ficam "não avaliado" com a issue de reconstrução."""

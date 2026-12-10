@@ -55,7 +55,11 @@ def render_financial_report_pdf(
         story: list = []
         story.extend(_build_header_flowables(resumo, meta, title, styles, rl))
         story.extend(_build_resultado_financeiro_flowables(resultado, styles, rl, usable_w))
-        story.extend(_build_viabilidade_flowables(ponto_equilibrio, styles, rl, usable_w))
+        story.extend(
+            _build_viabilidade_flowables(
+                ponto_equilibrio, styles, rl, usable_w, relatorio.get("ponto_equilibrio_status")
+            )
+        )
         story.extend(_build_distribuicao_flowables(planejamento, styles, rl, usable_w))
         story.extend(_build_recomendacoes_flowables(actionable_insights, styles, rl))
         story.extend(_build_eap_flowables(planejamento, styles, rl, usable_w))

@@ -77,7 +77,7 @@ class TestSimularCenarioReplan:
         assert result["tipo"] == "lever_adjust"
         assert result["parametros_aplicados"]["prod_factor"] == 2.0
         assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
-        assert result["ponto_equilibrio"]["rebuild_issue"] == "#227"
+        assert result["ponto_equilibrio"]["rebuild_issue"] == "#267"
         assert result["financeiro_exato_estimado"]["status"] == "NOT_EVALUATED"
         assert "resumo" not in result and "itens" not in result
         assert "margem" not in str(result).lower()

@@ -211,18 +211,19 @@ def _audit_q4_indiretos(ref: dict[str, Any], cur: dict[str, Any]) -> Answer:
 def _audit_q5_ponto_equilibrio(ref: dict[str, Any], cur: dict[str, Any]) -> Answer:
     """Q5: Ponto de equilibrio por EAP coincide?
 
-    #223: o lado Concilium do ponto de equilíbrio era calculado sobre campos financeiros
-    legados e não existe mais; a pergunta fica NAO_AVALIADO até a reconstrução exata (#227).
+    O ponto de equilíbrio do Concilium é o exato por item (P23 N24, #257): custo exato ×
+    envelope de catálogo. O de referência segue a definição legada (custo de venda × custo de
+    equipe), que não tem o mesmo significado — a pergunta fica NAO_AVALIADO, sem comparar.
     """
-    from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
-
-    bloco = analise_nao_avaliada("ponto_equilibrio")
     return Answer(
         pergunta="5) Ponto de equilibrio por EAP coincide?",
         status="NAO_AVALIADO",
         evidencia={
-            "motivos": [bloco["motivo"]],
-            "rebuild_issue": bloco["rebuild_issue"],
+            "motivos": [
+                "O ponto de equilíbrio de referência usa a definição legada (custo de venda × custo de "
+                "equipe); o do Concilium é o exato por item (P23 N24), não comparável."
+            ],
+            "rebuild_issue": None,
             "ref_count": len(_extract_ref_ponto_equilibrio(ref)),
         },
     )

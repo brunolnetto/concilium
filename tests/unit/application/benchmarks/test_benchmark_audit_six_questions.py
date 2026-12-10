@@ -694,7 +694,8 @@ class TestRunAudit:
         assert result["resumo"]["nao_avaliado"] >= 1
         q5 = next(r for r in result["respostas"] if r["pergunta"].startswith("5)"))
         assert q5["status"] == "NAO_AVALIADO"
-        assert q5["evidencia"]["rebuild_issue"] == "#227"
+        assert q5["evidencia"]["rebuild_issue"] is None
+        assert "N24" in q5["evidencia"]["motivos"][0]
 
     def test_respostas_length(self):
         ref = _make_complete_ref()

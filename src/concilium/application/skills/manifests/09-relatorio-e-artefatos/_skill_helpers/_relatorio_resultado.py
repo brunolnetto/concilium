@@ -102,8 +102,8 @@ def _rra_build_relatorio(
         "PLANEJAMENTO": planejamento_rows,
         "EQUIPE": equipe_rows,
         "analise_composicional": analise_composicional,
-        # #223: gap custo de venda (PE legado) × custo operacional — não avaliado até #227.
-        "analise_composicional_status": analise_nao_avaliada("ponto_equilibrio"),
+        # Composição do gap do PE por causa: decomposição N23.3, não avaliada até #258.
+        "analise_composicional_status": analise_nao_avaliada("decomposicao_pe"),
         "INDIRETOS": indireto_rows,
         "RESULTADO": resultado_section,
         "GRAFICOS": graficos,
@@ -111,10 +111,18 @@ def _rra_build_relatorio(
         # exata, nenhuma linha e o bloco NOT_EVALUATED com os motivos.
         "ponto_equilibrio": ponto_equilibrio.get("itens", []),
         "ponto_equilibrio_status": {k: v for k, v in ponto_equilibrio.items() if k != "itens"},
-        # NEP-042 D4: view consolidada das três camadas de precificação por item
-        # #222: camadas 2–3 (operacional autônomo, pool) vêm do PE legado — não avaliado até #227.
-        "PRECO_UNITARIO_TRES_CAMADAS": [],
-        "PRECO_UNITARIO_TRES_CAMADAS_status": analise_nao_avaliada("ponto_equilibrio"),
+        # NEP-042 D4 → #257 (P23 N23.2/N24): PU de catálogo e PU operacional exatos por item;
+        # a camada "operacional autônoma" foi removida (contrafactual sem ledger).
+        "PRECO_UNITARIO_TRES_CAMADAS": [
+            {k: row[k] for k in ("item", "quantidade", "pu_catalogo", "pu_operacional")}
+            for row in ponto_equilibrio.get("itens", [])
+        ],
+        "PRECO_UNITARIO_TRES_CAMADAS_status": {
+            "status": ponto_equilibrio["status"],
+            "motivos": ponto_equilibrio.get("motivos", []),
+            "camadas": ["pu_catalogo", "pu_operacional"],
+            "camada_autonoma": "REMOVIDA (P23 N23.2: contrafactual sem ledger)",
+        },
         "ACTIONABLE_INSIGHTS": _rra_build_actionable_insights(canonical_in),
         "validacoes_pipeline": validacoes_pipeline,
         # ADR-077: mapa instancial de utilização
