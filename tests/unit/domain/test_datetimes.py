@@ -31,3 +31,11 @@ def test_as_utc_keeps_the_instant() -> None:
 def test_invalid_text_raises_value_error() -> None:
     with pytest.raises(ValueError):
         parse_utc("ontem")
+
+
+def test_tool_invocation_duration_mixes_naive_and_aware_timestamps() -> None:
+    """Mixing a naive and an aware timestamp used to raise TypeError (not caught)."""
+    from concilium.infrastructure.observability.cubo_tool_invocations import _duration_ms
+
+    assert _duration_ms("2026-12-10T10:00:00", "2026-12-10T10:00:01.5Z") == 1500
+    assert _duration_ms("2026-12-10T10:00:00Z", "lixo") == 0
