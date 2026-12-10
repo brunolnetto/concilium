@@ -19,7 +19,7 @@ class TestBuildSummaryResultadoNone:
         result = build_summary(canonical)
         assert set(result) == {"financeiro_exato", "ponto_equilibrio"}
         assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
-        assert result["ponto_equilibrio"]["rebuild_issue"] == "#227"
+        assert result["ponto_equilibrio"]["schema"] == "concilium.exact-break-even.v1"  # #257 (N24)
         assert result["financeiro_exato"]["status"] == "NAO_AVALIADO"
         assert [r["code"] for r in result["financeiro_exato"]["reasons"]] == ["RESULTADO_AUSENTE"]
         assert "preco_venda_total" not in result

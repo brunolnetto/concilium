@@ -2,7 +2,7 @@
   "protocol": "formalism-resultado-exact-only/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "94528e5ec7d2470234a5e091dd602d111ca29eee",
+    "baseline_blob": "af7cb0bb3393e36fc33732b802fa9d4bde7eb124",
     "clauses": ["N11", "N12", "N12.1", "N12.2", "N12.3", "N12.4"],
     "scope": "exact-only result state, legacy keys dropped on read, legacy analytics read empty and NOT_EVALUATED with their rebuild issue, cube face evaluation states",
     "rounding": "n/a (no number is produced)"
@@ -28,9 +28,9 @@
        "limitacao_clima_n4": {"gap_praticabilidade_abs": 3.0},
        "pricing_diagnostics": {"status": "UNKNOWN", "reason": "r"}, "pricing_authority": "P21_C_PRICING_GATES_UNKNOWN_NOT_PROJECT_GO"}},
      "expected": {"pricing_diagnostics": {"status": "UNKNOWN", "reason": "r"}, "pricing_authority": "P21_C_PRICING_GATES_UNKNOWN_NOT_PROJECT_GO"}},
-    {"case_id": "pe_is_read_empty_list", "hand_check": "ponto_equilibrio -> [] and #227 (N12.3).",
+    {"case_id": "pe_is_read_empty_list", "hand_check": "legacy ponto_equilibrio is dropped on read; the per-item break-even is rebuilt and derived on demand (N12.3 -> N24, #257).",
      "case": {"kind": "read_analytic", "field": "ponto_equilibrio", "persisted": [{"item_id": "I1", "custo_venda_cpu": 640000}]},
-     "expected": {"value": [], "status": "NOT_EVALUATED", "rebuild_issue": "#227"}},
+     "expected": {"value": null, "status": "DERIVED_ON_DEMAND", "norm": "N24"}},
     {"case_id": "bridge_is_read_null", "hand_check": "bridge_analysis -> null and #226 (N12.3).",
      "case": {"kind": "read_analytic", "field": "bridge_analysis", "persisted": {"n1": 1.0}},
      "expected": {"value": null, "status": "NOT_EVALUATED", "rebuild_issue": "#226"}},

@@ -416,3 +416,17 @@ soma contratual + consumível, a soma dos itens é o total, o total é o benchma
 impressão digital recalculada confere. Caso contrário, `NOT_EVALUATED` com
 `ENVELOPE_AUSENTE` ou `ENVELOPE_INCOERENTE`, sem número. É a base de catálogo das análises
 por item do #227; nenhum consumidor muda neste passo.
+
+## Ponto de equilíbrio por item exato (#257, W4)
+
+`application/scheduling/exact_break_even.build_exact_break_even` (P23 N24) deriva sob demanda
+o ponto de equilíbrio por item da EAP: o custo exato das atividades do item (N20) contra o
+envelope de catálogo do item (N22). Por item: `gap = C_i − C^cat_i` (positivo = mais caro que o
+catálogo), `R_i = C_i / C^cat_i` com estado `OK` (≤ 5/4), `AVISO` (≤ 3/2) ou `ERRO`, a
+alocação (standby + mob/desmob das atividades) e os PUs de catálogo e operacional; e os
+totais. Sem as visões exatas ou com ligação atividade → item incoerente, `NOT_EVALUATED` com
+os motivos, sem número. A camada "autônoma" do legado não existe (N23.2). A decomposição do
+gap (N23.3) é o #258 e aparece como `NOT_EVALUATED`. O campo `ponto_equilibrio` legado saiu
+do canônico (descartado na leitura). Servem a visão: `relatorio.json` (`ponto_equilibrio` e
+`ponto_equilibrio_status`), o MCP `consultar_ponto_equilibrio` e o suporte de serviço;
+relatórios markdown/PDF, aba EQUILIBRIO e `PRECO_UNITARIO_TRES_CAMADAS` seguem na parte B.

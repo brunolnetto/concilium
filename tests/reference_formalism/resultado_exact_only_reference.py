@@ -31,7 +31,6 @@ RESULTADO_KEYS = frozenset({
 
 # N12.3: field -> (empty value, rebuild issue).
 LEGACY_ANALYTICS: dict[str, tuple[Any, str]] = {
-    "ponto_equilibrio": ([], "#227"),
     "bridge_analysis": (None, "#226"),
     "diagnostico_pe": (None, "#227"),
     "backtracking_pe": (None, "#227"),
@@ -44,6 +43,7 @@ REBUILT_ANALYTICS: dict[str, str] = {
     "curva_abc_insumo": "N15",
     "s_curve": "N16",
     "cubo_analitico": "N18",
+    "ponto_equilibrio": "N24",
 }
 
 # N12.4: cube faces.

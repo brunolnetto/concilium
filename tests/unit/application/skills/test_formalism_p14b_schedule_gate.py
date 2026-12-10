@@ -444,7 +444,6 @@ def test_p14c_preview_clears_previously_cached_successful_finance() -> None:
         update={
             "resultado": object(),
             "resultado_reconciliado": object(),
-            "ponto_equilibrio": [object()],
         }
     )
     outcome = run_cronograma(
@@ -457,7 +456,7 @@ def test_p14c_preview_clears_previously_cached_successful_finance() -> None:
     assert outcome.canonical.cronograma.is_feasible is True
     assert outcome.canonical.resultado is None
     assert outcome.canonical.resultado_reconciliado is None
-    assert outcome.canonical.ponto_equilibrio == []
+    assert "ponto_equilibrio" not in type(outcome.canonical).model_fields  # N24: on demand
 
 
 
@@ -514,7 +513,6 @@ def test_p14c_valid_new_schedule_invalidates_old_financial_projections(intent: s
         update={
             "resultado": object(),
             "resultado_reconciliado": object(),
-            "ponto_equilibrio": [object()],
             "plan_space_result": object(),
             # This run has no replenishable-resource schedule, so old stock
             # must also be replaced by the newly computed *physical* output.
@@ -534,7 +532,7 @@ def test_p14c_valid_new_schedule_invalidates_old_financial_projections(intent: s
     assert not any(v.codigo == "VAL-CRON-PROD-PREVIEW" for v in outcome.validacoes)
     assert outcome.canonical.resultado is None
     assert outcome.canonical.resultado_reconciliado is None
-    assert outcome.canonical.ponto_equilibrio == []
+    assert "ponto_equilibrio" not in type(outcome.canonical).model_fields  # N24: on demand
     assert outcome.canonical.plan_space_result is None
     assert outcome.canonical.recursos_consumiveis == []
     assert outcome.canonical.resumo_estoque_consumiveis == []

@@ -75,9 +75,11 @@ def _rra_build_relatorio(
     benchmark_reference_projection: dict[str, Any] | None = None,
 ) -> dict:
     """Assembles the full relatorio dict."""
+    from concilium.application.scheduling.exact_break_even import build_exact_break_even
     from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
 
     resultado_section = _rra_build_resultado_section(canonical_in, benchmark_reference_projection)
+    ponto_equilibrio = build_exact_break_even(canonical_in)
     validacoes_pipeline = [{"codigo": v.codigo, "status": v.status, "mensagem": v.mensagem} for v in res.validacoes]
     return {
         "meta": {
@@ -105,9 +107,10 @@ def _rra_build_relatorio(
         "INDIRETOS": indireto_rows,
         "RESULTADO": resultado_section,
         "GRAFICOS": graficos,
-        # #222: o diagnóstico PE por item usa os campos legados até #227 — não avaliado, sem número.
-        "ponto_equilibrio": [],
-        "ponto_equilibrio_status": analise_nao_avaliada("ponto_equilibrio"),
+        # #257 (P23 N24): ponto de equilíbrio por item exato, derivado sob demanda; sem a visão
+        # exata, nenhuma linha e o bloco NOT_EVALUATED com os motivos.
+        "ponto_equilibrio": ponto_equilibrio.get("itens", []),
+        "ponto_equilibrio_status": {k: v for k, v in ponto_equilibrio.items() if k != "itens"},
         # NEP-042 D4: view consolidada das três camadas de precificação por item
         # #222: camadas 2–3 (operacional autônomo, pool) vêm do PE legado — não avaliado até #227.
         "PRECO_UNITARIO_TRES_CAMADAS": [],

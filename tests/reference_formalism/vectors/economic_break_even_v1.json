@@ -1,0 +1,507 @@
+{
+  "protocol": "formalism-break-even/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "af7cb0bb3393e36fc33732b802fa9d4bde7eb124",
+    "clauses": [
+      "N23.1",
+      "N24"
+    ],
+    "scope": "exact per-item break-even: gap = C_i - C^cat_i, R_i with N5 thresholds, allocation, unit prices; decomposition pending (#258)",
+    "rounding": "Fraction exact"
+  },
+  "vectors": [
+    {
+      "case_id": "two_items_ok_and_error",
+      "hand_check": "I1: C=110 (A 100 + standby 10 inside), Ccat=100, gap 10, R=11/10 OK, Q=50 -> PU cat 2, op 11/5. I2: C=80, Ccat=50, gap 30, R=8/5 ERRO, Q=20 -> PU 5/2, 4. Totals: 190/150, gap 40, allocation 10+6=16, R=19/15 AVISO.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "total": "110",
+              "standby_mobilizacao": "10"
+            },
+            {
+              "atividade": "I2",
+              "total": "80",
+              "standby_mobilizacao": "6"
+            }
+          ]
+        },
+        "envelope": {
+          "status": "AVALIADO",
+          "itens": [
+            {
+              "item": "I1",
+              "total": "100"
+            },
+            {
+              "item": "I2",
+              "total": "50"
+            }
+          ]
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "50"
+          },
+          {
+            "item": "I2",
+            "Q": "20"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "schema": "concilium.exact-break-even.v1",
+        "status": "AVALIADO",
+        "itens": [
+          {
+            "item": "I1",
+            "quantidade": "50",
+            "custo": "110",
+            "catalogo": "100",
+            "gap": "10",
+            "razao": "11/10",
+            "estado": "OK",
+            "alocacao": "10",
+            "pu_catalogo": "2",
+            "pu_operacional": "11/5"
+          },
+          {
+            "item": "I2",
+            "quantidade": "20",
+            "custo": "80",
+            "catalogo": "50",
+            "gap": "30",
+            "razao": "8/5",
+            "estado": "ERRO",
+            "alocacao": "6",
+            "pu_catalogo": "5/2",
+            "pu_operacional": "4"
+          }
+        ],
+        "totais": {
+          "custo": "190",
+          "catalogo": "150",
+          "gap": "40",
+          "alocacao": "16",
+          "razao": "19/15",
+          "estado": "AVISO"
+        },
+        "decomposicao": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "DECOMPOSICAO_PENDENTE",
+              "message": "A decomposição do gap (N23.3) é reconstruída no #258.",
+              "detail": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "activities_aggregate_to_item",
+      "hand_check": "I1 has activities a1 (30, standby 2) and a2 (45, standby 3) via eap_item_id: C=75, alloc 5; Ccat 60; R=5/4 OK (boundary); Q=7.5 -> PU 8, 10.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "a1",
+              "total": "30",
+              "standby_mobilizacao": "2"
+            },
+            {
+              "atividade": "a2",
+              "total": "45",
+              "standby_mobilizacao": "3"
+            }
+          ]
+        },
+        "envelope": {
+          "status": "AVALIADO",
+          "itens": [
+            {
+              "item": "I1",
+              "total": "60"
+            }
+          ]
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "7.5"
+          }
+        ],
+        "atividades": [
+          {
+            "atividade": "a1",
+            "eap_item_id": "I1"
+          },
+          {
+            "atividade": "a2",
+            "eap_item_id": "I1"
+          }
+        ]
+      },
+      "expected": {
+        "schema": "concilium.exact-break-even.v1",
+        "status": "AVALIADO",
+        "itens": [
+          {
+            "item": "I1",
+            "quantidade": "15/2",
+            "custo": "75",
+            "catalogo": "60",
+            "gap": "15",
+            "razao": "5/4",
+            "estado": "OK",
+            "alocacao": "5",
+            "pu_catalogo": "8",
+            "pu_operacional": "10"
+          }
+        ],
+        "totais": {
+          "custo": "75",
+          "catalogo": "60",
+          "gap": "15",
+          "alocacao": "5",
+          "razao": "5/4",
+          "estado": "OK"
+        },
+        "decomposicao": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "DECOMPOSICAO_PENDENTE",
+              "message": "A decomposição do gap (N23.3) é reconstruída no #258.",
+              "detail": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "aviso_boundary_three_halves",
+      "hand_check": "C=150, Ccat=100: R=3/2 is AVISO (<= 3/2); cheaper item C=40, Ccat=80 has negative gap -40, R=1/2 OK.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "total": "150",
+              "standby_mobilizacao": "0"
+            },
+            {
+              "atividade": "I2",
+              "total": "40",
+              "standby_mobilizacao": "0"
+            }
+          ]
+        },
+        "envelope": {
+          "status": "AVALIADO",
+          "itens": [
+            {
+              "item": "I1",
+              "total": "100"
+            },
+            {
+              "item": "I2",
+              "total": "80"
+            }
+          ]
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "1"
+          },
+          {
+            "item": "I2",
+            "Q": "3"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "schema": "concilium.exact-break-even.v1",
+        "status": "AVALIADO",
+        "itens": [
+          {
+            "item": "I1",
+            "quantidade": "1",
+            "custo": "150",
+            "catalogo": "100",
+            "gap": "50",
+            "razao": "3/2",
+            "estado": "AVISO",
+            "alocacao": "0",
+            "pu_catalogo": "100",
+            "pu_operacional": "150"
+          },
+          {
+            "item": "I2",
+            "quantidade": "3",
+            "custo": "40",
+            "catalogo": "80",
+            "gap": "-40",
+            "razao": "1/2",
+            "estado": "OK",
+            "alocacao": "0",
+            "pu_catalogo": "80/3",
+            "pu_operacional": "40/3"
+          }
+        ],
+        "totais": {
+          "custo": "190",
+          "catalogo": "180",
+          "gap": "10",
+          "alocacao": "0",
+          "razao": "19/18",
+          "estado": "OK"
+        },
+        "decomposicao": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "DECOMPOSICAO_PENDENTE",
+              "message": "A decomposição do gap (N23.3) é reconstruída no #258.",
+              "detail": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "cost_view_not_evaluated",
+      "hand_check": "N20 NOT_EVALUATED: its reasons, no number.",
+      "case": {
+        "custo": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "PRECO_AUSENTE",
+              "message": "sem preço",
+              "detail": null
+            }
+          ]
+        },
+        "envelope": {
+          "status": "AVALIADO",
+          "itens": [
+            {
+              "item": "I1",
+              "total": "1"
+            }
+          ]
+        },
+        "eap": [],
+        "atividades": []
+      },
+      "expected": {
+        "schema": "concilium.exact-break-even.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PRECO_AUSENTE",
+            "message": "sem preço",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "both_not_evaluated_reasons_once",
+      "hand_check": "N20 and N22 both NOT_EVALUATED with the same exact-result reason plus ENVELOPE_AUSENTE: each reason once.",
+      "case": {
+        "custo": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "PRECO_AUSENTE",
+              "message": "sem preço",
+              "detail": null
+            }
+          ]
+        },
+        "envelope": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "PRECO_AUSENTE",
+              "message": "sem preço",
+              "detail": null
+            },
+            {
+              "code": "ENVELOPE_AUSENTE",
+              "message": "x",
+              "detail": null
+            }
+          ]
+        },
+        "eap": [],
+        "atividades": []
+      },
+      "expected": {
+        "schema": "concilium.exact-break-even.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PRECO_AUSENTE",
+            "message": "sem preço",
+            "detail": null
+          },
+          {
+            "code": "ENVELOPE_AUSENTE",
+            "message": "x",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "activity_without_item",
+      "hand_check": "Activity z is neither an EAP item nor in atividades.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "z",
+              "total": "1",
+              "standby_mobilizacao": "0"
+            }
+          ]
+        },
+        "envelope": {
+          "status": "AVALIADO",
+          "itens": [
+            {
+              "item": "I1",
+              "total": "1"
+            }
+          ]
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "1"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "schema": "concilium.exact-break-even.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PE_INCOERENTE",
+            "message": "O custo por atividade não se liga aos itens do envelope de catálogo (N24.2).",
+            "detail": "z: activity without item"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "item_without_activities",
+      "hand_check": "Envelope item I2 has no activity.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "total": "1",
+              "standby_mobilizacao": "0"
+            }
+          ]
+        },
+        "envelope": {
+          "status": "AVALIADO",
+          "itens": [
+            {
+              "item": "I1",
+              "total": "1"
+            },
+            {
+              "item": "I2",
+              "total": "1"
+            }
+          ]
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "1"
+          },
+          {
+            "item": "I2",
+            "Q": "1"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "schema": "concilium.exact-break-even.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PE_INCOERENTE",
+            "message": "O custo por atividade não se liga aos itens do envelope de catálogo (N24.2).",
+            "detail": "I2: item without activities"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "zero_catalog",
+      "hand_check": "C^cat_i = 0 has no ratio.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "total": "1",
+              "standby_mobilizacao": "0"
+            }
+          ]
+        },
+        "envelope": {
+          "status": "AVALIADO",
+          "itens": [
+            {
+              "item": "I1",
+              "total": "0"
+            }
+          ]
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "1"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "schema": "concilium.exact-break-even.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PE_INCOERENTE",
+            "message": "O custo por atividade não se liga aos itens do envelope de catálogo (N24.2).",
+            "detail": "I1: zero catalog envelope"
+          }
+        ]
+      }
+    }
+  ]
+}
