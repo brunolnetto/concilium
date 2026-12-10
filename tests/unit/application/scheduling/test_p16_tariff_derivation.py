@@ -127,7 +127,13 @@ def test_resources_missing_from_the_catalog_or_non_contractual_are_reported_not_
     )
     assert set(tariffs) == {"EQ"}
     assert set(unknown) == {"MAT", "DAY", "GHOST"}
-    assert "absent from the catalog" in unknown["GHOST"]
+    assert "absent from the catalog" in unknown["GHOST"]["motivo"]
+    # #224: catalog-side causes name no declared term.
+    assert {k: (v["origem"], v["termos"]) for k, v in unknown.items()} == {
+        "MAT": ("CATALOGO", []),
+        "DAY": ("CATALOGO", []),
+        "GHOST": ("CATALOGO", []),
+    }
 
 
 def test_declared_active_tariff_overrides_the_catalog_rate_with_its_source() -> None:

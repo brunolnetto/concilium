@@ -115,6 +115,37 @@ def test_without_declared_contract_terms_nothing_is_estimated(tmp_path: Path) ->
     assert view["status"] == "NAO_AVALIADO" and "price" not in view and "cost" not in view
     assert "CONTRATO_SEM_TESTEMUNHA_P16" in {reason["code"] for reason in view["reasons"]}, view["reasons"]
     assert build_summary(canonical)["financeiro_exato"]["status"] == "NAO_AVALIADO"
+    # #224: each contract persists which declared terms are missing, and the view's action names them.
+    every_term = ["regime", "mobilize", "demobilize", "max_idle_gap", "source"]
+    assert {c.tipo_id: c.p16_contrato_desconhecido["termos"] for c in canonical.contratos_recurso} == {
+        tipo: every_term for tipo in declared
+    }
+    (reason,) = [r for r in view["reasons"] if r["code"] == "CONTRATO_SEM_TESTEMUNHA_P16"]
+    for tipo in declared:
+        assert f"{tipo}: regime de standby (`regime`), mobilização (`mobilize`)" in reason["action"], tipo
+
+
+def test_one_resource_missing_a_term_is_named_with_that_term(tmp_path: Path) -> None:
+    """#224: only the plant declares DISCOUNTED_STANDBY without an idle tariff. Only its contract
+    is unknown, it persists exactly that term, and the view's action names it; the other
+    resources keep their exact witness."""
+    plant = "EQ-USINA-SOLOS-300TH"
+    spec, declared = _without_hand_written_spec(lambda t: {k: t[k] for k in ("mobilize", "demobilize", "max_idle_gap")})
+    spec["skill_inputs"]["05-equipes-e-alocacao"]["contract_terms"]["overrides"][plant]["regime"] = "DISCOUNTED_STANDBY"
+    result, service = run(tmp_path, spec)
+    certificate = result["formalism_certificate"]
+    assert certificate["project_go"] is False
+    canonical = load_canonical(result, service)
+    unknown = {
+        c.tipo_id: c.p16_contrato_desconhecido for c in canonical.contratos_recurso if c.p16_contrato_desconhecido
+    }
+    assert set(unknown) == {plant}
+    assert unknown[plant]["origem"] == "DECLARACAO" and unknown[plant]["termos"] == ["idle_week"]
+    assert set(_witnesses(canonical)) == set(declared) - {plant}
+    view = build_exact_financial_view(canonical, certificate)
+    (reason,) = [r for r in view["reasons"] if r["code"] == "CONTRATO_SEM_TESTEMUNHA_P16"]
+    assert f"{plant}: tarifa ociosa (`idle_week`)" in reason["action"]
+    assert view["status"] == "NAO_AVALIADO" and "price" not in view
 
 
 def test_profile_prices_the_exact_ledger_with_nothing_hand_written(tmp_path: Path) -> None:
@@ -290,7 +321,8 @@ def test_declared_site_indirects_enter_the_exact_ledger_and_the_price(tmp_path: 
     assert sum(Fraction(total[k]) for k in ("cost", "overhead", "profit", "tax_total")) == Fraction(total["price"])
     site_mo = len(weeks) * Fraction(3360)
     pool_mo = sum(
-        Fraction(row["amount"]) for row in ledger["postings"]
+        Fraction(row["amount"])
+        for row in ledger["postings"]
         if row["category"] == "MO" and row["event_id"][0] != "SITE_INDIRECT"
     )
     assert Fraction(layers["by_category"]["MO"]["cost"]) == pool_mo + site_mo

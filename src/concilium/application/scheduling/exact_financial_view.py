@@ -147,6 +147,47 @@ def _has_p16_witness(contract: Any) -> bool:
     return isinstance(witness, Mapping) and bool(witness)
 
 
+# #224: the declared contract-term fields (N8) and how a reader should name them.
+CONTRACT_TERM_LABELS: dict[str, str] = {
+    "regime": "regime de standby (`regime`)",
+    "mobilize": "mobilização (`mobilize`)",
+    "demobilize": "desmobilização (`demobilize`)",
+    "max_idle_gap": "gap ocioso máximo (`max_idle_gap`)",
+    "source": "procedência (`source`)",
+    "idle_week": "tarifa ociosa (`idle_week`)",
+    "active_week": "tarifa ativa contratada (`active_week`)",
+    "gap_max_viavel": "gap máximo viável (`gap_max_viavel`)",
+}
+_GENERIC_CONTRACT_ACTION = (
+    "Declare os termos contratuais do projeto (`contract_terms`: regime de standby, mobilização, "
+    "desmobilização, gap ocioso máximo e procedência) e reexecute a partir da Skill 05."
+)
+
+
+def _unknown_contract_line(contract: Any) -> str | None:
+    """One resource's recorded cause (#224): the declared terms at fault, or the catalog cause."""
+    diagnosis = _read(contract, "p16_contrato_desconhecido")
+    if not isinstance(diagnosis, Mapping):
+        return None
+    tipo = str(_read(contract, "tipo_id") or _read(contract, "contrato_id") or "?")
+    terms = [str(term) for term in diagnosis.get("termos") or []]
+    if terms:
+        return f"{tipo}: " + ", ".join(CONTRACT_TERM_LABELS.get(term, f"`{term}`") for term in terms)
+    origin = "catálogo" if diagnosis.get("origem") == "CATALOGO" else "declaração"
+    return f"{tipo}: {origin} — {diagnosis.get('motivo') or 'motivo não registrado'}"
+
+
+def _unknown_contract_action(unwitnessed: list[Any]) -> str:
+    """Action naming, per resource type, which declared term is missing (#224)."""
+    lines = sorted({line for line in map(_unknown_contract_line, unwitnessed) if line})
+    if not lines:
+        return _GENERIC_CONTRACT_ACTION
+    return (
+        "Corrija, por tipo de recurso, em `contract_terms` (padrão do projeto ou sobreposição do tipo) "
+        "ou no catálogo: " + "; ".join(lines) + ". Depois reexecute a partir da Skill 05."
+    )
+
+
 def _contract_reasons(canonical: Any) -> list[dict[str, Any]]:
     """N8: what the canonical records about the exact pool ledger the price needs."""
     contracts = list(_read(canonical, "contratos_recurso") or [])
@@ -159,19 +200,15 @@ def _contract_reasons(canonical: Any) -> list[dict[str, Any]]:
                 "(`contract_terms`) declarados.",
             )
         ]
-    missing = sorted(
-        str(_read(contract, "contrato_id") or _read(contract, "tipo_id") or "?")
-        for contract in contracts
-        if not _has_p16_witness(contract)
-    )
+    unwitnessed = [contract for contract in contracts if not _has_p16_witness(contract)]
+    missing = sorted(str(_read(c, "contrato_id") or _read(c, "tipo_id") or "?") for c in unwitnessed)
     if missing:
         return [
             _reason(
                 "CONTRATO_SEM_TESTEMUNHA_P16",
                 "Contratos de pool sem testemunha P16: os termos contratuais não foram declarados ou a tarifa "
                 "não é derivável do catálogo (N8). Sem ela não há custo contratual exato.",
-                "Declare os termos contratuais do projeto (`contract_terms`: regime de standby, mobilização, "
-                "desmobilização, gap ocioso máximo e procedência) e reexecute a partir da Skill 05.",
+                _unknown_contract_action(unwitnessed),
                 ", ".join(missing),
             )
         ]
