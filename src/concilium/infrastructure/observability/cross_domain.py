@@ -1,8 +1,13 @@
 """Cross-domain Gold — ADR-112 F8.
 
 Junta a taxa de fallback por projeto (Silver logs) com o resultado financeiro
-do canonical de benchmark (custo_direto, margem). Responde perguntas como:
+exato do canonical de benchmark. Responde perguntas como:
 "benchmarks com alta taxa de fallback têm desvio de custo acima do esperado?".
+
+#221: as colunas financeiras vêm só da visão financeira exata
+(`build_exact_financial_view`): situação AVALIADO/NAO_AVALIADO, custo direto
+exato, participação da camada de lucro no preço e estado dos gates P21 — em
+racionais exatos (string). Não há `margem_pct` nem custo legado em float.
 """
 
 from __future__ import annotations
@@ -19,7 +24,9 @@ from .pipeline import read_silver_records
 
 logger = logging.getLogger(__name__)
 
-# canonical_provider: project_id -> {"custo_direto": float, "margem_pct": float} | None
+FINANCIAL_COLUMNS = ("financeiro_exato", "custo_direto", "profit_layer_share", "gates_p21")
+
+# canonical_provider: project_id -> {coluna em FINANCIAL_COLUMNS: str | None} | None
 CanonicalProvider = Callable[[str], dict[str, Any] | None]
 
 
@@ -50,8 +57,7 @@ class CrossDomainBuilder:
             "n_total": n_total,
             "n_fallbacks": n_fb,
             "fallback_rate": fallback_rate,
-            "custo_direto": (canonical or {}).get("custo_direto") if canonical else None,
-            "margem_pct": (canonical or {}).get("margem_pct") if canonical else None,
+            **{column: (canonical or {}).get(column) for column in FINANCIAL_COLUMNS},
         }
 
     def build(self) -> list[dict[str, Any]]:
@@ -78,10 +84,30 @@ class CrossDomainBuilder:
         return path
 
 
+def exact_financial_columns(canonical: Any) -> dict[str, Any]:
+    """Colunas financeiras da linha Gold, só da visão exata (strings racionais exatas)."""
+    from concilium.application.scheduling.exact_financial_view import AVALIADO, build_exact_financial_view
+
+    view = build_exact_financial_view(canonical)
+    if view.get("status") != AVALIADO:
+        return {
+            "financeiro_exato": view.get("status"),
+            "custo_direto": None,
+            "profit_layer_share": None,
+            "gates_p21": None,
+        }
+    return {
+        "financeiro_exato": AVALIADO,
+        "custo_direto": (view.get("cost") or {}).get("direct"),
+        "profit_layer_share": view.get("profit_layer_share"),
+        "gates_p21": (view.get("gates") or {}).get("status"),
+    }
+
+
 def default_canonical_provider(benchmark_projects_root) -> CanonicalProvider:
     """Provider que lê canonical.json dos projetos de benchmark por project_id.
 
-    Extrai custo_direto e margem_pct do resultado. Retorna None se ausente.
+    Extrai as colunas exatas (`exact_financial_columns`). Retorna None se ausente.
     """
     from pathlib import Path
 
@@ -96,13 +122,7 @@ def default_canonical_provider(benchmark_projects_root) -> CanonicalProvider:
         if not canonicals:
             return None
         try:
-            data = json.loads(canonicals[-1].read_text(encoding="utf-8"))
-            resultado = data.get("resultado") or {}
-            custo = resultado.get("custo") or {}
-            return {
-                "custo_direto": custo.get("direto_equipes"),
-                "margem_pct": resultado.get("margem_pct"),
-            }
+            return exact_financial_columns(json.loads(canonicals[-1].read_text(encoding="utf-8")))
         except Exception as e:
             logger.warning("Falha ao ler canonical de %s: %s", project_id, e)
             return None

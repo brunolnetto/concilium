@@ -89,7 +89,7 @@ class TestBuildCanonicalProviderException:
         row = rows[0]
         assert row["project_id"] == "P-BOOM"
         assert row["custo_direto"] is None
-        assert row["margem_pct"] is None
+        assert row["financeiro_exato"] is None
         # deve ter logado warning com o nome do projeto
         assert any("P-BOOM" in msg for msg in caplog.messages)
 
@@ -106,12 +106,12 @@ class TestBuildCanonicalProviderException:
         def _provider(pid):
             if pid == "BOOM":
                 raise RuntimeError("broken")
-            return {"custo_direto": 99.0, "margem_pct": 0.05}
+            return {"financeiro_exato": "AVALIADO", "custo_direto": "99"}
 
         builder = CrossDomainBuilder(storage, canonical_provider=_provider)
         rows = builder.build()
         by_id = {r["project_id"]: r for r in rows}
-        assert by_id["OK"]["custo_direto"] == 99.0
+        assert by_id["OK"]["custo_direto"] == "99"
         assert by_id["BOOM"]["custo_direto"] is None
 
 
@@ -150,20 +150,39 @@ class TestDefaultCanonicalProvider:
         v2 = proj_dir / "v2"
         v2.mkdir()
         # v1 tem dados antigos, v2 tem os mais recentes (sorted pega o maior)
+        from tests.support.exact_financial import evaluated_resultado
+
         (v1 / "canonical.json").write_text(
             json.dumps({"resultado": {"custo": {"direto_equipes": 1.0}, "margem_pct": 0.1}}),
             encoding="utf-8",
         )
+        exact = evaluated_resultado()
         (v2 / "canonical.json").write_text(
-            json.dumps({"resultado": {"custo": {"direto_equipes": 2_000_000.0}, "margem_pct": 0.18}}),
+            json.dumps(
+                {
+                    "resultado": {
+                        "pricing_diagnostics": dict(exact.pricing_diagnostics),
+                        "pricing_gates": dict(exact.pricing_gates),
+                        "markup_layers": exact.markup_layers,
+                        "custo": {"direto_equipes": 2_000_000.0},
+                        "margem_pct": 0.18,
+                    }
+                },
+                default=str,
+            ),
             encoding="utf-8",
         )
 
         provider = default_canonical_provider(tmp_path)
         result = provider("proj-ok")
         assert result is not None
-        assert result["custo_direto"] == 2_000_000.0
-        assert result["margem_pct"] == 0.18
+        # #221: only the exact view; the legacy float cost and margin are never read.
+        assert result["financeiro_exato"] == "AVALIADO"
+        assert result["custo_direto"] == exact.pricing_diagnostics["direct_cost"]
+        assert result["custo_direto"] != 2_000_000.0
+        assert result["gates_p21"] == "PASS"
+        assert result["profit_layer_share"] == exact.pricing_gates["profit_layer_share"]
+        assert "margem_pct" not in result
 
     def test_returns_none_fields_when_resultado_missing(self, tmp_path):
         from concilium.infrastructure.observability.cross_domain import default_canonical_provider
@@ -177,8 +196,9 @@ class TestDefaultCanonicalProvider:
         provider = default_canonical_provider(tmp_path)
         result = provider("proj-sem-resultado")
         assert result is not None
+        assert result["financeiro_exato"] == "NAO_AVALIADO"
         assert result["custo_direto"] is None
-        assert result["margem_pct"] is None
+        assert result["profit_layer_share"] is None and result["gates_p21"] is None
 
     def test_silences_json_parse_error_and_returns_none(self, tmp_path, caplog):
         from concilium.infrastructure.observability.cross_domain import default_canonical_provider

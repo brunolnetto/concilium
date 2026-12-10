@@ -171,8 +171,9 @@ def run_cycle() -> None:
 
 @observability_app.command("cross-domain")
 def show_cross_domain() -> None:
-    """Cruza fallback_rate por projeto com custo/margem do canonical (ADR-112 F8)."""
+    """Cruza fallback_rate por projeto com o financeiro exato do canonical (ADR-112 F8, #221)."""
     from concilium.infrastructure.observability.cross_domain import (
+        FINANCIAL_COLUMNS,
         CrossDomainBuilder,
         default_canonical_provider,
     )
@@ -189,16 +190,12 @@ def show_cross_domain() -> None:
     if not rows:
         rprint("[dim]Cross-domain: sem logs Silver com project_id.[/dim]")
         return
-    t = Table(title="Cross-Domain: Fallback × Resultado Financeiro", show_header=True)
-    for col in ("project_id", "n_fallbacks", "n_total", "fallback_rate", "custo_direto", "margem_pct"):
-        t.add_column(col)
+    t = Table(title="Cross-Domain: Fallback × Financeiro exato", show_header=True)
+    columns = ("project_id", "n_fallbacks", "n_total", "fallback_rate", *FINANCIAL_COLUMNS)
+    for col in columns:
+        t.add_column(col, no_wrap=col == "project_id")
     for r in rows:
-        t.add_row(
-            *[
-                str(r.get(c, ""))
-                for c in ("project_id", "n_fallbacks", "n_total", "fallback_rate", "custo_direto", "margem_pct")
-            ]
-        )
+        t.add_row(*[str(r.get(c, "")) for c in columns])
     rprint(t)
     builder.write()
     rprint("[dim]Gravado em observability/gold/cross_domain.json[/dim]")
