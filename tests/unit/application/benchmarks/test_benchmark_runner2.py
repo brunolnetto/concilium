@@ -965,42 +965,39 @@ class TestPrepareInputsPlanejamentoRef:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# _emit_business_telemetry: margem presente aciona record_project_margin (linha 34)
+# _emit_business_telemetry: status financeiro exato, nunca valores (#221)
 # ─────────────────────────────────────────────────────────────────────────────
 
 
 class TestEmitBusinessTelemetry:
-    def test_margem_presente_chama_record_project_margin(self):
+    def test_emits_exact_status_and_gates_from_confronto(self):
         from concilium.application.benchmarks.execution.runner import _emit_business_telemetry
 
         spec = MagicMock()
         spec.benchmark_id = "bench-1"
-        spec.project_slug = "slug-1"
-        report = {"resultado": {"ferramenta": {"margem_pct": 12.5, "custo_direto": 100000.0}}}
+        report = {
+            "confronto": {"ferramenta": {"financeiro_exato": "AVALIADO", "gates_p21": "FAIL", "margem_pct": 12.5}}
+        }
         mode = MagicMock()
         mode.value = "oltp"
 
-        with patch("concilium.infrastructure.telemetry.record_project_margin") as mock_record:
+        with patch("concilium.infrastructure.telemetry.record_project_financial_status") as mock_record:
             _emit_business_telemetry(spec, report, mode)
 
-        mock_record.assert_called_once()
-        _, kwargs = mock_record.call_args
-        assert kwargs["project_id"] == "bench-1"
-        assert kwargs["margem_pct"] == 12.5
-        assert kwargs["custo_direto"] == 100000.0
-        assert kwargs["pipeline_mode"] == "oltp"
+        mock_record.assert_called_once_with(
+            project_id="bench-1", financeiro_exato="AVALIADO", gates_status="FAIL", pipeline_mode="oltp"
+        )
 
-    def test_margem_ausente_nao_chama_record(self):
+    def test_missing_tool_is_reported_not_evaluated(self):
         from concilium.application.benchmarks.execution.runner import _emit_business_telemetry
 
         spec = MagicMock()
-        report = {"resultado": {"ferramenta": {}}}
-        mode = "oltp"
+        spec.benchmark_id = "bench-2"
+        with patch("concilium.infrastructure.telemetry.record_project_financial_status") as mock_record:
+            _emit_business_telemetry(spec, {}, "oltp")
 
-        with patch("concilium.infrastructure.telemetry.record_project_margin") as mock_record:
-            _emit_business_telemetry(spec, report, mode)
-
-        mock_record.assert_not_called()
+        _, kwargs = mock_record.call_args
+        assert kwargs["financeiro_exato"] == "NAO_AVALIADO" and kwargs["gates_status"] is None
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1057,4 +1054,3 @@ class TestBenchmarkRunner:
         from concilium.application.benchmarks.execution.runner import BenchmarkRunner
 
         assert BenchmarkRunner._get_output_subdir("file.xyz") == "reports"
-

@@ -1,4 +1,5 @@
 """#206 W3-A: one exact financial view, derived only from the exact evidence."""
+
 from __future__ import annotations
 
 import json
@@ -49,9 +50,14 @@ def test_evaluated_view_carries_the_exact_layers_and_gate_states() -> None:
     assert view["minimum_profit_margin"] == "0"
     assert view["catalog_benchmark"] == "25"
     assert view["bdi_on_catalog"] == "34/125" == view["regulatory_bdi_rate"]
+    assert view["cost_ratio_vs_catalog"] == "51/50"  # cost total 51/2 over catalog 25 (#221 Q16)
     assert view["regulatory_bdi_floor"] == "1/10"
     assert view["by_category"]["EQ"] == {
-        "cost": "14", "overhead": "7/5", "profit": "7/5", "taxes": "0", "price": "84/5",
+        "cost": "14",
+        "overhead": "7/5",
+        "profit": "7/5",
+        "taxes": "0",
+        "price": "84/5",
     }
     assert set(view["by_category"]) == {"MO", "EQ", "MAT", "COMB", "IND"}
     assert view["bdi_rate_by_category"]["MO"] == "1/10"
@@ -125,19 +131,29 @@ class _NoLegacy:
 @pytest.mark.parametrize("build", [evaluated_resultado, unknown_resultado])
 def test_view_does_not_depend_on_the_legacy_fields(build) -> None:
     absurd = build_exact_financial_view(canonical(build()))
-    sane = build_exact_financial_view(canonical(build(legacy={
-        "venda": SimpleNamespace(total_com_bdi=31.8),
-        "custo": SimpleNamespace(total=25.5),
-        "resultado_financeiro": 6.3,
-        "margem_pct": 0.198,
-        "status_margem": "VERMELHO",
-    })))
+    sane = build_exact_financial_view(
+        canonical(
+            build(
+                legacy={
+                    "venda": SimpleNamespace(total_com_bdi=31.8),
+                    "custo": SimpleNamespace(total=25.5),
+                    "resultado_financeiro": 6.3,
+                    "margem_pct": 0.198,
+                    "status_margem": "VERMELHO",
+                }
+            )
+        )
+    )
     untouched = build_exact_financial_view(canonical(_NoLegacy(build())))
-    without = build_exact_financial_view(canonical(SimpleNamespace(
-        pricing_diagnostics=build().pricing_diagnostics,
-        pricing_gates=build().pricing_gates,
-        markup_layers=build().markup_layers,
-    )))
+    without = build_exact_financial_view(
+        canonical(
+            SimpleNamespace(
+                pricing_diagnostics=build().pricing_diagnostics,
+                pricing_gates=build().pricing_gates,
+                markup_layers=build().markup_layers,
+            )
+        )
+    )
     assert absurd == sane == untouched == without
 
 
@@ -158,8 +174,18 @@ def test_view_reads_a_canonical_json_mapping_like_the_model() -> None:
 def test_module_source_names_no_legacy_accessor() -> None:
     source = open(efv.__file__, encoding="utf-8").read()
     code = source.split('"""', 2)[2]  # skip the module docstring, which names what is never read
-    for accessor in ('"venda"', '"custo"', '"resultado_financeiro"', '"margem_pct"', '"status_margem"',
-                     ".venda", ".custo", ".margem_pct", ".status_margem", ".resultado_financeiro"):
+    for accessor in (
+        '"venda"',
+        '"custo"',
+        '"resultado_financeiro"',
+        '"margem_pct"',
+        '"status_margem"',
+        ".venda",
+        ".custo",
+        ".margem_pct",
+        ".status_margem",
+        ".resultado_financeiro",
+    ):
         assert accessor not in code
 
 
@@ -173,13 +199,17 @@ def test_no_canonical_and_no_result() -> None:
 
 
 def test_pool_contracts_without_p16_witness_are_named_n8() -> None:
-    view = build_exact_financial_view(canonical(
-        unknown_resultado(),
-        contracts=[
-            contract("c-b", witnessed=False), contract("c-a", witnessed=False), contract("c-ok", witnessed=True),
-        ],
-        p18=None,
-    ))
+    view = build_exact_financial_view(
+        canonical(
+            unknown_resultado(),
+            contracts=[
+                contract("c-b", witnessed=False),
+                contract("c-a", witnessed=False),
+                contract("c-ok", witnessed=True),
+            ],
+            p18=None,
+        )
+    )
     assert _codes(view) == ["CONTRATO_SEM_TESTEMUNHA_P16", "DECLARACAO_PRECO_AUSENTE"]
     first = view["reasons"][0]
     assert first["detail"] == "c-a, c-b"
@@ -228,13 +258,20 @@ def test_missing_markup_layers_are_named_n9() -> None:
     ("recorded", "code"),
     [
         # Skill06 source_build_error texts (06-resultado-financeiro/skill.py).
-        ("inputs.bdi_perfil declares project tax/profit terms in floating point; the exact price needs them "
-         "as exact strings in bdi_projeto_exato (nothing is converted)", "BDI_PROJETO_NAO_EXATO"),
-        ("bdi_projeto_exato requires the exact ledgers (p18_consumption_preview_enabled=true)",
-         "BDI_PROJETO_NAO_EXATO"),
+        (
+            "inputs.bdi_perfil declares project tax/profit terms in floating point; the exact price needs them "
+            "as exact strings in bdi_projeto_exato (nothing is converted)",
+            "BDI_PROJETO_NAO_EXATO",
+        ),
+        (
+            "bdi_projeto_exato requires the exact ledgers (p18_consumption_preview_enabled=true)",
+            "BDI_PROJETO_NAO_EXATO",
+        ),
         ("P21 pricing evidence requires p18_consumption_preview_enabled=true", "LEDGERS_EXATOS_DESATIVADOS"),
-        ("site indirects declared both as a Skill06 input and inside p21_pricing_evidence",
-         "ESCOPO_INDIRETOS_CANTEIRO"),
+        (
+            "site indirects declared both as a Skill06 input and inside p21_pricing_evidence",
+            "ESCOPO_INDIRETOS_CANTEIRO",
+        ),
         ("p21_pricing_evidence.site_indirects_scope is required", "ESCOPO_INDIRETOS_CANTEIRO"),
         ("NO_INVENTORY scope conflicts with supplied P19 journals", "P21_NAO_AVALIADO"),
     ],
@@ -286,14 +323,24 @@ def test_not_evaluated_view_carries_no_number() -> None:
 
 def test_certificate_decision_is_attached_when_supplied() -> None:
     certificate = {
-        "status": "CURRENT", "recorded_decision": "GO", "effective_decision": "GO", "project_go": True,
-        "scope": "RFP", "reasons": [], "evaluation_sha256": "abc",
+        "status": "CURRENT",
+        "recorded_decision": "GO",
+        "effective_decision": "GO",
+        "project_go": True,
+        "scope": "RFP",
+        "reasons": [],
+        "evaluation_sha256": "abc",
         "gates": [{"gate_id": "V1", "status": "PASS", "reason": None, "observed": {"x": 1}}],
     }
     view = build_exact_financial_view(canonical(evaluated_resultado()), certificate)
     assert view["certificate"] == {
-        "status": "CURRENT", "decision": "GO", "effective_decision": "GO", "recorded_decision": "GO",
-        "project_go": True, "scope": "RFP", "reasons": [],
+        "status": "CURRENT",
+        "decision": "GO",
+        "effective_decision": "GO",
+        "recorded_decision": "GO",
+        "project_go": True,
+        "scope": "RFP",
+        "reasons": [],
         "gates": [{"gate_id": "V1", "status": "PASS", "reason": None}],
     }
     assert with_certificate(build_exact_financial_view(canonical(evaluated_resultado())), certificate) == view
@@ -355,8 +402,15 @@ def test_compact_view() -> None:
 def test_text_rendering_shows_layers_and_gates_or_not_evaluated_with_reasons() -> None:
     text = "\n".join(text_lines(build_exact_financial_view(canonical(evaluated_resultado()))))
     for expected in (
-        "Custo total:   25,50", "Overhead:", "Lucro:", "13,44% do preço", "Tributos:", "Preço:         31,80",
-        "Gates de preço: PASS", "Categorias abaixo do piso de BDI: MO", "aproximados",
+        "Custo total:   25,50",
+        "Overhead:",
+        "Lucro:",
+        "13,44% do preço",
+        "Tributos:",
+        "Preço:         31,80",
+        "Gates de preço: PASS",
+        "Categorias abaixo do piso de BDI: MO",
+        "aproximados",
     ):
         assert expected in text
     assert "Margem" not in text and "VERDE" not in text

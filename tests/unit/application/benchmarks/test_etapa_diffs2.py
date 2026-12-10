@@ -126,20 +126,23 @@ class TestComparePlanejamento:
 
 
 class TestCompareResultadoSkill06:
-    def test_empty(self):
+    """#221: exact price and total cost against the reference; no margin."""
+
+    def test_not_evaluated_without_exact_view(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import compare_resultado_skill06
 
-        result = compare_resultado_skill06({}, {})
-        assert isinstance(result, list)
+        (entry,) = compare_resultado_skill06({}, {})
+        assert entry["severidade"] == "NAO_AVALIADO" and entry["motivos"]
 
-    def test_with_diff(self):
+    def test_with_diff_uses_exact_price_and_cost(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import compare_resultado_skill06
+        from tests.support.exact_financial import canonical, evaluated_resultado
 
-        # Fields: venda, custo, margem from nested structure
-        can = {"venda": {"total_com_bdi": 1600000}, "custo": {"total": 1200000}, "margem_pct": 0.12}
-        ref = {"venda": {"total_com_bdi": 1500000}, "custo": {"total": 1000000}, "margem_pct": 0.10}
-        result = compare_resultado_skill06(can, ref)
-        assert len(result) > 0  # venda and/or custo differ
+        model = canonical(evaluated_resultado(legacy={"margem_pct": 0.99}))
+        ref = {"benchmark_confronto_referencia": {"preco_venda": 31.8, "custo_total": 20.0}}
+        result = compare_resultado_skill06(model, ref)
+        assert [d["campo"] for d in result] == ["custo"]  # price matches exactly (159/5 = 31.8)
+        assert result[0]["delta"] == "11/2" and result[0]["canonical"] == "51/2"
 
 
 class TestToFloat:
@@ -212,60 +215,31 @@ class TestFindBenchmarkHelpers:
 
 
 class TestNormalizeResultadoPairs:
+    """Reference side only: (venda, custo); the margin was removed (#221)."""
+
     def test_basic(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_resultado_pairs
 
-        can = {"venda": {"total_com_bdi": 1000}, "custo": {"total": 800}, "margem_pct": 0.2}
         ref = {"venda": {"total_com_bdi": 900}, "custo": {"total": 700}, "margem_pct": 0.18}
-        result = _normalize_resultado_pairs(can, ref)
-        assert len(result) == 3  # venda, custo, margem
+        assert _normalize_resultado_pairs(ref) == [("venda", 900.0), ("custo", 700.0)]
 
-    def test_empty_dicts(self):
+    def test_empty_and_none(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_resultado_pairs
 
-        result = _normalize_resultado_pairs({}, {})
-        assert len(result) == 3  # all zeros
+        assert _normalize_resultado_pairs({}) == [("venda", 0.0), ("custo", 0.0)]
+        assert _normalize_resultado_pairs(None) == [("venda", 0.0), ("custo", 0.0)]
 
     def test_benchmark_confronto_ferramenta(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_resultado_pairs
 
-        can = {}
         ref = {"benchmark_confronto_ferramenta": {"preco_venda": 1000, "custo_direto": 700, "custo_indireto": 100}}
-        result = _normalize_resultado_pairs(can, ref)
-        # ref_venda should be 1000
-        assert any(t[0] == "venda" and t[2] == 1000.0 for t in result)
+        assert _normalize_resultado_pairs(ref) == [("venda", 1000.0), ("custo", 800.0)]
 
     def test_benchmark_confronto_referencia(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_resultado_pairs
 
-        can = {}
         ref = {"benchmark_confronto_referencia": {"preco_venda": 2000, "custo_total": 1500}}
-        result = _normalize_resultado_pairs(can, ref)
-        # ref_venda should be 2000
-        assert any(t[0] == "venda" and t[2] == 2000.0 for t in result)
-
-    def test_confronto_referencia_zero_venda_gives_zero_margem(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_resultado_pairs
-
-        ref = {"benchmark_confronto_referencia": {"preco_venda": 0.0, "custo_total": 100.0}}
-        result = _normalize_resultado_pairs({}, ref)
-        margem_row = next(t for t in result if t[0] == "margem")
-        assert margem_row[2] == 0.0
-
-    def test_confronto_ferramenta_positive_venda_gives_nonzero_margem(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_resultado_pairs
-
-        ref = {"benchmark_confronto_ferramenta": {"preco_venda": 1000, "custo_indireto": 100, "custo_direto": 700}}
-        result = _normalize_resultado_pairs({}, ref)
-        margem_row = next(t for t in result if t[0] == "margem")
-        # (1000 - 800) / 1000 = 0.2
-        assert abs(margem_row[2] - 0.2) < 1e-6
-
-    def test_none_inputs_treated_as_empty_dicts(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_resultado_pairs
-
-        result = _normalize_resultado_pairs(None, None)
-        assert len(result) == 3
+        assert _normalize_resultado_pairs(ref) == [("venda", 2000.0), ("custo", 1500.0)]
 
 
 class TestNormalizeRefPlanejamento:

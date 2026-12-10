@@ -837,7 +837,6 @@ class TestWithTracing:
             tel._tool_calls_counter = original_counter
 
     def test_with_tracing_records_error_and_reraises(self):
-        import pytest
 
         import concilium.infrastructure.telemetry as tel
 
@@ -1019,103 +1018,64 @@ class TestNoOpStubs:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# record_project_margin + _log_business_metric (lines 281–308)
+# record_project_financial_status — status only, no financial values (#221)
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-class TestRecordProjectMargin:
-    """Lines 281-295: record_project_margin creates gauge and logs business metric."""
-
-    def _otel_available_ctx(self):
-        """Returns a context where _OTEL_AVAILABLE is True and instruments are reset."""
-        import concilium.infrastructure.telemetry as tel
-
-        return tel
-
+class TestRecordProjectFinancialStatus:
     def test_returns_early_when_otel_unavailable(self):
         from unittest.mock import patch
 
         import concilium.infrastructure.telemetry as tel
 
-        with patch.object(tel, "_OTEL_AVAILABLE", False):
-            # Should not raise and should not set gauge
-            tel.record_project_margin("proj-1", 0.25)
+        with patch.object(tel, "_OTEL_AVAILABLE", False), patch("concilium.infrastructure.telemetry.get_meter") as gm:
+            tel.record_project_financial_status("proj-1", "AVALIADO", "PASS")
+        gm.assert_not_called()
 
-    def test_creates_gauge_and_sets_value(self):
+    def test_creates_counter_and_adds_status_labels(self):
         from unittest.mock import MagicMock, patch
 
         import concilium.infrastructure.telemetry as tel
 
-        mock_gauge = MagicMock()
+        mock_counter = MagicMock()
         mock_meter = MagicMock()
-        mock_meter.create_gauge.return_value = mock_gauge
+        mock_meter.create_counter.return_value = mock_counter
+        with patch.object(tel, "_OTEL_AVAILABLE", True), patch.object(tel, "_project_financial_status_counter", None):
+            with patch("concilium.infrastructure.telemetry.get_meter", return_value=mock_meter):
+                tel.record_project_financial_status("proj-1", "AVALIADO", "FAIL", pipeline_mode="oltp")
+        assert mock_meter.create_counter.call_args[0][0] == "concilium.project.financeiro_exato"
+        mock_counter.add.assert_called_once_with(
+            1,
+            {"project.id": "proj-1", "status": "AVALIADO", "gates.status": "FAIL", "pipeline.mode": "oltp"},
+        )
 
-        with patch.object(tel, "_OTEL_AVAILABLE", True):
-            with patch.object(tel, "_project_margin_gauge", None):
-                with patch("concilium.infrastructure.telemetry.get_meter", return_value=mock_meter):
-                    with patch("concilium.infrastructure.telemetry._log_business_metric"):
-                        tel.record_project_margin("proj-1", 0.25, pipeline_mode="oltp")
-                        # Restore after patching
-                        tel._project_margin_gauge = None
-
-        mock_meter.create_gauge.assert_called_once()
-        mock_gauge.set.assert_called_once()
-        args = mock_gauge.set.call_args[0]
-        assert args[0] == pytest.approx(25.0, rel=1e-3)
-
-    def test_reuses_existing_gauge(self):
+    def test_missing_gates_status_is_unknown(self):
         from unittest.mock import MagicMock, patch
 
         import concilium.infrastructure.telemetry as tel
 
-        existing_gauge = MagicMock()
-        with patch.object(tel, "_OTEL_AVAILABLE", True):
-            with patch.object(tel, "_project_margin_gauge", existing_gauge):
-                with patch("concilium.infrastructure.telemetry._log_business_metric"):
-                    tel.record_project_margin("proj-2", 0.10)
-
-        existing_gauge.set.assert_called_once()
-
-    def test_logs_custo_direto_when_provided(self):
-        from unittest.mock import MagicMock, patch
-
-        import concilium.infrastructure.telemetry as tel
-
-        existing_gauge = MagicMock()
-        with patch.object(tel, "_OTEL_AVAILABLE", True):
-            with patch.object(tel, "_project_margin_gauge", existing_gauge):
-                with patch("concilium.infrastructure.telemetry._log_business_metric") as mock_log:
-                    tel.record_project_margin("proj-3", 0.15, custo_direto=500000.0)
-
-        mock_log.assert_called_once_with("proj-3", "custo_direto", 500000.0, "unknown")
+        existing = MagicMock()
+        with (
+            patch.object(tel, "_OTEL_AVAILABLE", True),
+            patch.object(tel, "_project_financial_status_counter", existing),
+        ):
+            tel.record_project_financial_status("proj-2", "NAO_AVALIADO")
+        assert existing.add.call_args[0][1]["gates.status"] == "UNKNOWN"
 
     def test_silences_exception(self):
         from unittest.mock import patch
 
         import concilium.infrastructure.telemetry as tel
 
-        with patch.object(tel, "_OTEL_AVAILABLE", True):
-            with patch.object(tel, "_project_margin_gauge", None):
-                with patch("concilium.infrastructure.telemetry.get_meter", side_effect=RuntimeError("meter down")):
-                    # Must not raise
-                    tel.record_project_margin("proj-4", 0.30)
-                    tel._project_margin_gauge = None
+        with patch.object(tel, "_OTEL_AVAILABLE", True), patch.object(tel, "_project_financial_status_counter", None):
+            with patch("concilium.infrastructure.telemetry.get_meter", side_effect=RuntimeError("meter down")):
+                tel.record_project_financial_status("proj-4", "AVALIADO")
 
-
-class TestLogBusinessMetric:
-    """Lines 298-308: _log_business_metric uses logging.getLogger and logs info."""
-
-    def test_logs_to_business_metrics_logger(self, caplog):
-        import logging
-
+    def test_margin_telemetry_is_gone(self):
         import concilium.infrastructure.telemetry as tel
 
-        with caplog.at_level(logging.INFO, logger="concilium.business_metrics"):
-            tel._log_business_metric("proj-5", "custo_direto", 123456.78, "olap")
-
-        assert any("business_metric" in r.message for r in caplog.records)
-        assert any("proj-5" in r.message for r in caplog.records)
-        assert any("custo_direto" in r.message for r in caplog.records)
+        assert not hasattr(tel, "record_project_margin")
+        assert not hasattr(tel, "_log_business_metric")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

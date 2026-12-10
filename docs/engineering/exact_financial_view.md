@@ -49,6 +49,7 @@ Somente quando `AVALIADO` (um "não avaliado" tem apenas as quatro chaves `schem
 | `by_category[MO,EQ,MAT,COMB,IND].{cost,overhead,profit,taxes,price}` | `markup_layers.by_category` |
 | `profit_layer_share`, `minimum_profit_margin` | `pricing_gates` |
 | `catalog_benchmark`, `bdi_on_catalog` | `pricing_diagnostics.{catalog_benchmark,implied_bdi_on_catalog}` |
+| `cost_ratio_vs_catalog` | `pricing_diagnostics.cost_ratio_vs_catalog` (custo total ÷ catálogo; critério de campanha, #221) |
 | `regulatory_bdi_rate`, `regulatory_bdi_floor` | `pricing_gates` (BDI sobre a base regulatória e piso agregado ponderado) |
 | `bdi_rate_by_category`, `bdi_floor_by_category`, `categories_below_floor` | `pricing_diagnostics.bdi_rate_*`, `markup_layers.{bdi_floor_by_category,bdi_below_category_floor}` |
 | `site_indirects.{scope_status,cost,source,reference_id}` | `pricing_diagnostics.site_indirects_*` (N10; `cost` é `null` em `NO_SITE_INDIRECTS`) |
@@ -153,9 +154,12 @@ Os critérios são apenas os estados dos gates P21 (`gates.status`,
 | Cenários (`ScenarioRunner.compare`) | Elegíveis: visão `AVALIADO` e gates `PASS`. Melhor: maior `profit_layer_share`, desempate pelo menor preço exato. Não avaliado nunca é o melhor. |
 | MCP `simular_cenario_replan` / app `diagnostico-pe` | Mostram a visão exata atual; o efeito exato de um lever é `NOT_EVALUATED` (#229). Sem meta de margem. |
 | Observabilidade cross-domain (Gold) | Colunas `financeiro_exato`, `custo_direto`, `profit_layer_share`, `gates_p21` (racionais exatos). |
+| Benchmark: confronto e quality gates (`ferramenta`) | `custo_direto` = `catalog_benchmark` (PU×Q, comparável à referência), `custo_indireto` = `cost.indirect`, `custo_total` = `cost.total`, `preco_venda` = `price`; `ferramenta["exato"]` guarda os racionais. Deltas e classificação do gate em `Fraction` (`percentual_exato`); floats só para exibição. Sem margem. Ferramenta não avaliada → `EXACT_FINANCIAL_VIEW_NOT_EVALUATED`. |
+| Benchmark: auditoria das seis perguntas | Q2 contra o catálogo exato, Q4 contra `cost.indirect`, Q6 contra preço e `cost.total` (sem margem). Sem visão avaliada → `NAO_AVALIADO` com motivos. |
+| Benchmark: diffs de etapa (06), `benchmark trace`, reconciliação, comparação de algoritmos | Preço/custo total/indireto exatos da visão; checkpoints 04→06 = catálogo exato vs. subtotal sem BDI e camadas exatas fechando o preço. Sem visão → `NAO_AVALIADO`, nunca o campo legado. |
+| Telemetria de negócio | `concilium.project.financeiro_exato` (contador): só status (`AVALIADO`/`NAO_AVALIADO`) e `gates.status`; nenhum valor. O gauge de margem saiu. |
 
-Campanha (ranking/Pareto/cubo), benchmarks e a telemetria de margem
-(`record_project_margin`, chamada só pelo runner de benchmark) ficam na
-fatia 2 da #221. Consumidores de documento (Skill09, entregáveis, Excel) e
+`cost_ratio_vs_catalog` (custo total ÷ benchmark de catálogo, racional exato) é
+exposto pela visão para a campanha (fatia 2b da #221: ranking/Pareto/cubo). Consumidores de documento (Skill09, entregáveis, Excel) e
 as análises de ponto de equilíbrio continuam nos campos legados e são
 tratados nas próximas issues do épico #206 (#222–#233).

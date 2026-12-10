@@ -157,22 +157,18 @@ class TestReconciliadorPlanejamento:
             DisparityAnalysis,
             ReconciliadorPlanejamento,
         )
+        from tests.support.exact_financial import canonical as exact_canonical
+        from tests.support.exact_financial import evaluated_resultado
 
-        canonical = MagicMock()
-        canonical.equipes_diretas = []
-        canonical.resultado.custo.indireto_adm = 10000.0
-        canonical.resultado.custo.indireto_top = 5000.0
-        canonical.resultado.custo.indireto_lab = 0.0
-        canonical.resultado.custo.indireto_qsms = 0.0
-        canonical.resultado.custo.indireto_mob = 0.0
+        # #221: exact indirect cost (9) from the exact view; the legacy indireto_* are ignored.
+        canonical = exact_canonical(evaluated_resultado(), equipes_diretas=[])
         reconciliador = ReconciliadorPlanejamento(canonical, Path("x.txt"))
         analise = DisparityAnalysis()
         reconciliador._agregar_canonical(analise)
-        assert analise.total_canonical_indireto == 15000.0
+        assert analise.total_canonical_indireto == 9.0
 
     def test_agregar_canonical_resultado_present_but_custo_falsy(self):
-        """Branch 211→exit: canonical.resultado is truthy but .custo is falsy
-        (e.g. None) → total_canonical_indireto stays at its default (0.0)."""
+        """No exact view (legacy-only resultado) → total_canonical_indireto is None (not evaluated)."""
         from concilium.application.benchmarks.reconciliacao_planejamento import (
             DisparityAnalysis,
             ReconciliadorPlanejamento,
@@ -184,7 +180,7 @@ class TestReconciliadorPlanejamento:
         reconciliador = ReconciliadorPlanejamento(canonical, Path("x.txt"))
         analise = DisparityAnalysis()
         reconciliador._agregar_canonical(analise)
-        assert analise.total_canonical_indireto == 0.0
+        assert analise.total_canonical_indireto is None
 
     def test_identificar_disparidades_delta_within_tolerance_not_flagged(self):
         """Branch 233→225: |delta| <= 1.0 → no disparity is appended for that item."""
@@ -345,3 +341,14 @@ class TestPlanejamentoParserEdgeCases:
         f.write_text(csv_content, encoding="utf-8")
         result = PlanejamentoParser.parse(f)
         assert "6.1" not in result
+
+
+def test_indirect_lines_say_not_evaluated_without_exact_view():
+    """#221: no exact indirect cost → the report says so instead of printing a number."""
+    from concilium.application.benchmarks.reconciliacao_planejamento import DisparityAnalysis, _linhas_indireto
+
+    assert _linhas_indireto(DisparityAnalysis()) == [
+        "  Canonical Indireto:               não avaliado (sem financeiro exato)"
+    ]
+    analise = DisparityAnalysis(total_canonical_indireto=9.0, total_planej_indireto=4.0)
+    assert "R$ 5.00" in _linhas_indireto(analise)[1]

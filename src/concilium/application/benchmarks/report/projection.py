@@ -5,6 +5,7 @@ from typing import Any
 
 
 def _bfc_custo_indireto(custo: object) -> float:
+    """Soma dos indiretos legados — só para o detalhamento exibido (breakdown, #222)."""
     return round(
         (getattr(custo, "indireto_adm", 0) or 0)
         + (getattr(custo, "indireto_top", 0) or 0)
@@ -15,105 +16,56 @@ def _bfc_custo_indireto(custo: object) -> float:
     )
 
 
-def _bfc_custo_direto_total(
-    custo: object, custo_indireto: float, venda: object | None = None
-) -> tuple[float | None, float | None, float | None]:
-    """Retorna (custo_direto_gate, custo_total_gate, custo_execucao_pool).
-
-    custo_direto_gate  — PU_cat × Q: preço de catálogo, comparável à referência planilha.
-    custo_execucao_pool — custo real do pool para executar (PU_pool × Q + idle/mob overhead).
-    Invariante: custo_execucao_pool ≤ custo_direto_gate ≤ Σ(PU_op_standalone × Q).
-    custo_total_gate = custo_direto_gate + custo_indireto.
-    """
-    instancial = getattr(custo, "direto_equipes", None)
-    # PU×Q é o comparável com a referência (planilha): mesma base de cálculo
-    pu_q = getattr(venda, "total_sem_bdi", None) if venda else None
-    custo_direto = pu_q if pu_q is not None else instancial
-    if custo_direto is not None and custo_indireto is not None:
-        return custo_direto, round(custo_direto + custo_indireto, 2), instancial
-    return custo_direto, getattr(custo, "total", None), instancial
+# #221 Q17 (decisão do proprietário 2026-12-10): o lado "ferramenta" do confronto com a
+# referência vem só da visão financeira exata. Custo direto comparável = benchmark de
+# catálogo exato (PU×Q); indireto = custo indireto exato; total = custo total exato;
+# preço = preço exato. Não há preço "derivado" nem BDI padrão de 0,15: sem evidência
+# exata, as métricas ficam None e o gate do benchmark fica NOT_EVALUATED.
+FERRAMENTA_METRICS: dict[str, tuple[str, ...]] = {
+    "custo_direto": ("catalog_benchmark",),
+    "custo_indireto": ("cost", "indirect"),
+    "custo_total": ("cost", "total"),
+    "preco_venda": ("price",),
+}
+FONTE_EXATA = "financeiro_exato"
 
 
-def _bfc_preco_venda(venda: object, custo_total: float | None) -> tuple[float | None, float | None, str]:
-    """Retorna (raw_bdi_lucro, preco_venda, fonte).
-
-    fonte indica qual campo originou o preco_venda, permitindo que comparações downstream
-    filtrem por fonte == "total_custo_plus" para garantir homogeneidade (ADR-110 F7,
-    corrigido pela ADR-183 — ver nota abaixo):
-      - "total_custo_plus"          — preço operacional honesto (custo instancial × BDI)
-      - "total_custo_plus_catalogo" — fallback: catálogo PU×Q×BDI (diagnóstico)
-      - "derivado"                 — fallback: custo_total × (1 + bdi_lucro) estimado
-      - "indisponivel"             — nenhuma fonte disponível
-
-    ADR-183: `Venda.total_com_bdi` guarda o valor de CATÁLOGO desde o revert `07ee661c`
-    (2026-06-06) — o comentário anterior deste método ("total_com_bdi = venda_plus após
-    refactoring") ficou desatualizado e nunca foi corrigido, fazendo o relatório de
-    benchmark reportar preço de catálogo rotulado como "operacional". O valor operacional
-    real (`venda_plus`) vive em `Venda.total_custo_plus` — ver `_resultado.py` e ADR-114
-    (fonte de verdade atual, que já corrigiu `margem_pct`/`resultado_financeiro` para essa
-    base; só o relatório de benchmark tinha ficado para trás).
-    """
-    raw_bdi_lucro = getattr(venda, "bdi_equivalente_proj", None) if venda else None
-    # Nível 1: preço operacional honesto — custo instancial (pool) × BDI.
-    preco_venda_op = getattr(venda, "total_custo_plus", None) if venda else None
-    if preco_venda_op is not None:
-        return raw_bdi_lucro, round(preco_venda_op, 2), "total_custo_plus"
-    # Nível 2: catálogo (PU×Q×BDI) — usado apenas quando total_custo_plus não existe
-    preco_venda_cat = getattr(venda, "total_custo_plus_catalogo", None) if venda else None
-    if preco_venda_cat is not None:
-        return raw_bdi_lucro, round(preco_venda_cat, 2), "total_custo_plus_catalogo"
-    # Nível 3: derivado a partir do markup estimado
-    if raw_bdi_lucro is not None and custo_total is not None:
-        return raw_bdi_lucro, round(custo_total * (1 + raw_bdi_lucro), 2), "derivado"
-    return raw_bdi_lucro, None, "indisponivel"
+def _view_path(view: dict[str, Any], path: tuple[str, ...]) -> Any:
+    node: Any = view
+    for key in path:
+        node = node.get(key) if isinstance(node, dict) else None
+    return node
 
 
-def _bfc_bdi_lucro(preco_venda: float | None, custo_total: float | None, raw_bdi_lucro: float | None) -> float:
-    """Retorna o markup efetivo (BDI + lucro + impostos) como fração.
+def build_ferramenta_exata(canonical: Any) -> dict[str, Any]:
+    """Métricas da ferramenta para o confronto: racionais exatos + aproximação de exibição."""
+    from concilium.application.scheduling.exact_financial_view import (
+        AVALIADO,
+        build_exact_financial_view,
+        display_float,
+        reason_lines,
+    )
 
-    Prefere ``raw_bdi_lucro`` de ``Venda.bdi_equivalente_proj``, que já é calculado sobre
-    o custo operacional real em ambos os lados (``venda_plus / custo_operacional_real − 1``,
-    ``_resultado.py``). ADR-183: o campo usado anteriormente aqui, ``Venda.bdi_lucro_impostos``,
-    mistura ``venda_catalogo_plus`` (numerador, catálogo) com ``custo_operacional_real``
-    (denominador, operacional) — bases diferentes, markup não confiável para decisão.
-    """
-    if raw_bdi_lucro is not None:
-        return raw_bdi_lucro  # já correto: venda_plus / custo_op_real − 1
-    if preco_venda is not None and custo_total:
-        return (preco_venda / custo_total) - 1
-    return 0.15
-
-
-def _build_ferramenta_custo(custo: Any, venda: Any) -> tuple[dict[str, Any], float | None, float | None]:
-    """Retorna (ferramenta_dict, custo_direto, custo_indireto).
-
-    custo_direto = PU_cat × Q (comparável à referência planilha, gate de benchmark).
-    custo_execucao_pool = custo real do pool (PU_pool × Q + idle/mob overhead, diagnóstico).
-    Invariante: custo_execucao_pool ≤ custo_direto ≤ Σ(PU_op_standalone × Q).
-    Violação por atividade indica item deficitário (subsidiado pelo portfólio).
-    """
-    custo_indireto = _bfc_custo_indireto(custo)
-    custo_direto, custo_total, instancial = _bfc_custo_direto_total(custo, custo_indireto, venda)
-    raw_bdi_lucro, preco_venda, preco_venda_fonte = _bfc_preco_venda(venda, custo_total)
-    bdi_lucro = _bfc_bdi_lucro(preco_venda, custo_total, raw_bdi_lucro)
-    ferramenta = {
-        "custo_direto": custo_direto,  # PU×Q — comparável à referência
-        "custo_execucao_pool": instancial,  # pool instancial (diagnóstico)
-        "custo_indireto": custo_indireto,
-        "custo_total": custo_total,
-        "preco_venda": preco_venda,
-        "preco_venda_fonte": preco_venda_fonte,  # ADR-110 F7: rastreabilidade da fonte
-        # preco_venda_plus_eq: alias legado de preco_venda_operacional (mesmo campo,
-        # total_custo_plus) — mantido por retrocompatibilidade, candidato a remoção futura.
-        "preco_venda_plus_eq": getattr(venda, "total_custo_plus", None) if venda else None,
-        # preco_venda_catalogo: referência de benchmarking (PU×Q×BDI) — total_custo_plus_catalogo
-        "preco_venda_catalogo": getattr(venda, "total_custo_plus_catalogo", None) if venda else None,
-        # preco_venda_operacional: preço operacional honesto (custo instancial × BDI) —
-        # ADR-183: corrigido de total_com_bdi (catálogo) para total_custo_plus (operacional).
-        "preco_venda_operacional": getattr(venda, "total_custo_plus", None) if venda else None,
-        "bdi_lucro_impostos": bdi_lucro,
+    view = build_exact_financial_view(canonical)
+    if view.get("status") != AVALIADO:
+        return {
+            "financeiro_exato": view.get("status"),
+            "motivos": reason_lines(view),
+            "preco_venda_fonte": "indisponivel",
+            "exato": {metric: None for metric in FERRAMENTA_METRICS},
+            **{metric: None for metric in FERRAMENTA_METRICS},
+        }
+    exato = {metric: _view_path(view, path) for metric, path in FERRAMENTA_METRICS.items()}
+    return {
+        "financeiro_exato": AVALIADO,
+        "preco_venda_fonte": FONTE_EXATA,
+        "exato": exato,
+        # aproximações só para exibição; o gate decide sobre `exato`
+        **{metric: display_float(value) for metric, value in exato.items()},
+        "custo_direto_operacional": display_float(_view_path(view, ("cost", "direct"))),
+        "bdi_sobre_catalogo": view.get("bdi_on_catalog"),
+        "gates_p21": _view_path(view, ("gates", "status")),
     }
-    return ferramenta, custo_direto, custo_indireto
 
 
 def _build_breakdown_indireto(custo: Any, custo_indireto: float | None) -> dict[str, Any]:
@@ -305,19 +257,16 @@ class BenchmarkProjection:
     ferramenta_breakdown_direto: dict[str, Any] | None = None
     ferramenta_breakdown_indireto: dict[str, Any] | None = None
     actionable_insights: dict[str, Any] | None = None
-    preco_venda_fonte: str | None = (
-        None  # ADR-110 F7: "total_com_bdi" | "total_custo_plus_catalogo" | "derivado" | "indisponivel"
-    )
+    preco_venda_fonte: str | None = None  # #221: "financeiro_exato" | "indisponivel"
 
     def _populate_resultado(self, resultado: Any) -> tuple[Any, Any]:
         """Popula ferramenta, breakdown_indireto e PE. Retorna (custo_direto, custo_indireto)."""
         custo = getattr(resultado, "custo", None)
-        venda = getattr(resultado, "venda", None)
-        custo_direto = None
+        custo_direto = self.ferramenta.get("custo_direto")
         custo_indireto = None
         if custo is not None:
-            self.ferramenta, custo_direto, custo_indireto = _build_ferramenta_custo(custo, venda)
-            self.preco_venda_fonte = self.ferramenta.get("preco_venda_fonte")
+            # Detalhamento exibido (#222 documentos); não entra no gate.
+            custo_indireto = _bfc_custo_indireto(custo)
             self.ferramenta_breakdown_indireto = _build_breakdown_indireto(custo, custo_indireto)
         balanco_pe = getattr(resultado, "balanco_ponto_equilibrio", None)
         if balanco_pe:
@@ -348,6 +297,8 @@ class BenchmarkProjection:
         if canonical is None:
             return projection
         resultado = getattr(canonical, "resultado", None)
+        projection.ferramenta = build_ferramenta_exata(canonical)
+        projection.preco_venda_fonte = projection.ferramenta.get("preco_venda_fonte")
         custo_direto = None
         if resultado is not None:
             custo_direto, _ = projection._populate_resultado(resultado)

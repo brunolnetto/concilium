@@ -24,6 +24,7 @@ There is no margin semaphore and no ``(P - C)/P`` "margin": the product models
 markup layers, and the minimum margin is a criterion on the profit layer's
 share of the price (``profit_layer_share`` against ``minimum_profit_margin``).
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -73,8 +74,15 @@ _RECORDED_REASON_HINTS: tuple[tuple[tuple[str, ...], str, str, str], ...] = (
         "`declaracao_exata`, ou `concilium bdi update --from-file`). Valores em ponto flutuante não são convertidos.",
     ),
     (
-        ("precificacao_exata", "tabela_bdi", "piso_bdi_regulatorio", "escopo_estoque", "faixa_margem_aceitavel",
-         "regulatory BDI floor", "work type"),
+        (
+            "precificacao_exata",
+            "tabela_bdi",
+            "piso_bdi_regulatorio",
+            "escopo_estoque",
+            "faixa_margem_aceitavel",
+            "regulatory BDI floor",
+            "work type",
+        ),
         "TERMOS_DE_PRECO_DO_PERFIL",
         "O perfil da construtora não declara termos de precificação exata completos para este projeto (N9).",
         "Complete o bloco `precificacao_exata` do perfil: tabela de BDI em camadas com natureza por linha, piso de "
@@ -303,28 +311,32 @@ def build_exact_financial_view(canonical: Any, certificate: Any = None) -> dict[
 
 def _build(canonical: Any) -> dict[str, Any]:
     if canonical is None:
-        return _not_evaluated([
-            _reason(
-                "SEM_CANONICO",
-                "Não há canônico para esta versão.",
-                "Execute o pipeline nesta versão.",
-            )
-        ])
+        return _not_evaluated(
+            [
+                _reason(
+                    "SEM_CANONICO",
+                    "Não há canônico para esta versão.",
+                    "Execute o pipeline nesta versão.",
+                )
+            ]
+        )
     result = _read(canonical, "resultado")
     if result is None:
         # Skill 06 fails closed (and records no result) when the pool has no exact
         # witness: name that cause first, the missing result is its consequence.
         unwitnessed = [r for r in _contract_reasons(canonical) if r["code"] == "CONTRATO_SEM_TESTEMUNHA_P16"]
-        return _not_evaluated([
-            *unwitnessed,
-            _reason(
-                "RESULTADO_AUSENTE",
-                "O resultado financeiro (Skill 06) não foi produzido nesta versão.",
-                "Corrija a causa acima e execute o pipeline até a Skill 06."
-                if unwitnessed
-                else "Execute o pipeline até a Skill 06.",
-            ),
-        ])
+        return _not_evaluated(
+            [
+                *unwitnessed,
+                _reason(
+                    "RESULTADO_AUSENTE",
+                    "O resultado financeiro (Skill 06) não foi produzido nesta versão.",
+                    "Corrija a causa acima e execute o pipeline até a Skill 06."
+                    if unwitnessed
+                    else "Execute o pipeline até a Skill 06.",
+                ),
+            ]
+        )
 
     diagnostics = _mapping(_read(result, "pricing_diagnostics"))
     gates = _mapping(_read(result, "pricing_gates"))
@@ -349,16 +361,18 @@ def _build(canonical: Any) -> dict[str, Any]:
         + ([] if gates else ["pricing_gates"])
     )
     if malformed or total is None or price is None:
-        return _not_evaluated([
-            _reason(
-                "EVIDENCIA_EXATA_INCOMPLETA",
-                "O canônico registra um diagnóstico de preço, mas não a evidência exata completa "
-                "(racionais exatos de custo e preço, camadas de markup e gates). Nada é estimado no lugar.",
-                "Reexecute o pipeline nesta versão: canônicos anteriores às camadas de markup (N9) não têm "
-                "decomposição exata.",
-                ", ".join(malformed),
-            )
-        ])
+        return _not_evaluated(
+            [
+                _reason(
+                    "EVIDENCIA_EXATA_INCOMPLETA",
+                    "O canônico registra um diagnóstico de preço, mas não a evidência exata completa "
+                    "(racionais exatos de custo e preço, camadas de markup e gates). Nada é estimado no lugar.",
+                    "Reexecute o pipeline nesta versão: canônicos anteriores às camadas de markup (N9) não têm "
+                    "decomposição exata.",
+                    ", ".join(malformed),
+                )
+            ]
+        )
 
     bdi_rates = {category: _exact(diagnostics.get(f"bdi_rate_{category.lower()}")) for category in CATEGORIES}
     below_floor = layers.get("bdi_below_category_floor")
@@ -377,6 +391,9 @@ def _build(canonical: Any) -> dict[str, Any]:
         "minimum_profit_margin": _exact(gates.get("minimum_profit_margin")),
         "catalog_benchmark": _exact(diagnostics.get("catalog_benchmark")),
         "bdi_on_catalog": _exact(diagnostics.get("implied_bdi_on_catalog")),
+        # #221 Q16: custo total ÷ benchmark de catálogo (PU×Q), exato — critério de
+        # campanha (limiares 1,0/1,10). Não é margem.
+        "cost_ratio_vs_catalog": _exact(diagnostics.get("cost_ratio_vs_catalog")),
         "regulatory_bdi_rate": _exact(gates.get("regulatory_bdi_rate")),
         "regulatory_bdi_floor": _exact(gates.get("regulatory_bdi_floor")),
         "bdi_rate_by_category": bdi_rates if all(bdi_rates.values()) else None,
@@ -389,8 +406,7 @@ def _build(canonical: Any) -> dict[str, Any]:
             "cost": _exact(site_cost),
             "source": diagnostics.get("site_indirects_source") or diagnostics.get("site_indirects_scope_source"),
             "reference_id": (
-                diagnostics.get("site_indirects_reference_id")
-                or diagnostics.get("site_indirects_scope_reference_id")
+                diagnostics.get("site_indirects_reference_id") or diagnostics.get("site_indirects_scope_reference_id")
             ),
         },
         "gates": {
@@ -400,7 +416,8 @@ def _build(canonical: Any) -> dict[str, Any]:
             "certification_intent": gates.get("certification_intent"),
             "reasons": (
                 [part for part in (item.strip() for item in gate_reasons.split(";")) if part]
-                if isinstance(gate_reasons, str) else []
+                if isinstance(gate_reasons, str)
+                else []
             ),
         },
         "certificate": None,
@@ -434,16 +451,18 @@ def view_from_summary(summary: Any) -> dict[str, Any]:
     if isinstance(view, Mapping) and view.get("status") in (AVALIADO, NAO_AVALIADO):
         return dict(view)
     if not _mapping(summary):
-        return _not_evaluated([
-            _reason(
-                "SEM_RESUMO",
-                "Não há resumo de execução para esta versão.",
-                "Execute o pipeline nesta versão.",
-            )
-        ])
-    return _not_evaluated([
-        _reason("RESUMO_ANTERIOR_AO_FINANCEIRO_EXATO", _SUMMARY_PREDATES_VIEW, "Reexecute o pipeline nesta versão.")
-    ])
+        return _not_evaluated(
+            [
+                _reason(
+                    "SEM_RESUMO",
+                    "Não há resumo de execução para esta versão.",
+                    "Execute o pipeline nesta versão.",
+                )
+            ]
+        )
+    return _not_evaluated(
+        [_reason("RESUMO_ANTERIOR_AO_FINANCEIRO_EXATO", _SUMMARY_PREDATES_VIEW, "Reexecute o pipeline nesta versão.")]
+    )
 
 
 def _at(view: Mapping[str, Any], path: tuple[str, ...]) -> str | None:
@@ -469,7 +488,9 @@ def exact_deltas(left_view: Mapping[str, Any], right_view: Mapping[str, Any]) ->
     return {
         "schema": DELTAS_SCHEMA,
         "status": AVALIADO if comparable else NAO_AVALIADO,
-        "reasons": [] if comparable else [
+        "reasons": []
+        if comparable
+        else [
             {"side": side, **reason}
             for side, view in (("left", left_view), ("right", right_view))
             if view.get("status") != AVALIADO

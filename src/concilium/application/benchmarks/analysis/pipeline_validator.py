@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -91,34 +92,37 @@ def _bet_build_indiretos(indiretos: list) -> tuple[float, dict]:
     return total_indireto, por_categoria
 
 
-def _bet_extract_resultado(resultado: dict) -> dict:
-    """Formata consolidacao (06) a partir do resultado do canonical."""
-    venda = resultado.get("venda") or {}
-    custo = resultado.get("custo") or {}
-    consolidacao = {
-        "venda": {
-            "total_sem_bdi": venda.get("total_sem_bdi"),
-            "total_com_bdi": venda.get("total_com_bdi"),
-            "total_custo_plus_catalogo": venda.get("total_custo_plus_catalogo"),
-            "total_custo_plus": venda.get("total_custo_plus"),
-        },
-        "custo": {
-            "total": custo.get("total"),
-            "direto_equipes": custo.get("direto_equipes"),
-        },
-        "margem_pct": resultado.get("margem_pct"),
+def _bet_extract_resultado(canonical: dict) -> dict:
+    """Consolidação (06) a partir da visão financeira exata do canônico (#221).
+
+    Só racionais exatos: benchmark de catálogo (PU×Q), preço, custo e camadas. Sem margem
+    e sem os campos legados de venda/custo. Não avaliado → motivos, nenhum número.
+    """
+    from concilium.application.scheduling.exact_financial_view import (
+        AVALIADO,
+        build_exact_financial_view,
+        reason_lines,
+    )
+
+    view = build_exact_financial_view(canonical)
+    if view.get("status") != AVALIADO:
+        return {"financeiro_exato": view.get("status"), "motivos": reason_lines(view)}
+    return {
+        "financeiro_exato": AVALIADO,
+        "catalog_benchmark": view.get("catalog_benchmark"),
+        "price": view.get("price"),
+        "cost": dict(view.get("cost") or {}),
+        "layers": dict(view.get("layers") or {}),
     }
-    return consolidacao
 
 
 def _build_etapas_from_canonical(canonical: dict[str, Any]) -> dict[str, Any]:
     equipes = canonical.get("equipes_diretas") or []
     planejamento = canonical.get("planejamento") or []
     indiretos = canonical.get("indiretos") or []
-    resultado = canonical.get("resultado") or {}
     custo_direto_total = _bet_sum_equipes_custo(equipes)
     total_indireto, por_categoria = _bet_build_indiretos(indiretos)
-    res_formatted = _bet_extract_resultado(resultado)
+    res_formatted = _bet_extract_resultado(canonical)
     return {
         "03_equipes_e_alocacao": {
             "agregados": {"custo_direto_total_equipes": round(custo_direto_total, 2)},
@@ -170,35 +174,39 @@ def _vpi_partition_ref(ref_planej: list) -> tuple[list, list]:
 
 
 def _vpi_build_checkpoints(e4: dict, e6: dict) -> list:
-    """Builds pipeline integrity checkpoints for stages 04->06."""
+    """Checkpoints de integridade 04→06 sobre a consolidação exata (#221).
 
-    def _f(v: object) -> float:
-        return _safe_float(v)
-
+    1. O subtotal sem BDI do planejamento (04) bate com o benchmark de catálogo exato (06).
+    2. As camadas exatas fecham o preço: custo + overhead + lucro + tributos = preço.
+    Uma consolidação não avaliada (ou gravada antes do financeiro exato) gera
+    checkpoints NAO_AVALIADO, sem número.
+    """
+    if e6.get("financeiro_exato") != "AVALIADO":
+        motivos = e6.get("motivos") or [
+            "Consolidação gravada antes do financeiro exato: sem benchmark de catálogo nem camadas exatas."
+        ]
+        return [
+            {"checkpoint": nome, "status": "NAO_AVALIADO", "motivos": motivos}
+            for nome in ("04 \u2192 06 (catálogo sem BDI)", "06 (camadas fecham o preço)")
+        ]
+    e4_total = Fraction(str(_safe_float(e4.get("subtotal_sem_bdi_total"))))
+    catalogo = Fraction(e6["catalog_benchmark"])
+    layers = e6.get("layers") or {}
+    soma = sum((Fraction(layers[k]) for k in ("cost", "overhead", "profit", "taxes")), Fraction(0))
+    preco = Fraction(e6["price"])
     return [
         {
-            "checkpoint": "04 \u2192 06 (venda sem BDI)",
-            "e4_valor": round(_f(e4.get("subtotal_sem_bdi_total")), 2),
-            "e6_valor": round(_f(e6.get("venda", {}).get("total_sem_bdi")), 2),
-            "delta": round(_f(e6.get("venda", {}).get("total_sem_bdi")) - _f(e4.get("subtotal_sem_bdi_total")), 2),
-            "status": "OK"
-            if abs(_f(e6.get("venda", {}).get("total_sem_bdi")) - _f(e4.get("subtotal_sem_bdi_total"))) < 0.05
-            else "DIVERGENTE",
+            "checkpoint": "04 \u2192 06 (catálogo sem BDI)",
+            "e4_valor": round(float(e4_total), 2),
+            "e6_catalogo_exato": e6["catalog_benchmark"],
+            "delta_exato": str(catalogo - e4_total),
+            "status": "OK" if abs(catalogo - e4_total) < Fraction(5, 100) else "DIVERGENTE",
         },
         {
-            "checkpoint": "04 \u2192 06 (venda com BDI = direto+indireto)",
-            "e4_direto_com_bdi": round(_f(e4.get("subtotal_com_bdi_total")), 2),
-            "e6_total_com_bdi": round(_f(e6.get("venda", {}).get("total_com_bdi")), 2),
-            "e6_total_custo_plus_catalogo": round(_f(e6.get("venda", {}).get("total_custo_plus_catalogo")), 2),
-            "delta_indireto_adicionado": round(
-                _f(e6.get("venda", {}).get("total_com_bdi")) - _f(e4.get("subtotal_com_bdi_total")), 2
-            ),
-            "status": "OK"
-            if abs(
-                _f(e6.get("venda", {}).get("total_com_bdi")) - _f(e6.get("venda", {}).get("total_custo_plus_catalogo"))
-            )
-            < 0.05
-            else "DIVERGENTE",
+            "checkpoint": "06 (camadas fecham o preço)",
+            "soma_camadas_exata": str(soma),
+            "preco_exato": e6["price"],
+            "status": "OK" if soma == preco else "DIVERGENTE",
         },
     ]
 
@@ -242,10 +250,10 @@ def _vpi_build_output(
                 "categorias": list((e5.get("por_categoria") or {}).keys()),
             },
             "06_consolidacao": {
-                "venda_total_sem_bdi": e6.get("venda", {}).get("total_sem_bdi"),
-                "venda_total_com_bdi": e6.get("venda", {}).get("total_com_bdi"),
-                "custo_total": e6.get("custo", {}).get("total"),
-                "margem_pct": e6.get("margem_pct"),
+                "financeiro_exato": e6.get("financeiro_exato", "NAO_AVALIADO"),
+                "catalogo_exato": e6.get("catalog_benchmark"),
+                "preco_exato": e6.get("price"),
+                "custo_total_exato": (e6.get("cost") or {}).get("total"),
             },
         },
         "validacoes_fechamento": checkpoints,

@@ -63,7 +63,7 @@ class DisparityAnalysis:
     total_planej_direto_com_bdi: float = 0.0
     total_planej_indireto: float = 0.0
     total_canonical_direto: float = 0.0
-    total_canonical_indireto: float = 0.0
+    total_canonical_indireto: float | None = None  # #221: indireto exato; None = não avaliado
     # Disparidades
     disparidades: list[dict[str, Any]] = field(default_factory=list)
 
@@ -171,6 +171,17 @@ def _parse_valor(valor_str: str | None) -> float:
         return 0.0
 
 
+def _linhas_indireto(analise: DisparityAnalysis) -> list[str]:
+    """Linhas do indireto canônico: exato (aproximado p/ exibição) ou não avaliado (#221)."""
+    if analise.total_canonical_indireto is None:
+        return ["  Canonical Indireto:               não avaliado (sem financeiro exato)"]
+    return [
+        f"  Canonical Indireto:               R$ {analise.total_canonical_indireto:,.2f}",
+        f"  Delta Indireto:                   R$ "
+        f"{analise.total_canonical_indireto - analise.total_planej_indireto:,.2f}",
+    ]
+
+
 class ReconciliadorPlanejamento:
     """Reconcilia planejamento.txt com canonical model."""
 
@@ -204,17 +215,16 @@ class ReconciliadorPlanejamento:
             )
             analise.total_canonical_direto += eq.custo_total * n_base
 
-        # Indiretos (do resultado)
-        if self.canonical.resultado:
-            custo = self.canonical.resultado.custo
-            if custo:
-                analise.total_canonical_indireto = (
-                    (custo.indireto_adm or 0.0)
-                    + (custo.indireto_top or 0.0)
-                    + (custo.indireto_lab or 0.0)
-                    + (custo.indireto_qsms or 0.0)
-                    + (custo.indireto_mob or 0.0)
-                )
+        # Indiretos: custo indireto exato da visão financeira (#221); sem visão avaliada, None.
+        from concilium.application.scheduling.exact_financial_view import (
+            AVALIADO,
+            build_exact_financial_view,
+            display_float,
+        )
+
+        view = build_exact_financial_view(self.canonical)
+        if view.get("status") == AVALIADO:
+            analise.total_canonical_indireto = display_float((view.get("cost") or {}).get("indirect"))
 
     @staticmethod
     def _disparidade_ambos(item_id: str, planej: CustoPlanejamento, canon: float) -> dict[str, Any] | None:
@@ -317,9 +327,7 @@ def gerar_relatorio_reconciliacao(analise: DisparityAnalysis) -> str:
         f"{analise.total_canonical_direto - analise.total_planej_direto_com_bdi:,.2f}",
         "",
         f"  Planejamento Indireto:            R$ {analise.total_planej_indireto:,.2f}",
-        f"  Canonical Indireto:               R$ {analise.total_canonical_indireto:,.2f}",
-        f"  Delta Indireto:                   R$ "
-        f"{analise.total_canonical_indireto - analise.total_planej_indireto:,.2f}",
+        *_linhas_indireto(analise),
         "",
         "[DISPARIDADES CRÍTICAS]",
     ]

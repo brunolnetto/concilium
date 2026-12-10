@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,45 @@ class Answer:
     pergunta: str
     status: str
     evidencia: dict
+
+
+# #221 Q17: o lado Concilium das perguntas financeiras (Q2, Q4, Q6) vem só da visão
+# financeira exata; a referência (orçamento externo) é lida como decimal exato. Sem
+# visão exata avaliada, a pergunta fica NAO_AVALIADO. Não há comparação de margem.
+_EXACT_TOL = Fraction(str(_TOL))
+_EXACT_REL_TOL = Fraction(1, 1000)
+
+
+def _exact_view(cur: dict[str, Any]) -> dict[str, Any]:
+    from concilium.application.scheduling.exact_financial_view import build_exact_financial_view
+
+    return build_exact_financial_view(cur)
+
+
+def _ref_exact(value: float) -> Fraction:
+    return Fraction(str(value))
+
+
+def _close_exact(ref_val: Fraction, cur_val: Fraction) -> bool:
+    limit = max(_EXACT_TOL, _EXACT_REL_TOL * max(abs(ref_val), abs(cur_val), Fraction(1)))
+    return abs(cur_val - ref_val) <= limit
+
+
+def _not_evaluated_answer(pergunta: str, view: dict[str, Any]) -> Answer:
+    from concilium.application.scheduling.exact_financial_view import reason_lines
+
+    return Answer(pergunta=pergunta, status="NAO_AVALIADO", evidencia={"motivos": reason_lines(view)})
+
+
+def _compare_exact(pergunta: str, ref_val: float, cur_exact: str | None, view: dict[str, Any]) -> Answer:
+    if view.get("status") != "AVALIADO" or cur_exact is None:
+        return _not_evaluated_answer(pergunta, view)
+    ref_q, cur_q = _ref_exact(ref_val), Fraction(cur_exact)
+    return Answer(
+        pergunta=pergunta,
+        status="PASSA" if _close_exact(ref_q, cur_q) else "FALHA",
+        evidencia={"ref": ref_val, "concilium_exato": cur_exact, "delta_exato": str(cur_q - ref_q)},
+    )
 
 
 def _aq1_resolve_ref_equipes(ref: dict) -> list:
@@ -75,25 +115,14 @@ def _resolve_ref_custo_direto(ref_resultado: dict[str, Any], ref_confronto: dict
     return ref_cd
 
 
-def _resolve_cur_custo_direto(cur_res: dict[str, Any]) -> float:
-    custo = cur_res.get("custo") or {}
-    cur_cd = _norm_float(custo.get("direto_equipes"))
-    if cur_cd == 0:
-        cur_cd = _norm_float(cur_res.get("custo_direto_total_equipes"))
-    return cur_cd
-
-
 def _audit_q2_custo_direto(ref: dict[str, Any], cur: dict[str, Any]) -> Answer:
     """Q2: Custo direto (catálogo vs referência) igual?"""
     ref_resultado = (ref.get("resultado") or {}).get("canonical") or (ref.get("resultado") or {})
     ref_confronto = _get_ref_confronto(ref)
     ref_cd = _resolve_ref_custo_direto(ref_resultado, ref_confronto)
-    cur_cd = _resolve_cur_custo_direto(cur.get("resultado") or {})
-    delta_cd = round(cur_cd - ref_cd, 2)
-    return Answer(
-        pergunta="2) Custo direto (catálogo vs referência) igual?",
-        status="PASSA" if _is_close(ref_cd, cur_cd) else "FALHA",
-        evidencia={"ref": ref_cd, "concilium_catalogo": cur_cd, "delta": delta_cd},
+    view = _exact_view(cur)
+    return _compare_exact(
+        "2) Custo direto (catálogo vs referência) igual?", ref_cd, view.get("catalog_benchmark"), view
     )
 
 
@@ -162,26 +191,14 @@ def _aq4_resolve_ref_resultado(ref: dict) -> dict:
     return (ref.get("resultado") or {}).get("canonical") or (ref.get("resultado") or {})
 
 
-def _aq4_indireto_fallback(cur: dict) -> float:
-    """Soma indiretos por prefixo de chave quando campo direto nao existe."""
-    return _norm_float(
-        sum(v for k, v in ((cur.get("resultado") or {}).get("custo") or {}).items() if str(k).startswith("indireto_"))
-    )
-
-
 def _audit_q4_indiretos(ref: dict[str, Any], cur: dict[str, Any]) -> Answer:
     """Q4: Indiretos aplicados corretamente?"""
     ref_resultado = _aq4_resolve_ref_resultado(ref)
     ref_confronto = _get_ref_confronto(ref)
     ref_ind = _resolve_ref_indireto(ref_resultado, ref_confronto)
-    cur_ind = _norm_float((cur.get("resultado") or {}).get("custo_indireto_total"))
-    if cur_ind == 0:
-        cur_ind = _aq4_indireto_fallback(cur)
-    delta_ind = round(cur_ind - ref_ind, 2)
-    return Answer(
-        pergunta="4) Indiretos aplicados corretamente?",
-        status="PASSA" if _is_close(ref_ind, cur_ind) else "FALHA",
-        evidencia={"ref": ref_ind, "concilium": cur_ind, "delta": delta_ind},
+    view = _exact_view(cur)
+    return _compare_exact(
+        "4) Indiretos aplicados corretamente?", ref_ind, (view.get("cost") or {}).get("indirect"), view
     )
 
 
@@ -237,61 +254,48 @@ def _audit_q5_ponto_equilibrio(ref: dict[str, Any], cur: dict[str, Any]) -> Answ
     )
 
 
-def _brt_preco_venda_triple(ref_resultado: dict, ref_confronto: dict, cur_res: dict) -> tuple:
-    """Resolve (ref_preco_venda, cur_preco_venda) de fontes alternativas."""
-    ref_pv = _norm_float(
+def _ref_preco_venda(ref_resultado: dict, ref_confronto: dict) -> float:
+    return _norm_float(
         ref_confronto.get("preco_venda")
         or ref_resultado.get("preco_venda_total")
         or (ref_resultado.get("venda") or {}).get("total_com_bdi")
     )
-    cur_pv = _norm_float(
-        cur_res.get("preco_venda_total")
-        or (cur_res.get("venda") or {}).get("total_custo_plus_catalogo")
-        or (cur_res.get("venda") or {}).get("total_com_bdi")
-    )
-    return ref_pv, cur_pv
 
 
-def _brt_custo_triple(ref_resultado: dict, ref_confronto: dict, cur_res: dict) -> tuple:
-    """Resolve (ref_custo_total, cur_custo_total) de fontes alternativas."""
-    ref_ct = _norm_float(
+def _ref_custo_total(ref_resultado: dict, ref_confronto: dict) -> float:
+    return _norm_float(
         ref_confronto.get("custo_total")
         or ref_resultado.get("custo_total")
         or (ref_resultado.get("custo") or {}).get("total")
     )
-    cur_ct = _norm_float(cur_res.get("custo_total") or (cur_res.get("custo") or {}).get("total"))
-    return ref_ct, cur_ct
-
-
-def _build_resultado_triples(
-    ref_resultado: dict[str, Any], ref_confronto: dict[str, Any], cur_res: dict[str, Any]
-) -> dict[str, tuple[float, float]]:
-    ref_pv = _norm_float(ref_confronto.get("preco_venda"))
-    ref_ct = _norm_float(ref_confronto.get("custo_total"))
-    margem_ref_derived = (ref_pv - ref_ct) / ref_pv if ref_pv > 0 else 0.0
-    return {
-        "preco_venda_total": _brt_preco_venda_triple(ref_resultado, ref_confronto, cur_res),
-        "custo_total": _brt_custo_triple(ref_resultado, ref_confronto, cur_res),
-        "margem_bruta": (
-            _norm_float(ref_resultado.get("margem_bruta") or ref_resultado.get("margem_pct") or margem_ref_derived),
-            _norm_float(cur_res.get("margem_bruta") or cur_res.get("margem_pct")),
-        ),
-    }
 
 
 def _audit_q6_resultado(ref: dict[str, Any], cur: dict[str, Any]) -> Answer:
-    """Q6: Resultado final (venda, custo, margem) coincide?"""
+    """Q6: Resultado final (preço e custo total exatos) coincide com a referência?
+
+    #221: a margem saiu da pergunta — (P − C)/P não é critério do produto.
+    """
+    pergunta = "6) Resultado final coincide?"
+    view = _exact_view(cur)
+    if view.get("status") != "AVALIADO":
+        return _not_evaluated_answer(pergunta, view)
     ref_resultado = (ref.get("resultado") or {}).get("canonical") or (ref.get("resultado") or {})
     ref_confronto = _get_ref_confronto(ref)
-    cur_res = cur.get("resultado") or {}
-    triples = _build_resultado_triples(ref_resultado, ref_confronto, cur_res)
-    deltas_6 = {k: round(cv - rv, 2) for k, (rv, cv) in triples.items()}
-    ok_6 = all(_is_close(rv, cv) for rv, cv in triples.values())
-    return Answer(
-        pergunta="6) Resultado final coincide?",
-        status="PASSA" if ok_6 else "FALHA",
-        evidencia={"deltas": deltas_6},
-    )
+    pares = {
+        "preco_venda_total": (_ref_preco_venda(ref_resultado, ref_confronto), view.get("price")),
+        "custo_total": (_ref_custo_total(ref_resultado, ref_confronto), (view.get("cost") or {}).get("total")),
+    }
+    deltas: dict[str, str | None] = {}
+    ok = True
+    for nome, (ref_val, cur_exact) in pares.items():
+        if cur_exact is None:
+            deltas[nome] = None
+            ok = False
+            continue
+        ref_q, cur_q = _ref_exact(ref_val), Fraction(cur_exact)
+        deltas[nome] = str(cur_q - ref_q)
+        ok = ok and _close_exact(ref_q, cur_q)
+    return Answer(pergunta=pergunta, status="PASSA" if ok else "FALHA", evidencia={"deltas_exatos": deltas})
 
 
 def _resolve_ref_path(data_dir: Path, slug: str) -> Path:
@@ -331,6 +335,7 @@ def _build_resumo(answers: list[Answer]) -> dict[str, int]:
         "passa": sum(1 for a in answers if a.status == "PASSA"),
         "falha": sum(1 for a in answers if a.status == "FALHA"),
         "na": sum(1 for a in answers if a.status == "N/A"),
+        "nao_avaliado": sum(1 for a in answers if a.status == "NAO_AVALIADO"),
         "total": len(answers),
     }
 

@@ -459,20 +459,21 @@ class TestExtractEntry:
         assert entry.makespan_weeks is None
         assert entry.quality_score is None
 
-    def test_extracts_cost_total(self):
-        custo = SimpleNamespace(total=250_000.0)
-        resultado = SimpleNamespace(custo=custo)
-        canonical = SimpleNamespace(resultado=resultado)
-        entry = AlgorithmComparisonRunner._extract_entry("CP-SAT", "v1", canonical)
-        assert entry.cost_total == 250_000.0
+    def test_extracts_exact_cost_total_not_the_legacy_one(self):
+        """#221: display float of the exact view's cost.total (51/2); legacy custo.total ignored."""
+        from tests.support.exact_financial import canonical as exact_canonical
+        from tests.support.exact_financial import evaluated_resultado
 
-    def test_cost_total_as_integer_gets_converted_to_float(self):
-        custo = SimpleNamespace(total=100000)
-        resultado = SimpleNamespace(custo=custo)
-        canonical = SimpleNamespace(resultado=resultado)
-        entry = AlgorithmComparisonRunner._extract_entry("CP-SAT", "v1", canonical)
+        model = exact_canonical(evaluated_resultado(legacy={"custo": SimpleNamespace(total=250_000.0)}))
+        entry = AlgorithmComparisonRunner._extract_entry("CP-SAT", "v1", model)
         assert isinstance(entry.cost_total, float)
-        assert entry.cost_total == 100_000.0
+        assert entry.cost_total == 25.5
+
+    def test_legacy_cost_without_exact_view_is_not_reported(self):
+        custo = SimpleNamespace(total=100000)
+        canonical = SimpleNamespace(resultado=SimpleNamespace(custo=custo))
+        entry = AlgorithmComparisonRunner._extract_entry("CP-SAT", "v1", canonical)
+        assert entry.cost_total is None
 
     def test_resultado_none_skips_cost(self):
         canonical = SimpleNamespace(resultado=None)
@@ -525,7 +526,7 @@ class TestExtractEntry:
         assert entry.makespan_weeks == 12
         assert entry.quality_score == 0.9
         assert entry.is_feasible is True
-        assert entry.cost_total == 500_000.0
+        assert entry.cost_total is None  # no exact view; legacy custo.total is never read (#221)
         assert entry.mob_cost == 3_000.0
         assert entry.error is None
 
