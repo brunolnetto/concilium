@@ -283,6 +283,9 @@ class Resultado(BaseModel):
     pricing_authority: str = "P21_C_PRICING_GATES_NOT_EVALUATED"
     # P23-B: exact P20 source journal used to produce the pricing result.
     p20_financial_reconciliation: dict[str, object] | None = None
+    # P23 N22 (#255): exact per-item catalog envelope C^cat_i whose total is the
+    # catalog benchmark; persisted only with the P21 pricing diagnostics.
+    catalog_envelope: dict[str, Any] | None = None
 
 
 # ── Fase 2: Resource Binding ──────────────────────────────────────────────

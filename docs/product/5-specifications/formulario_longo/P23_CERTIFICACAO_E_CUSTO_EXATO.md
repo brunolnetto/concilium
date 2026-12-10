@@ -183,7 +183,7 @@ Evidência: oráculo `missing_contract_terms` (`not_evaluated_reason_reference.p
 
 ## N12 — resultado só com a evidência exata; análises legadas não avaliadas (#223)
 
-**N12.1 — estado do resultado.** O resultado financeiro (`Resultado`) é exclusivamente a evidência exata do P21 (`pricing_diagnostics`, `pricing_gates`, `markup_layers`, `pricing_authority`, `p20_financial_reconciliation`, prévia P11, validações) mais o estado explícito `financeiro_exato`:
+**N12.1 — estado do resultado.** O resultado financeiro (`Resultado`) é exclusivamente a evidência exata do P21 (`pricing_diagnostics`, `pricing_gates`, `markup_layers`, `pricing_authority`, `p20_financial_reconciliation`, `catalog_envelope` (N22), prévia P11, validações) mais o estado explícito `financeiro_exato`:
 
 | `pricing_diagnostics` | `financeiro_exato` | `motivo_nao_avaliado` |
 |---|---|---|
@@ -374,3 +374,13 @@ O Skill 07 classifica as atividades em `A+`/`A`/`B`/`C` sobre o custo exato por 
 
 Evidência: oráculo `cost_criticality_reference.py` e vetor `economic_cost_criticality_v1.json`; paridade com o Skill 07 e E2E ouro.
 
+
+## N22 — envelope de catálogo por item persistido (#255)
+
+O envelope de catálogo de N2 é calculado por item da EAP (`C^cat_i = C_i^{cat,K} + C_i^{cat,V}`, com `C_i^{cat,K} = Q_i γ_i^K / ρ_i` e `C_i^{cat,V} = Q_i Σ_g κ_g^{out} p_g`), mas só o total `catalog_benchmark` era persistido. É a base de catálogo das análises por item (#227).
+
+**N22.1 — persistência.** Quando o diagnóstico de preço do P21 é produzido, o resultado persiste `catalog_envelope = {schema: "concilium.catalog-envelope.v1", fingerprint, total, itens}`. Cada item é `{item, contratual, consumivel, total}` em racionais exatos, na ordem da EAP; `fingerprint` é o SHA-256 do JSON canônico (chaves ordenadas, separadores `,` e `:`) de `{schema, activities: [{id, K, V}], total}` com os itens nessa ordem — a mesma impressão digital do envelope em N2. Sem diagnóstico de preço, `catalog_envelope` é nulo.
+
+**N22.2 — leitura.** O envelope por item é `AVALIADO` somente se o resultado exato está `AVALIADO` (N12.1) e o envelope persistido é coerente: esquema exato; ao menos um item; identificadores não vazios e sem repetição; valores não negativos; `contratual + consumivel = total` em cada item; `Σ total_i = total = pricing_diagnostics.catalog_benchmark`; e a impressão digital recalculada igual à persistida. Sem envelope persistido é `NOT_EVALUATED` com `ENVELOPE_AUSENTE`; com o resultado exato não avaliado, com os motivos de N11; qualquer incoerência é `NOT_EVALUATED` com `ENVELOPE_INCOERENTE` (o detalhe nomeia a condição), sem número algum.
+
+Evidência: oráculo `catalog_envelope_items_reference.py` e vetor `economic_catalog_envelope_items_v1.json`; paridade com o leitor e E2E ouro (os itens persistidos são os do oráculo independente de N2, `catalog_envelope_reference.py`, sobre os registros de catálogo do cenário).

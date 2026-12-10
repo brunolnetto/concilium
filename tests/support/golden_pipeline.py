@@ -166,6 +166,11 @@ def wetter_climate(snapshot: dict[str, Any], extra_days: int = 1) -> dict[str, A
 
 def oracle_c_cat(spec: dict[str, Any]) -> str:
     """C^cat from the raw catalog records with the independent stdlib oracle."""
+    return oracle_c_cat_envelope(spec)["total"]
+
+
+def oracle_c_cat_envelope(spec: dict[str, Any]) -> dict[str, Any]:
+    """Per-item C^cat_i (K, V, total) and the total, with the independent stdlib oracle."""
     records = catalog(spec)
     cpus = {c["codigo"]: c for c in records["cpus"]}
     productions = {p["id"]: p for p in records["producoes"]}
@@ -225,4 +230,4 @@ def oracle_c_cat(spec: dict[str, Any]) -> str:
             "activities": activities,
         }
     }
-    return evaluate_catalog_envelope(case)["total"]
+    return evaluate_catalog_envelope(case)

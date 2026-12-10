@@ -53,6 +53,23 @@ class CatalogCostEnvelope:
     def total(self) -> Fraction:
         return sum((a.total for a in self.activities), Fraction(0))
 
+    def persisted(self) -> dict[str, object]:
+        """The per-item envelope persisted on the result (P23 N22.1, #255), in EAP order."""
+        return {
+            "schema": "concilium.catalog-envelope.v1",
+            "fingerprint": self.fingerprint(),
+            "total": str(self.total),
+            "itens": [
+                {
+                    "item": a.activity_id,
+                    "contratual": str(a.contractual),
+                    "consumivel": str(a.consumable),
+                    "total": str(a.total),
+                }
+                for a in self.activities
+            ],
+        }
+
     def fingerprint(self) -> str:
         payload = {
             "schema": "concilium.catalog-envelope.v1",

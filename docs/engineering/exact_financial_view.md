@@ -403,3 +403,16 @@ motivos (o caminho crítico físico continua). Nenhum custo de equipe legado (`c
 sem ele (classificado sobre o custo legado) é descartado na leitura. O `RelatorioCriticidade`
 do Skill09 passa a ser montado das `atividades` do relatório exato (antes procurava um campo
 `itens` inexistente e saía sempre vazio), com a participação exata ao lado da exibição.
+
+## Envelope de catálogo por item (#255, W4)
+
+O diagnóstico de preço do P21 grava em `resultado.catalog_envelope` o envelope de catálogo
+de N2 por item da EAP (`C^cat_i`: contratual `Q·γ^K/ρ` e consumível `Q·Σκ·p`), na ordem da
+EAP, com a impressão digital do envelope (P23 N22). Só é gravado o envelope derivado do
+catálogo resolvido cujo total é o `catalog_benchmark`; quando o preço não é avaliado o
+campo é limpo. `application/scheduling/exact_catalog_envelope.read_catalog_envelope` lê o
+envelope e o devolve só se o resultado exato está avaliado e o envelope fecha: cada item
+soma contratual + consumível, a soma dos itens é o total, o total é o benchmark e a
+impressão digital recalculada confere. Caso contrário, `NOT_EVALUATED` com
+`ENVELOPE_AUSENTE` ou `ENVELOPE_INCOERENTE`, sem número. É a base de catálogo das análises
+por item do #227; nenhum consumidor muda neste passo.

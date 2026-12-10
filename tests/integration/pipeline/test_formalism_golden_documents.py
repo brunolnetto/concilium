@@ -29,7 +29,7 @@ from typing import Any
 import pytest
 
 from concilium.application.scheduling.exact_financial_document import resultado_section
-from tests.support.golden_pipeline import load_canonical, run, scenario
+from tests.support.golden_pipeline import load_canonical, oracle_c_cat_envelope, run, scenario
 
 pytestmark = pytest.mark.slow
 
@@ -55,6 +55,7 @@ def golden(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFact
         "price": Fraction(observed["PRICE_PRESENT"]["operational_price"]),
         "cost": Fraction(observed["FINANCIAL_COST_RECONCILIATION"]["total"]),
         "share": Fraction(observed["PROFITABILITY"]["profit_layer_share"]),
+        "scenario": request.param,
     }
 
 
@@ -382,3 +383,20 @@ def test_cost_criticality_is_exact(golden: dict[str, Any]) -> None:
     again = skill07._build_cost_criticality_report(scrambled, timings, proj_dur)
     assert [(p.atividade_id, p.classe) for p in again.atividades] == [(p.atividade_id, p.classe)
                                                                       for p in report.atividades]
+
+
+def test_catalog_envelope_per_item_is_persisted_and_exact(golden: dict[str, Any]) -> None:
+    """#255 (P23 N22): the result persists C^cat_i per EAP item; the reader closes it with the
+    catalog benchmark, and every item equals the independent N2 oracle on the scenario's
+    raw catalog records."""
+    from concilium.application.scheduling.exact_catalog_envelope import read_catalog_envelope
+
+    canonical = golden["canonical"]
+    envelope = read_catalog_envelope(canonical)
+    assert envelope["status"] == "AVALIADO", envelope.get("motivos")
+    oracle = oracle_c_cat_envelope(scenario(golden["scenario"]))
+    assert envelope["total"] == oracle["total"]
+    assert {i["item"]: (i["contratual"], i["consumivel"], i["total"]) for i in envelope["itens"]} == {
+        item: (v["K"], v["V"], v["total"]) for item, v in oracle["activities"].items()
+    }
+    assert [i["item"] for i in envelope["itens"]] == [e.item_id for e in canonical.eap]
