@@ -54,44 +54,6 @@ class TestInputsMixin:
         result = mixin._apply_runtime_defaults("01-escopo-e-eap", proj, ctx, {})
         assert result["regime_trabalho"]["dias_semana"] == 5
 
-    def test_apply_runtime_defaults_skill05_encargos(self):
-        mixin = self._make_mixin()
-        mixin.load_jurisdicao = MagicMock(
-            return_value={"motor_encargos_sociais": {"percentual_horista": 1.777, "percentual_mensalista": 1.06}}
-        )
-        proj = self._make_project()
-        ctx = self._make_contexto()
-        result = mixin._apply_runtime_defaults("05-equipes-e-alocacao", proj, ctx, {})
-        assert result["percentual_encargos"] == 1.777
-        assert result["percentual_encargos_mensalista"] == 1.06
-
-    def test_apply_runtime_defaults_skill05_encargos_all_none_skips_fields(self):
-        """Branches 59->61, 61->63: horista e mensalista None → nenhum campo setado."""
-        mixin = self._make_mixin()
-        mixin.load_jurisdicao = MagicMock(return_value={"motor_encargos_sociais": {}})
-        proj = self._make_project()
-        ctx = self._make_contexto()
-        result = mixin._apply_runtime_defaults("05-equipes-e-alocacao", proj, ctx, {})
-        assert "percentual_encargos" not in result
-        assert "percentual_encargos_mensalista" not in result
-        assert "percentual_encargos_pj" not in result
-
-    def test_apply_runtime_defaults_skill05_encargos_pj_present(self):
-        """Linha 64: percentual_pj presente → percentual_encargos_pj setado."""
-        mixin = self._make_mixin()
-        mixin.load_jurisdicao = MagicMock(
-            return_value={
-                "motor_encargos_sociais": {
-                    "percentual_horista": 1.5,
-                    "percentual_pj": 1.11,
-                }
-            }
-        )
-        proj = self._make_project()
-        ctx = self._make_contexto()
-        result = mixin._apply_runtime_defaults("05-equipes-e-alocacao", proj, ctx, {})
-        assert result["percentual_encargos_pj"] == 1.11
-
     def test_apply_runtime_defaults_skill06_sem_motor_tributario_nao_seta_campo(self):
         """Jurisdição sem motor_tributario_bdi (ex.: config antiga) não injeta o campo
         — regressão zero, cai para DEFAULT_BDI_TABELA como hoje."""
@@ -212,5 +174,15 @@ class TestInputsMixin:
         assert "canonical_in" in result
         assert "inputs" in result
         assert "catalogo" in result
+
+    def test_skill05_gets_no_encargos_defaults(self):
+        """#234 (D11): nenhum default de encargos é injetado na Skill 05 (nada os lê)."""
+        mixin = self._make_mixin()
+        mixin.load_jurisdicao = MagicMock(
+            return_value={"motor_encargos_sociais": {"percentual_horista": 1.777, "percentual_mensalista": 1.06}}
+        )
+        result = mixin._apply_runtime_defaults("05-equipes-e-alocacao", self._make_project(), self._make_contexto(), {})
+        assert not any(k.startswith("percentual_encargos") for k in result)
+        mixin.load_jurisdicao.assert_not_called()
 
 

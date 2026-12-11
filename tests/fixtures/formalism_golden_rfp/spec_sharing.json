@@ -159,56 +159,47 @@
     {
      "id": "EQ-USINA-SOLOS-300TH",
      "nome": "EQ-USINA-SOLOS-300TH",
-     "categoria": "EQUIPAMENTO",
-     "custo_unitario_dia": 0
+     "categoria": "EQUIPAMENTO"
     },
     {
      "id": "EQ-CARREG-PNEUS-340M3",
      "nome": "EQ-CARREG-PNEUS-340M3",
-     "categoria": "EQUIPAMENTO",
-     "custo_unitario_dia": 0
+     "categoria": "EQUIPAMENTO"
     },
     {
      "id": "EQ-GERADOR-113KVA",
      "nome": "EQ-GERADOR-113KVA",
-     "categoria": "EQUIPAMENTO",
-     "custo_unitario_dia": 0
+     "categoria": "EQUIPAMENTO"
     },
     {
      "id": "EQ-USINA-ASFALTO-GRAV-120TH",
      "nome": "EQ-USINA-ASFALTO-GRAV-120TH",
-     "categoria": "EQUIPAMENTO",
-     "custo_unitario_dia": 0
+     "categoria": "EQUIPAMENTO"
     },
     {
      "id": "EQ-GERADOR-456KVA",
      "nome": "EQ-GERADOR-456KVA",
-     "categoria": "EQUIPAMENTO",
-     "custo_unitario_dia": 0
+     "categoria": "EQUIPAMENTO"
     },
     {
      "id": "EQ-CARREG-PNEUS-172M3",
      "nome": "EQ-CARREG-PNEUS-172M3",
-     "categoria": "EQUIPAMENTO",
-     "custo_unitario_dia": 0
+     "categoria": "EQUIPAMENTO"
     },
     {
      "id": "EQ-TANQUE-ASFALTO-30000L",
      "nome": "EQ-TANQUE-ASFALTO-30000L",
-     "categoria": "EQUIPAMENTO",
-     "custo_unitario_dia": 0
+     "categoria": "EQUIPAMENTO"
     },
     {
      "id": "EQ-AQUECEDOR-FLUIDO-12KW",
      "nome": "EQ-AQUECEDOR-FLUIDO-12KW",
-     "categoria": "EQUIPAMENTO",
-     "custo_unitario_dia": 0
+     "categoria": "EQUIPAMENTO"
     },
     {
      "id": "MO-SERVENTE-USINA-H",
      "nome": "MO-SERVENTE-USINA-H",
-     "categoria": "EQUIPE",
-     "custo_unitario_dia": 0
+     "categoria": "EQUIPE"
     }
    ],
    "pool_inicial": [
