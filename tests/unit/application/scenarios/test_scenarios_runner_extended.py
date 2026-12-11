@@ -149,7 +149,7 @@ class TestExtractMetricas:
 
 class TestDeltaHelpers:
     def testapply_custo_delta_composicao_customizada(self):
-        """apply_custo_delta adjusts salario_base and custo_mensal in composicao_customizada."""
+        """P23 N49 (#234): apply_custo_delta leaves the custom composition untouched (Skill 05 has no money)."""
         inputs = {
             "composicao_customizada": {
                 "item-01": {
@@ -161,8 +161,8 @@ class TestDeltaHelpers:
         result = apply_custo_delta(inputs, 1.10)
         funcao = result["composicao_customizada"]["item-01"]["funcoes"][0]
         equip = result["composicao_customizada"]["item-01"]["equipamentos"][0]
-        assert funcao["salario_base"] == pytest.approx(1100.0, rel=1e-4)
-        assert equip["custo_mensal"] == pytest.approx(5500.0, rel=1e-4)
+        assert funcao["salario_base"] == 1000.0
+        assert equip["custo_mensal"] == 5000.0
 
     def testapply_custo_delta_custo_km(self):
         """apply_custo_delta adjusts custo_km."""

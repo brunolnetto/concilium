@@ -59,11 +59,6 @@ class TestProjectionHelpers:
         ok, totals = _accumulate_planejamento(planej)
         assert isinstance(totals, dict)
 
-    def test_accumulate_equipes_empty(self):
-        from concilium.application.benchmarks.report.projection import TotaisDiretosEquipes, _accumulate_equipes
-
-        result = _accumulate_equipes([])
-        assert isinstance(result, TotaisDiretosEquipes)
 
     def test_build_breakdown_indireto(self):
         from concilium.application.benchmarks.report.projection import _build_breakdown_indireto
@@ -77,18 +72,3 @@ class TestProjectionHelpers:
         result = _build_breakdown_indireto(custo, 18500.0)
         assert isinstance(result, dict)
 
-    def test_build_breakdown_direto_equipes(self):
-        from concilium.application.benchmarks.report.projection import (
-            TotaisDiretosEquipes,
-            _build_breakdown_direto_equipes,
-        )
-
-        totals = TotaisDiretosEquipes(
-            mao_obra=60000.0,
-            equipamentos=30000.0,
-            diesel=10000.0,
-            materiais=5000.0,
-            total=105000.0,
-        )
-        result = _build_breakdown_direto_equipes(totals)
-        assert isinstance(result, dict)

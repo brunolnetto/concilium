@@ -35,8 +35,6 @@ def _run_skill05(contrato: RecursoContrato, roster_raw: list[dict] | None) -> li
     )()
     with (
         patch.object(_SKILL_MOD, "_build_dimensionamento", return_value=[]),
-        patch.object(_SKILL_MOD, "_resolve_planejamento_maps", return_value=({}, {})),
-        patch.object(_SKILL_MOD, "_aplicar_reconciliacao_planejamento", return_value=None),
         patch.object(_SKILL_MOD, "_build_pool_setup", return_value=({}, {}, {})),
         patch.object(_SKILL_MOD, "_resolve_rcpsp_spec", return_value=({"algo": "cp_sat"}, False)),
         patch.object(_SKILL_MOD, "_processar_pool_contratos", return_value=([contrato], [])),

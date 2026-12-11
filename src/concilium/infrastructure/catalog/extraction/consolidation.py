@@ -65,11 +65,7 @@ def consolidate_reference(slug: str, root: Path | None = None) -> dict[str, Any]
             "nome": eq.get("nome"),
             "funcoes": eq.get("funcoes") or [],
             "equipamentos": eq.get("equipamentos") or [],
-            "custo_total": eq.get("custo_total"),
-            "custo_mao_obra_mensal": eq.get("custo_mao_obra_mensal"),
-            "custo_equipamentos_mensal": eq.get("custo_equipamentos_mensal"),
-            "custo_combustivel_total_mensal": eq.get("custo_combustivel_total_mensal"),
-            "custo_material_mensal": eq.get("custo_material_mensal"),
+            # #234 (P23 N49): a equipe não carrega dinheiro.
             "quantitativo": eq.get("quantitativo"),
         }
         for eq in (canonical.get("equipes_diretas") or [])

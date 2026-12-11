@@ -23,6 +23,7 @@ from concilium.domain.models.canonical import (
     RegimeTrabalho,
 )
 from tests.reference_formalism.pool_contract_money_reference import DROPPED_KEYS
+from tests.reference_formalism.team_money_reference import DROPPED as N49_DROPPED
 
 VECTOR = (
     Path(__file__).resolve().parents[4]
@@ -31,7 +32,12 @@ VECTOR = (
 # P23 N39.2 (#234): the causal partition model no longer exists; its N34.1 row is superseded.
 SUPERSEDED = {"CustoParticionadoItem": "N39.2"}
 # P23 N46.1 (#234): fields the N34 rows still expected and that left later.
-LATER_DROPPED = {"EquipeDireta": set(DROPPED_KEYS["team"])}
+# P23 N49.1 (#234): the team money the N34 rows still kept left with the teams' float money.
+LATER_DROPPED = {
+    "EquipeDireta": set(DROPPED_KEYS["team"]) | N49_DROPPED["EquipeDireta"],
+    "FuncaoEquipeDireta": set(N49_DROPPED["FuncaoEquipeDireta"]),
+    "EquipamentoEquipeDireta": set(N49_DROPPED["EquipamentoEquipeDireta"]),
+}
 MODELS = {
     "EquipeDireta": EquipeDireta,
     "FuncaoEquipeDireta": FuncaoEquipeDireta,

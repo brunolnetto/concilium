@@ -100,15 +100,6 @@ def _ct_parse_sections(trace: dict) -> tuple:
     return prat, consolidacao, alignment, disparidades
 
 
-def _ct_sum_equipes_costs(equipes_det: list) -> tuple:
-    """Sum monthly cost totals from equipes_detalhadas list."""
-    total_mo = sum(float(eq.get("custo_mao_obra_mensal") or 0) for eq in equipes_det)
-    total_eq = sum(float(eq.get("custo_equipamentos_mensal") or 0) for eq in equipes_det)
-    total_diesel = sum(float(eq.get("custo_combustivel_total_mensal") or 0) for eq in equipes_det)
-    total_mat = sum(float(eq.get("custo_material_mensal") or 0) for eq in equipes_det)
-    return total_mo, total_eq, total_diesel, total_mat
-
-
 def _bs_count_flag_rows(rows: list) -> tuple:
     """Count rows matching each boolean flag."""
     sem_prat = sum(1 for r in rows if (r.get("flags") or {}).get("sem_praticabilidade_planilha_fonte"))
@@ -158,7 +149,6 @@ def _collect_trace(path: Path, root: Path) -> dict[str, Any]:
     praticabilidade_refs = _find_praticabilidade_keys(referencia)
 
     equipes_det = referencia.get("equipes_detalhadas") or []
-    total_mo_ref, total_eq_ref, total_diesel_ref, total_material_ref = _ct_sum_equipes_costs(equipes_det)
 
     return {
         "slug": trace.get("slug"),
@@ -176,10 +166,7 @@ def _collect_trace(path: Path, root: Path) -> dict[str, Any]:
             "disponivel": bool(praticabilidade_refs),
         },
         "composicao_referencia": {
-            "mao_obra_mensal_total": round(total_mo_ref, 2),
-            "equipamentos_mensal_total": round(total_eq_ref, 2),
-            "diesel_mensal_total": round(total_diesel_ref, 2),
-            "material_mensal_total": round(total_material_ref, 2),
+            # #234 (P23 N49): as equipes consolidadas não carregam dinheiro.
             "equipes_consolidadas": len(equipes_det),
         },
         "discrepancias_etapas": {

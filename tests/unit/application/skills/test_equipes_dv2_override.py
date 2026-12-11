@@ -78,7 +78,6 @@ def test_equipes_respeita_dv2_overrides(config_root, inputs_escopo_terraplenagem
     res_default = run_equipes_e_alocacao(can_with_cron, {}, catalogo)
     eq_default = res_default.canonical.equipes_diretas[0]
     perman_default = eq_default.permanencia_meses
-    custo_default = eq_default.custo_total
 
     # Now re-run cronograma with DV2 overrides then run equipes
     # DV2: W23=0, W24=1, W25=1, W26=1, W27=3 (4 active weeks, not 5)
@@ -89,8 +88,6 @@ def test_equipes_respeita_dv2_overrides(config_root, inputs_escopo_terraplenagem
     res_dv = run_equipes_e_alocacao(can_with_cron_dv, {}, catalogo)
     eq_dv = res_dv.canonical.equipes_diretas[0]
     assert eq_dv.permanencia_meses != perman_default
-    assert eq_dv.custo_total != custo_default
     # With DV2: W23=0, W24=1, W25=1, W26=1, W27=3 → 4 active weeks (W24-W27)
     # permanencia_meses ≈ 4 / 4.348 ≈ 0.92
     assert 0.5 < eq_dv.permanencia_meses < 1.5
-    assert eq_dv.custo_total > 0

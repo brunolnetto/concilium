@@ -694,19 +694,13 @@ def test_workbook_team_sheets_carry_no_legacy_team_money(golden: dict[str, Any])
 
     wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
     assert "TOTAL_DIRETO" not in wb.defined_names
-    legacy = set()
-    for eq in golden["canonical"].equipes_diretas:
-        legacy |= {eq.custo_total, eq.custo_fixo_mensal, eq.custo_mao_obra_mensal, eq.custo_equipamentos_mensal}
-        legacy |= {f.custo_mensal_unitario for f in eq.funcoes}
-        legacy |= {e.custo_mensal for e in eq.equipamentos}
-    legacy = {v for v in legacy if isinstance(v, float) and v > 0}
-    assert legacy  # a verificação não é vazia: o canônico ainda carrega dinheiro legado da equipe
+    # P23 N49 (#234): the team no longer carries money at all (see test_teams_carry_no_float_money);
+    # the sheets keep only the physical columns.
     for title, first in (("EQUIPE.DIRETO", "Item ID"), ("DIRETOS.DET", "Tipo"), ("MEMORIAL.MAO_OBRA", "Funcao ID"),
                          ("MEMORIAL.EQUIPAMENTOS", "Equip ID")):
         rows = [[c.value for c in row] for row in wb[title].iter_rows()]
         header = next(r for r in rows if r and r[0] == first)
         assert [v for v in header if v not in (None, "")] == COLUMNS[title]
-        assert not legacy & {v for r in rows for v in r if isinstance(v, float)}
 
 
 def test_canonical_carries_no_instance_money_nor_partition(golden: dict[str, Any]) -> None:
@@ -786,9 +780,8 @@ def test_no_float_pool_contract_money(golden: dict[str, Any]) -> None:
     ):
         for row in dumped.get(section) or []:
             assert not set(DROPPED_KEYS[model]) & set(row), (section, row.get("contrato_id") or row.get("item_id"))
-    # "custo_standby_total" is also a field of the Skill 04 campaign analysis, which leaves with
-    # the campaign (W5 plan step 6); the section checks above already cover the pool's.
-    keys = {f'"{k}"' for names in DROPPED_KEYS.values() for k in names} - {'"custo_standby_total"'}
+    # The Skill 04 campaign analysis, which also had "custo_standby_total", left with N47.
+    keys = {f'"{k}"' for names in DROPPED_KEYS.values() for k in names}
     texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*.json") if p.is_file()]
     assert texts and not any(k in t for t in texts for k in keys)
 
@@ -831,3 +824,37 @@ def test_roster_cube_not_evaluated(golden: dict[str, Any]) -> None:
         assert proj["status"] == expected["status"] == "NOT_EVALUATED"
         assert [m["code"] for m in proj["motivos"]] == [REASON_CODE]
         assert proj["rows"] == [] and proj["totais"] is None
+
+
+def test_teams_carry_no_float_money(golden: dict[str, Any]) -> None:
+    """#234 (P23 N49): the persisted teams are physical; no N49.1 money field, no ADR-107
+    reconciliation; VAL-MOB-LEADTIME-01 has no R$; derived resource types carry no daily cost."""
+    from tests.reference_formalism.team_money_reference import DROPPED, LEADTIME_CODE, SPM
+
+    canonical = golden["canonical"]
+    equipes = canonical.equipes_diretas
+    assert equipes, "golden has no direct team: check would be vacuous"
+    persisted = json.loads(_one(golden["root"], "canonical.json").read_text(encoding="utf-8"))
+    for eq in persisted["equipes_diretas"]:
+        assert not DROPPED["EquipeDireta"] & set(eq), eq["item_id"]
+        assert all(not DROPPED["FuncaoEquipeDireta"] & set(f) for f in eq["funcoes"])
+        assert all(not DROPPED["EquipamentoEquipeDireta"] & set(e) for e in eq["equipamentos"])
+    for eq in equipes:
+        cron = next(sa for sa in canonical.cronograma.scheduled_activities if sa.activity_id == eq.item_id)
+        ativos = sum(1 for d in cron.distribuicao_semanal.values() if d.num_equipes > 0)
+        assert eq.permanencia_efetiva_meses == round(ativos / SPM, 4)
+    entries = [
+        json.loads(line)
+        for path in golden["root"].rglob("invocations.log")
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    skill05 = [e for e in entries if e.get("skill") == "05-equipes-e-alocacao"]
+    assert skill05, "no Skill 05 invocation logged: check would be vacuous"
+    codes = {v["codigo"] for e in skill05 for v in e.get("validacoes") or []}
+    assert LEADTIME_CODE in codes and "VAL-PLANEJAMENTO-OVERRIDE" not in codes
+    avisos = [a for e in skill05 for a in e.get("avisos") or [] if "leadtime_mob_semanas" in a]
+    assert avisos and all("R$" not in a and "0 semanas de pré-ativação" in a for a in avisos)
+    derived = [t for t in canonical.tipos_recurso if t.proveniencia == "DERIVADO_SKILL05"]
+    assert derived and all(t.custo_unitario_dia is None for t in derived)
+

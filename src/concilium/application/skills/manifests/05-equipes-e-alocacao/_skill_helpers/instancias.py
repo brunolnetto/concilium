@@ -5,8 +5,6 @@ Instâncias de recurso e mapa de utilização (ADR-077).
 
 from __future__ import annotations
 
-from typing import Any
-
 from concilium.domain.models.canonical import (
     RecursoContrato,
     ValidacaoItem,
@@ -47,11 +45,6 @@ def _processar_instancias_recurso(
     rcpsp_spec: dict | None,
     cron_lookup: dict,
     validacoes: list[ValidacaoItem],
-    cadeias_perpetuacao: list,
-    equipes: list,
-    benchmark_mode: bool,
-    planejamento_map: dict[str, Any],
-    planejamento_ref_map: dict[str, float],
 ) -> tuple[list, list, list]:
     """ADR-077/085: mapa instancial de utilização (físico).
 

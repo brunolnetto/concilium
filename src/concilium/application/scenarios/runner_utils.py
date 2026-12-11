@@ -59,16 +59,12 @@ def extract_metricas(canonical: CanonicalModel | None) -> dict[str, Any]:
 
 
 def apply_custo_delta(inputs: dict[str, Any], delta: float) -> dict[str, Any]:
-    """Aplica delta de custo nos inputs de referência."""
+    """Aplica delta de custo nos inputs de referência.
+
+    #234 (P23 N49): salário e custo mensal da composição customizada não existem mais na
+    Skill 05 (a equipe é só física), então o delta não os toca.
+    """
     result = copy.deepcopy(inputs)
-    if "composicao_customizada" in result:
-        for _item_id, comp in result["composicao_customizada"].items():
-            for funcao in comp.get("funcoes", []):
-                if "salario_base" in funcao:
-                    funcao["salario_base"] = round(funcao["salario_base"] * delta, 2)
-            for equip in comp.get("equipamentos", []):
-                if "custo_mensal" in equip:
-                    equip["custo_mensal"] = round(equip["custo_mensal"] * delta, 2)
     if "custo_km" in result:
         result["custo_km"] = round(result["custo_km"] * delta, 4)
     return result

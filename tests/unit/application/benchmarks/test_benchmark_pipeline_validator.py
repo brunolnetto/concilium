@@ -9,7 +9,6 @@ import pytest
 
 from src.concilium.application.benchmarks.analysis.pipeline_validator import (
     _bet_extract_resultado,
-    _bet_sum_equipes_custo,
     _build_etapas_from_canonical,
     _latest_project_by_name,
     _lp_check_dir,
@@ -207,27 +206,6 @@ class TestSumSubtotal:
 # ---------------------------------------------------------------------------
 
 
-class TestBetSumEquipesCusto:
-    def test_empty_list(self):
-        assert _bet_sum_equipes_custo([]) == 0.0
-
-    def test_normal_sum(self):
-        equipes = [{"custo_total": 1000.0}, {"custo_total": 500.0}]
-        assert _bet_sum_equipes_custo(equipes) == 1500.0
-
-    def test_invalid_custo_total_skipped(self):
-        equipes = [{"custo_total": "bad"}, {"custo_total": 200.0}]
-        assert _bet_sum_equipes_custo(equipes) == 200.0
-
-    def test_none_custo_total_treated_as_zero(self):
-        equipes = [{"custo_total": None}]
-        assert _bet_sum_equipes_custo(equipes) == 0.0
-
-    def test_missing_key_treated_as_zero(self):
-        equipes = [{"other": 99}]
-        assert _bet_sum_equipes_custo(equipes) == 0.0
-
-
 # ---------------------------------------------------------------------------
 # _bet_build_indiretos
 # ---------------------------------------------------------------------------
@@ -283,7 +261,7 @@ class TestBetExtractResultado:
 class TestBuildEtapasFromCanonical:
     def test_empty_canonical(self):
         etapas = _build_etapas_from_canonical({})
-        assert etapas["03_equipes_e_alocacao"]["agregados"]["custo_direto_total_equipes"] == 0.0
+        assert "agregados" not in etapas["03_equipes_e_alocacao"]  # P23 N49
         assert etapas["04_planejamento_bdi"]["itens_planejamento"] == 0
         assert "05_indiretos" not in etapas  # #234 (P23 N43): no float indirect stage
 
@@ -308,7 +286,7 @@ class TestBuildEtapasFromCanonical:
             },
         }
         etapas = _build_etapas_from_canonical(canonical)
-        assert etapas["03_equipes_e_alocacao"]["agregados"]["custo_direto_total_equipes"] == 1500.0
+        assert "agregados" not in etapas["03_equipes_e_alocacao"]  # P23 N49
         assert len(etapas["03_equipes_e_alocacao"]["equipes"]) == 2
         assert etapas["04_planejamento_bdi"]["subtotal_sem_bdi_total"] == 300.0
         # #223 fatia C: catálogo só sem BDI.
@@ -525,7 +503,7 @@ class TestVpiBuildOutput:
         ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints = self._make_inputs()
         out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints)
         pi = out["integridade_pipeline_concilium"]
-        assert pi["03_equipes"]["custo_direto_total"] == 1000.0
+        assert "custo_direto_total" not in pi["03_equipes"]  # P23 N49
         assert pi["03_equipes"]["equipes_count"] == 1
         assert pi["04_planejamento"]["subtotal_sem_bdi_total"] == 500.0
         assert "05_indiretos" not in pi
@@ -641,7 +619,7 @@ class TestValidatePipelineIntegrity:
         result = validate_pipeline_integrity(slug, root=tmp_path)
         assert result["projeto"] == "MYCANON"
         pi = result["integridade_pipeline_concilium"]
-        assert pi["03_equipes"]["custo_direto_total"] == 500.0
+        assert "custo_direto_total" not in pi["03_equipes"]  # P23 N49
         assert pi["04_planejamento"]["itens_planejamento"] == 1
 
     def test_file_not_found_propagated_when_project_missing(self, tmp_path):

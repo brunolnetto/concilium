@@ -146,16 +146,6 @@ class TestGoldenRegression:
         """Pipeline GOLDEN completa sem erros críticos."""
         assert golden_benchmark is not None
 
-    @pytest.mark.slow
-    def test_custo_direto_instancial_leq_custo_catalogo(self, golden_benchmark):
-        """Invariante ADR-085: custo_instancial ≤ custo_catálogo (Q×PU)."""
-        ref = json.loads(_GOLDEN_REF.read_text(encoding="utf-8"))
-        custo_catalogo = sum(float(p["subtotal"]["sem_bdi"]["total"]) for p in ref.get("planejamento", []))
-        custo_instancial = sum(eq.custo_total for eq in golden_benchmark.equipes_diretas)
-        assert custo_instancial <= custo_catalogo * (1 + _ABS_TOL), (
-            f"Invariante ADR-085 violada: custo_instancial={custo_instancial:,.2f} > "
-            f"custo_catalogo={custo_catalogo:,.2f}"
-        )
 
     @pytest.mark.slow
     def test_all_three_eap_items_scheduled(self, golden_benchmark):
@@ -174,8 +164,6 @@ class TestGoldenRegression:
         )
 
 
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Tipo 3: Invariantes matemáticos da saída (pós-pipeline)
 # Verificam consistência interna do canonical — não dependem de valores absolutos
@@ -185,17 +173,6 @@ class TestGoldenRegression:
 class TestCanonicalMathInvariants:
     """Verifica invariantes matemáticos internos do canonical GOLDEN."""
 
-    @pytest.mark.slow
-    def test_sum_equipes_custo_total_is_positive(self, golden_benchmark):
-        """Soma dos custo_total das equipes diretas deve ser > 0."""
-        total = sum(eq.custo_total for eq in golden_benchmark.equipes_diretas)
-        assert total > 0, "Custo total das equipes deve ser > 0"
-
-    @pytest.mark.slow
-    def test_no_negative_costs_in_equipes(self, golden_benchmark):
-        """Nenhuma equipe deve ter custo_total negativo."""
-        for eq in golden_benchmark.equipes_diretas:
-            assert eq.custo_total >= 0, f"{eq.equip_id if hasattr(eq, 'equip_id') else eq}: custo negativo"
 
     @pytest.mark.slow
     def test_distribuicao_semanal_sums_to_one_per_item(self, golden_benchmark):

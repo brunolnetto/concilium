@@ -79,7 +79,7 @@ def _build_breakdown_indireto(custo: Any, custo_indireto: float | None) -> dict[
     }
 
 
-def _build_breakdown_direto_pu_q(cat_totals: dict[str, float], custo_direto: Any, eq_total: float) -> dict[str, Any]:
+def _build_breakdown_direto_pu_q(cat_totals: dict[str, float], custo_direto: Any) -> dict[str, Any]:
     cat_total = cat_totals["total"]
     total_from_components = (
         cat_totals["mao_obra"] + cat_totals["equipamentos"] + cat_totals["diesel"] + cat_totals["materiais"]
@@ -91,45 +91,12 @@ def _build_breakdown_direto_pu_q(cat_totals: dict[str, float], custo_direto: Any
         "mao_obra_total": round(cat_totals["mao_obra"], 2),
         "equipamentos_total": round(cat_totals["equipamentos"], 2),
         "combustivel_total": comb_total,
-        # ADR-107 D5: breakdown por tipo de combustível só existe no path via equipes_diretas;
-        # _accumulate_planejamento (fonte de cat_totals) não rastreia por tipo.
+        # _accumulate_planejamento (fonte de cat_totals) não rastreia por tipo de combustível.
         "combustivel_por_tipo": {},
         "diesel_total": comb_total,  # ADR-107 D5: alias backward compat
         "materiais_total": round(cat_totals["materiais"], 2),
         "direto_total": round(computed_catalog_total, 2),
         "direto_total_pu_q": round(computed_catalog_total, 2),
-        "direto_total_equipes": round(eq_total, 2),
-    }
-
-
-@dataclass
-class TotaisDiretosEquipes:
-    """Acumulador de custos diretos por categoria a partir de equipes_diretas.
-
-    combustivel_por_tipo fica à parte dos demais campos (float) por ter forma
-    própria — ADR-107 D5.
-    """
-
-    mao_obra: float = 0.0
-    equipamentos: float = 0.0
-    diesel: float = 0.0
-    materiais: float = 0.0
-    total: float = 0.0
-    combustivel_por_tipo: dict[str, float] = field(default_factory=dict)
-
-
-def _build_breakdown_direto_equipes(eq_totals: TotaisDiretosEquipes) -> dict[str, Any]:
-    comb_total = round(eq_totals.diesel, 2)
-    return {
-        "base": "equipes",
-        "mao_obra_total": round(eq_totals.mao_obra, 2),
-        "equipamentos_total": round(eq_totals.equipamentos, 2),
-        "combustivel_total": comb_total,
-        "combustivel_por_tipo": eq_totals.combustivel_por_tipo,
-        "diesel_total": comb_total,  # ADR-107 D5: alias backward compat
-        "materiais_total": round(eq_totals.materiais, 2),
-        "direto_total": round(eq_totals.total, 2),
-        "direto_total_equipes": round(eq_totals.total, 2),
     }
 
 
@@ -148,54 +115,6 @@ def _accumulate_planejamento(planejamento: list) -> tuple[bool, dict[str, float]
         totals["materiais"] += float(getattr(sem_bdi, "material", 0.0))
         totals["total"] += float(getattr(sem_bdi, "total", 0.0))
     return has_catalog, totals
-
-
-def _accumulate_equipe_via_fallback(equipe: Any, totals: TotaisDiretosEquipes) -> None:
-    """Rateio de custo_total pelas parcelas mensais da equipe (heurística de benchmark)."""
-    if equipe.custo_fixo_mensal <= 0:
-        return
-    fator = equipe.custo_total / equipe.custo_fixo_mensal
-    totals.mao_obra += equipe.custo_mao_obra_mensal * fator
-    totals.equipamentos += equipe.custo_equipamentos_mensal * fator
-    totals.diesel += equipe.custo_combustivel_total_mensal * fator
-    totals.materiais += getattr(equipe, "custo_material_mensal", 0.0) * fator
-
-
-def _accumulate_combustivel_por_tipo(equipe: Any, totals: TotaisDiretosEquipes) -> None:
-    """ADR-107 D5: breakdown de combustível por TipoCombustivel via equipamentos da equipe."""
-    from concilium.domain.models.catalog.catalogo import _infer_tipo_combustivel
-
-    for equip in getattr(equipe, "equipamentos", []) or []:
-        comb_val = float(getattr(equip, "custo_combustivel_mensal", 0.0) or 0.0)
-        if comb_val <= 0:
-            continue
-        perm = float(getattr(equipe, "permanencia_meses", 0.0) or 0.0)
-        tc = getattr(equip, "tipo_combustivel", None) or _infer_tipo_combustivel(getattr(equip, "equip_id", "") or "")
-        tc_key = str(tc)
-        cpt = totals.combustivel_por_tipo
-        cpt[tc_key] = round(cpt.get(tc_key, 0.0) + comb_val * perm, 2)
-
-
-def _accumulate_equipes(equipes_diretas: list) -> TotaisDiretosEquipes:
-    """Acumula custos por categoria rateando custo_total pelas parcelas mensais.
-
-    A decomposição instancial ``custo_inst_*`` foi removida (#234).
-
-    ADR-107 D5: popula também combustivel_por_tipo com breakdown por TipoCombustivel.
-    """
-    totals = TotaisDiretosEquipes()
-
-    for equipe in equipes_diretas:
-        _accumulate_equipe_via_fallback(equipe, totals)
-        _accumulate_combustivel_por_tipo(equipe, totals)
-
-    # NEP-043 original: "custo_total = custo de 1 frente → multiplicar por num_equipes_base".
-    # ADR-091: a normalização de custo_total em skill-05 já divide pelo número de frentes
-    # paralelas ANTES de armazenar, garantindo que custo_total represente o custo total
-    # da atividade (todas as frentes pelo período). Multiplicar novamente por num_equipes_base
-    # gera dupla contagem quando num_equipes_base > 1.
-    totals.total = sum(equipe.custo_total for equipe in equipes_diretas)
-    return totals
 
 
 def _build_actionable_insights(canonical: Any) -> dict[str, Any]:
@@ -254,15 +173,11 @@ class BenchmarkProjection:
         return custo_direto, custo_indireto
 
     def _populate_breakdown_direto(self, canonical: Any, custo_direto: Any) -> None:
-        equipes_diretas = getattr(canonical, "equipes_diretas", None) or []
+        # #234 (P23 N49): a equipe não carrega dinheiro; não há mais o ramo "equipes".
         planejamento = getattr(canonical, "planejamento", None) or []
         has_catalog, cat_totals = _accumulate_planejamento(planejamento)
-        eq_totals = _accumulate_equipes(equipes_diretas) if equipes_diretas else TotaisDiretosEquipes()
-        eq_total = eq_totals.total
         if has_catalog:
-            self.ferramenta_breakdown_direto = _build_breakdown_direto_pu_q(cat_totals, custo_direto, eq_total)
-        elif equipes_diretas:
-            self.ferramenta_breakdown_direto = _build_breakdown_direto_equipes(eq_totals)
+            self.ferramenta_breakdown_direto = _build_breakdown_direto_pu_q(cat_totals, custo_direto)
 
     @classmethod
     def from_canonical(cls, canonical: Any) -> BenchmarkProjection:

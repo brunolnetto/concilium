@@ -67,17 +67,6 @@ def _sum_subtotal(itens: list[dict[str, Any]], branch: str) -> float:
     return round(total, 2)
 
 
-def _bet_sum_equipes_custo(equipes: list) -> float:
-    """Soma custo_total das equipes diretas."""
-    total = 0.0
-    for eq in equipes:
-        try:
-            total += float(eq.get("custo_total") or 0)
-        except Exception:
-            continue
-    return total
-
-
 def _bet_extract_resultado(canonical: dict) -> dict:
     """Consolidação (06) a partir da visão financeira exata do canônico (#221).
 
@@ -105,11 +94,10 @@ def _bet_extract_resultado(canonical: dict) -> dict:
 def _build_etapas_from_canonical(canonical: dict[str, Any]) -> dict[str, Any]:
     equipes = canonical.get("equipes_diretas") or []
     planejamento = canonical.get("planejamento") or []
-    custo_direto_total = _bet_sum_equipes_custo(equipes)
     res_formatted = _bet_extract_resultado(canonical)
     return {
         "03_equipes_e_alocacao": {
-            "agregados": {"custo_direto_total_equipes": round(custo_direto_total, 2)},
+            # #234 (P23 N49): a equipe não carrega dinheiro; sem agregado de custo direto.
             "equipes": equipes,
         },
         "04_planejamento_bdi": {
@@ -217,7 +205,6 @@ def _vpi_build_output(
         },
         "integridade_pipeline_concilium": {
             "03_equipes": {
-                "custo_direto_total": e3.get("agregados", {}).get("custo_direto_total_equipes", 0),
                 "equipes_count": len(e3.get("equipes", [])),
                 "itens_com_equipes": [eq.get("item_id") for eq in e3.get("equipes", [])],
             },

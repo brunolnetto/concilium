@@ -735,3 +735,18 @@ O construtor de campanhas ADR-059 saiu: ele agrupava os usos de cada equipamento
 ### W5 #234 — N48: cubo de roster real sem custo em float
 
 O cubo de roster real (ADR-174) calculava em float o custo semanal de cada indivíduo e ativo real: salário, encargos, benefícios, insumos de RH do catálogo e aluguel. Não há livro exato para isso. Toda face da projeção (API `GET /cubo-roster-real/projecao`, MCP `explorar_roster_real`) responde agora `NOT_EVALUATED` com o motivo `ROSTER_SEM_LIVRO_EXATO`, sem linhas e com `totais` nulo. Saíram o construtor, o modelo do cubo e os cálculos `roster_custo_mo`, `roster_custo_equipamento` e `rh_custo_catalogo`. O roster continua no escopo como dado de entrada.
+
+### W5 #234 — N49: equipes diretas sem dinheiro em float
+
+A Skill 05 grava só a equipe física:
+- funções (id, descrição, pessoas);
+- equipamentos (id, descrição, unidades, consumo L/h, combustível);
+- frentes, permanência, produtividade e regime.
+
+Saíram salário, encargos, horas extras, aluguel, manutenção, diesel em R$, material, mob/desmob, `custo_total` e os agregados. Os canônicos antigos os descartam na leitura. Saiu também a reconciliação ADR-107 com o planejamento (`VAL-PLANEJAMENTO-OVERRIDE`).
+
+Decisões do owner:
+- **D5:** `VAL-MOB-LEADTIME-01` avisa sempre que falta `leadtime_mob_semanas`, sem teto em R$.
+- **D6:** `TipoRecurso.custo_unitario_dia` é opcional e fica nulo nos tipos `FUNC-*`/`EQUIP-*` derivados.
+
+Os leitores de benchmark (detalhamento direto, diffs, integridade, consolidação e resumo de discrepâncias) e o delta de custo dos cenários não leem mais esse dinheiro.

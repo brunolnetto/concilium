@@ -99,7 +99,7 @@ class BenchmarkReportPrinter:
         direto = breakdown_por_fase.get("direto") or {}
         if direto:
             base = direto.get("base", "equipes")
-            total_direto = direto.get("direto_total") or direto.get("direto_total_equipes", 0)
+            total_direto = direto.get("direto_total", 0)
             print("     [DIRETO]")
             print(f"       base          : {base}")
             print(f"       mao_obra      : R$ {direto.get('mao_obra_total', 0):>14,.2f}")
