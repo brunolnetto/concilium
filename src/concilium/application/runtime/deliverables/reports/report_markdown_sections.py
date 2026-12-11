@@ -212,8 +212,11 @@ def _cronograma_item_row(item: Any, makespan_base: int) -> str:
     k_str = str(k_ot) if k_ot else "—"
     mksp_str = _cronograma_mksp_str(k_ot, delta, makespan_base)
     g_str = f"{gamma:.2f}" if gamma is not None else "—"
-    roi_str = _cronograma_roi_str(k_ot, roi)
-    dec = _cronograma_decisao_str(k_ot, roi)
+    if item.get("status_monetario") == "NOT_EVALUATED":  # P23 N37.3: sem tarifa P16 declarada
+        roi_str, dec = "não avaliado", "—"
+    else:
+        roi_str = _cronograma_roi_str(k_ot, roi)
+        dec = _cronograma_decisao_str(k_ot, roi)
     cls_str = _CRONOGRAMA_CLS_ICON.get(cls, cls)
 
     return f"| {aid} | {tipo} | {d} | {tf:.0f} | {cls_str} | {k_str} | {mksp_str} | {g_str} | {roi_str} | {dec} |"
@@ -293,6 +296,13 @@ def render_compressao_cronograma(compressao: dict | None) -> list[str]:
     ]
 
     lines += _cronograma_resumo_exec(makespan_base, makespan_otimo, delta_max, poupanca_max, n_viaveis, c_semana)
+    n_nao_avaliados = int(compressao.get("n_nao_avaliados") or 0)
+    if n_nao_avaliados:
+        lines += [
+            f"{n_nao_avaliados} atividade(s) sem tarifa P16 declarada para o recurso gargalo: "
+            "custo extra e ROI não avaliados (P23 N37).",
+            "",
+        ]
     lines += _cronograma_tabela_principal(itens, makespan_base)
     lines += _cronograma_detalhamento_viaveis(itens)
 

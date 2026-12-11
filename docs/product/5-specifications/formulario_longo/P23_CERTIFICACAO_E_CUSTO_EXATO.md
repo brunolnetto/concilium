@@ -696,3 +696,30 @@ Os campos em float de instâncias, contratos e equipes ainda existem no modelo e
 **N36.4 — razão indireto/direto.** Quando o perfil declara `razao_indireto_direto_alvo` e há equipes, a Skill 06 registra `VAL-POL-INDIRETO` com status `INFO` e `NOT_EVALUATED` na mensagem. Sem política declarada ou sem equipes, não registra nada. O dinheiro legado nunca é comparado.
 
 Evidência: oráculo `legacy_money_documents_reference.py`, vetor `economic_legacy_money_documents_v1.json`, paridade `test_legacy_money_documents_parity.py`.
+
+## N37 — compressão de cronograma pela tarifa P16 declarada (#234)
+
+Decisão do owner (#234, W5, opção A). A análise de compressão por k-scaling (NEP-038, Skill 09) deixa de usar as taxas legadas em float do contrato. Seu dinheiro passa a ser exato.
+
+**N37.1 — fontes.** A tarifa de um tipo de recurso `r` é a tarifa P16 declarada na testemunha do contrato (`p16_global_assignment.tariff`), com `mobilize`, `demobilize` e `idle_week` em decimal exato. O custo semanal do projeto é `C = preço exato / makespan`, calculado só quando a visão financeira exata está `AVALIADO` e `preço > 0`; caso contrário a análise não é produzida.
+
+**N37.2 — dinheiro de um fator k.** Para uma atividade com gargalo `r`, `n` unidades base, duração nova `d' = ⌈d/k⌉` e ganho de makespan `Δ` (física inalterada), com `ι = 1/5`:
+
+```
+custo_extra = n · (k − 1) · (mobilize + demobilize + idle_week · d' · ι)
+poupanca    = Δ · C
+roi         = poupanca / custo_extra              se custo_extra > 0 e Δ > 0
+            = 0                                   se custo_extra > 0 e Δ ≤ 0
+            = infinito                            se custo_extra = 0 e Δ > 0
+            = indefinido (não viável)             se custo_extra = 0 e Δ ≤ 0
+```
+
+Tudo racional; nenhum arredondamento antes da exibição.
+
+**N37.3 — sem tarifa.** Se `r` não tem tarifa declarada, a física (γ, makespan, classe de criticidade) é avaliada, mas `custo_extra`, `poupanca` e `roi` da atividade ficam `NOT_EVALUATED`, com o motivo, e ela não tem `k` ótimo.
+
+**N37.4 — k ótimo.** Um fator é viável se o dinheiro é avaliado, `Δ > 0` e (`roi` infinito ou `roi > 1`). O `k` ótimo é o de maior `roi` entre os viáveis (infinito acima de qualquer valor); no empate, o menor `k`.
+
+**N37.5 — documento.** `COMPRESSAO_CRONOGRAMA` traz, por item e por `k`, os valores exatos (`*_exato`/`*_exata`, frações em texto), `roi_infinito`, `status_monetario` e `motivos`; os números sem sufixo são aproximações de exibição. O relatório em markdown mostra "não avaliado" no ROI dos itens sem tarifa.
+
+Evidência: oráculo `compression_money_reference.py`, vetor `economic_compression_money_v1.json`, paridade `test_compression_money_parity.py`.
