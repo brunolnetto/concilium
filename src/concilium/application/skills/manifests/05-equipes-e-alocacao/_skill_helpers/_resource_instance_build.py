@@ -96,13 +96,8 @@ def _build_instancia_slot(
     instance_activities: dict,
     instance_last_active_week: dict,
     instance_week_map: dict,
-    c_idle_unit: float,
-    apply_idle_gaps: bool,
     contract_start_idx: int,
     contract_end_idx: int,
-    _c_mo: float,
-    _c_mob_unit: float,
-    _c_demob_unit: float,
     mobilizacao_por_instancia: dict,
     regra_p16=None,
 ) -> InstanciaRecurso:
@@ -117,11 +112,6 @@ def _build_instancia_slot(
         contrato,
         contract_start_idx,
         contract_end_idx,
-        apply_idle_gaps,
-        _c_mo,
-        c_idle_unit,
-        _c_mob_unit,
-        _c_demob_unit,
         mobilizacao_por_instancia,
         regra_p16=regra_p16,
     )
@@ -450,14 +440,10 @@ def _build_instancias_for_tipo(
     c_idle_unit = contrato.custo_idle_semanal_unit
     custo_standby_rate = c_idle_unit if c_idle_unit > 0 else contrato.custo_unit_semanal
     contract_end_idx = _week_idx(contrato.semana_fim)
-    # P23 N35 (#234, opção A): with a declared exact P16 tariff the idle/off decision of each
-    # instance gap follows that tariff; otherwise the legacy float rate gates it.
+    # P23 N35/N40 (#234): with a declared exact P16 tariff the idle/off decision of each
+    # instance gap follows that tariff; without one every gap is off (owner option A).
     regra_p16 = regra_ociosidade(p16_tariff_spec) if p16_tariff_spec is not None else None
-    apply_idle_gaps = regra_p16 is not None or c_idle_unit > 0
     contract_start_idx = _week_idx(contrato.semana_inicio)
-    _c_mo = contrato.custo_unit_semanal_mo
-    _c_mob_unit = contrato.custo_mob_unit
-    _c_demob_unit = contrato.custo_demob_unit
     mobilizacao_por_instancia: dict[int, str] = {}
 
     instancias = [
@@ -470,13 +456,8 @@ def _build_instancias_for_tipo(
             instance_activities,
             instance_last_active_week,
             instance_week_map,
-            c_idle_unit,
-            apply_idle_gaps,
             contract_start_idx,
             contract_end_idx,
-            _c_mo,
-            _c_mob_unit,
-            _c_demob_unit,
             mobilizacao_por_instancia,
             regra_p16=regra_p16,
         )

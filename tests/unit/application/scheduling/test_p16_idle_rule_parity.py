@@ -99,11 +99,6 @@ def test_instance_lifecycle_follows_the_tariff(case: dict) -> None:
         [_week(first), _week(second)],
         helpers._week_idx(_week(first)),
         helpers._week_idx(_week(second)),
-        # Legacy float inputs chosen to decide the opposite of the tariff.
-        1e12 if keep else 0.0,
-        1e12 if keep else 0.0,
-        0.0 if keep else 1e12,
-        0.0,
         regra_p16=regra_ociosidade(spec["tariff"]),
     )
     assert idle_w == (gap if keep else 0)

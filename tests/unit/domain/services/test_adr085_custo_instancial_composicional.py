@@ -102,11 +102,6 @@ class TestComputeInstanciaLifecycleMobDemob:
             contrato=self._contrato(semana_fim),
             contract_start_idx=1,
             contract_end_idx=10,
-            apply_idle_gaps=True,
-            c_mo=1000.0,
-            c_idle_unit=80.0,
-            c_mob_unit=1800.0,
-            c_demob_unit=2500.0,
             mobilizacao_por_instancia={} if mobilizacao_por_instancia is None else mobilizacao_por_instancia,
         )
 
@@ -250,21 +245,21 @@ class TestPipelineComposicional:
         assert inst.semanas_off > 0
         assert inst.segmentos_idle == []
 
-    def test_gap_curto_economico_vira_idle(self):
-        """Gap curto + MO barata + remob caro → ponte ociosa (regra legada, N35.3).
+    def test_gap_curto_sem_tarifa_vira_off(self):
+        """Sem tarifa P16, nem um gap curto e "econômico" em float fica ocioso (P23 N40).
 
-        idle_week_cost = MO(200) + EQ_idle(2000) = 2200; gap=2 → 4400 ≤ remob(20000+10000)=30000.
+        Na regra legada, MO(200) + EQ_idle(2000) = 2200; gap=2 → 4400 ≤ remob(30000) mantinha idle.
         """
         weeks_b_curto = [f"S{n:03d}" for n in range(13, 19)]  # gap S011,S012 = 2 sem
         _mod, _contratos, _equipes, instancias, _val = self._run(
             with_idle=True, weeks_b=weeks_b_curto, mo=200.0, remob=(20000.0, 10000.0)
         )
         inst = instancias[0]
-        assert [(s.semana_inicio, s.semana_fim) for s in inst.segmentos_idle] == [("S011", "S012")]
-        assert inst.semanas_off == 0  # nada off interno: gap foi mantido idle
+        assert inst.segmentos_idle == []
+        assert inst.semanas_off == 2
 
     def test_gap_curto_mo_pesada_vira_off(self):
-        """Gap curto mas MO pesada → liberar é mais barato que manter idle: OFF (N35.3).
+        """Gap curto mas MO pesada → sem tarifa P16 → OFF (P23 N40).
 
         idle_week_cost = MO(8000)+EQ_idle(2000)=10000; gap=2 → 20000 > remob(5000+2500)=7500.
         """

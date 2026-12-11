@@ -685,3 +685,7 @@ classificado por N35. No golden, só mudam os campos removidos, `custo_total_con
 `custo_total` legado da equipe; física, cadeias, testemunhas P16 e ledgers exatos ficam
 idênticos. A reescrita de MO pelo roster continua: ela alimenta a regra legada de N35.3 e
 sai com as taxas de contrato.
+
+### W5 #234 — N40: sem tarifa P16, nenhum intervalo ocioso
+
+Decisão do owner (opção A). Os tipos sem tarifa P16 declarada deixam de usar a regra legada em float (`(MO + ocioso)·k ≤ mob + desmob`, N35.3) e a heurística por tempo (`delta_max`, VAL-POOL-MOB-ZERO). Todo intervalo entre usos encerra a cadeia e, na instância, vira semana `off`; o tipo recebe o aviso `VAL-POOL-SEM-TARIFA-P16`. Os goldens não mudam, porque todos os tipos neles têm tarifa. A remoção dos campos de taxa em float do contrato vem no PR seguinte.

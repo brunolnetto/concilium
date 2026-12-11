@@ -1,0 +1,272 @@
+{
+  "protocol": "formalism-p16-no-tariff/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "efd9073b33f3dcb780a411c28f0f1386e4e4d528",
+    "clauses": [
+      "N40",
+      "N40.1",
+      "N40.2",
+      "N40.3"
+    ],
+    "scope": "Skill 05 chains and instance lifecycle for resource types without a declared P16 tariff",
+    "rounding": "none (integer weeks)"
+  },
+  "vectors": [
+    {
+      "case_id": "one_week_gap_splits",
+      "hand_check": "A=[1,5) B=[6,10): gap 1 -> two chains, warning (N40.1).",
+      "case": {
+        "kind": "chains",
+        "items": [
+          {
+            "id": "A",
+            "start": 1,
+            "end": 5
+          },
+          {
+            "id": "B",
+            "start": 6,
+            "end": 10
+          }
+        ]
+      },
+      "expected": {
+        "chains": [
+          [
+            "A"
+          ],
+          [
+            "B"
+          ]
+        ],
+        "warning": true
+      }
+    },
+    {
+      "case_id": "touching_items_one_chain",
+      "hand_check": "A=[1,5) B=[5,9): touch, no gap -> one chain, no warning.",
+      "case": {
+        "kind": "chains",
+        "items": [
+          {
+            "id": "A",
+            "start": 1,
+            "end": 5
+          },
+          {
+            "id": "B",
+            "start": 5,
+            "end": 9
+          }
+        ]
+      },
+      "expected": {
+        "chains": [
+          [
+            "A",
+            "B"
+          ]
+        ],
+        "warning": false
+      }
+    },
+    {
+      "case_id": "nested_item_coverage",
+      "hand_check": "A=[0,10) B=[2,4) C=[12,20): B inside A; C after a 2-week gap -> [A,B],[C].",
+      "case": {
+        "kind": "chains",
+        "items": [
+          {
+            "id": "A",
+            "start": 0,
+            "end": 10
+          },
+          {
+            "id": "B",
+            "start": 2,
+            "end": 4
+          },
+          {
+            "id": "C",
+            "start": 12,
+            "end": 20
+          }
+        ]
+      },
+      "expected": {
+        "chains": [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "C"
+          ]
+        ],
+        "warning": true
+      }
+    },
+    {
+      "case_id": "three_runs",
+      "hand_check": "[1,3) [4,6) [9,12): two gaps -> three chains.",
+      "case": {
+        "kind": "chains",
+        "items": [
+          {
+            "id": "A",
+            "start": 1,
+            "end": 3
+          },
+          {
+            "id": "B",
+            "start": 4,
+            "end": 6
+          },
+          {
+            "id": "C",
+            "start": 9,
+            "end": 12
+          }
+        ]
+      },
+      "expected": {
+        "chains": [
+          [
+            "A"
+          ],
+          [
+            "B"
+          ],
+          [
+            "C"
+          ]
+        ],
+        "warning": true
+      }
+    },
+    {
+      "case_id": "single_item",
+      "hand_check": "one item -> one chain, no warning.",
+      "case": {
+        "kind": "chains",
+        "items": [
+          {
+            "id": "A",
+            "start": 1,
+            "end": 3
+          }
+        ]
+      },
+      "expected": {
+        "chains": [
+          [
+            "A"
+          ]
+        ],
+        "warning": false
+      }
+    },
+    {
+      "case_id": "lifecycle_gap_and_trailing",
+      "hand_check": "active 3,4,7 in [1,10]: off = 2 lead + 3 trail + 2 internal = 7; demob 7 (N40.2).",
+      "case": {
+        "kind": "lifecycle",
+        "active": [
+          3,
+          4,
+          7
+        ],
+        "contract_start": 1,
+        "contract_end": 10
+      },
+      "expected": {
+        "mob": 3,
+        "demob": 7,
+        "off": 7,
+        "early_demob": true,
+        "idle_segments": 0
+      }
+    },
+    {
+      "case_id": "lifecycle_full_contract",
+      "hand_check": "active 1..10 in [1,10]: no off, no early demob, demob = contract end.",
+      "case": {
+        "kind": "lifecycle",
+        "active": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "contract_start": 1,
+        "contract_end": 10
+      },
+      "expected": {
+        "mob": 1,
+        "demob": 10,
+        "off": 0,
+        "early_demob": false,
+        "idle_segments": 0
+      }
+    },
+    {
+      "case_id": "lifecycle_internal_gap_only",
+      "hand_check": "active 1,2,9,10 in [1,10]: off = 6 internal; demob 10.",
+      "case": {
+        "kind": "lifecycle",
+        "active": [
+          1,
+          2,
+          9,
+          10
+        ],
+        "contract_start": 1,
+        "contract_end": 10
+      },
+      "expected": {
+        "mob": 1,
+        "demob": 10,
+        "off": 6,
+        "early_demob": false,
+        "idle_segments": 0
+      }
+    },
+    {
+      "case_id": "lifecycle_unused",
+      "hand_check": "never used -> no lifecycle.",
+      "case": {
+        "kind": "lifecycle",
+        "active": [],
+        "contract_start": 1,
+        "contract_end": 10
+      },
+      "expected": {
+        "mob": null,
+        "demob": null,
+        "off": 0,
+        "early_demob": false,
+        "idle_segments": 0
+      }
+    },
+    {
+      "case_id": "active_outside_contract_rejected",
+      "hand_check": "an active week after the contract end is not a valid input.",
+      "case": {
+        "kind": "lifecycle",
+        "active": [
+          11
+        ],
+        "contract_start": 1,
+        "contract_end": 10
+      },
+      "expected_error": "outside the contract"
+    }
+  ]
+}

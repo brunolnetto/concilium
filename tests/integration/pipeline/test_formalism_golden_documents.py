@@ -719,3 +719,10 @@ def test_canonical_carries_no_instance_money_nor_partition(golden: dict[str, Any
     assert any(i["semana_mobilizacao"] for i in instancias)  # the lifecycle is still there
     contratos = [c.model_dump() for c in canonical.contratos_recurso]
     assert contratos and all("particao_por_item" not in c for c in contratos)
+
+
+def test_golden_types_declare_a_tariff_so_no_n40_warning(golden: dict[str, Any]) -> None:
+    """#234 (P23 N40.3): every golden type has a P16 tariff, so the no-tariff rule never fires."""
+    texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*") if p.is_file()]
+    assert any("VAL-POOL-CONTRATO-OK" in t for t in texts)  # pool validations persisted: check not vacuous
+    assert not any("VAL-POOL-SEM-TARIFA-P16" in t or "VAL-POOL-MOB-ZERO" in t for t in texts)

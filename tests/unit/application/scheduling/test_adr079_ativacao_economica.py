@@ -71,7 +71,8 @@ def _weeks(start: int, end: int) -> list[str]:
 
 
 class TestGrViavel:
-    """_build_perpetuation_chains deve aceitar gap_max e quebrar cadeia quando gap > gap_max."""
+    """Sem tarifa P16 declarada, todo gap quebra a cadeia (P23 N40, #234); gap_max e custos
+    em float não decidem mais. Sobreposição continua sem gap."""
 
     def _items(self, starts_ends: list[tuple[int, int]], required: int = 2) -> list[dict]:
         """Gera lista de items com start_idx/end_idx indicados."""
@@ -103,12 +104,12 @@ class TestGrViavel:
             gap_max=gap_max,
         )
 
-    def test_gap_igual_gap_max_perpetua(self):
-        """gap = gap_max → cadeia não deve quebrar."""
+    def test_gap_igual_gap_max_quebra_sem_tarifa(self):
+        """gap = gap_max e mob/demob caros: sem tarifa P16, quebra mesmo assim (N40)."""
         # act-1: W1-W4 (end_idx=5), act-2: W9-W12 (start_idx=9) → gap=4
         items = self._items([(1, 4), (9, 12)])
         chains = self._chains(items, gap_max=4, custo_mob=80_000.0, custo_demob=40_000.0)
-        assert len(chains) == 1
+        assert len(chains) == 2
 
     def test_gap_maior_gap_max_quebra_cadeia(self):
         """gap = gap_max + 1 → deve criar 2 cadeias."""
@@ -130,21 +131,17 @@ class TestGrViavel:
         chains = self._chains(items, gap_max=0, custo_mob=80_000.0, custo_demob=40_000.0)
         assert len(chains) == 1
 
-    def test_gap_max_default_preserva_comportamento(self):
-        """Sem gap_max explícito (default 9999), comportamento pré-ADR-079 inalterado."""
-        # custo-based: gap=10 < gap_max=9 (seria quebra por ADR-078),
-        # mas sem gap_max explícito, threshold é custo
-        # gap=10, c_idle=0 → standby_cost=0 < c_mob+c_demob → perpetua
+    def test_standby_gratis_nao_perpetua_sem_tarifa(self):
+        """Na regra legada, standby 0 < mob+demob perpetuava; sem tarifa P16, quebra (N40)."""
         items = self._items([(1, 4), (15, 18)])  # gap=10
         chains_sem = self._chains(items, custo_mob=80_000.0, custo_demob=40_000.0)
-        assert len(chains_sem) == 1  # custo-based perpetua
+        assert len(chains_sem) == 2
 
     def test_tres_itens_dois_gaps_diferentes(self):
-        """Três itens: primeiro gap ≤ gap_max, segundo gap > gap_max → 2 cadeias."""
+        """Três itens com dois gaps → 3 cadeias sem tarifa P16 (N40)."""
         items = self._items([(1, 4), (7, 10), (20, 23)])  # gap1=2, gap2=9
         chains = self._chains(items, gap_max=5, custo_mob=80_000.0, custo_demob=40_000.0)
-        # Gap1=2 ≤ 5 → perpetua; Gap2=9 > 5 → quebra
-        assert len(chains) == 2
+        assert len(chains) == 3
 
     def test_sem_custos_usa_delta_max_com_gap_max(self):
         """Sem custos (cost-based desativado), gap_max ainda atua sobre delta_max."""
@@ -205,8 +202,8 @@ class TestMatchingEconomico:
         contratos, _, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
         assert len(contratos) == 1
         c = contratos[0]
-        # 1 cadeia → 1 mob + 1 demob × pool=2 → (80k+40k) × 2 = 240k
-        assert c.custo_mob_desmob_contrato == pytest.approx(240_000.0)
+        # Sem tarifa P16 o gap quebra a cadeia (N40): 2 cadeias.
+        assert c.n_cadeias == 2
 
     def test_sem_resource_costs_mob_desmob_zero(self):
         """Sem resource_costs, custo_mob_desmob_contrato permanece 0.0 (retrocompat)."""
@@ -251,8 +248,8 @@ class TestMatchingEconomico:
             "act-y": _make_sched_activity("act-y", _weeks(6, 9), num_equipes=1),
         }
         _, _, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
-        # 1 cadeia (perpetua por custo)
-        assert len(cadeias) == 1
+        # Sem tarifa P16 não perpetua, por mais barato que seja o standby em float (N40).
+        assert len(cadeias) == 2
 
     def test_custo_idle_alto_quebra_cadeia(self):
         """Custo idle alto (standby > mob+demob) → não perpetua → 2 cadeias."""
@@ -311,13 +308,13 @@ class TestMatchingEconomico:
                 }
             },
         }
-        # gap=10 == gap_max: the economically tied chain remains active.
+        # Sem tarifa P16 o empate econômico em float não mantém a cadeia (N40).
         sched_lookup = {
             "act-r": _make_sched_activity("act-r", _weeks(1, 4), num_equipes=1),
             "act-s": _make_sched_activity("act-s", _weeks(15, 18), num_equipes=1),
         }
         _, _, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
-        assert len(cadeias) == 1
+        assert len(cadeias) == 2
 
 
 class TestBuildContratosRecursoEarlyReturns:

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from fractions import Fraction
 
 from concilium.domain.models.canonical import CadeiaPerpetuacao, ValidacaoItem
 
@@ -78,18 +77,15 @@ def _build_perpetuation_chains(
     tipo_id         : resource type identifier (e.g. "DESMAT")
     items           : list of dicts {item_id, start_idx, end_idx, required,
                       active_weeks, machine_weeks}; already sorted or unsorted
-    custo_mob_unit  : unit mob cost (e.g. per machine); 0 → use time threshold
-    custo_demob_unit: unit demob cost; 0 → use time threshold
-    custo_standby_unit: cost per machine-week during gap (often 0 in early catalogs)
-    delta_max       : max gap (weeks) to trigger perpetuation when cost data absent
-    gap_max         : ADR-079 G_r^viável — hard upper bound on gap; perpetuation
-                      is NEVER allowed when gap > gap_max, regardless of cost
-                      threshold. Default 9999 preserves pre-ADR-079 behaviour.
-    validacoes      : ADR-137 D1 — lista opcional de ValidacaoItem; recebe um aviso
-                      VAL-POOL-MOB-ZERO quando a decisão de perpetuação cai para o
-                      heurístico baseado em tempo por custo_mob_unit+custo_demob_unit
-                      serem 0 (ex.: rcpsp_spec derivado automaticamente nunca popula
-                      esses campos — ver ADR-137 P1).
+    custo_mob_unit, custo_demob_unit, gap_max : legacy, no longer used by the decision
+                      (#234); removed with the contract float rates.
+    custo_standby_unit: legacy standby rate, only for the chain's legacy custo_standby.
+    delta_max       : recorded in ``delta_aplicado_semanas`` (legacy field).
+    validacoes      : lista opcional de ValidacaoItem; recebe o aviso
+                      VAL-POOL-SEM-TARIFA-P16 quando o tipo não tem tarifa P16 e há
+                      intervalos entre usos (P23 N40).
+    regra_p16       : idle rule of the declared exact P16 tariff (P23 N35). Without it,
+                      no gap is kept idle and every gap starts a new chain (P23 N40).
     week_demand     : ADR-073 fix (aninhamento) — curva opcional de demanda agregada
                       por semana ({semana: quantidade}), já calculada upstream em
                       `_collect_tipo_items_and_demands`. Usada só para refinar o
@@ -109,25 +105,23 @@ def _build_perpetuation_chains(
     # Sort by start, then by end
     sorted_items = sorted(items, key=lambda x: (x["start_idx"], x["end_idx"]))
 
-    use_cost_threshold = (custo_mob_unit + custo_demob_unit) > 0
-
-    if regra_p16 is None and not use_cost_threshold and len(sorted_items) > 1 and validacoes is not None:
-        validacoes.append(
-            ValidacaoItem(
-                codigo="VAL-POOL-MOB-ZERO",
-                status="AVISO",
-                mensagem=(
-                    f"Tipo {tipo_id}: custo_mob_unit e custo_demob_unit ambos 0 — decisão de "
-                    "perpetuação (ADR-073) usando heurístico baseado em tempo (gap ≤ "
-                    f"{delta_max} semanas), não em custo real (ADR-137 P1)."
-                ),
-            )
-        )
-
     # Coalesce mutually overlapping/tangent items into runs first (ADR-073
     # aninhamento fix) — a run can never be split, so gap decisions below only
     # ever compare runs that are genuinely apart in time.
     runs = _merge_item_runs(sorted_items)
+
+    if regra_p16 is None and len(runs) > 1 and validacoes is not None:
+        # P23 N40 (#234, owner option A): without a declared P16 tariff no gap is kept idle.
+        validacoes.append(
+            ValidacaoItem(
+                codigo="VAL-POOL-SEM-TARIFA-P16",
+                status="AVISO",
+                mensagem=(
+                    f"Tipo {tipo_id}: sem tarifa P16 declarada — nenhum intervalo entre usos é mantido "
+                    "ocioso; cada intervalo é desmobilização e nova mobilização (P23 N40)."
+                ),
+            )
+        )
 
     chains: list[CadeiaPerpetuacao] = []
     chain_runs = [runs[0]]
@@ -174,32 +168,13 @@ def _build_perpetuation_chains(
         gap = run["start_idx"] - coverage_end  # always > 0 here (runs never overlap by construction)
 
         if regra_p16 is not None:
-            # P23 N35 (#234, opção A): declared exact P16 tariff — keep idle iff
+            # P23 N35 (#234): declared exact P16 tariff — keep idle iff
             # k <= min(max_idle_gap, gap_max_viavel) and k*idle_week <= mobilize+demobilize.
             demand_end = _boundary_required(chain_runs[-1], at_end=True, week_demand=week_demand)
             demand_start = _boundary_required(run, at_end=False, week_demand=week_demand)
             perpetuate = min(demand_end, demand_start) > 0 and regra_p16(gap)
-        elif use_cost_threshold:
-            # Cost-based: perpetuate if standby is cheaper than mob+demob
-            demand_end = _boundary_required(chain_runs[-1], at_end=True, week_demand=week_demand)
-            demand_start = _boundary_required(run, at_end=False, week_demand=week_demand)
-            # Compare like with like: *all* instances retained through the
-            # gap versus moving those same instances out and back. The
-            # per-instance movement prices cannot be compared with an
-            # aggregated multi-instance standby bill. On exact equality,
-            # prefer fewer movements (normative deterministic tie-break).
-            retained = min(demand_end, demand_start)
-            standby_cost = Fraction(gap) * Fraction(str(custo_standby_unit)) * retained
-            restart_cost = (
-                Fraction(str(custo_mob_unit)) + Fraction(str(custo_demob_unit))
-            ) * retained
-            perpetuate = retained > 0 and standby_cost <= restart_cost
         else:
-            # Time-based: perpetuate if gap ≤ delta_max
-            perpetuate = gap <= delta_max
-
-        # ADR-079: G_r^viável hard constraint — never perpetuate beyond gap_max
-        if regra_p16 is None and gap > gap_max:
+            # P23 N40 (#234, owner option A): no declared tariff — no idle bridge.
             perpetuate = False
 
         if perpetuate:
