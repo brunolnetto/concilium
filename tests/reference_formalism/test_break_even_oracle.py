@@ -12,7 +12,7 @@ import pytest
 from tests.reference_formalism.break_even_reference import VERSION, evaluate
 
 PATH = Path(__file__).parent / "vectors" / "economic_break_even_v1.json"
-BLOB_PINNED = "4d3afd21b4804a8c98ebda0642f06e1c62e223bb"
+BLOB_PINNED = "fbaed39a772d66586cbff3608bea80e70c14fdf2"
 
 
 def goldens() -> list[dict]:

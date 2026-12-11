@@ -1,0 +1,122 @@
+{
+  "protocol": "formalism-team-cost-fields/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "fbaed39a772d66586cbff3608bea80e70c14fdf2",
+    "clauses": [
+      "N33",
+      "N34",
+      "N34.1",
+      "N34.2",
+      "N34.3"
+    ],
+    "scope": "float team/partition/equipment cost fields and the canonical activity-cost diagnostic are dropped on read, never converted",
+    "rounding": "n/a (no number is produced)"
+  },
+  "vectors": [
+    {
+      "case_id": "team_instancial_breakdown_dropped",
+      "hand_check": "the five custo_inst_* keys are dropped; item_id and custo_total are kept unchanged (N34.1).",
+      "case": {
+        "kind": "read_record",
+        "model": "EquipeDireta",
+        "persisted": {
+          "item_id": "A",
+          "custo_total": 2005.0,
+          "custo_inst_mo": 7.0,
+          "custo_inst_eq": 36.0,
+          "custo_inst_comb": 3.0,
+          "custo_inst_mat": 4.0,
+          "custo_inst_mob_demob": 10.0
+        }
+      },
+      "expected": {
+        "item_id": "A",
+        "custo_total": 2005.0
+      }
+    },
+    {
+      "case_id": "team_exact_rounded_values_not_kept",
+      "hand_check": "values once written back from the exact P16 cost (rounded) are not kept nor converted (N34.2).",
+      "case": {
+        "kind": "read_record",
+        "model": "EquipeDireta",
+        "persisted": {
+          "item_id": "B",
+          "custo_inst_mo": 0.1,
+          "custo_inst_eq": 0.2
+        }
+      },
+      "expected": {
+        "item_id": "B"
+      }
+    },
+    {
+      "case_id": "partition_breakdown_dropped",
+      "hand_check": "partition custo_inst_* dropped; custo_total_particionado kept (N34.1).",
+      "case": {
+        "kind": "read_record",
+        "model": "CustoParticionadoItem",
+        "persisted": {
+          "item_id": "A",
+          "custo_total_particionado": 72.0,
+          "custo_inst_mo": 30.0,
+          "custo_inst_eq": 40.0,
+          "custo_inst_comb": 1.0,
+          "custo_inst_mat": 1.0
+        }
+      },
+      "expected": {
+        "item_id": "A",
+        "custo_total_particionado": 72.0
+      }
+    },
+    {
+      "case_id": "equipment_unread_total_dropped",
+      "hand_check": "custo_mensal_total dropped; the catalog rate custo_mensal stays (N34.1).",
+      "case": {
+        "kind": "read_record",
+        "model": "EquipamentoEquipeDireta",
+        "persisted": {
+          "equip_id": "E1",
+          "custo_mensal": 6000.0,
+          "custo_combustivel_mensal": 1500.0,
+          "custo_mensal_total": 7500.0
+        }
+      },
+      "expected": {
+        "equip_id": "E1",
+        "custo_mensal": 6000.0,
+        "custo_combustivel_mensal": 1500.0
+      }
+    },
+    {
+      "case_id": "canonical_activity_costs_dropped",
+      "hand_check": "the float activity-cost diagnostic is dropped from the canonical (N34.1, N33).",
+      "case": {
+        "kind": "read_record",
+        "model": "CanonicalModel",
+        "persisted": {
+          "custos_atividades": [
+            {
+              "atividade_id": "A",
+              "semana_inicio": 0,
+              "semana_fim": 1
+            }
+          ]
+        }
+      },
+      "expected": {}
+    },
+    {
+      "case_id": "unknown_model_is_rejected",
+      "hand_check": "outside the N34.1 table.",
+      "case": {
+        "kind": "read_record",
+        "model": "RecursoContrato",
+        "persisted": {}
+      },
+      "expected_error": "outside the N34.1 table"
+    }
+  ]
+}
