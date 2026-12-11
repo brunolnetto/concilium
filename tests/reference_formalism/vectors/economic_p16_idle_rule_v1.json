@@ -1,0 +1,231 @@
+{
+  "protocol": "formalism-p16-idle-rule/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "0f3d837d6cc83a131294ecc05d06eccb1e58c420",
+    "clauses": [
+      "N35",
+      "N35.1",
+      "N35.2"
+    ],
+    "scope": "Skill05 legacy chains and instance lifecycle keep a unit idle through a gap by the declared exact P16 tariff",
+    "rounding": "none (exact rationals; ties keep the unit)"
+  },
+  "vectors": [
+    {
+      "case_id": "golden_plant_kept_within_cap",
+      "hand_check": "Golden sharing scenario, soil plant: 2*17985.76 = 35971.52 <= 120000+80000 and 2 <= min(3,3) -> kept (N35.1).",
+      "case": {
+        "kind": "keep_idle",
+        "tariff": {
+          "idle_week": "17985.76",
+          "mobilize": "120000.00",
+          "demobilize": "80000.00",
+          "max_idle_gap": 3,
+          "gap_max_viavel": 3
+        },
+        "gap": 2
+      },
+      "expected": {
+        "cap": 3,
+        "standby": "899288/25",
+        "movement": "200000",
+        "keep": true
+      }
+    },
+    {
+      "case_id": "cap_forbids_even_when_cheap",
+      "hand_check": "4 > min(3,3): never kept beyond the cap, however cheap (N35.1).",
+      "case": {
+        "kind": "keep_idle",
+        "tariff": {
+          "idle_week": "17985.76",
+          "mobilize": "120000.00",
+          "demobilize": "80000.00",
+          "max_idle_gap": 3,
+          "gap_max_viavel": 3
+        },
+        "gap": 4
+      },
+      "expected": {
+        "cap": 3,
+        "standby": "1798576/25",
+        "movement": "200000",
+        "keep": false
+      }
+    },
+    {
+      "case_id": "expensive_standby_released",
+      "hand_check": "1*20167.54 > 2500+2500 -> released (off) (N35.1).",
+      "case": {
+        "kind": "keep_idle",
+        "tariff": {
+          "idle_week": "20167.54",
+          "mobilize": "2500.00",
+          "demobilize": "2500.00",
+          "max_idle_gap": 3,
+          "gap_max_viavel": 3
+        },
+        "gap": 1
+      },
+      "expected": {
+        "cap": 3,
+        "standby": "1008377/50",
+        "movement": "5000",
+        "keep": false
+      }
+    },
+    {
+      "case_id": "tie_keeps_the_unit",
+      "hand_check": "2*2500 = 2500+2500: exact tie keeps the unit (N35.1).",
+      "case": {
+        "kind": "keep_idle",
+        "tariff": {
+          "idle_week": "2500",
+          "mobilize": "2500",
+          "demobilize": "2500",
+          "max_idle_gap": 2,
+          "gap_max_viavel": 5
+        },
+        "gap": 2
+      },
+      "expected": {
+        "cap": 2,
+        "standby": "5000",
+        "movement": "5000",
+        "keep": true
+      }
+    },
+    {
+      "case_id": "rational_tie_is_exact",
+      "hand_check": "3*(1/3) = 1 = 1/2+1/2: exact rational tie, no float rounding (N35.1).",
+      "case": {
+        "kind": "keep_idle",
+        "tariff": {
+          "idle_week": "1/3",
+          "mobilize": "1/2",
+          "demobilize": "1/2",
+          "max_idle_gap": 3,
+          "gap_max_viavel": 3
+        },
+        "gap": 3
+      },
+      "expected": {
+        "cap": 3,
+        "standby": "1",
+        "movement": "1",
+        "keep": true
+      }
+    },
+    {
+      "case_id": "free_movement_releases",
+      "hand_check": "idle > 0 and mobilize+demobilize = 0 -> releasing is free, never kept (N35.1).",
+      "case": {
+        "kind": "keep_idle",
+        "tariff": {
+          "idle_week": "8040.71",
+          "mobilize": "0.00",
+          "demobilize": "0.00",
+          "max_idle_gap": 2,
+          "gap_max_viavel": 2
+        },
+        "gap": 1
+      },
+      "expected": {
+        "cap": 2,
+        "standby": "804071/100",
+        "movement": "0",
+        "keep": false
+      }
+    },
+    {
+      "case_id": "free_standby_kept_within_cap",
+      "hand_check": "idle_week = 0 -> kept up to the cap (N35.1, N35.2).",
+      "case": {
+        "kind": "keep_idle",
+        "tariff": {
+          "idle_week": "0",
+          "mobilize": "0",
+          "demobilize": "0",
+          "max_idle_gap": 2,
+          "gap_max_viavel": 2
+        },
+        "gap": 2
+      },
+      "expected": {
+        "cap": 2,
+        "standby": "0",
+        "movement": "0",
+        "keep": true
+      }
+    },
+    {
+      "case_id": "viable_gap_tightens_the_cap",
+      "hand_check": "cap = min(max_idle_gap 5, gap_max_viavel 1) = 1 (N35.1).",
+      "case": {
+        "kind": "keep_idle",
+        "tariff": {
+          "idle_week": "1",
+          "mobilize": "100",
+          "demobilize": "100",
+          "max_idle_gap": 5,
+          "gap_max_viavel": 1
+        },
+        "gap": 2
+      },
+      "expected": {
+        "cap": 1,
+        "standby": "2",
+        "movement": "200",
+        "keep": false
+      }
+    },
+    {
+      "case_id": "zero_gap_is_rejected",
+      "hand_check": "a gap is at least one week (N35.1).",
+      "case": {
+        "kind": "keep_idle",
+        "tariff": {
+          "idle_week": "17985.76",
+          "mobilize": "120000.00",
+          "demobilize": "80000.00",
+          "max_idle_gap": 3,
+          "gap_max_viavel": 3
+        },
+        "gap": 0
+      },
+      "expected_error": "gap must be a positive integer"
+    },
+    {
+      "case_id": "float_rate_is_rejected",
+      "hand_check": "rates are exact decimal strings, never floats (N35.1).",
+      "case": {
+        "kind": "keep_idle",
+        "tariff": {
+          "idle_week": 17985.76,
+          "mobilize": "120000.00",
+          "demobilize": "80000.00",
+          "max_idle_gap": 3,
+          "gap_max_viavel": 3
+        },
+        "gap": 1
+      },
+      "expected_error": "idle_week must be an exact decimal string"
+    },
+    {
+      "case_id": "missing_cap_is_rejected",
+      "hand_check": "gap_max_viavel is part of the declared tariff (N35.1).",
+      "case": {
+        "kind": "keep_idle",
+        "tariff": {
+          "idle_week": "17985.76",
+          "mobilize": "120000.00",
+          "demobilize": "80000.00",
+          "max_idle_gap": 3
+        },
+        "gap": 1
+      },
+      "expected_error": "gap_max_viavel must be a nonnegative integer"
+    }
+  ]
+}

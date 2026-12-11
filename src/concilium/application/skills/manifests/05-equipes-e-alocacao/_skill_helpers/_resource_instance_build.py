@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from concilium.application.scheduling.contractual_cost_ledger import book_exact_pool
+from concilium.application.scheduling.p16_idle_rule import regra_ociosidade
 from concilium.application.scheduling.resource_demand_levels import normalize_weekly_resource_demand
 from concilium.application.scheduling.resource_level_contracts import (
     ResourceTariff,
@@ -108,6 +109,7 @@ def _build_instancia_slot(
     _c_mob_unit: float,
     _c_demob_unit: float,
     mobilizacao_por_instancia: dict,
+    regra_p16=None,
 ) -> InstanciaRecurso:
     """Builds one InstanciaRecurso for slot i."""
     s_ativas = instance_active[i]
@@ -150,6 +152,7 @@ def _build_instancia_slot(
         _c_demob_unit,
         s_ativas,
         mobilizacao_por_instancia,
+        regra_p16=regra_p16,
     )
     return InstanciaRecurso(
         instancia_id=f"{tipo_id}-{i:02d}",
@@ -249,7 +252,6 @@ def _build_p16_global_assignment_witness(
     gap_viavel = tariff_spec.get("gap_max_viavel")
     if type(gap_viavel) is not int or gap_viavel < 0:
         raise ValueError(f"P16-E {tipo_id}: gap_max_viavel must be a nonnegative integer")
-    economic_gap_limit = getattr(contrato, "gap_max_economico", None)
     effective_max_gap = min(declared_max_gap, gap_viavel)
     tariff = ResourceTariff(
         active_week=exact_money(rates["active_week"]),
@@ -377,7 +379,6 @@ def _build_p16_global_assignment_witness(
             **rates,
             "max_idle_gap_declared": declared_max_gap,
             "gap_max_viavel": gap_viavel,
-            "gap_max_economico_legado": economic_gap_limit,
             "max_idle_gap_effective": effective_max_gap,
         },
         "calendar_weeks": list(weeks),
@@ -490,7 +491,10 @@ def _build_instancias_for_tipo(
     c_idle_unit = contrato.custo_idle_semanal_unit
     custo_standby_rate = c_idle_unit if c_idle_unit > 0 else contrato.custo_unit_semanal
     contract_end_idx = _week_idx(contrato.semana_fim)
-    apply_idle_gaps = c_idle_unit > 0
+    # P23 N35 (#234, opção A): with a declared exact P16 tariff the idle/off decision of each
+    # instance gap follows that tariff; otherwise the legacy float rate gates it.
+    regra_p16 = regra_ociosidade(p16_tariff_spec) if p16_tariff_spec is not None else None
+    apply_idle_gaps = regra_p16 is not None or c_idle_unit > 0
     contract_start_idx = _week_idx(contrato.semana_inicio)
     _c_mo = contrato.custo_unit_semanal_mo
     _c_eq = contrato.custo_unit_semanal_eq
@@ -522,6 +526,7 @@ def _build_instancias_for_tipo(
             _c_mob_unit,
             _c_demob_unit,
             mobilizacao_por_instancia,
+            regra_p16=regra_p16,
         )
         for i in range(1, n + 1)
     ]

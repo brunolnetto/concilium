@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from concilium.domain.models.canonical import (
     SegmentoAtividade,
     ValidacaoItem,
@@ -51,8 +53,12 @@ def _compute_instancia_idle_gaps(
     c_idle_unit: float,
     c_mob_unit: float,
     c_demob_unit: float,
+    regra_p16: Callable[[int], bool] | None = None,
 ) -> tuple:
     """Compute idle/off weeks and idle segments for ADR-085 per-instance lifecycle.
+
+    With a declared exact P16 tariff (``regra_p16``, P23 N35) a gap is kept idle by that
+    rule; otherwise by the legacy float comparison.
 
     Returns (idle_w, semanas_off, desmob_aplicada, idle_segs, sm_mob, sm_demob)
     """
@@ -67,7 +73,8 @@ def _compute_instancia_idle_gaps(
         gap = _week_idx(aw[k]) - _week_idx(aw[k - 1]) - 1
         if gap <= 0:
             continue
-        if idle_week_cost * gap <= remob_cost:
+        manter = regra_p16(gap) if regra_p16 is not None else idle_week_cost * gap <= remob_cost
+        if manter:
             idle_w += gap
             # gap > 0 (checado acima) garante que enumerar_semanas(...)[1:-1] tenha
             # exatamente `gap` elementos — nunca vazio para chaves de semana bem
@@ -106,6 +113,7 @@ def _compute_instancia_lifecycle(
     c_demob_unit: float,
     prod_w: int,
     mobilizacao_por_instancia: dict,
+    regra_p16: Callable[[int], bool] | None = None,
 ) -> tuple:
     """Compute ADR-085/ADR-136 lifecycle fields for one slot. Returns lifecycle tuple."""
     sm_mob = sm_demob = ""
@@ -132,7 +140,8 @@ def _compute_instancia_lifecycle(
         )
     aw = sorted(instance_week_map[i].keys(), key=_week_idx)
     idle_w, semanas_off, desmob_aplicada, idle_segs = _compute_instancia_idle_gaps(
-        aw, contract_start_idx, contract_end_idx, c_mo, c_idle_unit, c_mob_unit, c_demob_unit
+        aw, contract_start_idx, contract_end_idx, c_mo, c_idle_unit, c_mob_unit, c_demob_unit,
+        regra_p16=regra_p16,
     )
     # ADR-136 F3: mobilização é evento de entrada — sempre incorrida para uma instância
     # de fato utilizada (chegamos aqui só quando instance_week_map[i] é não-vazio).
