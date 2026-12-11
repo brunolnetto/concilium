@@ -799,3 +799,15 @@ Leitores ajustados:
 - Excel: `PLANEJAMENTO` e `MEMORIAL.CATALOGO` mostram ρ_i e β_i; saem `DIRETOS.RES`, `MEMORIAL.MATERIAIS` e o nome `TOTAL_SEM_BDI`.
 - Benchmark: a etapa 04 do diff é `NAO_AVALIADO`, e o checkpoint 04 → 06 sai.
 - Extração de referências de catálogo: repassa só os campos físicos.
+
+### W5 #234 — aceite
+
+- **Inputs mortos removidos (D11).**
+  - O contrato da Skill 05 não declara mais `preco_diesel`, `percentual_encargos` nem `percentual_encargos_mensalista`.
+  - O runtime não injeta mais os defaults de encargos da jurisdição na Skill 05.
+  - As fixtures do golden RFP (`spec.json` e `spec_sharing.json`) não trazem mais `custo_unitario_dia`, que a Skill 03 ignorava desde a N52.
+- **Mudança de fingerprint.** As impressões digitais das entradas mudam: a dos dois cenários golden e a dos inputs normalizados de qualquer execução da Skill 05. Nenhum valor físico ou exato muda. O canônico golden é idêntico ao da N53, exceto ids e timestamps de execução, e os certificados golden seguem GO.
+- **Resíduos.** Nenhum símbolo removido na W5 tem uso em código. Restam só menções históricas em docstrings e comentários.
+- **Fora da W5, por decisão do owner:**
+  - #314 (D9): o custo de mob em R$ do `MatchingOracle`, dormente porque os chamadores passam `mob_costs={}`.
+  - #315 (D10): as ferramentas de autoria de catálogo com PU em float, incluindo o `geo_diesel_resolver`, sem leitor de produção desde a N53.

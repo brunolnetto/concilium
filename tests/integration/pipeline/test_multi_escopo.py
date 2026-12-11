@@ -251,8 +251,3 @@ class TestPlanos:
         assert ps2.meta["versao_iteracao"] == 2
         assert ps2.plano_id != ps.plano_id
         assert ps2.meta["status"] == "RASCUNHO"
-
-
-# ── ResultadoConsolidadoProjeto ───────────────────────────────────────────────
-
-

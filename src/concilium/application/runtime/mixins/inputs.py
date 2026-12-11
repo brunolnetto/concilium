@@ -49,20 +49,6 @@ class InputsMixin(_Base):
                 "horas_dia": p_meta.get("horas_dia", 8),
             }
 
-    def _apply_defaults_encargos(self, contexto: Any, normalized: dict[str, Any]) -> None:
-        """Aplica defaults de percentual de encargos sociais (jurisdição) in-place."""
-        jurisd = self.load_jurisdicao(contexto.jurisdicao_id)
-        motor = jurisd.get("motor_encargos_sociais", {})
-        # Preferência: campos específicos (ADR-097 F4) > percentual_total (retrocompat)
-        horista = motor.get("percentual_horista") or motor.get("percentual_total")
-        mensalista = motor.get("percentual_mensalista")
-        if horista is not None:
-            normalized["percentual_encargos"] = horista
-        if mensalista is not None:
-            normalized["percentual_encargos_mensalista"] = mensalista
-        if motor.get("percentual_pj") is not None:  # pragma: no branch
-            normalized["percentual_encargos_pj"] = motor["percentual_pj"]
-
     def _load_resolved_calendario(self, project: Any) -> dict[str, Any] | None:
         """Lê `resolved_calendario.json` já persistido para a versão ativa do projeto,
         se existir — mesma lógica de fidelidade por-run de `resolved_catalog.json`
@@ -130,8 +116,8 @@ class InputsMixin(_Base):
         if skill_id == "01-escopo-e-eap":
             self._apply_defaults_escopo_eap(project, contexto, normalized)
 
-        if skill_id in ("03-equipes-diretas", "05-equipes-e-alocacao") and "percentual_encargos" not in normalized:
-            self._apply_defaults_encargos(contexto, normalized)
+        # #234 (D11): os defaults de encargos (percentual_encargos*) não são mais injetados na
+        # Skill 05 — nenhum estágio os lê desde P23 N49/N50.
 
         if skill_id == "06-resultado-financeiro":
             # N9.1: the project's saved exact BDI declaration reaches the exact price

@@ -15,7 +15,7 @@ validations = ["VAL-EQP-ALOC"]
 
 [inputs]
 required = []
-optional = ["percentual_encargos", "percentual_encargos_mensalista", "preco_diesel"]
+optional = []  # #234 (P23 N50/D11): encargos e diesel não são mais lidos
 
 [snapshots]
 consumed = ["catalogo"]
