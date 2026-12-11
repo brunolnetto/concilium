@@ -7,7 +7,7 @@ REGRA: skills leem estas constantes como default, mas aceitam override via input
 PROIBIDO: hardcodar estes valores em qualquer outro arquivo.
 
 Fonte dos encargos: planilha rfi_catalog.xlsm (MendesLobo, vigência abril/2026).
-Modelo Pydantic com validação completa: domain/models/bdi.py → DEFAULT_ENCARGOS.
+(O modelo Pydantic DEFAULT_ENCARGOS em domain/models/financial/bdi saiu em #234, P23 N45: não tinha leitor.)
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ HORAS_MES_CLT: float = 220.0  # h/mês — convenção CLT 44h/sem × 5 sem/mês
 #
 # Referência normativa: MTE, INSS, FGTS, convenção coletiva SINTRACON-SP.
 # Fonte dos valores: rfi_catalog.xlsm (MendesLobo, abril/2026) — tabela "Encargos".
-# Modelo Pydantic auditável: domain/models/bdi.py → EncargosRegime + DEFAULT_ENCARGOS.
+# (Os modelos EncargosRegime/DEFAULT_ENCARGOS saíram em #234, P23 N45: não tinham leitor.)
 #
 # ┌─────┬──────────────────────────────────────────────────────────┬─────────┬──────────┐
 # │ Grp │ Descrição                                                │ Horist. │ Mensali. │

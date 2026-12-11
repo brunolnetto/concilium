@@ -1012,7 +1012,7 @@ def register(server: FastMCP) -> None:
         Cobre `insumos_override.json` (preço) e `cpus_override.json`
         (produtividade/composição calibrada), sob o mesmo rascunho de projeto e
         o mesmo gate. `bdi_override.json` não é coberto — não tem leitor no
-        pipeline real; BDI de projeto é governado por `PerfilBdiProjeto`/
+        pipeline real; BDI de projeto é governado pela declaração exata (N9.1)/
         `bdi-update`, um mecanismo próprio sem conceito de promoção ao master
         (ver ADR-150, seção Achados).
 

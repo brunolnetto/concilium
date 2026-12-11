@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import UTC
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
@@ -487,25 +486,20 @@ def register(server: FastMCP) -> None:
         motivo_revisao: str | None = None,
         declaracao_exata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Persiste um snapshot imutável do perfil BDI do projeto (ADR-023 §D6).
+        """Persiste um snapshot imutável da declaração exata de BDI do projeto (N9.1).
 
-        Na criação, salva versão 1.  Em revisões posteriores, incrementa a versão
-        e emite um BdiPerfilDiff para rastreabilidade.
+        Na criação, salva versão 1. Em revisões posteriores, incrementa a versão e
+        registra o diff. O preço exato (P21) só lê esta declaração em decimais exatos
+        (strings), salva em `bdi/perfil_bdi_exato*.json` e injetada automaticamente
+        no Skill06.
 
-        O preço exato (P21, N9.1) só lê `declaracao_exata`: a declaração em
-        decimais exatos (strings) salva em `bdi/perfil_bdi_exato*.json` e injetada
-        automaticamente no Skill06. `tributario`/`lucro` (ponto flutuante) servem
-        apenas ao estágio legado e nunca são convertidos: um projeto que só tem o
-        perfil em ponto flutuante fica com o preço exato não avaliado até que o
-        perfil seja salvo de novo em forma exata.
+        O perfil em ponto flutuante (`tributario`/`lucro`) foi removido em #234 (P23 N45):
+        informá-lo é recusado e nada é gravado.
 
         Args:
             project_id:    ID do projeto.
-            tributario:    Dict serializável de PerfilTributarioProjeto
-                           (regime, municipio, iss_aliquota_municipal, e
-                           mao_obra/material/servicos/indireto/diesel com AplicacaoTributaria).
-            lucro:         Dict serializável de PerfilLucroProjeto
-                           (mao_obra, material, servicos, indireto, diesel — frações 0–1).
+            tributario:    Recusado (perfil em ponto flutuante removido).
+            lucro:         Recusado (perfil em ponto flutuante removido).
             confirmado_por: Nome do engenheiro responsável pela confirmação.
             motivo_revisao: Texto livre obrigatório em versões > 1.
             declaracao_exata: `{"schema": "concilium.projeto.bdi-exato.v1", "fonte": "...",
@@ -515,13 +509,8 @@ def register(server: FastMCP) -> None:
                            números sempre como strings exatas.
 
         Returns:
-            perfil_id, versao, content_hash, diff (se versão > 1) do perfil legado
-            quando `tributario`/`lucro` são informados; `exato` (versao, content_hash,
-            diff) quando `declaracao_exata` é informada.
+            `exato` (versao, content_hash, confirmado_em, diff) da declaração salva.
         """
-        import hashlib
-        from datetime import datetime
-
         from concilium.application.scheduling.exact_pricing_declaration import (
             PricingDeclarationError,
             validate_project_declaration,
@@ -530,151 +519,35 @@ def register(server: FastMCP) -> None:
             ProjectBdiExactError,
             save_exact_project_bdi,
         )
-        from concilium.domain.models.financial.bdi import (
-            BdiPerfilDiff,
-            PerfilBdiProjeto,
-            PerfilLucroProjeto,
-            PerfilTributarioProjeto,
-        )
 
         if not confirmado_por.strip():
             return {"erro": "confirmado_por é obrigatório."}
-        legado = tributario is not None or lucro is not None
-        if not legado and declaracao_exata is None:
-            return {"erro": "Informe declaracao_exata (preço exato) e/ou tributario + lucro (estágio legado)."}
-        # A declaração exata é validada antes de qualquer gravação: inválida, nada é salvo.
-        if declaracao_exata is not None:
-            try:
-                validate_project_declaration(declaracao_exata)
-            except PricingDeclarationError as e:
-                return {"erro": f"Declaração exata inválida: {e}"}
-
-        def _salvar_exato() -> dict[str, Any]:
-            try:
-                salvo = save_exact_project_bdi(
-                    _project(project_id),
-                    project_id,
-                    declaracao_exata,
-                    confirmado_por=confirmado_por,
-                    motivo_revisao=motivo_revisao,
-                )
-            except ProjectBdiExactError as e:
-                return {"erro": f"Declaração exata não salva: {e}"}
-            return {key: salvo[key] for key in ("versao", "content_hash", "confirmado_em", "diff") if key in salvo}
-
-        if not legado:
-            exato = _salvar_exato()
-            if "erro" in exato:
-                return exato
-            return {"project_id": project_id, "confirmado_por": confirmado_por, "exato": exato}
-
-        # Valida entradas via modelos Pydantic
-        try:
-            trib_model = PerfilTributarioProjeto.model_validate(tributario)
-            lucro_model = PerfilLucroProjeto.model_validate(lucro)
-        except Exception as e:
-            return {"erro": f"Dados inválidos: {e}"}
-
-        store = _project(project_id)
-        perfil_dir = store.root / "bdi"
-        perfil_dir.mkdir(parents=True, exist_ok=True)
-        perfil_path = perfil_dir / "perfil_bdi.json"
-
-        agora = datetime.now(UTC)
-        versao = 1
-        diff: dict | None = None
-
-        # Carrega perfil anterior se existir
-        perfil_anterior_raw: dict | None = None
-        if perfil_path.exists():
-            try:
-                perfil_anterior_raw = json.loads(perfil_path.read_text(encoding="utf-8"))
-                versao = (perfil_anterior_raw.get("versao") or 1) + 1
-            except Exception:
-                pass
-
-        if versao > 1 and not motivo_revisao:
+        if tributario is not None or lucro is not None:
             return {
                 "erro": (
-                    f"motivo_revisao é obrigatório ao atualizar um perfil BDI existente (versão atual: {versao - 1})."
+                    "O perfil BDI em ponto flutuante (tributario + lucro) não é mais aceito (#234, P23 N45); "
+                    "informe declaracao_exata em decimais exatos. Nada foi gravado."
                 )
             }
-
-        # A declaração exata é salva primeiro: se ela não puder ser gravada, o
-        # perfil legado também não muda (as duas formas não divergem em silêncio).
-        exato: dict[str, Any] | None = None
-        if declaracao_exata is not None:
-            exato = _salvar_exato()
-            if "erro" in exato:
-                return exato
-
-        # Computa hash antes de criar o modelo (hash is required field)
-        hash_payload = {
-            "tributario": trib_model.model_dump(mode="json"),
-            "lucro": lucro_model.model_dump(mode="json"),
-            "projeto_id": project_id,
-            "versao": versao,
-        }
-        content_hash = hashlib.sha256(json.dumps(hash_payload, sort_keys=True).encode()).hexdigest()[:16]
-
-        # Monta o perfil imutável
-        perfil = PerfilBdiProjeto(
-            projeto_id=project_id,
-            versao=versao,
-            content_hash=content_hash,
-            confirmado_em=agora,
-            confirmado_por=confirmado_por,
-            tributario=trib_model,
-            lucro=lucro_model,
-        )
-
-        payload = perfil.model_dump(mode="json")
-        payload["motivo_revisao"] = motivo_revisao
-
-        # Emite BdiPerfilDiff se versão > 1
-        if perfil_anterior_raw and versao > 1:
-            try:
-                anterior_model = PerfilBdiProjeto.model_validate(perfil_anterior_raw)
-                # Computa campos alterados por comparação de dicts
-                ant_dict = anterior_model.model_dump(mode="json")
-                nov_dict = perfil.model_dump(mode="json")
-                campos: list[str] = []
-                for secao in ("tributario", "lucro"):
-                    for k, v in nov_dict.get(secao, {}).items():
-                        if ant_dict.get(secao, {}).get(k) != v:
-                            campos.append(f"{secao}.{k}")
-                diff_model = BdiPerfilDiff(
-                    projeto_id=project_id,
-                    versao_anterior=anterior_model.versao,
-                    versao_nova=versao,
-                    perfil_anterior_id=anterior_model.perfil_id,
-                    perfil_novo_id=perfil.perfil_id,
-                    motivo=motivo_revisao or "",
-                    campos_alterados=campos,
-                    resumo=f"v{anterior_model.versao} -> v{versao}: {len(campos)} campo(s) alterado(s)",
-                )
-                diff = diff_model.model_dump(mode="json")
-            except Exception:
-                diff = {"nota": "Não foi possível calcular diff — estrutura anterior incompatível"}
-
-        # Persiste snapshot versionado + arquivo de cabeça
-        versao_path = perfil_dir / f"perfil_bdi_v{versao:03d}.json"
-        versao_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-        perfil_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-
-        result: dict[str, Any] = {
-            "project_id": project_id,
-            "perfil_id": perfil.perfil_id,
-            "versao": versao,
-            "content_hash": content_hash,
-            "confirmado_por": confirmado_por,
-            "confirmado_em": agora.isoformat(),
-        }
-        if diff:
-            result["diff"] = diff
-        if exato is not None:
-            result["exato"] = exato
-        return result
+        if declaracao_exata is None:
+            return {"erro": "Informe declaracao_exata (preço exato)."}
+        # A declaração exata é validada antes de qualquer gravação: inválida, nada é salvo.
+        try:
+            validate_project_declaration(declaracao_exata)
+        except PricingDeclarationError as e:
+            return {"erro": f"Declaração exata inválida: {e}"}
+        try:
+            salvo = save_exact_project_bdi(
+                _project(project_id),
+                project_id,
+                declaracao_exata,
+                confirmado_por=confirmado_por,
+                motivo_revisao=motivo_revisao,
+            )
+        except ProjectBdiExactError as e:
+            return {"erro": f"Declaração exata não salva: {e}"}
+        exato = {key: salvo[key] for key in ("versao", "content_hash", "confirmado_em", "diff") if key in salvo}
+        return {"project_id": project_id, "confirmado_por": confirmado_por, "exato": exato}
 
     # ADR-101: _meta.ui para MCP Apps (Fase 1)
     _ui_metas = {

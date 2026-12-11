@@ -298,22 +298,3 @@ def extract_eap_items_for_policy(reference: dict) -> list[dict[str, Any]]:
     if isinstance(reference, dict):
         _eaip_collect_cpus(reference, items, seen)
     return items
-
-
-def extract_bdi_dict(inputs: dict[str, Any] | None) -> dict[str, float]:
-    """Extract BDI percentages from canonical inputs only."""
-    if not isinstance(inputs, dict):
-        return {}
-    raw = inputs.get("bdi_aplicado")
-    if not isinstance(raw, dict):
-        raw = inputs.get("bdi")
-    if not isinstance(raw, dict):
-        raw = inputs
-    out: dict[str, float] = {}
-    blocked_short_keys = {"mo", "eq", "mat", "ind"}
-    for key, value in raw.items():
-        if str(key) in blocked_short_keys:
-            continue
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            out[str(key)] = float(value)
-    return out

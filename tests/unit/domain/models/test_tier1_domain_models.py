@@ -22,7 +22,6 @@ from concilium.domain.models.catalog.referencia import (
     TabelaReferencia,
 )
 from concilium.domain.models.project.overrides import (
-    BDIOverride,
     CPUOverride,
     InsumoOverride,
     ProjectOverrides,
@@ -304,33 +303,6 @@ class TestCPUOverride:
             )
 
 
-# ── BDIOverride ───────────────────────────────────────────────────────────────
-
-
-class TestBDIOverride:
-    def test_como_dict_bdi_apenas_definidos(self):
-        o = BDIOverride(
-            material=0.05,
-            mao_obra=None,
-            diesel=0.10,
-            motivo="Regime especial",
-            aprovado_por="dir",
-            aprovado_em=_NOW,
-        )
-        d = o.como_dict_bdi()
-        assert d == {"material": 0.05, "diesel": 0.10}
-        assert "mao_obra" not in d
-        assert "equipamentos" not in d
-
-    def test_como_dict_bdi_vazio(self):
-        o = BDIOverride(motivo="X", aprovado_por="X", aprovado_em=_NOW)
-        assert o.como_dict_bdi() == {}
-
-    def test_rejeita_valor_acima_limite(self):
-        with pytest.raises(ValidationError):
-            BDIOverride(material=0.51, motivo="X", aprovado_por="X", aprovado_em=_NOW)
-
-
 # ── ProjectOverrides ──────────────────────────────────────────────────────────
 
 
@@ -339,7 +311,7 @@ class TestProjectOverrides:
         p = ProjectOverrides()
         assert p.insumos == {}
         assert p.cpus == {}
-        assert p.bdi is None
+        assert "bdi" not in ProjectOverrides.model_fields  # #234 (P23 N45)
 
     def test_com_cpu_override(self):
         cpu = CPUOverride(codigo="ATI-019", motivo="X", aprovado_por="X", aprovado_em=_NOW)

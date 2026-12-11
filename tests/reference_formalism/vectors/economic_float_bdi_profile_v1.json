@@ -1,0 +1,555 @@
+{
+  "protocol": "formalism-float-bdi-profile/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "711d4e5131b4356b4eaca51399b7bc38f923dba8",
+    "clauses": [
+      "N45",
+      "N45.1",
+      "N45.2",
+      "N45.3",
+      "N45.4",
+      "N45.5",
+      "N45.6"
+    ],
+    "scope": "float project BDI profile removed: domain exports, CLI bdi update, MCP salvar_perfil_bdi",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "cli_exact_file_saved",
+      "hand_check": "the exact-schema file is saved as version 1 (N45.2).",
+      "case": {
+        "kind": "cli",
+        "file": {
+          "schema": "concilium.projeto.bdi-exato.v1",
+          "fonte": "ISS 2% — lei municipal",
+          "linhas": {
+            "mao_obra": {
+              "l": "0.08",
+              "tributos": {
+                "iss": {
+                  "aplicavel": true,
+                  "aliquota": "0.02"
+                }
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "files": [
+          "perfil_bdi_exato.json",
+          "perfil_bdi_exato_v001.json"
+        ]
+      }
+    },
+    {
+      "case_id": "cli_float_file_refused",
+      "hand_check": "a tributario + lucro file is refused; nothing is written (N45.2).",
+      "case": {
+        "kind": "cli",
+        "file": {
+          "tributario": {
+            "regime": "lucro_presumido",
+            "municipio": "Fortaleza",
+            "iss_aliquota_municipal": 0.02,
+            "mao_obra": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "material": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "servicos": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "indireto": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "diesel": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            }
+          },
+          "lucro": {
+            "mao_obra": 0.09,
+            "material": 0.0,
+            "servicos": 0.09,
+            "indireto": 0.02,
+            "diesel": 0.05
+          }
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "files": []
+      }
+    },
+    {
+      "case_id": "mcp_exact_alone_saved",
+      "hand_check": "declaracao_exata alone is saved as version 1 (N45.3).",
+      "case": {
+        "kind": "mcp",
+        "arguments": {
+          "declaracao_exata": {
+            "schema": "concilium.projeto.bdi-exato.v1",
+            "fonte": "ISS 2% — lei municipal",
+            "linhas": {
+              "mao_obra": {
+                "l": "0.08",
+                "tributos": {
+                  "iss": {
+                    "aplicavel": true,
+                    "aliquota": "0.02"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "accepted": true,
+        "files": [
+          "perfil_bdi_exato.json",
+          "perfil_bdi_exato_v001.json"
+        ]
+      }
+    },
+    {
+      "case_id": "mcp_float_alone_refused",
+      "hand_check": "tributario + lucro alone are refused; nothing is written (N45.3).",
+      "case": {
+        "kind": "mcp",
+        "arguments": {
+          "tributario": {
+            "regime": "lucro_presumido",
+            "municipio": "Fortaleza",
+            "iss_aliquota_municipal": 0.02,
+            "mao_obra": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "material": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "servicos": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "indireto": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "diesel": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            }
+          },
+          "lucro": {
+            "mao_obra": 0.09,
+            "material": 0.0,
+            "servicos": 0.09,
+            "indireto": 0.02,
+            "diesel": 0.05
+          }
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "files": []
+      }
+    },
+    {
+      "case_id": "mcp_float_beside_exact_refused",
+      "hand_check": "even beside a valid exact declaration the float profile refuses the call (N45.3).",
+      "case": {
+        "kind": "mcp",
+        "arguments": {
+          "tributario": {
+            "regime": "lucro_presumido",
+            "municipio": "Fortaleza",
+            "iss_aliquota_municipal": 0.02,
+            "mao_obra": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "material": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "servicos": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "indireto": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            },
+            "diesel": {
+              "iss": {
+                "aplicavel": true,
+                "aliquota": 0.02
+              },
+              "cofins": {
+                "aplicavel": true,
+                "aliquota": 0.03
+              },
+              "pis": {
+                "aplicavel": true,
+                "aliquota": 0.0065
+              },
+              "cssl": {
+                "aplicavel": true,
+                "aliquota": 0.0199
+              },
+              "ir": {
+                "aplicavel": true,
+                "aliquota": 0.0274
+              }
+            }
+          },
+          "lucro": {
+            "mao_obra": 0.09,
+            "material": 0.0,
+            "servicos": 0.09,
+            "indireto": 0.02,
+            "diesel": 0.05
+          },
+          "declaracao_exata": {
+            "schema": "concilium.projeto.bdi-exato.v1",
+            "fonte": "ISS 2% — lei municipal",
+            "linhas": {
+              "mao_obra": {
+                "l": "0.08",
+                "tributos": {
+                  "iss": {
+                    "aplicavel": true,
+                    "aliquota": "0.02"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "accepted": false,
+        "files": []
+      }
+    },
+    {
+      "case_id": "mcp_nothing_refused",
+      "hand_check": "no declaration at all is an error (N45.3).",
+      "case": {
+        "kind": "mcp",
+        "arguments": {}
+      },
+      "expected": {
+        "accepted": false,
+        "files": []
+      }
+    },
+    {
+      "case_id": "package_exports",
+      "hand_check": "only DecomposicaoEquipamento is left in financial.bdi (N45.1).",
+      "case": {
+        "kind": "exports",
+        "names": [
+          "DecomposicaoEquipamento",
+          "PerfilBdiProjeto",
+          "PerfilTributarioProjeto",
+          "PerfilLucroProjeto",
+          "AplicacaoTributaria",
+          "CheckboxTributo",
+          "BdiPerfilDiff",
+          "TabelaBdi",
+          "ComponentesBdi",
+          "DEFAULT_BDI_TABELA",
+          "CategoriaBdi",
+          "TaxSimulationScenario",
+          "TaxRegimeVersion",
+          "CENARIOS_TRIBUTARIOS",
+          "resolver_componentes_bdi",
+          "resolver_bdi_cbs_ibs",
+          "resolver_bdi_jurisdicao",
+          "EncargosRegime",
+          "TabelaEncargos",
+          "DEFAULT_ENCARGOS"
+        ]
+      },
+      "expected": [
+        "DecomposicaoEquipamento"
+      ]
+    },
+    {
+      "case_id": "mcp_arguments_not_object",
+      "hand_check": "the MCP arguments must be an object.",
+      "case": {
+        "kind": "mcp",
+        "arguments": [
+          "tributario"
+        ]
+      },
+      "expected_error": "must be an object"
+    }
+  ]
+}

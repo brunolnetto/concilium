@@ -1,52 +1,9 @@
-"""ADR-023 — Modelo BDI Diferenciado por Categoria de Custo (re-exports)."""
+"""ADR-023 — o que resta do modelo BDI em ponto flutuante: só a decomposição de equipamento.
 
-from ._base import (
-    CENARIOS_TRIBUTARIOS,
-    CategoriaBdi,
-    TaxRegimeVersion,
-    TaxSimulationScenario,
-)
-from ._components import (
-    DEFAULT_BDI_TABELA,
-    DEFAULT_ENCARGOS,
-    ComponentesBdi,
-    EncargosRegime,
-    TabelaBdi,
-    TabelaEncargos,
-)
-from ._profiles import (
-    AplicacaoTributaria,
-    BdiPerfilDiff,
-    CheckboxTributo,
-    DecomposicaoEquipamento,
-    PerfilBdiProjeto,
-    PerfilLucroProjeto,
-    PerfilTributarioProjeto,
-    resolve_bdi_tabela,
-    resolver_bdi_cbs_ibs,
-    resolver_bdi_jurisdicao,
-    resolver_componentes_bdi,
-)
+O BDI do preço exato vem da declaração exata (N9/N13); o perfil, a tabela e os
+cenários tributários em float saíram em #234 (P23 N45).
+"""
 
-__all__ = [
-    "AplicacaoTributaria",
-    "BdiPerfilDiff",
-    "CENARIOS_TRIBUTARIOS",
-    "CategoriaBdi",
-    "CheckboxTributo",
-    "ComponentesBdi",
-    "DEFAULT_BDI_TABELA",
-    "DEFAULT_ENCARGOS",
-    "DecomposicaoEquipamento",
-    "EncargosRegime",
-    "PerfilBdiProjeto",
-    "PerfilLucroProjeto",
-    "PerfilTributarioProjeto",
-    "TabelaBdi",
-    "TabelaEncargos",
-    "TaxRegimeVersion",
-    "TaxSimulationScenario",
-    "resolver_bdi_cbs_ibs",
-    "resolver_bdi_jurisdicao",
-    "resolver_componentes_bdi",
-]
+from ._profiles import DecomposicaoEquipamento
+
+__all__ = ["DecomposicaoEquipamento"]

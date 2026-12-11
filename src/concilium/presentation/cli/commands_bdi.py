@@ -1,8 +1,8 @@
 """Commands: bdi show, bdi update.
 
-Permite ao Engenheiro Sênior visualizar e atualizar o perfil BDI de um projeto
-via HiL (Human-in-the-Loop). O perfil é um snapshot imutável versionado;
-cada atualização gera um BdiPerfilDiff para rastreabilidade.
+Permite ao Engenheiro Sênior visualizar e atualizar a declaração exata de BDI de
+um projeto via HiL (Human-in-the-Loop). A declaração é um snapshot imutável
+versionado. O perfil em ponto flutuante não é mais gravado (#234, P23 N45).
 
 `bdi show` exibe o que o preço exato lê (N9.1, #206): a declaração exata salva
 e as camadas efetivas por categoria. O perfil em ponto flutuante só é
@@ -13,7 +13,6 @@ identificado como legado; os seus valores não são exibidos nem convertidos.
 from __future__ import annotations
 
 import json
-from datetime import UTC
 from pathlib import Path
 from typing import Any
 
@@ -37,7 +36,6 @@ from concilium.application.scheduling.project_bdi_exact_store import (
     save_exact_project_bdi,
     version_path,
 )
-from concilium.domain.models.financial.bdi import BdiPerfilDiff, PerfilBdiProjeto, PerfilTributarioProjeto
 from concilium.presentation.cli.shared import resolve_project
 
 app = typer.Typer(
@@ -45,10 +43,6 @@ app = typer.Typer(
     help="Gestão do perfil BDI do projeto (ADR-023 §D6).",
     no_args_is_help=True,
 )
-
-
-def _perfil_path(project_root: Path) -> Path:
-    return project_root / "bdi" / "perfil_bdi.json"
 
 
 def _load_profile(project: Any) -> tuple[str | None, dict[str, Any] | None, str | None]:
@@ -127,81 +121,6 @@ def bdi_show(
         console.print(line, markup=False, highlight=False, soft_wrap=True)
 
 
-def _bu_show_bdi_diff(
-    console: Console,
-    perfil_anterior: PerfilBdiProjeto | None,
-    novo_perfil: PerfilBdiProjeto,
-    versao: int,
-    trib_model: PerfilTributarioProjeto,
-) -> None:
-    """Displays BDI profile diff or new-profile summary to console."""
-    from rich import print as rprint
-
-    if perfil_anterior:
-        console.rule("[bold]Diff do Perfil BDI[/bold]")
-        try:
-            ant_dict = perfil_anterior.model_dump(mode="json")
-            nov_dict = novo_perfil.model_dump(mode="json")
-            campos: list[str] = []
-            for secao in ("tributario", "lucro"):
-                for k, v in nov_dict.get(secao, {}).items():
-                    if ant_dict.get(secao, {}).get(k) != v:
-                        campos.append(f"{secao}.{k}")
-            if campos:
-                for campo in campos:
-                    partes = campo.split(".", 1)
-                    val_ant = ant_dict.get(partes[0], {}).get(partes[1], "?")
-                    val_nov = nov_dict.get(partes[0], {}).get(partes[1], "?")
-                    rprint(f"  [yellow]{campo}[/yellow]: {val_ant} \u2192 [green]{val_nov}[/green]")
-            else:
-                rprint("  [dim]Nenhuma altera\u00e7\u00e3o detectada.[/dim]")
-        except Exception:
-            rprint("  [dim]Diff n\u00e3o dispon\u00edvel.[/dim]")
-    else:
-        rprint(f"\n[bold]Novo perfil BDI \u2014 vers\u00e3o {versao}[/bold]")
-        rprint(f"  Regime: {trib_model.regime}")
-        rprint(f"  Munic\u00edpio: {trib_model.municipio}")
-
-
-def _bu_persist_bdi_diff(
-    perfil_dir: Path,
-    perfil_anterior: PerfilBdiProjeto | None,
-    novo_perfil: PerfilBdiProjeto,
-    versao: int,
-    motivo: str | None,
-) -> None:
-    """Persists BdiPerfilDiff artifact (optional; never raises)."""
-    if perfil_anterior is None:
-        return
-    try:
-        import json
-
-        ant_dict2 = perfil_anterior.model_dump(mode="json")
-        nov_dict2 = novo_perfil.model_dump(mode="json")
-        campos2: list[str] = []
-        for secao in ("tributario", "lucro"):
-            for k, v in nov_dict2.get(secao, {}).items():
-                if ant_dict2.get(secao, {}).get(k) != v:
-                    campos2.append(f"{secao}.{k}")
-        diff_obj = BdiPerfilDiff(
-            projeto_id=novo_perfil.projeto_id,
-            versao_anterior=perfil_anterior.versao,
-            versao_nova=versao,
-            perfil_anterior_id=perfil_anterior.perfil_id,
-            perfil_novo_id=novo_perfil.perfil_id,
-            motivo=motivo or "",
-            campos_alterados=campos2,
-            resumo=f"v{perfil_anterior.versao} \u2192 v{versao}: {len(campos2)} campo(s) alterado(s)",
-        )
-        diff_path = perfil_dir / f"perfil_bdi_diff_v{versao:03d}.json"
-        diff_path.write_text(
-            json.dumps(diff_obj.model_dump(mode="json"), indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
-    except Exception:
-        pass  # Diff opcional; n\u00e3o interrompe o fluxo principal
-
-
 def _bu_update_exato(
     projeto: str, declaracao: dict[str, Any], confirmado_por: str, motivo: str | None, yes: bool
 ) -> None:
@@ -248,7 +167,7 @@ def bdi_update(
         ...,
         "--from-file",
         "-f",
-        help="JSON com o perfil BDI: declaração exata (schema concilium.projeto.bdi-exato.v1) ou tributario + lucro.",
+        help="JSON com a declaração exata de BDI (schema concilium.projeto.bdi-exato.v1).",
         exists=True,
         readable=True,
     ),
@@ -266,20 +185,12 @@ def bdi_update(
     ),
     yes: bool = typer.Option(False, "--yes", "-y", help="Confirma sem prompt interativo."),
 ) -> None:
-    """Atualiza o perfil BDI do projeto (snapshot imutável, ADR-023 §D6).
+    """Atualiza a declaração exata de BDI do projeto (snapshot imutável versionado, N9.1).
 
-    Lê 'tributario' e 'lucro' do arquivo JSON, exibe o diff em relação ao
-    perfil atual e aguarda confirmação do Engenheiro Sênior antes de persistir.
+    Só aceita a declaração exata (schema concilium.projeto.bdi-exato.v1). O perfil em
+    ponto flutuante (tributario + lucro) foi removido em #234 (P23 N45): um arquivo
+    nesse formato é recusado e nada é gravado.
     """
-    import hashlib
-    from datetime import datetime
-
-    from concilium.domain.models.financial.bdi import (
-        PerfilBdiProjeto,
-        PerfilLucroProjeto,
-        PerfilTributarioProjeto,
-    )
-
     # Lê novo perfil do arquivo
     try:
         novo_raw: dict[str, Any] = json.loads(from_file.read_text(encoding="utf-8"))
@@ -287,86 +198,12 @@ def bdi_update(
         rprint(f"[red]Falha ao ler arquivo: {e}[/red]")
         raise typer.Exit(1) from None
 
-    # N9.1: um arquivo com o schema da declaração exata segue o caminho exato —
-    # é o único que o preço exato lê; o perfil em ponto flutuante nunca é convertido.
+    # N9.1: só a declaração exata é gravada — é a única que o preço exato lê.
     if isinstance(novo_raw, dict) and novo_raw.get("schema") == PROJECT_SCHEMA:
         _bu_update_exato(projeto, novo_raw, confirmado_por, motivo, yes)
         return
-
-    try:
-        trib_model = PerfilTributarioProjeto.model_validate(novo_raw.get("tributario", {}))
-        lucro_model = PerfilLucroProjeto.model_validate(novo_raw.get("lucro", {}))
-    except Exception as e:
-        rprint(f"[red]Dados inválidos no arquivo: {e}[/red]")
-        raise typer.Exit(1) from None
-
-    project = resolve_project(projeto)
-    console = Console()
-    perfil_dir = project.root / "bdi"
-    perfil_path = _perfil_path(project.root)
-
-    versao = 1
-    perfil_anterior: PerfilBdiProjeto | None = None
-
-    if perfil_path.exists():
-        try:
-            anterior_raw = json.loads(perfil_path.read_text(encoding="utf-8"))
-            perfil_anterior = PerfilBdiProjeto.model_validate(anterior_raw)
-            versao = (anterior_raw.get("versao") or 1) + 1
-        except Exception:
-            rprint("[yellow]? Perfil anterior corrompido — criando versão 1.[/yellow]")
-            versao = 1
-
-    if versao > 1 and not motivo:
-        rprint("[red]--motivo é obrigatório ao atualizar um perfil BDI existente.[/red]")
-        raise typer.Exit(1)
-
-    agora = datetime.now(UTC)
-
-    # Computa hash antes de criar o modelo (content_hash is required)
-    hash_payload = {
-        "tributario": trib_model.model_dump(mode="json"),
-        "lucro": lucro_model.model_dump(mode="json"),
-        "projeto_id": project.meta["id"],
-        "versao": versao,
-    }
-    content_hash = hashlib.sha256(json.dumps(hash_payload, sort_keys=True).encode()).hexdigest()[:16]
-
-    novo_perfil = PerfilBdiProjeto(
-        projeto_id=project.meta["id"],
-        versao=versao,
-        content_hash=content_hash,
-        confirmado_em=agora,
-        confirmado_por=confirmado_por,
-        tributario=trib_model,
-        lucro=lucro_model,
+    rprint(
+        f"[red]Arquivo recusado: o perfil BDI em ponto flutuante (tributario + lucro) não é mais aceito "
+        f"(#234, P23 N45). Declare o BDI em decimais exatos com o schema {PROJECT_SCHEMA}.[/red]"
     )
-
-    # Mostra diff se houver perfil anterior
-    _bu_show_bdi_diff(console, perfil_anterior, novo_perfil, versao, trib_model)
-
-    # Confirmação HiL
-    if not yes:
-        confirmar = typer.confirm(
-            f"\nConfirmar perfil BDI v{versao} para '{projeto}'?",
-            default=False,
-        )
-        if not confirmar:
-            rprint("[yellow]Operação cancelada.[/yellow]")
-            raise typer.Exit(0)
-
-    # Persiste snapshot imutável
-    perfil_dir.mkdir(parents=True, exist_ok=True)
-    payload = novo_perfil.model_dump(mode="json")
-    payload["motivo_revisao"] = motivo
-
-    versao_path = perfil_dir / f"perfil_bdi_v{versao:03d}.json"
-    versao_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-    perfil_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-
-    # Persiste BdiPerfilDiff como artefato separado
-    _bu_persist_bdi_diff(perfil_dir, perfil_anterior, novo_perfil, versao, motivo)
-
-    rprint(f"\n[green][OK][/green] Perfil BDI v{versao} salvo.")
-    rprint(f"  Hash: {content_hash}")
-    rprint(f"  Path: {versao_path}")
+    raise typer.Exit(1)

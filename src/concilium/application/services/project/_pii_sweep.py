@@ -23,7 +23,7 @@ client_id"):
 
 Fora do escopo (limitação conhecida, não perseguida por falta de writer
 confirmado ou por ser código morto — ver levantamento que motivou esta feature):
-  CatalogSnapshotMeta.created_by, InsumoOverride/CPUOverride/BDIOverride.aprovado_por.
+  CatalogSnapshotMeta.created_by, InsumoOverride/CPUOverride.aprovado_por.
 """
 
 from __future__ import annotations

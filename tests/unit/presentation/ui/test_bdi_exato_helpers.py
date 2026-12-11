@@ -210,11 +210,9 @@ def test_exact_editor_has_no_numeric_widget_and_no_float_conversion() -> None:
         assert not any(isinstance(node, ast.Constant) and isinstance(node.value, float) for node in ast.walk(tree))
 
 
-def test_bdi_tab_renders_exact_first_and_labels_the_float_editor_as_legacy() -> None:
+def test_bdi_tab_renders_only_the_exact_declaration() -> None:
+    """#234 (P23 N45): the float BDI editor is gone; the tab renders the exact declaration only."""
     source = (UI / "organisms/layout/_bdi_tab_indiretos.py").read_text(encoding="utf-8")
     tab = source[source.index("def render_bdi_tab(") :]
-    assert tab.index("render_bdi_exato(") < tab.index("render_bdi_editor(")
-    assert "Legado (ponto flutuante) — não usado pelo preço exato" in tab
-    legacy = (UI / "organisms/layout/_bdi_editor.py").read_text(encoding="utf-8")
-    # The float editor cannot write the exact file.
-    assert "bdi-exato" not in legacy and "perfil_bdi_exato" not in legacy
+    assert "render_bdi_exato(" in tab and "render_bdi_editor" not in source
+    assert not (UI / "organisms/layout/_bdi_editor.py").exists()

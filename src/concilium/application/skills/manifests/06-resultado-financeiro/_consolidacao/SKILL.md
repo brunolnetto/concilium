@@ -1,73 +1,34 @@
 ---
 name: 06-resultado-financeiro-consolidacao
-description: Use when computing the final financial result — aggregates direct costs, BDI, indirect costs and produces margin, selling price, break-even and the Bridge Analysis (ADR-039).
+description: Use when computing the final financial result — applies the exact P21 evidence (price, costs, markup layers, gates over the P20 ledger) to a fresh Resultado; no float sale, cost, margin or BDI.
 ---
 
 # Skill 06 — Consolidação Financeira
 
-Produz o balanço financeiro final do projeto: agrega custos diretos (equipes × BDI por categoria), custos indiretos (BDI-INDIRETO), calcula a margem e o preço de venda, reconcilia custos reais vs. catálogo (The Bridge, ADR-039) e gera os artefatos analíticos do espaço ontológico — Curva ABC, S-Curve, Cubo Analítico 4D e Memorial de Cálculo BDI (ADR-057/058).
+O resultado do projeto é só a evidência exata do P21 (preço, custos, camadas de markup e gates
+sobre o ledger P20), aplicada a um `Resultado` novo. Não há venda, custo, margem, semáforo nem
+BDI em ponto flutuante: os indiretos em float (N43), a resolução de BDI em float e
+`tabela_bdi_efetiva` (N44) e o `PerfilBdiProjeto` em float (N45) saíram em #234.
 
 ## Quando ativar
 
-Após `06-resultado-financeiro/_precificacao` ter calculado os preços unitários com BDI e `06-resultado-financeiro/_indiretos` ter calculado os custos indiretos por categoria.
+Após `06-resultado-financeiro/_precificacao` ter calculado os preços unitários de catálogo (sem BDI).
 
 ## Inputs
 
-| Nome | Tipo | Obrigatório | Descrição |
-|------|------|-------------|-----------|
-| `bdi_aplicado` | `{mao_obra, material, diesel, equipamentos, indireto}` | não | Override manual de BDI por categoria |
-| `tabela_bdi` | `TabelaBdi` (serializada) | não | Tabela BDI completa (10 componentes × 5 categorias) |
-| `bdi_perfil` | `PerfilBdiProjeto` | não | Perfil de projeto específico (snapshot versionado) |
-| `tax_scenario` | `TaxSimulationScenario` | não | Cenário CBS/IBS (ADR-055) — substitui tributos pre-reforma |
-| `tabela_bdi_lucro_impostos` | float | não | Override direto do markup efetivo |
-
-**Prioridade de resolução de BDI** (ADR-057 §D3):
-1. `tax_scenario` (CBS/IBS — ADR-055)
-2. `bdi_aplicado` (override manual)
-3. `tabela_bdi` (tabela explícita)
-4. `bdi_perfil` (perfil de projeto)
-5. `DEFAULT_BDI_TABELA` (fallback da empresa, abril/2026)
+O BDI do preço exato vem só da declaração exata do projeto (`bdi_projeto_exato`, N9.1) e das
+camadas do P21. Um `bdi_perfil`/`perfil_bdi` em float informado é recusado com motivo e nunca
+convertido.
 
 ## Depende de
 
-**Skills predecessoras**:
-- [`05-equipes-e-alocacao`](../../05-equipes-e-alocacao/SKILL.md) — `equipes_diretas` com custo breakdown
-- [`_precificacao`](../_precificacao/SKILL.md) — `planejamento` com PU × BDI por item
-- [`_indiretos`](../_indiretos/SKILL.md) — `indiretos`, `indiretos_semanal`, `indiretos_com_bdi`
+- [`05-equipes-e-alocacao`](../../05-equipes-e-alocacao/SKILL.md) — `equipes_diretas` e o pool com testemunha P16
+- [`_precificacao`](../_precificacao/SKILL.md) — `planejamento` (preço de catálogo sem BDI)
 
 ## Produz
 
-**Seção principal do canônico**: `resultado` (o custo por atividade é o exato do N20; `custos_atividades` foi removido — P23 N33; a ponte N1→N4 e o ponto de equilíbrio são derivados sob demanda — P23 N24–N28)
-
-**Artefatos analíticos** (ADR-056/057/058):
-- `memorial_calculo_bdi` — auditoria completa da cadeia BDI (ADR-057)
-- `curva_abc_insumo` — ranking ABC por funcao_id/equip_id (ADR-058)
-- `s_curve` — curva S de desembolso acumulado semanal (ADR-058)
-- `cubo_analitico` — cubo 4D: categoria × atividade × tempo × componente_BDI (ADR-058 ext.)
-
-| Campo | Tipo | Descrição |
-|-------|------|-----------|
-| `resultado.venda.total_com_bdi` | float | Preço de venda ao cliente (R$) |
-| `resultado.custo.total` | float | Custo base (direto + indireto, sem BDI) |
-| `resultado.margem_pct` | float | Margem como % do preço de venda |
-| `resultado.status_margem` | string | VERDE / AMARELO / VERMELHO |
-| `ponto_equilibrio` | list | Break-even por item da EAP |
-
-**Validações**:
-- `VAL-CONSOL-OK` — resultado consolidado com sucesso
-
-## Fórmula de resultado
-
-```
-venda_total = Σ_items { PU_com_BDI × quantitativo }          # de planejamento (_precificacao)
-            + Σ_indiretos { custo_indireto × (1 + BDI_INDIRETO) }  # de _indiretos
-
-custo_total = Σ_items { PU_sem_BDI × quantitativo }
-            + Σ_indiretos { custo_sem_bdi }
-
-resultado_financeiro = venda_total - custo_total
-margem_pct = resultado_financeiro / venda_total
-```
+- `resultado` — `financeiro_exato` (`AVALIADO`/`NAO_AVALIADO` com motivos) e, quando avaliado, `exato` com preço, custo total e participação do lucro no preço.
+- `analises_nao_avaliadas` — vazio: as análises legadas foram reconstruídas em exato e são derivadas sob demanda (ABC N15, curva S N16, cubo N18, PE N24–N26, ponte N28).
 
 ## Ponte N1→N4 (ADR-039 → P23 N28, #226)
 
@@ -81,12 +42,6 @@ N4 = N3 + alocação = Σ C_i          (standby + mob/desmob do pool; custo exat
 ```
 
 O antigo delta de gestão (N4 − N3 com custo medido) exige execução realizada e não existe no plano.
-
-## Notas de implementação
-
-- O BDI para equipamentos usa `tabela.servicos.bdi_total` (não `tabela.equipamentos`) — conforme ADR-023 §D3, equipamentos são tratados como serviços para fins de markup.
-- `custo_combustivel_efetivo` na EquipeDireta já incorpora eficiência semanal de praticabilidade — o cálculo de margem reflete o custo real de combustível da campanha.
-- `memorial_calculo_bdi` (ADR-057): gerado após o resultado, captura a cadeia BDI completa incluindo encargos, componentes, decomposição no preço e aplicação por item.
 
 ## Próximas skills no pipeline
 

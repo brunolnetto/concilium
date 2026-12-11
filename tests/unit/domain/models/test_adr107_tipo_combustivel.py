@@ -12,8 +12,6 @@ Decisões cobertas:
 
 from __future__ import annotations
 
-import pytest
-
 
 class TestCategoriaCusto:
     """D1: CategoriaCusto aceita COMBUSTIVEL; DIESEL legado ainda é aceito."""
@@ -101,19 +99,6 @@ class TestComposicaoItemTipoCombustivel:
             unidade="L",
         )
         assert item.tipo_combustivel is None
-
-
-class TestCategoriaBdiCombustivel:
-    """D4: CategoriaBdi aceita COMBUSTIVEL; DIESEL permanece como alias legado."""
-
-    def test_combustivel_na_categoria_bdi(self):
-
-        # TabelaBdi.para_categoria("COMBUSTIVEL") deve funcionar igual a "DIESEL"
-        from concilium.domain.models.financial.bdi._components import DEFAULT_BDI_TABELA
-
-        comp_diesel = DEFAULT_BDI_TABELA.para_categoria("DIESEL")
-        comp_combustivel = DEFAULT_BDI_TABELA.para_categoria("COMBUSTIVEL")
-        assert comp_diesel.bdi_total == pytest.approx(comp_combustivel.bdi_total, abs=1e-6)
 
 
 class TestInferTipoCombustivel:

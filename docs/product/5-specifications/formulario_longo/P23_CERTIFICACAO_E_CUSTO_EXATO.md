@@ -854,3 +854,28 @@ A precificação e a consolidação da Skill 06 resolviam uma tabela de BDI em p
 - `DEFAULT_BDI_TABELA`.
 
 Evidência: oráculo `legacy_bdi_reference.py`, vetor `economic_legacy_bdi_v1.json`, paridade `test_legacy_bdi_parity.py`, golden `test_no_float_bdi_resolution`.
+
+## N45 — sem perfil BDI em ponto flutuante (#234)
+
+O perfil BDI do projeto em float (`PerfilBdiProjeto`: `tributario` + `lucro`) era gravado pela CLI `bdi update`, pela ferramenta MCP `salvar_perfil_bdi` e pelo editor float da UI. Ao lado dele havia a tabela `TabelaBdi`/`DEFAULT_BDI_TABELA`, os cenários tributários `TaxSimulationScenario` e os resolvedores. Desde a N44, nada na Skill 06 lê esses objetos. O preço exato só lê a declaração exata N9.1, e o perfil em float nunca foi convertido. Pela norma da W5, o perfil em float sai.
+
+**N45.1 — domínio.** Deixam de existir:
+- `PerfilBdiProjeto`, `PerfilTributarioProjeto`, `PerfilLucroProjeto`, `AplicacaoTributaria`, `CheckboxTributo` e `BdiPerfilDiff`;
+- `TabelaBdi`, `ComponentesBdi`, `DEFAULT_BDI_TABELA`, `CategoriaBdi`, `TaxSimulationScenario`, `TaxRegimeVersion` e `CENARIOS_TRIBUTARIOS`;
+- os resolvedores `resolver_componentes_bdi`, `resolver_bdi_cbs_ibs`, `resolver_bdi_jurisdicao` e `resolve_bdi_tabela`;
+- os encargos `EncargosRegime`, `TabelaEncargos` e `DEFAULT_ENCARGOS`, que não tinham leitor;
+- o `BDIOverride` dos overrides de projeto.
+
+Do pacote `financial.bdi` fica só `DecomposicaoEquipamento` (catálogo).
+
+**N45.2 — CLI.** `bdi update` grava só um arquivo com o schema da declaração exata (`concilium.projeto.bdi-exato.v1`). Qualquer outro JSON, inclusive `tributario` + `lucro`, é recusado com código de saída 1 e nada é gravado.
+
+**N45.3 — MCP.** Se `salvar_perfil_bdi` recebe `tributario` ou `lucro`, retorna erro e não grava nada. Isso vale mesmo quando vem junto uma `declaracao_exata` válida. Só `declaracao_exata`, quando válida, é gravada.
+
+**N45.4 — UI.** A aba de BDI mostra só a declaração exata. Não há editor de BDI em float nem seção "Salvar BDI" de `bdi_aplicado` nos overrides.
+
+**N45.5 — arquivos legados.** Um `bdi/perfil_bdi.json` já gravado continua só identificado como legado. O preço exato fica não avaliado com motivo (N9.1), e os valores dele nunca são exibidos nem convertidos. Um `bdi_perfil`/`perfil_bdi` passado à Skill 06 continua recusado com motivo.
+
+**N45.6 — alcance.** Nenhum número exato muda.
+
+Evidência: oráculo `float_bdi_profile_reference.py`, vetor `economic_float_bdi_profile_v1.json`, paridade `test_float_bdi_profile_parity.py`.
