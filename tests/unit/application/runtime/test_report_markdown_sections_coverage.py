@@ -11,7 +11,6 @@ Cobre as linhas ausentes:
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 # ---------------------------------------------------------------------------
@@ -290,97 +289,6 @@ class TestRenderCompressaoCronograma:
         }
         lines = render_compressao_cronograma(comp)
         assert any("inf" in ln for ln in lines)
-
-
-# ---------------------------------------------------------------------------
-# render_oportunidades
-# ---------------------------------------------------------------------------
-
-
-class TestRenderOportunidades:
-    def test_none_returns_empty(self):
-        from concilium.application.runtime.deliverables.reports.report_markdown_sections import render_oportunidades
-
-        assert render_oportunidades(None) == []
-
-    def test_zero_total_returns_empty(self):
-        from concilium.application.runtime.deliverables.reports.report_markdown_sections import render_oportunidades
-
-        assert render_oportunidades({"total_oportunidades": 0}) == []
-
-    def test_with_oportunidades_list(self):
-        """Oportunidades com lista de itens renderiza tabela."""
-        from concilium.application.runtime.deliverables.reports.report_markdown_sections import render_oportunidades
-
-        relatorio = {
-            "total_oportunidades": 2,
-            "total_economia_pot": 50_000,
-            "oportunidades_podadas": 1,
-            "lambda0_total": 5_000,
-            "gap_max_por_tipo": {"EQ": 3, "MO": 9999},
-            "oportunidades": [
-                {
-                    "atividade_i": "eap-1",
-                    "atividade_j": "eap-2",
-                    "tipo_id": "EQ",
-                    "gap_semanas": 2,
-                    "gap_max_semanas": 3,
-                    "eta": 0.85,
-                    "omega_bundle": 0.9,
-                    "delta_c_pot": 20_000,
-                    "lambda0": 2_000,
-                    "economicamente_viavel": True,
-                },
-                {
-                    "atividade_i": "eap-3",
-                    "atividade_j": "eap-4",
-                    "tipo_id": "MO",
-                    "gap_semanas": 5,
-                    "gap_max_semanas": 4,
-                    "eta": 0.60,
-                    "omega_bundle": 0.7,
-                    "delta_c_pot": 10_000,
-                    "lambda0": 1_000,
-                    "economicamente_viavel": False,
-                },
-            ],
-        }
-        lines = render_oportunidades(relatorio)
-        assert any("Oportunidades de Compartilhamento de Recursos" in ln for ln in lines)
-        assert any("eap-1" in ln for ln in lines)
-        assert any("✅" in ln for ln in lines)
-        assert any("❌" in ln for ln in lines)
-
-    def test_gap_max_dict_table(self):
-        """gap_max_por_tipo com ∞ (9999) renderiza corretamente."""
-        from concilium.application.runtime.deliverables.reports.report_markdown_sections import render_oportunidades
-
-        relatorio = {
-            "total_oportunidades": 1,
-            "total_economia_pot": 1_000,
-            "oportunidades_podadas": 0,
-            "lambda0_total": 100,
-            "gap_max_por_tipo": {"EQ": 9999},
-            "oportunidades": [],
-        }
-        lines = render_oportunidades(relatorio)
-        assert any("∞" in ln for ln in lines)
-        assert any("sem custo idle" in ln for ln in lines)
-
-    def test_pydantic_like_object_accepted(self):
-        """Aceita objetos com getattr (Pydantic-like) além de dicts."""
-        from concilium.application.runtime.deliverables.reports.report_markdown_sections import render_oportunidades
-
-        rel = SimpleNamespace(
-            total_oportunidades=1,
-            total_economia_pot=1_000,
-            oportunidades_podadas=0,
-            lambda0_total=100,
-            gap_max_por_tipo={},
-            oportunidades=[],
-        )
-        lines = render_oportunidades(rel)
-        assert any("Oportunidades de Compartilhamento de Recursos" in ln for ln in lines)
 
 
 # ---------------------------------------------------------------------------

@@ -142,10 +142,6 @@ def _rra_build_relatorio(
         ],
         # ADR-086: decomposição explorável de pool (faces físicas + causais + narrativa honesta)
         "decomposicao_pool": _rra_build_decomposicao_pool(canonical_in),  # #232: pool exato (P23 N19)
-        # ADR-078: pré-processamento estrutural de compartilhamento
-        "relatorio_oportunidades": (
-            canonical_in.relatorio_oportunidades.model_dump() if canonical_in.relatorio_oportunidades else None
-        ),
         # NEP-038: análise de compressão de cronograma por k-scaling
         "COMPRESSAO_CRONOGRAMA": _rra_build_compressao_cronograma(canonical_in),
     }

@@ -726,3 +726,13 @@ def test_golden_types_declare_a_tariff_so_no_n40_warning(golden: dict[str, Any])
     texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*") if p.is_file()]
     assert any("VAL-POOL-CONTRATO-OK" in t for t in texts)  # pool validations persisted: check not vacuous
     assert not any("VAL-POOL-SEM-TARIFA-P16" in t or "VAL-POOL-MOB-ZERO" in t for t in texts)
+
+
+def test_no_sharing_opportunity_report(golden: dict[str, Any]) -> None:
+    """#234 (P23 N41): neither the canonical nor any persisted document carries the ADR-078/133 report."""
+    from tests.reference_formalism.sharing_report_reference import REMOVED_CODES, REPORT_KEY
+
+    assert REPORT_KEY not in golden["canonical"].model_dump()
+    texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*") if p.is_file()]
+    assert any("VAL-POOL-CONTRATO-OK" in t for t in texts)  # validations persisted: check not vacuous
+    assert not any(REPORT_KEY in t or any(code in t for code in REMOVED_CODES) for t in texts)

@@ -31,11 +31,8 @@ from ._skill_helpers import (  # ty: ignore[import-not-found]
     _build_alocacoes_pool,
     _build_dimensionamento,
     _build_pool_setup,
-    _build_pre_processamento_compartilhamento,
     _build_requisitos_e_tipos,
-    _deve_processar_compartilhamento,
     _processar_instancias_recurso,
-    _processar_oportunidades_paralelo,
     _processar_pool_contratos,
     _RepoCtx,
     _resolve_planejamento_maps,
@@ -47,7 +44,6 @@ from ._skill_helpers._custo_exato_p16 import (  # ty: ignore[import-not-found]
     resumo_alinhado_a_testemunha_p16,  # noqa: F401  (re-exported for the instance builder and tests)
 )
 
-_mod_compartilhamento = _skill_helpers.compartilhamento
 _mod_instancias = _skill_helpers.instancias
 _mod_planejamento = _skill_helpers.planejamento
 _mod_pool = _skill_helpers.pool
@@ -124,19 +120,6 @@ def run_equipes_e_alocacao(
         planejamento_ref_map,
     )
 
-    # ADR-078: pré-processamento estrutural de compartilhamento
-    relatorio_oportunidades = None
-    if _deve_processar_compartilhamento(contratos_recurso, rcpsp_spec):
-        relatorio_oportunidades = _build_pre_processamento_compartilhamento(
-            contratos_recurso, rcpsp_spec, cron_lookup, validacoes
-        )
-
-    # ADR-133: detecção automática de oportunidades de compartilhamento paralelo
-    # Executado quando há schedule, resource_costs e pool contracts disponíveis.
-    relatorio_oportunidades = _processar_oportunidades_paralelo(
-        relatorio_oportunidades, canonical_in, contratos_recurso, rcpsp_spec, validacoes
-    )
-
     requisitos, tipos = _build_requisitos_e_tipos(equipes, canonical_in, cron_lookup, validacoes)
     alocacoes, pool_dict = _build_alocacoes_pool(requisitos, canonical_in, tipos)
     conflitos: list[ConflitoPico] = []
@@ -155,7 +138,6 @@ def run_equipes_e_alocacao(
             "instancias_recurso": instancias_recurso,
             "composicao_equipes_atividade": composicao_equipes_atividade,
             "resumo_utilizacao_contratos": resumo_utilizacao_contratos,
-            "relatorio_oportunidades": relatorio_oportunidades,
             "tipos_recurso": list(tipos.values()),
             "recurso_pool": list(pool_dict.values()),
             "requisitos": requisitos,

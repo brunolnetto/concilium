@@ -257,7 +257,7 @@ def explore_schedules(
         deadline_for_score: Deadline used for quality scoring (defaults to deadline_weeks).
         strategy:           SchedulingStrategy from select_scheduling_algorithm().
                             If None, falls back to SerialScheduler.
-        initial_lambdas:    ADR-079 — pre-warming dict from RelatorioOportunidades (ADR-078).
+        initial_lambdas:    ADR-079 — optional λ₀ pre-warming dict.
                             Keys: (atividade_i, atividade_j, tipo_id); values: λ₀.
                             Passed to LnsScheduler when algorithm=="LNS".
         replenishable_resources: ADR-128/139 F5 — recursos consumíveis (diesel/material)

@@ -25,7 +25,6 @@ from ._pool_recursos import (
     InstanciaRecurso,
     RecursoContrato,
     RecursoPool,
-    RelatorioOportunidades,
     RequisitoRecurso,
     ResumoUtilizacaoContrato,
     TipoRecurso,
@@ -108,8 +107,6 @@ class CanonicalModel(BaseModel):
     # quando ao menos um ReplenishableResource é construído (opt-in, ver ADR-128 F5).
     recursos_consumiveis: list[RecursoConsumivelCanonical] = Field(default_factory=list)
     resumo_estoque_consumiveis: list[ResumoEstoqueConsumivel] = Field(default_factory=list)
-    # ADR-078: pré-processamento estrutural de compartilhamento
-    relatorio_oportunidades: RelatorioOportunidades | None = None
     requisitos: list[RequisitoRecurso] = Field(default_factory=list)
     alocacoes: list[Alocacao] = Field(default_factory=list)
     conflitos_pico: list[ConflitoPico] = Field(default_factory=list)

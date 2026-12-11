@@ -784,3 +784,19 @@ Uma instância nunca usada não tem ciclo de vida: mobilização e desmobilizaç
 **N40.3 — alcance.** Nos cenários golden todos os tipos têm tarifa declarada; nada muda neles. Sem tarifa, o contrato é desconhecido (`UNKNOWN_CONTRACT`) e o resultado financeiro exato já é não avaliado. Esta cláusula muda só a física desses tipos: cadeias, `n_cadeias`, mobilização por instância, semanas `off` e segmentos ociosos.
 
 Evidência: oráculo `p16_no_tariff_reference.py`, vetor `economic_p16_no_tariff_v1.json`, paridade `test_p16_no_tariff_parity.py`.
+
+## N41 — sem relatório de oportunidades de compartilhamento (#234)
+
+O relatório de oportunidades de compartilhamento (ADR-078 e ADR-133) é uma análise em ponto flutuante: economia potencial `delta_c_pot`, eficiência `eta`, penalidade `lambda0`, viabilidade por `gap_max` em float e o balanço `delta_custo_frota − delta_indiretos` dos pares paralelos. Ele não tem testemunha exata e nenhuma decisão física o lê: o `lambda0` nunca chegou ao escalonador. Pela norma da W5, sai.
+
+**N41.1 — modelo canônico.** O canônico não tem o campo `relatorio_oportunidades`. Os modelos `RelatorioOportunidades`, `OportunidadeCompartilhamento` e `OportunidadeCompartilhamentoParalelo` deixam de existir. Um canônico persistido com essa chave é lido normalmente e a chave é ignorada.
+
+**N41.2 — Skill 05.** A Skill 05 não faz o pré-processamento de compartilhamento nem a detecção de pares paralelos. Por isso:
+- não emite `VAL-PRE-PROCESSAMENTO-OK`, `VAL-PRE-PROCESSAMENTO-SKIP`, `VAL-OPT-INVIAVEL` nem `VAL-OPP-PARALELO-OK`;
+- não regrava os campos de taxa do contrato depois de construí-lo.
+
+**N41.3 — documentos.** O `relatorio.json` não tem a chave `relatorio_oportunidades`. O relatório Markdown não tem a seção "Oportunidades de Compartilhamento de Recursos", mesmo que o payload de entrada traga a chave antiga.
+
+**N41.4 — alcance.** Nenhum número exato muda. Os campos de taxa em float do contrato continuam até o PR que os remove. O valor deles no canônico pode mudar, porque o pré-processamento deixa de regravá-los, mas nenhuma decisão física os lê.
+
+Evidência: oráculo `sharing_report_reference.py`, vetor `economic_sharing_report_v1.json`, paridade `test_sharing_report_parity.py`.

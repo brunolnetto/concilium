@@ -2,7 +2,7 @@
   "protocol": "formalism-resultado-exact-only/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "efd9073b33f3dcb780a411c28f0f1386e4e4d528",
+    "baseline_blob": "5dcd30913555cbb4592addb599b3c681de85c46c",
     "clauses": ["N11", "N12", "N12.1", "N12.2", "N12.3", "N12.4"],
     "scope": "exact-only result state, legacy keys dropped on read, legacy analytics read empty and NOT_EVALUATED with their rebuild issue, cube face evaluation states",
     "rounding": "n/a (no number is produced)"
