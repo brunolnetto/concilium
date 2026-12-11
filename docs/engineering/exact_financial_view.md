@@ -783,3 +783,19 @@ As análises de benchmark não comparam contra referência ausente:
 Saíram `TipoRecurso.custo_unitario_dia` e `RecursoPool.custo_aquisicao_total`, que nenhum leitor usava. Os canônicos antigos os descartam na leitura.
 
 A Skill 03 não resolve mais o preço do insumo (`×8` por hora, `÷30` por mês) para o custo diário do tipo. A derivação de inputs do MCP grava só id, nome e categoria. O custo do pool é o da testemunha P16 (N19).
+
+### W5 #234 — N53: planejamento físico, sem preço de catálogo em float
+
+O `planejamento` da Skill 06 grava só item, CPU, quantitativo, ρ_i e β_i. O preço unitário de catálogo em float e o subtotal sem BDI saíram, junto com toda a resolução de preço do estágio: insumo, diesel regional, encargos, decomposição de equipamento e overrides de preço. Um override de preço é ignorado com `VAL-PLAN-OVR-IGNORADO`.
+
+Mudanças de comportamento:
+- A presença do item não depende mais de preço.
+- β_i não divide mais preço nenhum.
+
+O custo de catálogo por item é só o envelope exato do P21 (N22).
+
+Leitores ajustados:
+- Relatório da Skill 09: linha física; PDF e markdown mostram quantitativos.
+- Excel: `PLANEJAMENTO` e `MEMORIAL.CATALOGO` mostram ρ_i e β_i; saem `DIRETOS.RES`, `MEMORIAL.MATERIAIS` e o nome `TOTAL_SEM_BDI`.
+- Benchmark: a etapa 04 do diff é `NAO_AVALIADO`, e o checkpoint 04 → 06 sai.
+- Extração de referências de catálogo: repassa só os campos físicos.

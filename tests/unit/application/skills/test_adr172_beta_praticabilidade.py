@@ -27,7 +27,7 @@ import importlib.util
 import sys
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -124,122 +124,6 @@ class TestResolveBetaPraticabilidade:
         assert MOD._resolve_beta_praticabilidade("eap-01", sched) == pytest.approx(0.5)
 
 
-class TestResolvePrecoCatItemComBeta:
-    """Integração: `_resolve_preco_cat_item` aplica β_i só na Fonte 1, retorna 5-tupla."""
-
-    _ARGS = dict(
-        prod_lookup={},
-        insumo_lookup={},
-        repo=MagicMock(),
-        jurisdicao_id=None,
-        overrides=None,
-        data_base="2026-01-01",
-        preco_diesel=6.20,
-        alpha_clt=1.777,
-        alpha_mensalista=1.060,
-        catalog_session=None,
-    )
-
-    def test_fonte1_sem_schedule_beta_1_preco_inalterado(self):
-        item = SimpleNamespace(item_id="eap-01")
-        cpu = {"codigo": "CPU-01"}
-        preco_cat = {"material": 2.0, "diesel": 1.0, "mao_obra": 5.0, "equipamentos": 3.0}
-        validacoes: list = []
-        with patch.object(
-            MOD._process_item, "_compute_preco_cat_from_production", return_value=(dict(preco_cat), 25.0)
-        ):
-            result, _equip, usou_fallback, produtividade_catalogo, beta = MOD._resolve_preco_cat_item(
-                item,
-                cpu,
-                self._ARGS["prod_lookup"],
-                self._ARGS["insumo_lookup"],
-                self._ARGS["repo"],
-                self._ARGS["jurisdicao_id"],
-                self._ARGS["overrides"],
-                self._ARGS["data_base"],
-                set(),
-                validacoes,
-                self._ARGS["preco_diesel"],
-                self._ARGS["alpha_clt"],
-                self._ARGS["alpha_mensalista"],
-                self._ARGS["catalog_session"],
-                None,
-            )
-        assert usou_fallback is False
-        assert produtividade_catalogo == pytest.approx(25.0)
-        assert beta == pytest.approx(1.0)
-        assert result == preco_cat
-
-    def test_fonte1_com_praticabilidade_reduzida_divide_preco(self):
-        """β_i=0.8 -> cada categoria de preco_cat é dividida por 0.8 (preço sobe)."""
-        item = SimpleNamespace(item_id="eap-01")
-        cpu = {"codigo": "CPU-01"}
-        preco_cat = {"material": 2.0, "diesel": 1.0, "mao_obra": 5.0, "equipamentos": 3.0}
-        sched_por_item = {"eap-01": _sa({"2026-W01": _semana(2, 0.8)})}
-        validacoes: list = []
-        with patch.object(
-            MOD._process_item, "_compute_preco_cat_from_production", return_value=(dict(preco_cat), 25.0)
-        ):
-            result, _equip, usou_fallback, produtividade_catalogo, beta = MOD._resolve_preco_cat_item(
-                item,
-                cpu,
-                self._ARGS["prod_lookup"],
-                self._ARGS["insumo_lookup"],
-                self._ARGS["repo"],
-                self._ARGS["jurisdicao_id"],
-                self._ARGS["overrides"],
-                self._ARGS["data_base"],
-                set(),
-                validacoes,
-                self._ARGS["preco_diesel"],
-                self._ARGS["alpha_clt"],
-                self._ARGS["alpha_mensalista"],
-                self._ARGS["catalog_session"],
-                sched_por_item,
-            )
-        assert beta == pytest.approx(0.8)
-        assert produtividade_catalogo == pytest.approx(25.0), "produtividade_catalogo (ρ_i) não muda por β_i"
-        for cat, valor in preco_cat.items():
-            assert result[cat] == pytest.approx(valor / 0.8)
-
-    def test_fonte2_fallback_sempre_beta_1(self):
-        """Fonte 2 (composicao_itens) não tem produtividade a corrigir — beta=1.0
-        mesmo com cronograma/praticabilidade reduzida disponível."""
-        item = SimpleNamespace(item_id="eap-01")
-        cpu = {"codigo": "CPU-01"}
-        preco_cat_fallback = {"material": 3.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 1.0}
-        sched_por_item = {"eap-01": _sa({"2026-W01": _semana(2, 0.5)})}
-        validacoes: list = []
-        with (
-            patch.object(MOD._process_item, "_compute_preco_cat_from_production", return_value=(None, 0.0)),
-            patch.object(
-                MOD._process_item,
-                "_preco_cat_fallback_composicao",
-                return_value=(preco_cat_fallback, set()),
-            ),
-        ):
-            result, _equip, usou_fallback, produtividade_catalogo, beta = MOD._resolve_preco_cat_item(
-                item,
-                cpu,
-                self._ARGS["prod_lookup"],
-                self._ARGS["insumo_lookup"],
-                self._ARGS["repo"],
-                self._ARGS["jurisdicao_id"],
-                self._ARGS["overrides"],
-                self._ARGS["data_base"],
-                set(),
-                validacoes,
-                self._ARGS["preco_diesel"],
-                self._ARGS["alpha_clt"],
-                self._ARGS["alpha_mensalista"],
-                self._ARGS["catalog_session"],
-                sched_por_item,
-            )
-        assert usou_fallback is True
-        assert beta == pytest.approx(1.0)
-        assert result == preco_cat_fallback
-
-
 class TestBuildPlanejamentoEntryBeta:
     def _make_item(self, item_id="I-01", cpu_id="CPU-01", q=10.0):
         item = MagicMock()
@@ -248,26 +132,19 @@ class TestBuildPlanejamentoEntryBeta:
         item.quantitativo = q
         return item
 
-    def test_default_beta_e_1(self):
-        item = self._make_item()
-        preco_cat = {"material": 5.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        result = MOD._build_planejamento_entry(item, preco_cat)
-        assert result.beta_praticabilidade == pytest.approx(1.0)
-
     def test_propaga_beta_informado(self):
-        item = self._make_item()
-        preco_cat = {"material": 5.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        result = MOD._build_planejamento_entry(item, preco_cat, beta_praticabilidade=0.75)
+        result = MOD._build_planejamento_entry(self._make_item(), 0.0, 0.75)
         assert result.beta_praticabilidade == pytest.approx(0.75)
 
     def test_produtividade_catalogo_e_beta_sao_campos_independentes(self):
-        item = self._make_item()
-        preco_cat = {"material": 5.0, "diesel": 0.0, "mao_obra": 0.0, "equipamentos": 0.0}
-        result = MOD._build_planejamento_entry(
-            item, preco_cat, produtividade_catalogo=25.0, beta_praticabilidade=0.75
-        )
+        result = MOD._build_planejamento_entry(self._make_item(), 25.0, 0.75)
         assert result.produtividade_catalogo == pytest.approx(25.0)
         assert result.beta_praticabilidade == pytest.approx(0.75)
+
+    def test_beta_nao_divide_preco(self):
+        # P23 N53: β_i é só físico; não há preço no planejamento para corrigir.
+        result = MOD._build_planejamento_entry(self._make_item(), 25.0, 0.75)
+        assert "preco_unitario" not in result.model_dump()
 
 
 class TestBuildSchedPorItem:

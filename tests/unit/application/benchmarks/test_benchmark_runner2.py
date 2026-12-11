@@ -175,7 +175,7 @@ class TestPrepareInputs:
         assert "04-cronograma" in result
 
 
-    def test_benchmark_mode_always_set(self, tmp_path):
+    def test_benchmark_mode_not_injected_into_skill06(self, tmp_path):
         runner = _make_runner(tmp_path)
         spec = _make_spec(tmp_path)
         svc_cls = self._make_inference_svc_cls()
@@ -184,7 +184,7 @@ class TestPrepareInputs:
             return_value=svc_cls,
         ):
             result = runner._prepare_inputs(spec)
-        assert result["06-resultado-financeiro"]["benchmark_mode"] is True
+        assert "benchmark_mode" not in result.get("06-resultado-financeiro", {})  # P23 N53
 
     def test_contexto_id_injected_into_escopo(self, tmp_path):
         runner = _make_runner(tmp_path)

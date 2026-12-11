@@ -434,8 +434,9 @@ class TestValidacaoAgisComSeedData:
         assert len(rel["PLANEJAMENTO"]) == 3
         row = rel["PLANEJAMENTO"][0]
         assert row["item_id"] == "eap-01"
-        assert "subtotal_com_bdi" not in row
-        assert row["subtotal_sem_bdi"] > 0
+        # P23 N53: linha física, sem subtotal de catálogo em float.
+        assert set(row) == {"item_id", "cpu_id", "descricao", "unidade", "quantitativo"}
+        assert row["quantitativo"] > 0
 
         # EQUIPE: 2 equipes diretas, sem ponto de equilíbrio no seed
         assert len(rel["EQUIPE"]) == 2

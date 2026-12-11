@@ -82,9 +82,6 @@ class TestGateCorruptPipeline:
         from concilium.domain.models.canonical import (
             EquipeDireta,
             Planejamento,
-            PrecoUnitarioCategoria,
-            SubtotalCatalogo,
-            SubtotalCategorias,
         )
 
         mod_06 = _import_06_consolidar()
@@ -105,10 +102,6 @@ class TestGateCorruptPipeline:
             item_id="eap-01",
             cpu_id="ESCO-CARGA-1CAT-DMT2000",
             quantitativo=1000.0,
-            preco_unitario=PrecoUnitarioCategoria(total=200.0),
-            subtotal=SubtotalCatalogo(
-                sem_bdi=SubtotalCategorias(total=200_000.0),
-            ),
         )
 
         canonical_after_05 = canonical.model_copy(

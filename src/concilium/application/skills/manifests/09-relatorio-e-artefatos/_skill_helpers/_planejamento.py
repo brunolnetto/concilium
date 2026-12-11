@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from concilium.domain.models.canonical import CanonicalModel, SubtotalCatalogo, ValidacaoItem
+from concilium.domain.models.canonical import CanonicalModel, ValidacaoItem
 
 _MESES_PT = {
     1: "Jan",
@@ -55,23 +55,17 @@ def _build_planejamento_row(
     criticidade_lookup: dict[str, str],
     has_criticidade: bool,
 ) -> dict:
-    """Constrói uma linha de PLANEJAMENTO (item + camadas de precificação NEP-042)."""
-    subtotal = p.subtotal if p.subtotal is not None else SubtotalCatalogo()
+    """Constrói uma linha física de PLANEJAMENTO (#234, P23 N53: sem preço de catálogo).
+
+    O subtotal e o PU de catálogo em float saíram; o custo de catálogo por item é só o
+    envelope exato do P21 (N22), exibido pela seção financeira exata.
+    """
     row = {
         "item_id": p.item_id,
         "cpu_id": p.cpu_id,
         "descricao": (eap_item.descricao if eap_item else ""),
         "unidade": (eap_item.unidade if eap_item else ""),
         "quantitativo": p.quantitativo,
-        "subtotal_sem_bdi_mo": subtotal.sem_bdi.mao_obra,
-        "subtotal_sem_bdi_eq": subtotal.sem_bdi.equipamentos,
-        "subtotal_sem_bdi_diesel": subtotal.sem_bdi.diesel,
-        "subtotal_sem_bdi_mat": subtotal.sem_bdi.material,
-        "subtotal_sem_bdi": subtotal.sem_bdi.total,
-        # Camada 1 — catálogo (s/BDI). #222: preços c/BDI de catálogo e camadas 2–3 do PE legado
-        # (operacional autônomo, burden e economia de pool) saíram do documento (#227); #223:
-        # frentes equivalentes e eta_real também vinham do PE legado e saíram.
-        "pu_total_sem_bdi": p.preco_unitario.total,
     }
     if has_criticidade:
         row["criticidade"] = criticidade_lookup.get(p.item_id, "-")

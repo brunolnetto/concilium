@@ -18,10 +18,10 @@ class TestEtapaDiffs:
 
     def test_compare_functions_importable(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import (
-            compare_planejamento_skill04,
             compare_resultado_skill06,
+            planejamento_nao_avaliado,
         )
 
-        assert callable(compare_planejamento_skill04)
+        assert callable(planejamento_nao_avaliado)
         assert callable(compare_resultado_skill06)
 

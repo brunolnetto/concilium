@@ -78,29 +78,14 @@ class TestNormalizeRefEquipes:
         assert result == []
 
 
-class TestComparePlanejamento:
-    def test_empty_both(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import compare_planejamento_skill04
+class TestPlanejamentoNaoAvaliado:
+    def test_single_not_evaluated_entry_with_reasons(self):
+        # P23 N53: o planejamento não carrega preço; a etapa 04 do diff não é avaliada.
+        from concilium.application.benchmarks.analysis.etapa_diffs import planejamento_nao_avaliado
 
-        result = compare_planejamento_skill04([], [])
-        assert result == []
-
-    def test_no_match(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import compare_planejamento_skill04
-
-        can = [{"item_id": "A1", "descricao": "Test", "subtotal": {"sem_bdi": 100}}]
-        ref = [{"item_id": "A2", "descricao": "Other", "subtotal": {"sem_bdi": 200}}]
-        result = compare_planejamento_skill04(can, ref)
-        assert result == []
-
-    def test_with_delta(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import compare_planejamento_skill04
-
-        # canonical: subtotal.sem_bdi.total, ref: subtotal_com_bdi.total
-        can = [{"item_id": "A1", "subtotal": {"sem_bdi": {"total": 1200}}}]
-        ref = [{"item_id": "A1", "subtotal_com_bdi": {"total": 1000}}]
-        result = compare_planejamento_skill04(can, ref)
-        assert len(result) > 0
+        (entry,) = planejamento_nao_avaliado()
+        assert entry["severidade"] == "NAO_AVALIADO"
+        assert entry["canonical"] is None and entry["referencia"] is None and entry["motivos"]
 
 
 class TestCompareResultadoSkill06:
@@ -198,41 +183,6 @@ class TestNormalizeResultadoPairs:
         assert _normalize_resultado_pairs(ref) == [("venda", 2000.0), ("custo", 1500.0)]
 
 
-class TestNormalizeRefPlanejamento:
-    def test_list_passthrough(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_ref_planejamento
-
-        data = [{"item_id": "A1"}]
-        assert _normalize_ref_planejamento(data) == data
-
-    def test_non_dict_non_list_returns_empty(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_ref_planejamento
-
-        assert _normalize_ref_planejamento("invalid") == []
-        assert _normalize_ref_planejamento(42) == []
-
-    def test_dict_with_itens_com_precos(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_ref_planejamento
-
-        data = {"itens_com_precos": [{"item_id": "A1", "subtotal_com_bdi": {"total": 100}}]}
-        result = _normalize_ref_planejamento(data)
-        assert result == [{"item_id": "A1", "subtotal_com_bdi": {"total": 100}}]
-
-    def test_dict_with_itens_key_normalizes(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_ref_planejamento
-
-        data = {"itens": [{"item_id": "A1", "subtotal": {"sem_bdi": {"total": 500.0}}}]}
-        result = _normalize_ref_planejamento(data)
-        assert len(result) == 1
-        assert result[0]["subtotal_com_bdi"]["total"] == 500.0
-
-    def test_dict_without_itens_returns_empty(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_ref_planejamento
-
-        result = _normalize_ref_planejamento({"other_key": []})
-        assert result == []
-
-
 class TestNormalizeReferencePayload:
     def test_non_dict_returns_empty(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_reference_payload
@@ -283,37 +233,6 @@ class TestGenerateDiffsForBenchmark:
 
         result = generate_diffs_for_benchmark(slug_u, tmp_path)
         assert result is None
-
-
-class TestPlanejamentoSeveridade:
-    def test_alta_when_pct_over_20(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import compare_planejamento_skill04
-
-        can = [{"item_id": "A1", "subtotal": {"sem_bdi": {"total": 1500}}}]
-        ref = [{"item_id": "A1", "subtotal_com_bdi": {"total": 1000}}]
-        result = compare_planejamento_skill04(can, ref)
-        assert len(result) > 0
-        # pct_diff = |500 / (1000 + 0.01)| × 100 ≈ 50% → ALTA
-        assert result[0]["severidade"] == "ALTA"
-
-    def test_media_when_pct_5_to_20(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import compare_planejamento_skill04
-
-        can = [{"item_id": "A1", "subtotal": {"sem_bdi": {"total": 1100}}}]
-        ref = [{"item_id": "A1", "subtotal_com_bdi": {"total": 1000}}]
-        result = compare_planejamento_skill04(can, ref)
-        assert len(result) > 0
-        # pct_diff ≈ 10% → MÉDIA
-        assert "ÉDIA" in result[0]["severidade"] or result[0]["severidade"] == "MÉ" or "M" in result[0]["severidade"]
-
-    def test_baixa_when_pct_under_5(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import compare_planejamento_skill04
-
-        can = [{"item_id": "A1", "subtotal": {"sem_bdi": {"total": 1020}}}]
-        ref = [{"item_id": "A1", "subtotal_com_bdi": {"total": 1000}}]
-        result = compare_planejamento_skill04(can, ref)
-        assert len(result) > 0
-        assert result[0]["severidade"] == "BAIXA"
 
 
 class TestFindBenchmarkReportFallback:

@@ -26,7 +26,6 @@ from .sheets.memorial import (
     render_memorial_catalogo,
     render_memorial_equipamentos,
     render_memorial_mao_obra,
-    render_memorial_materiais,
 )
 from .sheets.memorial._bdi_exato import render_memorial_bdi_exato
 from .sheets.operacional import (
@@ -40,7 +39,6 @@ from .sheets.recursos import (
 )
 from .sheets.resultado import (
     render_cronograma_res,
-    render_diretos_res,
     render_indiretos_res,
     render_referencia,
     render_resultado_ml,
@@ -71,25 +69,20 @@ class ExcelRenderer:
         render_memorial_catalogo(self.wb, self.canonical)
         render_memorial_mao_obra(self.wb, self.canonical)
         render_memorial_equipamentos(self.wb, self.canonical)
-        render_memorial_materiais(self.wb, self.canonical)
         render_campanha_frota(self.wb, self.canonical)
         render_calendario_operacional(self.wb, self.canonical)
         render_cubo_comp(self.wb, self.canonical)  # #232: cubo exato (P23 N18)
         render_curva_abc(self.wb, self.canonical)  # #230: curva ABC exata (P23 N15)
         render_s_curve(self.wb, self.canonical)  # #231: curva S de custo exata (P23 N16)
         render_diretos(self.wb, self.canonical)
-        render_diretos_res(self.wb, self.canonical)
+        # #234 (P23 N53): DIRETOS.RES e MEMORIAL.MATERIAIS saíram (só preço de catálogo em float).
         render_indiretos_res(self.wb, self.canonical)  # #234 (P23 N43): só KPIs do ledger exato
-        planejamento_total_row = render_planejamento_ml(self.wb, self.canonical)
+        render_planejamento_ml(self.wb, self.canonical)
         render_cronograma(self.wb, self.canonical)
         render_cronograma_res(self.wb, self.canonical)
         render_equipe(self.wb, self.canonical)
         render_equilibrio(self.wb, self.canonical)  # #257: ponto de equilíbrio exato (P23 N24)
-        render_resultado_ml(
-            self.wb,
-            self.canonical,
-            planejamento_total_row=planejamento_total_row,
-        )
+        render_resultado_ml(self.wb, self.canonical)
         render_fluxo_caixa(self.wb, self.canonical)  # #231: fluxo de caixa exato (P23 N17)
         render_referencia(self.wb, self.canonical)
         render_histograma_eq(self.wb, self.canonical)
@@ -108,7 +101,6 @@ class ExcelRenderer:
                 "PLANEJAMENTO",
                 "CRONOGRAMA.RES",
                 "CRONOGRAMA.DET",
-                "DIRETOS.RES",
                 "DIRETOS.DET",
                 "INDIRETOS.RES",
                 "EQUIPE.DIRETO",
@@ -116,7 +108,6 @@ class ExcelRenderer:
                 "MEMORIAL.BDI",
                 "MEMORIAL.MAO_OBRA",
                 "MEMORIAL.EQUIPAMENTOS",
-                "MEMORIAL.MATERIAIS",
                 "CAMPANHA.FROTA",
                 "CALENDARIO.OP",
                 "CUBO.COMP",

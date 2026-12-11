@@ -1,27 +1,13 @@
-"""Skill 06 (_precificacao) — Planejamento e BDI.
+"""Skill 06 (_precificacao) — registro físico do planejamento.
 
-CPU sintética, resolução de preço de insumo, lookup de equipe.
+CPU sintética e cronograma por item.
 """
 
 from __future__ import annotations
 
-from typing import Any
-
 from concilium.domain.models.canonical import (
     CanonicalModel,
 )
-from concilium.infrastructure.repositories.insumo import RepositorioInsumo
-
-_CATEGORIA_MAP = {
-    "material": "material",
-    "diesel": "diesel",
-    "mao_obra": "mao_obra",
-    "mão_obra": "mao_obra",
-    "mao de obra": "mao_obra",
-    "mão de obra": "mao_obra",
-    "equipamento": "equipamentos",
-    "equipamentos": "equipamentos",
-}
 
 
 def _create_synthetic_cpu(cpu_id: str, validacoes: list) -> dict | None:
@@ -39,33 +25,9 @@ def _create_synthetic_cpu(cpu_id: str, validacoes: list) -> dict | None:
     }
 
 
-def _resolve_insumo_preco(
-    repo: RepositorioInsumo,
-    insumo_id: str,
-    jurisdicao_id: str | None,
-    overrides: dict | None,
-    data_base: Any,
-    fallback_preco: float,
-) -> float:
-    try:
-        preco_resolvido, _fonte = repo.resolver_preco(
-            insumo_id,
-            jurisdicao_id=jurisdicao_id,
-            overrides=overrides,
-            data_referencia=data_base,
-        )
-        return float(preco_resolvido or fallback_preco or 0.0)
-    except Exception:
-        return float(fallback_preco or 0.0)
-
-
-def _build_equipe_lookup(canonical_in: CanonicalModel) -> dict:
-    return {eq.item_id: eq for eq in (canonical_in.equipes_diretas or [])}
-
-
 def _build_sched_por_item(canonical_in: CanonicalModel) -> dict:
     """ADR-172: activity_id -> ScheduledActivityCanonical, para ler `distribuicao_semanal`
-    (η_p já calculado por semana pela skill 04) na hora de precificar — mesmo padrão de
+    (η_p já calculado por semana pela skill 04) na hora de resolver β_i — mesmo padrão de
     `_bpe_build_sched_por_item` (skill 06 `_consolidacao`)."""
     cronograma = getattr(canonical_in, "cronograma", None)
     scheduled_activities = getattr(cronograma, "scheduled_activities", None) if cronograma else None

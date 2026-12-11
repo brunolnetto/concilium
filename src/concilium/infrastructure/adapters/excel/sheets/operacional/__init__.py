@@ -18,10 +18,8 @@ from ._diretos import (
     render_diretos,
 )
 from ._planejamento import (
-    _xl_plan_data_rows,
     _xl_plan_row_fill,
     _xl_plan_row_vals,
-    _xl_plan_sem_vals,
     _xl_plan_write_data_row,
     render_planejamento_ml,
 )
@@ -38,10 +36,8 @@ __all__ = [
     "_wk_label",
     "_xl_diretos_equip",
     "_xl_diretos_labor",
-    "_xl_plan_data_rows",
     "_xl_plan_row_fill",
     "_xl_plan_row_vals",
-    "_xl_plan_sem_vals",
     "_xl_plan_write_data_row",
     "render_cronograma",
     "render_diretos",

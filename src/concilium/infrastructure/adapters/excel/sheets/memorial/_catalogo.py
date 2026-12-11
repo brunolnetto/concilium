@@ -50,10 +50,8 @@ def _xl_catalogo_secao1_header(ws: Any, row: int, NCOLS: int) -> int:
             "Un.",
             "Qtd.",
             "P_i (un/h)",
-            "PU MO s/BDI",
-            "PU EQ s/BDI",
-            "PU Diesel s/BDI",
-            "PU Total s/BDI",
+            "ρ_i catálogo (un/h)",
+            "β_i",
             "nEq",
             "Perm. Efet. (m)",
         ],
@@ -62,8 +60,7 @@ def _xl_catalogo_secao1_header(ws: Any, row: int, NCOLS: int) -> int:
 
 
 def _xl_catalogo_secao1_row(ws: Any, row: int, item: Any, p: Any, eq: Any, fill: Any) -> None:
-    pu = getattr(p, "preco_unitario", None) if p else None
-
+    # #234 (P23 N53): o planejamento não carrega preço; as colunas são ρ_i e β_i.
     vals = [
         item.item_id,
         item.cpu_id,
@@ -71,10 +68,8 @@ def _xl_catalogo_secao1_row(ws: Any, row: int, item: Any, p: Any, eq: Any, fill:
         getattr(item, "unidade", ""),
         _xl_catalogo_fv(item, "quantitativo"),
         _xl_catalogo_fv(eq, "producao_horaria") if eq else 0.0,
-        _xl_catalogo_fv(pu, "mao_obra"),
-        _xl_catalogo_fv(pu, "equipamentos"),
-        _xl_catalogo_fv(pu, "diesel"),
-        _xl_catalogo_fv(pu, "total"),
+        _xl_catalogo_fv(p, "produtividade_catalogo"),
+        _xl_catalogo_fv(p, "beta_praticabilidade", 1.0),
         int(_xl_catalogo_fv(eq, "num_equipes_base", 1)) if eq else 1,
         _xl_catalogo_fv(eq, "permanencia_efetiva_meses"),
     ]
@@ -86,9 +81,7 @@ def _xl_catalogo_secao1_row(ws: Any, row: int, item: Any, p: Any, eq: Any, fill:
         "#,##0.##",
         "0.0000",
         "#,##0.0000",
-        "#,##0.0000",
-        "#,##0.0000",
-        "#,##0.0000",
+        "0.0000",
         "0",
         "0.00",
     ]
@@ -210,7 +203,7 @@ def render_memorial_catalogo(wb, canonical) -> None:
     mensais em float da equipe saíram.
 
     Porta a essência das abas PARÂMETROS e RECURSOS do live_model:
-    produtividade, preços unitários, composição de equipe (funcoes + equipamentos)
+    produtividade (ρ_i, β_i; sem preço desde P23 N53), composição de equipe (funcoes + equipamentos)
     para cada item da EAP. Permite auditar como os valores do canonical foram
     construídos a partir do catálogo.
     """

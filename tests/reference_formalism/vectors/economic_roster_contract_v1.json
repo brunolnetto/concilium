@@ -2,7 +2,7 @@
   "protocol": "formalism-roster-contract/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "6b89c4b52965837604da022606be131447d612e2",
+    "baseline_blob": "36d18f4e487debbb1680e02f8f3b246cf7787789",
     "clauses": [
       "N42",
       "N42.1",

@@ -365,105 +365,15 @@ class TestChart2InstanciasRecurso:
 # ---------------------------------------------------------------------------
 
 
-class TestChart3Planejamento:
-    def test_produces_bar_categoria_componente(self):
-        """Valid PLANEJAMENTO rows -> bar_categoria_componente.png in output."""
+class TestChart3PlanejamentoGone:
+    def test_planejamento_money_never_charted(self):
+        """P23 N53: the float catalog composition per item is gone; old rows draw nothing."""
         build = _import_fn()
         mock_plt, mock_fig, mock_ax = _make_plt_mock()
         mock_plt.subplots.return_value = (mock_fig, mock_ax)
-        relatorio = {"PLANEJAMENTO": [_plano_row()]}
         with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_categoria_componente.png" in result
-        assert result["bar_categoria_componente.png"] == b"PNG"
-
-    def test_none_cost_fields_coerced_to_zero(self):
-        """None cost fields default to 0."""
-        build = _import_fn()
-        mock_plt, mock_fig, mock_ax = _make_plt_mock()
-        mock_plt.subplots.return_value = (mock_fig, mock_ax)
-        row = {
-            "item_id": "X",
-            "subtotal_sem_bdi_mo": None,
-            "subtotal_sem_bdi_eq": None,
-            "subtotal_sem_bdi_diesel": None,
-            "subtotal_sem_bdi_mat": None,
-        }
-        relatorio = {"PLANEJAMENTO": [row]}
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_categoria_componente.png" in result
-
-    def test_missing_item_id_defaults_to_question_mark(self):
-        """Missing item_id defaults to '?'."""
-        build = _import_fn()
-        mock_plt, mock_fig, mock_ax = _make_plt_mock()
-        mock_plt.subplots.return_value = (mock_fig, mock_ax)
-        row = {"subtotal_sem_bdi_mo": 1_000_000}
-        relatorio = {"PLANEJAMENTO": [row]}
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_categoria_componente.png" in result
-
-    def test_multiple_plano_rows(self):
-        """Multiple rows -> chart still produced."""
-        build = _import_fn()
-        mock_plt, mock_fig, mock_ax = _make_plt_mock()
-        mock_plt.subplots.return_value = (mock_fig, mock_ax)
-        relatorio = {
-            "PLANEJAMENTO": [
-                _plano_row(item_id="A"),
-                _plano_row(item_id="B"),
-                _plano_row(item_id="C"),
-            ]
-        }
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_categoria_componente.png" in result
-
-    def test_empty_planejamento_skips_chart(self):
-        """Empty PLANEJAMENTO -> bar_categoria_componente.png not in output."""
-        build = _import_fn()
-        mock_plt, *_ = _make_plt_mock()
-        relatorio = {"PLANEJAMENTO": []}
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
+            result = build({"PLANEJAMENTO": [_plano_row()]})
         assert "bar_categoria_componente.png" not in result
-
-    def test_none_planejamento_skips_chart(self):
-        """None PLANEJAMENTO -> chart skipped."""
-        build = _import_fn()
-        mock_plt, *_ = _make_plt_mock()
-        relatorio = {"PLANEJAMENTO": None}
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_categoria_componente.png" not in result
-
-    def test_non_dict_rows_filtered(self):
-        """Non-dict PLANEJAMENTO items filtered; if none remain, no chart."""
-        build = _import_fn()
-        mock_plt, *_ = _make_plt_mock()
-        relatorio = {"PLANEJAMENTO": ["str", None, 42]}
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert "bar_categoria_componente.png" not in result
-
-    def test_exception_in_chart3_swallowed(self):
-        """Exception in chart3 block swallowed."""
-        build = _import_fn()
-        mock_plt, mock_fig, mock_ax = _make_plt_mock()
-        mock_ax.barh.side_effect = ValueError("bad data")
-        mock_plt.subplots.return_value = (mock_fig, mock_ax)
-        relatorio = {"PLANEJAMENTO": [_plano_row()]}
-        with _patched_init_mpl(mock_plt):
-            result = build(relatorio)
-        assert isinstance(result, dict)
-        assert "bar_categoria_componente.png" not in result
-
-
-# ---------------------------------------------------------------------------
-# 5. Chart 4 — ponto_equilibrio -> bar_atividade_componente.png
-# ---------------------------------------------------------------------------
 
 
 class TestChart4PontoEquilibrio:
@@ -531,8 +441,8 @@ class TestChart4PontoEquilibrio:
 
 
 class TestAllChartsTogther:
-    def test_all_four_charts_produced(self):
-        """All four data sections present -> all four chart keys in output."""
+    def test_all_three_charts_produced(self):
+        """All data sections present -> the three chart keys in output (P23 N53: no composition chart)."""
         build = _import_fn()
         # We need subplots to be called multiple times and always return valid mocks
         mock_fig = MagicMock()
@@ -563,7 +473,7 @@ class TestAllChartsTogther:
 
         assert "bar_tempo_natureza.png" in result
         assert "linha_recursos_tempo.png" in result
-        assert "bar_categoria_componente.png" in result
+        assert "bar_categoria_componente.png" not in result
         assert "bar_atividade_componente.png" in result
 
     def test_returns_dict_type(self):

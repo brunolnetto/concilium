@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-import pytest
-
 from concilium.application.skills import load_skill_stage
 
 # NEP-041 F4: estágios da skill unificada 06-resultado-financeiro
@@ -20,11 +18,8 @@ from concilium.domain.models.canonical import (  # noqa: E402
     FuncaoEquipeDireta,
     Meta,
     Planejamento,
-    PrecoUnitarioCategoria,
     Projeto,
     RegimeTrabalho,
-    SubtotalCatalogo,
-    SubtotalCategorias,
 )
 
 
@@ -121,55 +116,6 @@ def _catalogo_minimo() -> dict:
     }
 
 
-def test_skill06_nep029_sbdi_primary():
-    """NEP-029: precos_unitarios_sbdi é fonte primária.
-
-    Sem sbdi → composicao_itens (fallback).
-    Com sbdi  → sbdi em ambos os modos (normal e benchmark).
-    Parâmetro apply_adr038_compensation removido — inputs desconhecidos são ignorados.
-    """
-    canonical = _base_canonical()
-    catalogo = _catalogo_minimo()  # CPU sem precos_unitarios_sbdi
-
-    # Modo normal sem sbdi: fallback para composicao_itens → R$10 × 100 = R$1000
-    res_sem_sbdi = run_precificacao_unitaria(canonical, {}, catalogo, {})
-    assert res_sem_sbdi.canonical.planejamento[0].subtotal.sem_bdi.total == pytest.approx(1000.0)
-    codigos = {v.codigo for v in res_sem_sbdi.validacoes}
-    assert "VAL-PLAN-SBDI-MISSING" in codigos  # aviso: sbdi ausente
-
-    # Parâmetro legado ignorado silenciosamente — custo não muda, sem erro
-    res_legado = run_precificacao_unitaria(canonical, {"apply_adr038_compensation": True}, catalogo, {})
-    assert res_legado.canonical.planejamento[0].subtotal.sem_bdi.total == pytest.approx(1000.0)
-    codigos_legado = {v.codigo for v in res_legado.validacoes}
-    assert "VAL-PLAN-ADR038-BLOCKED" not in codigos_legado
-
-    # Com sbdi: usa sbdi em modo normal e benchmark
-    catalogo_com_sbdi = {
-        **catalogo,
-        "cpus": [
-            {
-                **catalogo["cpus"][0],
-                "precos_unitarios_sbdi": {
-                    "mo": 8.0,
-                    "diesel": 2.0,
-                    "material": 0.0,
-                    "equipamentos": 0.0,
-                    "total": 10.0,
-                },
-            }
-        ],
-    }
-    res_sbdi_normal = run_precificacao_unitaria(canonical, {}, catalogo_com_sbdi, {})
-    res_sbdi_bench = run_precificacao_unitaria(canonical, {"benchmark_mode": True}, catalogo_com_sbdi, {})
-    total_normal = res_sbdi_normal.canonical.planejamento[0].subtotal.sem_bdi.total
-    total_bench = res_sbdi_bench.canonical.planejamento[0].subtotal.sem_bdi.total
-    assert total_normal == pytest.approx(1000.0)  # 100 × sbdi.total(10)
-    assert total_bench == pytest.approx(1000.0)
-    codigos_sbdi = {v.codigo for v in res_sbdi_normal.validacoes}
-    assert "VAL-PLAN-SBDI" in codigos_sbdi
-    assert "VAL-PLAN-SBDI-MISSING" not in codigos_sbdi
-
-
 def test_skill08_does_not_raise_when_ponto_equilibrio_has_no_custo_realizado():
     canonical = _base_canonical()
 
@@ -180,10 +126,6 @@ def test_skill08_does_not_raise_when_ponto_equilibrio_has_no_custo_realizado():
         item_id="i1",
         cpu_id="CPU-X",
         quantitativo=100.0,
-        preco_unitario=PrecoUnitarioCategoria(material=270.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0, total=270.0),
-        subtotal=SubtotalCatalogo(
-            sem_bdi=SubtotalCategorias(material=27000.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0, total=27000.0),
-        ),
     )
     can = canonical.model_copy(update={"planejamento": [planejamento]})
     perfil = {

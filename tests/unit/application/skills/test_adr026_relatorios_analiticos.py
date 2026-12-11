@@ -206,9 +206,6 @@ class TestSkill07CriticidadeEnrichment:
         from concilium.domain.models.canonical import (
             EapItem,
             Planejamento,
-            PrecoUnitarioCategoria,
-            SubtotalCatalogo,
-            SubtotalCategorias,
         )
 
         eap = [
@@ -216,17 +213,11 @@ class TestSkill07CriticidadeEnrichment:
                 item_id="item-01", ordem=1, cpu_id="CPU-001", descricao="Serviço A", unidade="m³", quantitativo=100.0
             )
         ]
-        preco_unit = PrecoUnitarioCategoria(material=10.0, diesel=5.0, mao_obra=20.0, equipamentos=15.0, total=50.0)
-        sub_sem = SubtotalCategorias(material=1000.0, diesel=500.0, mao_obra=2000.0, equipamentos=1500.0, total=5000.0)
         planejamento = [
             Planejamento(
                 item_id="item-01",
                 cpu_id="CPU-001",
                 quantitativo=100.0,
-                preco_unitario=preco_unit,
-                subtotal=SubtotalCatalogo(
-                    sem_bdi=sub_sem,
-                ),
             )
         ]
         crit_report = _make_criticidade_result(1) if with_criticidade else None
@@ -253,9 +244,6 @@ class TestSkill07CriticidadeEnrichment:
         from concilium.domain.models.canonical import (
             EapItem,
             Planejamento,
-            PrecoUnitarioCategoria,
-            SubtotalCatalogo,
-            SubtotalCategorias,
         )
 
         eap = [
@@ -263,17 +251,11 @@ class TestSkill07CriticidadeEnrichment:
                 item_id="item-01", ordem=1, cpu_id="CPU-001", descricao="Serviço A", unidade="m³", quantitativo=100.0
             )
         ]
-        preco_unit = PrecoUnitarioCategoria(material=10.0, diesel=5.0, mao_obra=20.0, equipamentos=15.0, total=50.0)
-        sub_sem = SubtotalCategorias(material=1000.0, diesel=500.0, mao_obra=2000.0, equipamentos=1500.0, total=5000.0)
         planejamento = [
             Planejamento(
                 item_id="item-01",
                 cpu_id="CPU-001",
                 quantitativo=100.0,
-                preco_unitario=preco_unit,
-                subtotal=SubtotalCatalogo(
-                    sem_bdi=sub_sem,
-                ),
             )
         ]
         crit_report = _make_criticidade_result(1) if with_criticidade else None
@@ -355,26 +337,17 @@ class TestRenderPlanejamentoCriticidade:
         from concilium.domain.models.canonical import (
             EapItem,
             Planejamento,
-            PrecoUnitarioCategoria,
-            SubtotalCatalogo,
-            SubtotalCategorias,
         )
         from concilium.infrastructure.adapters.excel_adapter import render_planejamento_ml
 
         eap = [
             EapItem(item_id="item-01", ordem=1, cpu_id="CPU-001", descricao="Aterro", unidade="m³", quantitativo=50.0)
         ]
-        preco = PrecoUnitarioCategoria(material=10.0, diesel=5.0, mao_obra=20.0, equipamentos=15.0, total=50.0)
-        sub_s = SubtotalCategorias(material=500.0, diesel=250.0, mao_obra=1000.0, equipamentos=750.0, total=2500.0)
         plano = [
             Planejamento(
                 item_id="item-01",
                 cpu_id="CPU-001",
                 quantitativo=50.0,
-                preco_unitario=preco,
-                subtotal=SubtotalCatalogo(
-                    sem_bdi=sub_s,
-                ),
             )
         ]
         crit_report = _make_criticidade_result(1) if with_criticidade else None

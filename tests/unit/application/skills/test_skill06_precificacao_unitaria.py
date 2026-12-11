@@ -98,55 +98,8 @@ class TestPlanejamentoBdiEdgeCases:
         val_errors = [v for v in result.validacoes if v.codigo in ("VAL-EAP-01", "VAL-CPU-SINTETICO")]
         assert len(val_errors) >= 1
 
-    def test_categoria_not_in_preco_cat_skipped(self):
-        """composicao_item with categoria_custo not in preco_cat → continue (line 126)."""
-        from concilium.application.skills import load_skill_stage
-
-        run_precificacao_unitaria = load_skill_stage(
-            "06-resultado-financeiro", "_precificacao", "run_precificacao_unitaria"
-        )
-
-        cpu_id = "CPU-BDI-02"
-        canonical = self._make_canonical_with_eap(cpu_id)
-        cpu = dict(self._base_cpu(cpu_id))
-        # Use unknown categoria_custo
-        cpu["composicao_itens"] = [
-            {"insumo_id": "INS-MAT-01", "coeficiente": 1.0, "categoria_custo": "TERCEIRIZADO"},
-        ]
-        catalogo = {"cpus": [cpu], "insumos": [self._base_insumo()]}
-        result = run_precificacao_unitaria(canonical, {}, catalogo, self._base_perfil())
-        # Should succeed; TERCEIRIZADO is not in preco_cat → skipped
-        assert result.canonical is not None
-        plan = result.canonical.planejamento
-        if plan:
-            assert plan[0].preco_unitario.total == 0.0  # nothing was added to preco_cat
-
-
-
-
-
-
-
 # _precificacao/skill.py line 71: _extract_overrides returns dict when dict
 # ---------------------------------------------------------------------------
-
-
-class TestExtractOverrides:
-    def _load(self):
-        from concilium.application.skills import load_skill_stage
-
-        return load_skill_stage("06-resultado-financeiro", "_precificacao", "_extract_overrides")
-
-    def test_returns_dict_when_dict_value(self):
-        """Line 71: val is a dict → return val."""
-        fn = self._load()
-        result = fn({"insumos_override": {"key": 42}})
-        assert result == {"key": 42}
-
-    def test_returns_none_when_not_dict(self):
-        fn = self._load()
-        assert fn({"insumos_override": "string"}) is None
-        assert fn({}) is None
 
 
 # ---------------------------------------------------------------------------
@@ -154,44 +107,6 @@ class TestExtractOverrides:
 
 # _precificacao/skill.py lines 192-198: _as_bool string branches
 # ---------------------------------------------------------------------------
-
-
-class TestAsBool:
-    def _load(self):
-        from concilium.application.skills import load_skill_stage
-
-        return load_skill_stage("06-resultado-financeiro", "_precificacao", "_as_bool")
-
-    def test_true_string_returns_true(self):
-        """Lines 192, 194-195: string in truthy set → True."""
-        fn = self._load()
-        assert fn("true") is True
-        assert fn("yes") is True
-        assert fn("1") is True
-
-    def test_false_string_returns_false(self):
-        """Lines 192, 196-197: string in falsy set → False."""
-        fn = self._load()
-        assert fn("false") is False
-        assert fn("no") is False
-        assert fn("0") is False
-
-    def test_unrecognized_string_returns_false(self):
-        """Line 198: string not in either set → falls through to return False."""
-        fn = self._load()
-        assert fn("maybe") is False
-
-    def test_numeric_nonzero_returns_true(self):
-        """Line 204-205: int/float branch — nonzero numeric → True."""
-        fn = self._load()
-        assert fn(1) is True
-        assert fn(2.5) is True
-
-    def test_numeric_zero_returns_false(self):
-        """Line 204-205: int/float branch — zero numeric → False."""
-        fn = self._load()
-        assert fn(0) is False
-        assert fn(0.0) is False
 
 
 # ---------------------------------------------------------------------------
@@ -259,9 +174,8 @@ class TestRunPrecificacaoErros:
         codes = [v.codigo for v in result.validacoes]
         assert "VAL-EAP-01" in codes
 
-    def test_override_com_bdi_recusado_fail_closed(self):
-        """#223 fatia C (P23 N13.2): override preco_unitario_com_bdi vira ERRO, mesmo que o item
-        falhe por outro motivo, e nenhum preço "com BDI" é produzido."""
+    def test_price_override_is_ignored_with_warning(self):
+        """P23 N53.3: a price override (with or without BDI) is never applied and never silent."""
         run = self._load_run()
         canonical = self._make_canonical(cpu_id="ACT-UNKNOWN-XYZ")
         catalogo: dict = {"cpus": [], "insumos": [], "produtividades": [], "producoes": []}
@@ -269,53 +183,7 @@ class TestRunPrecificacaoErros:
 
         result = run(canonical, inputs=inputs, catalogo=catalogo, perfil={})
 
-        recusas = [v for v in result.validacoes if v.codigo == "VAL-PLAN-OVR-COM-BDI-RECUSADO"]
-        assert [v.status for v in recusas] == ["ERRO"]
-        assert "EAP-001" in recusas[0].mensagem
-        assert not any(v.codigo.startswith("VAL-COB") for v in result.validacoes)
-
-    def test_erros_insumo_triggers_val_plan_insumo(self):
-        """Line 294: erros_insumo non-empty → VAL-PLAN-INSUMO appended."""
-        import sys
-
-        from concilium.application.skills import load_skill_stage
-
-        # Load the skill module via o loader real de estágios para poder
-        # monkeypatch _process_eap_item.
-        fn = load_skill_stage("06-resultado-financeiro", "_precificacao", "run_precificacao_unitaria")
-        mod = sys.modules[fn.__module__]
-
-        # Replace _process_eap_item to inject erros_insumo
-        def _fake_process(
-            item,
-            cpu_lookup,
-            insumo_lookup,
-            prod_lookup,
-            equipe_lookup,
-            planejamento_item_overrides,
-            repo,
-            jurisdicao_id,
-            overrides,
-            data_base,
-            plan_out,
-            erros_eap,
-            erros_insumo,
-            equip_sem_decomp,
-            validacoes,
-            benchmark_mode,
-            **kwargs,
-        ):
-            erros_insumo.add("INS-FAKE-01")
-
-        mod._process_eap_item = _fake_process
-
-        canonical = self._make_canonical(cpu_id="CPU-TEST")
-        catalogo: dict = {"cpus": [], "insumos": [], "produtividades": [], "producoes": []}
-
-        result = mod.run_precificacao_unitaria(canonical, {}, catalogo, {})
-        codes = [v.codigo for v in result.validacoes]
-        assert "VAL-PLAN-INSUMO" in codes
-
-
-# ---------------------------------------------------------------------------
-
+        ignorados = [v for v in result.validacoes if v.codigo == "VAL-PLAN-OVR-IGNORADO"]
+        assert [v.status for v in ignorados] == ["AVISO"]
+        assert "EAP-001" in ignorados[0].mensagem
+        assert not any(v.codigo == "VAL-PLAN-OVR-COM-BDI-RECUSADO" for v in result.validacoes)

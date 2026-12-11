@@ -5,13 +5,6 @@ from ._cronograma import (
     _rcr_render_item_row,
     render_cronograma_res,
 )
-from ._diretos import (
-    _xl_dr_sem_vals,
-    _xl_dr_totals_row,
-    _xl_dr_write_cell,
-    _xl_dr_write_data_row,
-    render_diretos_res,
-)
 from ._indiretos import (
     _rir_render_kpis,
     render_indiretos_res,
@@ -31,12 +24,7 @@ __all__ = [
     "_rcr_render_item_row",
     "_render_referencia_items_rows",
     "_rir_render_kpis",
-    "_xl_dr_sem_vals",
-    "_xl_dr_totals_row",
-    "_xl_dr_write_cell",
-    "_xl_dr_write_data_row",
     "render_cronograma_res",
-    "render_diretos_res",
     "render_indiretos_res",
     "render_referencia",
     "render_resultado_ml",

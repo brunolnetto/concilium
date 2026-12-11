@@ -135,19 +135,20 @@ def render_resultado(resultado: dict[str, Any]) -> list[str]:
 
 
 def render_planejamento_table(plan: list[dict[str, Any]]) -> list[str]:
+    """Quantitativos da EAP; o planejamento não carrega preço (#234, P23 N53)."""
     if not isinstance(plan, list) or not plan:
         return []
     lines = [
-        "## Quantitativos e Composição de Custos",
+        "## Quantitativos",
         "",
-        "| Item | Descricao | Catálogo s/BDI (R$) |",
-        "|------|-----------|-----------:|",
+        "| Item | Descricao | Quantitativo | Unidade |",
+        "|------|-----------|-------------:|---------|",
     ]
     for item in plan:
         item_id = item.get("item_id", "-")
         desc = str(item.get("descricao") or "")[:72]
-        total = _brl(item.get("subtotal_sem_bdi", 0))
-        lines.append(f"| {item_id} | {desc} | {total} |")
+        quantidade = float(item.get("quantitativo", 0.0) or 0.0)
+        lines.append(f"| {item_id} | {desc} | {quantidade:,.2f} | {item.get('unidade') or ''} |")
     lines += ["", "---", ""]
     return lines
 

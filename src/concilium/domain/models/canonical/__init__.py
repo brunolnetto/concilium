@@ -41,10 +41,7 @@ from ._estoque_consumiveis import (
 from ._financeiro_resultado import (
     FinanceiroExatoStatus,
     Planejamento,
-    PrecoUnitarioCategoria,
     Resultado,
-    SubtotalCatalogo,
-    SubtotalCategorias,
 )
 from ._indiretos_insumos import (
     Cronograma,
@@ -135,7 +132,6 @@ __all__ = [
     "PlanSpaceResult",
     "Praticabilidade",
     "PrecedenciaItem",
-    "PrecoUnitarioCategoria",
     "Projeto",
     "ProjetoStatusMachine",
     "RecursoConsumivelCanonical",
@@ -159,8 +155,6 @@ __all__ = [
     "StatusMargem",
     "StatusProjeto",
     "StatusValidacao",
-    "SubtotalCategorias",
-    "SubtotalCatalogo",
     "TipoRecurso",
     "ValidacaoCatalogoPUItem",
     "ValidacaoItem",

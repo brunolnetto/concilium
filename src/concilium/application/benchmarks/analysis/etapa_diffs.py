@@ -116,72 +116,26 @@ def _normalize_ref_equipes(ref_equipes_raw: Any) -> list[dict[str, Any]]:
     return normalizadas
 
 
-def compare_planejamento_skill04(canonical_plan: list, ref_plan: list) -> list[dict[str, Any]]:
-    """Compare planning items across canonical vs. reference (Skill 04).
+def planejamento_nao_avaliado() -> list[dict[str, Any]]:
+    """Etapa 04 do diff: não avaliada (#234, P23 N53).
 
-    Matches by item_id and compares subtotal_sem_bdi (raw cost before BDI).
-    Severity: ALTA if pct_diff > 20%, MEDIA if > 5%, else BAIXA.
+    O planejamento não carrega preço e a referência não tem orçamento por item (N51);
+    o custo de catálogo por item é só o envelope exato do P21 (N22).
     """
-    discrepancias: list[dict[str, Any]] = []
-    can_dict = {item["item_id"]: item for item in canonical_plan if item.get("item_id")}
-    ref_dict = {item.get("item_id"): item for item in ref_plan if item.get("item_id")}
-
-    for item_id, can_item in can_dict.items():
-        if item_id not in ref_dict:
-            continue
-        ref_item = ref_dict[item_id]
-        ref_st = (ref_item.get("subtotal_com_bdi") or {}).get("total")
-        if not isinstance(ref_st, (int, float)) or isinstance(ref_st, bool):
-            continue  # #234 (P23 N51): referência sem orçamento por item — nada a comparar
-        can_st = can_item.get("subtotal", {}).get("sem_bdi", {}).get("total", 0.0)
-        if abs(can_st - ref_st) > 0.01:
-            pct_diff = abs((can_st - ref_st) / (ref_st + 0.01)) * 100
-            discrepancias.append(
-                {
-                    "item_id": item_id,
-                    "campo": "subtotal_sem_bdi",
-                    "canonical": can_st,
-                    "referencia": ref_st,
-                    "delta": can_st - ref_st,
-                    "pct_diff": round(pct_diff, 2),
-                    "severidade": "ALTA" if pct_diff > 20 else "MÃ‰DIA" if pct_diff > 5 else "BAIXA",
-                }
-            )
-    return discrepancias
-
-
-def _normalize_ref_planejamento(ref_plan_raw: Any) -> list[dict[str, Any]]:
-    """Normalize planning (EAP) data from reference payload (handles legacy/current).
-
-    Priority:
-      1. Direct list format
-      2. Nested dict.itens_com_precos list
-      3. dict.itens with nested subtotal.sem_bdi → flattened
-
-    Returns empty list if format unrecognized.
-    """
-    if isinstance(ref_plan_raw, list):
-        return ref_plan_raw
-    if not isinstance(ref_plan_raw, dict):
-        return []
-
-    if isinstance(ref_plan_raw.get("itens_com_precos"), list):
-        return ref_plan_raw["itens_com_precos"]
-
-    itens = ref_plan_raw.get("itens")
-    if not isinstance(itens, list):
-        return []
-
-    normalizados: list[dict[str, Any]] = []
-    for item in itens:
-        subtotal = (item.get("subtotal") or {}).get("sem_bdi") or {}
-        normalizados.append(
-            {
-                "item_id": item.get("item_id"),
-                "subtotal_com_bdi": {"total": subtotal.get("total", 0.0)},
-            }
-        )
-    return normalizados
+    return [
+        {
+            "campo": "subtotal_sem_bdi",
+            "canonical": None,
+            "referencia": None,
+            "delta": None,
+            "pct_diff": None,
+            "severidade": "NAO_AVALIADO",
+            "motivos": [
+                "O planejamento não carrega preço de catálogo (P23 N53); o custo de catálogo por item "
+                "é o envelope exato do P21 (N22)."
+            ],
+        }
+    ]
 
 
 def compare_resultado_skill06(canonical: Any, ref_result: dict) -> list[dict[str, Any]]:
@@ -421,10 +375,7 @@ def generate_diffs_for_benchmark(slug: str, root: Path | None = None) -> dict[st
         "resumo": _summarize(d03),
     }
 
-    d04 = compare_planejamento_skill04(
-        canonical.get("planejamento", []),
-        _normalize_ref_planejamento(extracted.get("planejamento", {})),
-    )
+    d04 = planejamento_nao_avaliado()
     por_etapa["04-planejamento-e-insumos"] = {
         "total_discrepancias": len(d04),
         "discrepancias": d04,
