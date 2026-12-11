@@ -160,9 +160,8 @@ class CanonicalModel(BaseModel):
     # ADR-027: Perfis de exposição a custos por CPU (calculados por skill 09)
     cpu_exposure_perfis: list["CpuExposurePerfil"] = Field(default_factory=list)
 
-    # ADR-039: Análise de compensação de ineficiências estruturais (The Bridge)
-    # Calculada pela Skill 06 — dict serializado para manter CanonicalModel estável.
-    bridge_analysis: dict | None = None
+    # ADR-039 → #226 (P23 N28): a ponte N1→N4 é derivada sob demanda (`exact_bridge`); o campo
+    # legado saiu e é descartado na leitura (LEGACY_FINANCIAL_ANALYTICS).
 
     # Benchmark-only traceability: preserves raw inputs, calibrated outputs and errors.
     benchmark_alignment: dict | None = None

@@ -71,7 +71,39 @@ def render_equilibrium_section(
         )
     lines += _decomposicao_lines(status.get("decomposicao") or {})
     lines += _backtracking_lines(status.get("backtracking") or {})
+    lines += _ponte_lines(status.get("ponte") or {})
     return [*lines, "", "---", ""]
+
+
+def _ponte_lines(ponte: dict[str, Any]) -> list[str]:
+    """Ponte exata N1→N4 (P23 N28, #226)."""
+    from concilium.application.scheduling.exact_bridge import composicao_degrau, linhas_exibicao
+
+    if ponte.get("status") != "AVALIADO":
+        motivos = [
+            f"{m.get('message') or m.get('code')}" + (f" ({m['detail']})" if m.get("detail") else "")
+            for m in ponte.get("motivos") or []
+            if isinstance(m, dict)
+        ] or ["motivo não registrado."]
+        return ["", f"_Ponte N1→N4 não avaliada_ (P23 N28): {'; '.join(motivos)}"]
+    return [
+        "",
+        "### Ponte N1→N4 — do catálogo ao custo exato (R$)",
+        "",
+        "| Nível | Degrau | Valor |",
+        "|---|---:|---:|",
+        *(f"| {rotulo} | {passo} | {valor} |" for rotulo, passo, valor in linhas_exibicao(ponte)),
+        "",
+        *(f"- {composicao_degrau(d)}" for d in ponte["degraus"]),
+        "",
+        f"N4/N1 = {razao_display(ponte['razao'])} ({ponte['estado']}). O catálogo é a referência imutável (P23 N27).",
+    ]
+
+
+def razao_display(value: str) -> str:
+    from fractions import Fraction
+
+    return f"{float(Fraction(value)):.4f}".replace(".", ",")
 
 
 def _backtracking_lines(backtracking: dict[str, Any]) -> list[str]:

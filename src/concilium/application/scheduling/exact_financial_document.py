@@ -211,10 +211,10 @@ def markdown_lines(section: Any, *, heading: str = "## Dimensionamento Financeir
 # Analytics still computed from the legacy ledgers until their W4 rebuild (#225-#233).
 ANALISES_W4: dict[str, tuple[str, str]] = {
     # O ponto de equilíbrio por item (P23 N24, #257), a decomposição do seu gap (N25, #258) e o
-    # backtracking (N26, #259) foram reconstruídos; segue pendente a simulação de cenários.
+    # backtracking (N26, #259) e a ponte N1→N4 (N28, #226) foram reconstruídos; segue pendente a
+    # simulação de cenários.
     "simulacao_pe": ("Simulação de cenário sobre o ponto de equilíbrio", "#267"),
     "alavancas_equilibrio": ("Alavancas de equilíbrio", "#225"),
-    "ponte_n1_n4": ("Ponte N1→N4", "#226"),
 }
 
 

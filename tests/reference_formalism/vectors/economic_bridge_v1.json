@@ -1,0 +1,215 @@
+{
+  "protocol": "formalism-bridge/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "7bdf6be0cd53d4b82434dae3125b508021365f77",
+    "clauses": [
+      "N28"
+    ],
+    "scope": "exact N1->N4 bridge: catalog, + structural, + circumstantial, + allocation = exact cost",
+    "rounding": "Fraction exact"
+  },
+  "vectors": [
+    {
+      "case_id": "hand_checked_two_items",
+      "hand_check": "I1: C 970, C^cat 640, columns alloc 30, tariff 40, weather 200, closure 50, consumables 10 (gap 330). I2: C 500, C^cat 640, tariff -160, journey 10, calendar 10 (gap -140). N1 = 1280; structural 40+10-160 = -110 -> N2 1170; circumstantial 10+10+200+50 = 270 -> N3 1440; allocation 30 -> N4 1470 = 970+500. R = 1470/1280 = 147/128 (OK).",
+      "case": {
+        "pe": {
+          "status": "AVALIADO"
+        },
+        "decomposicao": {
+          "status": "AVALIADO"
+        },
+        "itens": [
+          {
+            "item": "I1",
+            "custo": "970",
+            "catalogo": "640",
+            "alocacao": "30",
+            "tarifa": "40",
+            "jornada": "0",
+            "calendario": "0",
+            "clima": "200",
+            "fechamento": "50",
+            "consumiveis": "10"
+          },
+          {
+            "item": "I2",
+            "custo": "500",
+            "catalogo": "640",
+            "alocacao": "0",
+            "tarifa": "-160",
+            "jornada": "10",
+            "calendario": "10",
+            "clima": "0",
+            "fechamento": "0",
+            "consumiveis": "0"
+          }
+        ]
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "niveis": {
+          "N1": "1280",
+          "N2": "1170",
+          "N3": "1440",
+          "N4": "1470"
+        },
+        "degraus": [
+          {
+            "bloco": "estrutural",
+            "valor": "-110",
+            "colunas": {
+              "tarifa": "-120",
+              "consumiveis": "10"
+            }
+          },
+          {
+            "bloco": "circunstancial",
+            "valor": "270",
+            "colunas": {
+              "jornada": "10",
+              "calendario": "10",
+              "clima": "200",
+              "fechamento": "50"
+            }
+          },
+          {
+            "bloco": "alocacao",
+            "valor": "30",
+            "colunas": {
+              "alocacao": "30"
+            }
+          }
+        ],
+        "razao": "147/128",
+        "estado": "OK"
+      }
+    },
+    {
+      "case_id": "single_item_aviso",
+      "hand_check": "C 900, C^cat 640 (gap 260 = tariff 60 + weather 150 + closure 20 + alloc 30). N1 640, N2 700, N3 870, N4 900; R = 900/640 = 45/32 > 5/4 -> AVISO.",
+      "case": {
+        "pe": {
+          "status": "AVALIADO"
+        },
+        "decomposicao": {
+          "status": "AVALIADO"
+        },
+        "itens": [
+          {
+            "item": "I1",
+            "custo": "900",
+            "catalogo": "640",
+            "alocacao": "30",
+            "tarifa": "60",
+            "jornada": "0",
+            "calendario": "0",
+            "clima": "150",
+            "fechamento": "20",
+            "consumiveis": "0"
+          }
+        ]
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "niveis": {
+          "N1": "640",
+          "N2": "700",
+          "N3": "870",
+          "N4": "900"
+        },
+        "degraus": [
+          {
+            "bloco": "estrutural",
+            "valor": "60",
+            "colunas": {
+              "tarifa": "60",
+              "consumiveis": "0"
+            }
+          },
+          {
+            "bloco": "circunstancial",
+            "valor": "170",
+            "colunas": {
+              "jornada": "0",
+              "calendario": "0",
+              "clima": "150",
+              "fechamento": "20"
+            }
+          },
+          {
+            "bloco": "alocacao",
+            "valor": "30",
+            "colunas": {
+              "alocacao": "30"
+            }
+          }
+        ],
+        "razao": "45/32",
+        "estado": "AVISO"
+      }
+    },
+    {
+      "case_id": "decomposition_not_evaluated",
+      "hand_check": "N25 NOT_EVALUATED: the bridge carries its reasons and no number (N28.1).",
+      "case": {
+        "pe": {
+          "status": "AVALIADO"
+        },
+        "decomposicao": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "TAXA_SEM_TESTEMUNHA",
+              "message": "sem taxa",
+              "detail": "I1/I1"
+            }
+          ]
+        },
+        "itens": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "TAXA_SEM_TESTEMUNHA",
+            "message": "sem taxa",
+            "detail": "I1/I1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "break_even_not_evaluated",
+      "hand_check": "N24 NOT_EVALUATED: its reasons (N28.1).",
+      "case": {
+        "pe": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "PRECO_AUSENTE",
+              "message": "sem preço",
+              "detail": null
+            }
+          ]
+        },
+        "decomposicao": {
+          "status": "NOT_EVALUATED",
+          "motivos": []
+        },
+        "itens": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PRECO_AUSENTE",
+            "message": "sem preço",
+            "detail": null
+          }
+        ]
+      }
+    }
+  ]
+}

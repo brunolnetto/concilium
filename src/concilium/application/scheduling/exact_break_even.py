@@ -140,4 +140,7 @@ def build_exact_break_even(canonical: Any) -> dict[str, Any]:
         )
 
         pe["backtracking"] = build_exact_break_even_backtracking(canonical, pe, custo)  # N26 (#259)
+        from concilium.application.scheduling.exact_bridge import bridge_from
+
+        pe["ponte"] = bridge_from(pe)  # N28 (#226)
     return pe

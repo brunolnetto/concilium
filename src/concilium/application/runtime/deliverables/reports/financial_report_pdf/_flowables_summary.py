@@ -158,7 +158,43 @@ def _build_viabilidade_flowables(
         titulo, tbl, nota,
         *_decomposicao_flowables(status.get("decomposicao") or {}, styles, rl, usable_w),
         *_backtracking_flowables(status.get("backtracking") or {}, styles, rl, usable_w),
+        *_ponte_flowables(status.get("ponte") or {}, styles, rl, usable_w),
     ]
+
+
+def _ponte_flowables(ponte: dict, styles: dict, rl: dict, usable_w: float) -> list:
+    """Ponte exata N1→N4 (P23 N28, #226)."""
+    from fractions import Fraction
+
+    from concilium.application.scheduling.exact_bridge import composicao_degrau, linhas_exibicao
+
+    Paragraph, Table, TableStyle, colors = rl["Paragraph"], rl["Table"], rl["TableStyle"], rl["colors"]
+    if ponte.get("status") != "AVALIADO":
+        motivos = [
+            str(m.get("message") or m.get("code")) for m in ponte.get("motivos") or [] if isinstance(m, dict)
+        ] or ["motivo não registrado."]
+        return [Paragraph(f"<i>Ponte N1→N4 não avaliada</i> (P23 N28): {_safe_text('; '.join(motivos))}",
+                          styles["body"])]
+    st_body, st_money = styles["body"], styles["money"]
+    data = [[Paragraph(f"<b>{c}</b>", st_body) for c in ("Nível", "Degrau (R$)", "Valor (R$)")]]
+    data += [
+        [Paragraph(_safe_text(rotulo), st_body), Paragraph(passo, st_money), Paragraph(valor, st_money)]
+        for rotulo, passo, valor in linhas_exibicao(ponte)
+    ]
+    tbl = Table(data, colWidths=[usable_w * 0.6, usable_w * 0.2, usable_w * 0.2])
+    tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#d9e2ec")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#bcccdc")),
+    ]))
+    razao = f"{float(Fraction(ponte['razao'])):.4f}".replace(".", ",")
+    nota = Paragraph(
+        _safe_text(
+            "Ponte N1→N4 (P23 N28). " + " | ".join(composicao_degrau(d) for d in ponte["degraus"])
+            + f". N4/N1 = {razao} ({ponte['estado']}); o catálogo é a referência imutável (P23 N27)."
+        ),
+        styles["caption"],
+    )
+    return [tbl, nota]
 
 
 def _backtracking_flowables(backtracking: dict, styles: dict, rl: dict, usable_w: float) -> list:

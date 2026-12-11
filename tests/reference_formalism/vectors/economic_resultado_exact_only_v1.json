@@ -2,7 +2,7 @@
   "protocol": "formalism-resultado-exact-only/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "e02e19762327e6bc0be3a5c12968c61bd40952a3",
+    "baseline_blob": "7bdf6be0cd53d4b82434dae3125b508021365f77",
     "clauses": ["N11", "N12", "N12.1", "N12.2", "N12.3", "N12.4"],
     "scope": "exact-only result state, legacy keys dropped on read, legacy analytics read empty and NOT_EVALUATED with their rebuild issue, cube face evaluation states",
     "rounding": "n/a (no number is produced)"
@@ -31,9 +31,9 @@
     {"case_id": "pe_is_read_empty_list", "hand_check": "legacy ponto_equilibrio is dropped on read; the per-item break-even is rebuilt and derived on demand (N12.3 -> N24, #257).",
      "case": {"kind": "read_analytic", "field": "ponto_equilibrio", "persisted": [{"item_id": "I1", "custo_venda_cpu": 640000}]},
      "expected": {"value": null, "status": "DERIVED_ON_DEMAND", "norm": "N24"}},
-    {"case_id": "bridge_is_read_null", "hand_check": "bridge_analysis -> null and #226 (N12.3).",
+    {"case_id": "bridge_is_read_null", "hand_check": "legacy bridge_analysis is dropped on read; the exact N1->N4 bridge is rebuilt and derived on demand (N12.3 -> N28, #226).",
      "case": {"kind": "read_analytic", "field": "bridge_analysis", "persisted": {"n1": 1.0}},
-     "expected": {"value": null, "status": "NOT_EVALUATED", "rebuild_issue": "#226"}},
+     "expected": {"value": null, "status": "DERIVED_ON_DEMAND", "norm": "N28"}},
     {"case_id": "pe_diagnostic_is_read_null", "hand_check": "legacy diagnostico_pe is dropped on read; the exact gap decomposition is rebuilt and derived on demand (N12.3 -> N25, #258).",
      "case": {"kind": "read_analytic", "field": "diagnostico_pe", "persisted": {"gap_total_rs": 5.0}},
      "expected": {"value": null, "status": "DERIVED_ON_DEMAND", "norm": "N25"}},

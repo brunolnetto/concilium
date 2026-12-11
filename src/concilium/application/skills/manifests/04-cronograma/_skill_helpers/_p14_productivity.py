@@ -65,7 +65,6 @@ def _invalidate_derived_costs(canonical: CanonicalModel) -> dict[str, Any]:
         "resumo_estoque_consumiveis": [],
         "indiretos": [],
         "indiretos_semanal": [],
-        "bridge_analysis": None,
         "cost_criticality_report": None,
         "criticality_report": None,
         "replan_suggestions": None,
