@@ -915,7 +915,6 @@ _ENRICH_PATCHES = [
     "concilium.application.services.project.project_service._benchmark_eap._catalog_is_deficit",
     "concilium.application.services.project.project_service._benchmark_eap._enrich_payload_catalog",
     "concilium.application.services.project.project_service._benchmark_eap._enrich_payload_encargos",
-    "concilium.application.services.project.project_service._benchmark_eap._enrich_payload_bdi",
     "concilium.application.services.project.project_service._benchmark_eap._debug_storage_info",
 ]
 
@@ -929,9 +928,9 @@ class TestGetBenchmarkReference:
 
     def _apply_patches(self, stack):
         stack.enter_context(patch(_ENRICH_PATCHES[0], return_value=False))
-        for p in _ENRICH_PATCHES[1:4]:
+        for p in _ENRICH_PATCHES[1:3]:
             stack.enter_context(patch(p))
-        stack.enter_context(patch(_ENRICH_PATCHES[4], return_value={}))
+        stack.enter_context(patch(_ENRICH_PATCHES[3], return_value={}))
 
     def test_payload_not_dict_raises(self):
         """Line 832: payload is not a dict → ValueError."""

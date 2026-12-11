@@ -1,8 +1,5 @@
 """Excel sheets — resultado."""
 
-from ._bdi import (
-    render_bdi,
-)
 from ._cronograma import (
     _rcr_build_qty_by_item,
     _rcr_render_item_row,
@@ -38,7 +35,6 @@ __all__ = [
     "_xl_dr_totals_row",
     "_xl_dr_write_cell",
     "_xl_dr_write_data_row",
-    "render_bdi",
     "render_cronograma_res",
     "render_diretos_res",
     "render_indiretos_res",

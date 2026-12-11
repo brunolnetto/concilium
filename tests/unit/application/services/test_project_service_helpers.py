@@ -97,8 +97,6 @@ class TestProjectServiceHelpers:
         assert isinstance(result, dict)
 
 
-
-
 # ─── application/services/project_service.py more coverage ───────────────────
 
 
@@ -123,9 +121,6 @@ class TestProjectServiceMore:
         rows, version = _latest_version_with_eap(project)
         assert isinstance(rows, list)
         assert version is None
-
-
-
 
 
 import pytest  # noqa: E402
@@ -169,39 +164,6 @@ class TestProjectServiceHelpers2:
         cat = {"cpus": [{"codigo": "CPU-1"}], "insumos": [], "producoes": [], "produtividades": []}
         result = _build_catalog_from_snapshot(cat)
         assert "cpus" in result
-
-    def test_compute_bdi_for_categoria_none(self):
-        from concilium.application.services.project._project_service_helpers import _compute_bdi_for_categoria
-
-        result = _compute_bdi_for_categoria(None)
-        assert result is None
-
-    def test_compute_bdi_for_categoria_with_comps(self):
-        from concilium.application.services.project._project_service_helpers import _compute_bdi_for_categoria
-
-        comps = MagicMock()
-        comps.ac = 0.05
-        comps.df = 0.01
-        comps.r = 0.01
-        comps.l = 0.08
-        comps.cofins = 0.03
-        comps.iss = 0.03
-        comps.pis = 0.0065
-        comps.cssl = 0.0288
-        comps.ir = 0.015
-        result = _compute_bdi_for_categoria(comps)
-        assert result is None or isinstance(result, float)
-
-    def test_compute_flat_bdi(self):
-        from concilium.application.services.project._project_service_helpers import _compute_flat_bdi
-
-        tabela = {
-            "padrao": MagicMock(
-                ac=0.05, df=0.01, r=0.01, l=0.08, cofins=0.03, iss=0.03, pis=0.0065, cssl=0.0288, ir=0.015
-            ),
-        }
-        result = _compute_flat_bdi(tabela)
-        assert isinstance(result, dict)
 
     def test_sort_versions(self):
         from concilium.application.services.project._project_service_helpers import _sort_versions
@@ -254,70 +216,6 @@ class TestProjectServiceHelpers2:
         payload: dict = {}
         _enrich_payload_encargos(payload, project)
 
-    def test_compute_bdi_for_categoria_with_dict(self):
-        from concilium.application.services.project._project_service_helpers import _compute_bdi_for_categoria
-
-        comps = {
-            "ac": 0.05,
-            "df": 0.01,
-            "r": 0.01,
-            "cr": 0.01,
-            "l": 0.08,
-            "cofins": 0.03,
-            "iss": 0.03,
-            "pis": 0.0065,
-            "cssl": 0.0288,
-            "ir": 0.015,
-        }
-        result = _compute_bdi_for_categoria(comps)
-        assert result is not None
-        assert result > 0
-
-    def test_compute_flat_bdi_with_categories(self):
-        from concilium.application.services.project._project_service_helpers import _compute_flat_bdi
-
-        comps = {
-            "ac": 0.05,
-            "df": 0.01,
-            "r": 0.01,
-            "cr": 0.01,
-            "l": 0.08,
-            "cofins": 0.03,
-            "iss": 0.03,
-            "pis": 0.0065,
-            "cssl": 0.0288,
-            "ir": 0.015,
-        }
-        tabela = {"servicos": comps, "mao_obra": comps}
-        result = _compute_flat_bdi(tabela)
-        assert "servicos" in result
-        assert "equipamentos" in result  # auto-filled from servicos
-
-    def test_enrich_payload_bdi_no_crash(self):
-        from concilium.application.services.project._project_service_helpers import _enrich_payload_bdi
-
-        payload = {"skill_inputs": {}}
-        _enrich_payload_bdi(payload)  # no tabela_bdi → no-op
-
-    def test_enrich_payload_bdi_with_tabela(self):
-        from concilium.application.services.project._project_service_helpers import _enrich_payload_bdi
-
-        comps = {
-            "ac": 0.05,
-            "df": 0.01,
-            "r": 0.01,
-            "cr": 0.01,
-            "l": 0.08,
-            "cofins": 0.03,
-            "iss": 0.03,
-            "pis": 0.0065,
-            "cssl": 0.0288,
-            "ir": 0.015,
-        }
-        payload = {"skill_inputs": {"06-resultado-financeiro": {"tabela_bdi": {"servicos": comps}}}}
-        _enrich_payload_bdi(payload)
-        assert "bdi_aplicado" in payload["skill_inputs"]["06-resultado-financeiro"]
-
     def test_ps_delete_version_not_found_raises(self):
         from concilium.application.services.project._project_service_helpers import _ps_delete_version
 
@@ -336,6 +234,5 @@ class TestProjectServiceHelpers2:
         # Should not raise; return None or str
         result = _resolve_catalogo_base_from_context(svc, "nonexistent-ctx")
         assert result is None or isinstance(result, str)
-
 
 

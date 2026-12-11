@@ -12,12 +12,9 @@ import pytest
 
 from concilium.application.services.project._project_service_helpers import (
     _build_catalog_from_snapshot,
-    _compute_bdi_for_categoria,
-    _compute_flat_bdi,
     _count_orphaned_runs,
     _cp_build_meta_kwargs,
     _cp_save_perfil_context,
-    _enrich_payload_bdi,
     _resolve_catalogo_base_from_context,
     _sort_versions,
     _try_enrich_cpu_with_prod,
@@ -1101,120 +1098,6 @@ class TestResolveCatalogoBase:
         assert result == "ctx1"
 
 
-class TestComputeBdi:
-    def test_basic_bdi_calculation(self):
-        comps = {
-            "ac": 0.05,
-            "df": 0.02,
-            "r": 0.01,
-            "cr": 0.0,
-            "l": 0.10,
-            "cofins": 0.03,
-            "iss": 0.05,
-            "pis": 0.0,
-            "cssl": 0.0,
-            "ir": 0.0,
-        }
-        bdi = _compute_bdi_for_categoria(comps)
-        assert bdi is not None
-        assert bdi > 0.0
-
-    def test_missing_ac_returns_none(self):
-        assert _compute_bdi_for_categoria({"df": 0.02}) is None
-
-    def test_non_dict_returns_none(self):
-        assert _compute_bdi_for_categoria("bad") is None
-
-    def test_compute_flat_bdi_adds_equipamentos_fallback(self):
-        tabela = {
-            "servicos": {
-                "ac": 0.05,
-                "df": 0.02,
-                "r": 0.0,
-                "cr": 0.0,
-                "l": 0.10,
-                "cofins": 0.03,
-                "iss": 0.05,
-                "pis": 0.0,
-                "cssl": 0.0,
-                "ir": 0.0,
-            }
-        }
-        flat = _compute_flat_bdi(tabela)
-        assert "equipamentos" in flat
-        assert flat["equipamentos"] == flat["servicos"]
-
-    def test_compute_flat_bdi_adds_servicos_fallback_from_mao_obra(self):
-        tabela = {
-            "mao_obra": {
-                "ac": 0.05,
-                "df": 0.02,
-                "r": 0.0,
-                "cr": 0.0,
-                "l": 0.10,
-                "cofins": 0.03,
-                "iss": 0.05,
-                "pis": 0.0,
-                "cssl": 0.0,
-                "ir": 0.0,
-            }
-        }
-        flat = _compute_flat_bdi(tabela)
-        assert "servicos" in flat
-        assert flat["servicos"] == flat["mao_obra"]
-
-
-class TestEnrichPayloadBdi:
-    def test_injects_bdi_aplicado(self):
-        payload = {
-            "skill_inputs": {
-                "06-resultado-financeiro": {
-                    "tabela_bdi": {
-                        "servicos": {
-                            "ac": 0.05,
-                            "df": 0.02,
-                            "r": 0.0,
-                            "cr": 0.0,
-                            "l": 0.10,
-                            "cofins": 0.03,
-                            "iss": 0.05,
-                            "pis": 0.0,
-                            "cssl": 0.0,
-                            "ir": 0.0,
-                        }
-                    }
-                }
-            }
-        }
-        _enrich_payload_bdi(payload)
-        assert "bdi_aplicado" in payload["skill_inputs"]["06-resultado-financeiro"]
-
-    def test_no_tabela_bdi_leaves_payload_unchanged(self):
-        payload = {"skill_inputs": {"06-resultado-financeiro": {}}}
-        _enrich_payload_bdi(payload)
-        assert "bdi_aplicado" not in payload.get("skill_inputs", {}).get("06-resultado-financeiro", {})
-
-    def test_exception_does_not_propagate(self):
-        _enrich_payload_bdi(None)  # should not raise
-
-    def test_tabela_bdi_present_but_flat_empty_leaves_payload_unchanged(self):
-        """tabela_bdi is a non-empty dict, but every categoria is missing the
-        'ac' key so _compute_bdi_for_categoria returns None for all of them —
-        _compute_flat_bdi() ends up {} (falsy), so `if flat:` is skipped and
-        bdi_aplicado is never set."""
-        payload = {
-            "skill_inputs": {
-                "06-resultado-financeiro": {
-                    "tabela_bdi": {
-                        "mao_obra": {"df": 0.02},  # no "ac" key
-                    }
-                }
-            }
-        }
-        _enrich_payload_bdi(payload)
-        assert "bdi_aplicado" not in payload["skill_inputs"]["06-resultado-financeiro"]
-
-
 class TestBuildCatalogFromSnapshot:
     def test_builds_catalog_with_cpus_and_prods(self):
         cat = {
@@ -1729,32 +1612,6 @@ class TestEnrichPayloadEncargosSilencedException:
         project = MagicMock()
         project.root = 42  # int → TypeError on / operation
         _enrich_payload_encargos({}, project)  # must not raise
-
-
-class TestComputeFlatBdiNullBranchContinue:
-    """Covers line 104: continue when _compute_bdi_for_categoria returns None."""
-
-    def test_category_without_ac_is_skipped(self):
-        # 'mao_obra' entry has no 'ac' key → None → continue (line 104)
-        # 'servicos' entry is valid
-        tabela = {
-            "mao_obra": {"df": 0.02},  # missing 'ac' → None → continue
-            "servicos": {
-                "ac": 0.05,
-                "df": 0.02,
-                "r": 0.0,
-                "cr": 0.0,
-                "l": 0.10,
-                "cofins": 0.03,
-                "iss": 0.05,
-                "pis": 0.0,
-                "cssl": 0.0,
-                "ir": 0.0,
-            },
-        }
-        flat = _compute_flat_bdi(tabela)
-        assert "mao_obra" not in flat
-        assert "servicos" in flat
 
 
 class TestCpEmbedCatalogInnerException:

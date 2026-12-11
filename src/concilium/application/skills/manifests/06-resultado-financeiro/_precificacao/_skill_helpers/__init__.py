@@ -1,21 +1,4 @@
-"""Skill 06 (_precificacao) — Planejamento e BDI.
-
-Calcula preço unitário (sem e com BDI) por item da EAP, decomposto em 4 categorias:
-material, diesel, mão de obra, equipamentos (ADR-023: BDI auditável via TabelaBdi).
-
-Ordem de precedência para BDI (ver skill.py::_resolve_bdi):
-    1. inputs["bdi_aplicado"]            — override manual (4 categorias flat)
-    2. inputs["tax_scenario"]            — TaxSimulationScenario CBS/IBS (ADR-055)
-    3. inputs["tabela_bdi"]              — TabelaBdi serializada (ADR-023)
-    4. inputs["aliquotas_bdi_jurisdicao"] sobre DEFAULT_BDI_TABELA (ADR-038)
-    5. DEFAULT_BDI_TABELA                — valores padrão da planilha rfi_catalog.xlsm (abril/2026)
-
-Mapeamento de categorias ADR-023 -> modelo flat Planejamento.bdi:
-    MAO_OBRA  -> mao_obra
-    MATERIAL  -> material
-    DIESEL    -> diesel
-    SERVICOS  -> equipamentos (via tabela_bdi.servicos)
-"""
+"""Skill 06 (_precificacao) — helpers do preço unitário de catálogo (só sem BDI)."""
 
 from ._cpu_fallback import (  # ty: ignore[import-not-found]
     _avisar_sbdi_presenca,
@@ -30,7 +13,7 @@ from ._cpu_helpers import (  # ty: ignore[import-not-found]
     _create_synthetic_cpu,
     _resolve_insumo_preco,
 )
-from ._lookups import _build_lookups, _get_bdi_value  # ty: ignore[import-not-found]
+from ._lookups import _build_lookups  # ty: ignore[import-not-found]
 from ._planejamento_entry import (  # ty: ignore[import-not-found]
     _apply_equip_decomp,
     _build_planejamento_entry,
@@ -62,7 +45,6 @@ __all__ = [
     "_compute_preco_cat_from_cpu",
     "_compute_preco_cat_from_production",
     "_create_synthetic_cpu",
-    "_get_bdi_value",
     "_preco_cat_fallback_composicao",
     "_process_eap_item",
     "_resolve_beta_praticabilidade",

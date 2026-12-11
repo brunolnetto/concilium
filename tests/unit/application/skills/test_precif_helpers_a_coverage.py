@@ -396,45 +396,6 @@ class TestApplySemBdiOverride:
 # ---------------------------------------------------------------------------
 
 
-
-
-# ---------------------------------------------------------------------------
-# _get_bdi_value  (lines 594-602, missing 595-601)
-# ---------------------------------------------------------------------------
-
-
-class TestGetBdiValue:
-    def test_first_key_found(self):
-        manual = {"bdi_material": 0.25, "material": 0.10}
-        result = MOD._get_bdi_value(manual, "bdi_material", "material")
-        assert result == pytest.approx(0.25)
-
-    def test_fallback_to_second_key(self):
-        manual = {"material": 0.10}
-        result = MOD._get_bdi_value(manual, "bdi_material", "material")
-        assert result == pytest.approx(0.10)
-
-    def test_no_key_returns_default(self):
-        manual = {}
-        result = MOD._get_bdi_value(manual, "bdi_material", "material", default=0.15)
-        assert result == pytest.approx(0.15)
-
-    def test_none_value_skips_to_next(self):
-        manual = {"bdi_material": None, "material": 0.18}
-        result = MOD._get_bdi_value(manual, "bdi_material", "material")
-        assert result == pytest.approx(0.18)
-
-    def test_invalid_float_skips(self):
-        manual = {"bdi_material": "invalid", "material": 0.12}
-        result = MOD._get_bdi_value(manual, "bdi_material", "material")
-        assert result == pytest.approx(0.12)
-
-    def test_zero_value_is_returned(self):
-        manual = {"bdi_material": 0.0}
-        result = MOD._get_bdi_value(manual, "bdi_material", default=0.5)
-        assert result == pytest.approx(0.0)
-
-
 # ---------------------------------------------------------------------------
 # _build_lookups  (lines 604-626, missing 620, 623)
 # ---------------------------------------------------------------------------
@@ -653,8 +614,6 @@ class TestComputePrecoCatFromCpu:
 # ---------------------------------------------------------------------------
 # _validate_coverage  (lines 422-434, missing 478-479, 481-482, 502-503)
 # ---------------------------------------------------------------------------
-
-
 
 
 # ---------------------------------------------------------------------------

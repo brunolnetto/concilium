@@ -2,26 +2,7 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-from pathlib import Path
-
 import pytest
-
-_ROOT = Path(__file__).resolve().parents[4]
-
-_MANIFESTS = _ROOT / "src/concilium/application/skills/manifests"
-
-def _load(mod_name: str, rel_path: str):
-    path = _MANIFESTS / rel_path
-    spec = importlib.util.spec_from_file_location(mod_name, path)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[mod_name] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-_cons = _load("_cons_helpers_sw12", "06-resultado-financeiro/_consolidacao/_skill_helpers/__init__.py")
-
 
 # ─── application/runtime/deliverables/reports/financial_report_pdf.py ─────────
 

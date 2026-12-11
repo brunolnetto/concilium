@@ -6,7 +6,6 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from .._project_service_helpers import (
-    _enrich_payload_bdi,
     _enrich_payload_catalog,
     _enrich_payload_encargos,
 )
@@ -229,7 +228,6 @@ class _BenchmarkEapMixin(_Base):
         if _catalog_is_deficit(payload.get("catalog")):
             _enrich_payload_catalog(payload, project)
         _enrich_payload_encargos(payload, project)
-        _enrich_payload_bdi(payload)
         self._validate_benchmark_reference_contract(payload)
         payload["_debug"] = {
             **_debug_storage_info(project),

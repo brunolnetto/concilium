@@ -49,7 +49,7 @@ lidos sem eles.
 
 **Validações executadas**:
 - `VAL-EAP-01` (ERRO): toda EAP_ITEM referencia uma CPU existente no snapshot
-- `VAL-POL-BDI` (Configurável): BDI aplicado dentro da faixa do perfil por categoria
+- Sem validação de BDI em float: `VAL-POL-BDI` e `VAL-BDI-*` saíram em #234 (P23 N44)
 - (Reconciliação de ponto de equilíbrio é feita na skill `_consolidacao`, não aqui)
 
 ## Lógica de cálculo
@@ -70,9 +70,9 @@ para cada item_eap:
 
     preco_unit_total_sem_bdi = soma(preco_unit_categoria.valores)
 
-    # #223 fatia C: o preço de catálogo é só sem BDI. As alíquotas de BDI declaradas são
-    # resolvidas e validadas (VAL-POL-BDI), mas não são aplicadas aqui — o BDI entra só no
-    # preço exato do P21, pelas camadas de markup declaradas (P23 N9/N13).
+    # #223 fatia C: o preço de catálogo é só sem BDI. O BDI entra só no preço exato do P21,
+    # pelas camadas de markup declaradas (P23 N9/N13); nenhuma alíquota em float é
+    # resolvida nem validada aqui (P23 N44).
     # Override planejamento_item_overrides.preco_unitario_com_bdi → VAL-PLAN-OVR-COM-BDI-RECUSADO (ERRO).
 
     # Subtotais (multiplicar pelo quantitativo)
@@ -109,8 +109,7 @@ Cada construtora pode usar fórmula diferente para chegar ao percentual de BDI p
     }
   ],
   "validacoes": [
-    { "codigo": "VAL-EAP-01", "status": "OK" },
-    { "codigo": "VAL-POL-BDI", "status": "OK" }
+    { "codigo": "VAL-EAP-01", "status": "OK" }
   ]
 }
 ```

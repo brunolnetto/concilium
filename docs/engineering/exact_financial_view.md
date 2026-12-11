@@ -710,3 +710,7 @@ Saem:
 - `cobertura_funcao_suficiente`, que ficou sem uso.
 
 A aba `INDIRETOS.RES` fica só com os KPIs do ledger exato. A N36.4 (razão indireto/direto declarada → `VAL-POL-INDIRETO` INFO NOT_EVALUATED) passa para a própria Skill 06.
+
+### W5 #234 — N44: sem resolução de BDI em float na Skill 06
+
+A precificação e a consolidação da Skill 06 resolviam uma tabela de BDI em float (`bdi_aplicado` > `tax_scenario` > `tabela_bdi` > alíquotas da jurisdição sobre `DEFAULT_BDI_TABELA`), validavam a faixa e a margem mínima e gravavam `tabela_bdi_efetiva`. Desde #223 nada disso era aplicado a preço. Saem `_resolve_bdi*`, `_bdi_regime.py`, `_consolidacao/_skill_helpers/_bdi_resolucao.py`, `VAL-POL-BDI`, `VAL-BDI-*`, `VAL-CONSOL-BDI-*`, o campo `tabela_bdi_efetiva`, a injeção de `aliquotas_bdi_jurisdicao` no runtime, o `bdi_aplicado` derivado na referência de benchmark e o `render_bdi` morto. O `PerfilBdiProjeto` em float (CLI/MCP `bdi-update`, congelamento, editor da UI) e `DEFAULT_BDI_TABELA` saem no PR seguinte.

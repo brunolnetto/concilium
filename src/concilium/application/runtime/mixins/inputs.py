@@ -63,26 +63,6 @@ class InputsMixin(_Base):
         if motor.get("percentual_pj") is not None:  # pragma: no branch
             normalized["percentual_encargos_pj"] = motor["percentual_pj"]
 
-    def _apply_defaults_tributos_bdi(self, contexto: Any, normalized: dict[str, Any]) -> None:
-        """Aplica default de alíquotas BDI (ISS/PIS/COFINS) por jurisdição (ADR-038),
-        priorizando Escopo.jurisdicao_id (já presente em `normalized` via escopo_meta,
-        ver ExecutionMixin) sobre o default de Contexto.
-
-        Fecha o gap: antes desta chamada, a jurisdição resolvida nunca alcançava o
-        motor de cálculo de BDI (skill 06) — ver resolver_bdi_jurisdicao.
-
-        Suporta jurisdicao_id de município (ADR-142, ex. "BR-CE-FORTALEZA"), com
-        fallback gracioso para o nível de UF quando não há config própria de
-        município — nunca lança por município desconhecido/não curado.
-        """
-        jurisdicao_id = normalized.get("jurisdicao_id") or contexto.jurisdicao_id
-        jurisd, alertas = self.load_jurisdicao_com_fallback(jurisdicao_id)
-        if alertas:
-            normalized.setdefault("avisos_runtime", []).extend(alertas)
-        aliquotas = (jurisd.get("motor_tributario_bdi") or {}).get("aliquotas")
-        if aliquotas:
-            normalized["aliquotas_bdi_jurisdicao"] = aliquotas
-
     def _load_resolved_calendario(self, project: Any) -> dict[str, Any] | None:
         """Lê `resolved_calendario.json` já persistido para a versão ativa do projeto,
         se existir — mesma lógica de fidelidade por-run de `resolved_catalog.json`
@@ -152,9 +132,6 @@ class InputsMixin(_Base):
 
         if skill_id in ("03-equipes-diretas", "05-equipes-e-alocacao") and "percentual_encargos" not in normalized:
             self._apply_defaults_encargos(contexto, normalized)
-
-        if skill_id == "06-resultado-financeiro" and "aliquotas_bdi_jurisdicao" not in normalized:
-            self._apply_defaults_tributos_bdi(contexto, normalized)
 
         if skill_id == "06-resultado-financeiro":
             # N9.1: the project's saved exact BDI declaration reaches the exact price

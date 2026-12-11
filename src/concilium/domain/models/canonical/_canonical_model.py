@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from concilium.domain.models.campaign.campanha_equipamento import AnaliseFrequenciaCampanhas
-from concilium.domain.models.financial.bdi import TabelaBdi
 from concilium.domain.models.planning.calendario_operacional import CalendarioOperacionalSemanal
 from concilium.domain.models.planning.mobilizacao import CurvaForca
 from concilium.domain.models.project.constraint_violation import ConstraintViolation
@@ -168,11 +167,7 @@ class CanonicalModel(BaseModel):
     # #230 (P23 N15): curva ABC derivada sob demanda (`exact_abc_curve`), não persistida.
     # #231 (P23 N16): curva S de custo derivada sob demanda (`exact_s_curve`), não persistida.
     # #232 (P23 N18): cubo analítico exato derivado sob demanda (`exact_cube`), não persistido.
-    # Tabela BDI efetiva usada para construir cubo_analitico e calcular preços (skill-06).
-    # Persistida para garantir que o lazy-build do serviço e o _build_from_pool (ADR-086)
-    # usem exatamente a mesma formulação BDI — elimina divergência entre pipeline e on-demand.
-    # Usa forward ref para evitar import circular com o módulo bdi.
-    tabela_bdi_efetiva: TabelaBdi | None = None
+    # #234 (P23 N44): a tabela de BDI efetiva em float (`tabela_bdi_efetiva`) saiu; ignorada na leitura.
     # #223: análises que ainda dependeriam dos campos financeiros legados e não são
     # calculadas até a reconstrução exata (W4). chave → {status, analise, motivo, rebuild_issue}.
     analises_nao_avaliadas: dict[str, dict[str, str]] = Field(default_factory=dict)

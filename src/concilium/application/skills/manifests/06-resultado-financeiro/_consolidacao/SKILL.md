@@ -54,7 +54,6 @@ Após `06-resultado-financeiro/_precificacao` ter calculado os preços unitário
 | `ponto_equilibrio` | list | Break-even por item da EAP |
 
 **Validações**:
-- `VAL-CONSOL-BDI-FONTE` / `VAL-CONSOL-BDI-REGIME` — rastreabilidade do BDI aplicado
 - `VAL-CONSOL-OK` — resultado consolidado com sucesso
 
 ## Fórmula de resultado

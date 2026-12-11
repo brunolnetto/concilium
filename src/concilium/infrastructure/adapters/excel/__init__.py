@@ -39,7 +39,6 @@ from .sheets.recursos import (
     render_equipe,
 )
 from .sheets.resultado import (
-    render_bdi,
     render_cronograma_res,
     render_diretos_res,
     render_indiretos_res,

@@ -1,0 +1,262 @@
+{
+  "protocol": "formalism-legacy-bdi/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "91fdd47c4eb7c04a83036aa2fa8111fa18ff04e3",
+    "clauses": [
+      "N44",
+      "N44.1",
+      "N44.2",
+      "N44.3",
+      "N44.4"
+    ],
+    "scope": "Skill 06 without float BDI resolution: pricing inputs, validations, canonical key, runtime defaults",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "manual_override_ignored",
+      "hand_check": "bdi_aplicado 0.25/0.30 used to be validated (VAL-POL-BDI OK); the planejamento is unchanged (N44.1).",
+      "case": {
+        "kind": "pricing",
+        "planejamento": [
+          {
+            "item_id": "i1",
+            "preco_unitario": {
+              "material": "0",
+              "diesel": "2",
+              "mao_obra": "3",
+              "equipamentos": "5",
+              "total": "10"
+            },
+            "subtotal": {
+              "sem_bdi": {
+                "total": "1000"
+              }
+            }
+          }
+        ],
+        "inputs": {
+          "bdi_aplicado": {
+            "material": 0.25,
+            "diesel": 0.25,
+            "mao_obra": 0.3,
+            "equipamentos": 0.3
+          }
+        }
+      },
+      "expected": [
+        {
+          "item_id": "i1",
+          "preco_unitario": {
+            "material": "0",
+            "diesel": "2",
+            "mao_obra": "3",
+            "equipamentos": "5",
+            "total": "10"
+          },
+          "subtotal": {
+            "sem_bdi": {
+              "total": "1000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "out_of_range_override_ignored",
+      "hand_check": "bdi_aplicado 1.5 used to raise VAL-POL-BDI AVISO; now nothing, planejamento unchanged (N44.1).",
+      "case": {
+        "kind": "pricing",
+        "planejamento": [
+          {
+            "item_id": "i1",
+            "preco_unitario": {
+              "material": "0",
+              "diesel": "2",
+              "mao_obra": "3",
+              "equipamentos": "5",
+              "total": "10"
+            },
+            "subtotal": {
+              "sem_bdi": {
+                "total": "1000"
+              }
+            }
+          }
+        ],
+        "inputs": {
+          "bdi_aplicado": {
+            "material": 0,
+            "diesel": 1.5,
+            "mao_obra": 1.5,
+            "equipamentos": 1.5
+          }
+        }
+      },
+      "expected": [
+        {
+          "item_id": "i1",
+          "preco_unitario": {
+            "material": "0",
+            "diesel": "2",
+            "mao_obra": "3",
+            "equipamentos": "5",
+            "total": "10"
+          },
+          "subtotal": {
+            "sem_bdi": {
+              "total": "1000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "all_legacy_inputs_ignored",
+      "hand_check": "tax_scenario, tabela_bdi and jurisdiction rates together change nothing (N44.1).",
+      "case": {
+        "kind": "pricing",
+        "planejamento": [
+          {
+            "item_id": "i1",
+            "preco_unitario": {
+              "material": "0",
+              "diesel": "2",
+              "mao_obra": "3",
+              "equipamentos": "5",
+              "total": "10"
+            },
+            "subtotal": {
+              "sem_bdi": {
+                "total": "1000"
+              }
+            }
+          }
+        ],
+        "inputs": {
+          "tax_scenario": {
+            "regime": "CBS_IBS"
+          },
+          "tabela_bdi": {
+            "mao_obra": {
+              "ac": 0.04
+            }
+          },
+          "aliquotas_bdi_jurisdicao": {
+            "ISS": 0.05
+          }
+        }
+      },
+      "expected": [
+        {
+          "item_id": "i1",
+          "preco_unitario": {
+            "material": "0",
+            "diesel": "2",
+            "mao_obra": "3",
+            "equipamentos": "5",
+            "total": "10"
+          },
+          "subtotal": {
+            "sem_bdi": {
+              "total": "1000"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "removed_codes",
+      "hand_check": "the eleven legacy BDI codes go; VAL-PLAN-SBDI and VAL-CONSOL-OK stay (N44.1, N44.2).",
+      "case": {
+        "kind": "codes",
+        "codes": [
+          "VAL-POL-BDI",
+          "VAL-BDI-FONTE",
+          "VAL-BDI-PARSE",
+          "VAL-BDI-JURISDICAO",
+          "VAL-BDI-REGIME",
+          "VAL-BDI-MARGEM-INSUFICIENTE",
+          "VAL-CONSOL-BDI-FONTE",
+          "VAL-CONSOL-BDI-PARSE",
+          "VAL-CONSOL-BDI-PERFIL",
+          "VAL-CONSOL-BDI-JURISDICAO",
+          "VAL-CONSOL-BDI-REGIME",
+          "VAL-PLAN-SBDI",
+          "VAL-CONSOL-OK"
+        ]
+      },
+      "expected": [
+        "VAL-PLAN-SBDI",
+        "VAL-CONSOL-OK"
+      ]
+    },
+    {
+      "case_id": "canonical_drops_tabela_bdi_efetiva",
+      "hand_check": "tabela_bdi_efetiva ignored on read; resultado and planejamento kept (N44.2).",
+      "case": {
+        "kind": "canonical_keys",
+        "keys": [
+          "planejamento",
+          "resultado",
+          "tabela_bdi_efetiva"
+        ]
+      },
+      "expected": [
+        "planejamento",
+        "resultado"
+      ]
+    },
+    {
+      "case_id": "runtime_no_jurisdiction_rates",
+      "hand_check": "a jurisdiction with ISS/PIS/COFINS adds nothing to the Skill 06 inputs (N44.3).",
+      "case": {
+        "kind": "runtime",
+        "aliquotas": {
+          "ISS": 0.02,
+          "PIS": 0.0065,
+          "COFINS": 0.03
+        }
+      },
+      "expected": []
+    },
+    {
+      "case_id": "runtime_without_motor",
+      "hand_check": "a jurisdiction without motor_tributario_bdi adds nothing either (N44.3).",
+      "case": {
+        "kind": "runtime",
+        "aliquotas": null
+      },
+      "expected": []
+    },
+    {
+      "case_id": "non_bdi_input_rejected",
+      "hand_check": "the pricing case only covers legacy BDI inputs.",
+      "case": {
+        "kind": "pricing",
+        "planejamento": [
+          {
+            "item_id": "i1",
+            "preco_unitario": {
+              "material": "0",
+              "diesel": "2",
+              "mao_obra": "3",
+              "equipamentos": "5",
+              "total": "10"
+            },
+            "subtotal": {
+              "sem_bdi": {
+                "total": "1000"
+              }
+            }
+          }
+        ],
+        "inputs": {
+          "preco_diesel": 6.0
+        }
+      },
+      "expected_error": "not a legacy BDI input"
+    }
+  ]
+}

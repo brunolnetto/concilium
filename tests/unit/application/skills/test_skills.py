@@ -483,33 +483,6 @@ class TestSkillEquipesDiretasMobilizacaoOverride:
         assert eq_com_02.custo_total == eq_sem_02.custo_total
 
 
-class TestSkillPlanejamentoBDI:
-    def test_val_pol_bdi_aviso_quando_fora_da_faixa(self, inputs_escopo_terraplenagem, config_root):
-        import json
-
-        catalogo = {
-            "cpus": json.loads((config_root / "catalogos" / "test" / "cpus.json").read_text())["cpus"],
-            "insumos": _load_catalogo_insumos(config_root),
-        }
-        perfil = json.loads((config_root / "perfis" / "mendeslobo.json").read_text())
-        inputs = {
-            **inputs_escopo_terraplenagem,
-            "contexto_id": "mendeslobo",
-            "snapshot_catalogo_id": "abc",
-            "snapshot_perfil_id": "def",
-        }
-        can = run_escopo_e_eap(None, inputs, catalogo).canonical
-        # BDI de 1.5 (150%) está fora da faixa permitida [0%, 100%] → VAL-POL-BDI AVISO
-        result = run_precificacao_unitaria(
-            can,
-            {"bdi_aplicado": {"material": 0, "diesel": 1.5, "mao_obra": 1.5, "equipamentos": 1.5}},
-            catalogo,
-            perfil,
-        )
-        val = [v for v in result.validacoes if v.codigo == "VAL-POL-BDI"]
-        assert val and val[0].status == "AVISO"
-
-
 # ────────────────────────────────────────────────────────────────────────────
 # Testes unitários skills 07-12
 # ────────────────────────────────────────────────────────────────────────────

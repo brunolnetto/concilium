@@ -760,3 +760,13 @@ def test_no_float_indirect_stage(golden: dict[str, Any]) -> None:
     texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*") if p.is_file()]
     assert any("VAL-POOL-CONTRATO-OK" in t for t in texts)  # validations persisted: check not vacuous
     assert not any(code in t for t in texts for code in REMOVED_CODES)
+
+
+def test_no_float_bdi_resolution(golden: dict[str, Any]) -> None:
+    """#234 (P23 N44): no tabela_bdi_efetiva in the canonical, no float BDI validation persisted."""
+    from tests.reference_formalism.legacy_bdi_reference import DROPPED_CANONICAL_KEY, REMOVED_CODES
+
+    assert DROPPED_CANONICAL_KEY not in golden["canonical"].model_dump()
+    texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*") if p.is_file()]
+    assert any("VAL-POOL-CONTRATO-OK" in t for t in texts)  # validations persisted: check not vacuous
+    assert not any(code in t for t in texts for code in REMOVED_CODES)
