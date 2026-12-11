@@ -30,9 +30,7 @@ RESULTADO_KEYS = frozenset({
 })
 
 # N12.3: field -> (empty value, rebuild issue).
-LEGACY_ANALYTICS: dict[str, tuple[Any, str]] = {
-    "bridge_analysis": (None, "#226"),
-}
+LEGACY_ANALYTICS: dict[str, tuple[Any, str]] = {}
 
 # N12.3 rows whose rebuild has landed: the persisted legacy field is still dropped on
 # read, but the analytic is derived on demand from the exact result (no block recorded).
@@ -44,6 +42,7 @@ REBUILT_ANALYTICS: dict[str, str] = {
     "ponto_equilibrio": "N24",
     "diagnostico_pe": "N25",
     "backtracking_pe": "N26",
+    "bridge_analysis": "N28",
 }
 
 # N12.4: cube faces.

@@ -37,7 +37,7 @@ Após `06-resultado-financeiro/_precificacao` ter calculado os preços unitário
 
 ## Produz
 
-**Seção principal do canônico**: `resultado`, `resultado_reconciliado`, `bridge_analysis`, `ponto_equilibrio`, `custos_atividades`
+**Seção principal do canônico**: `resultado`, `custos_atividades` (a ponte N1→N4 e o ponto de equilíbrio são derivados sob demanda — P23 N24–N28)
 
 **Artefatos analíticos** (ADR-056/057/058):
 - `memorial_calculo_bdi` — auditoria completa da cadeia BDI (ADR-057)
@@ -51,7 +51,6 @@ Após `06-resultado-financeiro/_precificacao` ter calculado os preços unitário
 | `resultado.custo.total` | float | Custo base (direto + indireto, sem BDI) |
 | `resultado.margem_pct` | float | Margem como % do preço de venda |
 | `resultado.status_margem` | string | VERDE / AMARELO / VERMELHO |
-| `bridge_analysis` | dict | Análise de 4 níveis: catálogo → escala → clima → operacional |
 | `ponto_equilibrio` | list | Break-even por item da EAP |
 | `custos_atividades` | list | Breakdown de custo por atividade × indiretos (ADR-056 §T2) |
 
@@ -72,19 +71,18 @@ resultado_financeiro = venda_total - custo_total
 margem_pct = resultado_financeiro / venda_total
 ```
 
-## Bridge Analysis (ADR-039)
+## Ponte N1→N4 (ADR-039 → P23 N28, #226)
 
-Decompõe a diferença entre custo catálogo e custo operacional em 4 níveis:
+A Skill06 não calcula mais a ponte: `bridge_analysis` saiu do canônico. A ponte exata é derivada sob demanda (`application/scheduling/exact_bridge.py`) da visão N24 e da decomposição N25:
 
 ```
-N1 = custo_catalogo_base            (PU × Q, sem escala)
-N2 = custo_escala                   (N1 × fator de quantização ceil(F)/F)
-N3 = custo_normalizado_clima        (N2 / praticabilidade_media)
-N4 = custo_operacional_real         (custo real reportado ou estimado)
-
-delta_estrutural = N3 - N1         (ineficiência estrutural inevitável)
-delta_operacional = N4 - N3        (ineficiência de gestão)
+N1 = Σ C^cat_i                      (custo de catálogo; referência imutável, P23 N27)
+N2 = N1 + estrutural                (tarifa + consumíveis contra o catálogo)
+N3 = N2 + circunstancial            (jornada + calendário + clima + fechamento desta obra)
+N4 = N3 + alocação = Σ C_i          (standby + mob/desmob do pool; custo exato)
 ```
+
+O antigo delta de gestão (N4 − N3 com custo medido) exige execução realizada e não existe no plano.
 
 ## Notas de implementação
 

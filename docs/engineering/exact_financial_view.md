@@ -489,3 +489,22 @@ Decisão do owner (#281, #261). Num plano, o cronograma usa o próprio `ρ` do c
 - **P23 N27:** o catálogo é imutável em toda análise derivada de um plano. Nenhuma análise emite ajuste, meta de calibração ou fator de correção de catálogo. Calibração só sai de produção realizada, normalizada pelas circunstâncias registradas.
 - **N26 (backtracking):** perdeu `rho`, `rho_estrela`, `fator_rho` e o motivo `TAXAS_AUSENTES`. Ficou só `W*`, uma alavanca de plano, que dispensa γ^K e ρ do envelope. Oráculo `/2`, vetor `economic_break_even_backtracking_v2.json`.
 - **N25.5 (decomposição):** os blocos `estrutural` (tarifa + consumíveis), `circunstancial` (jornada + calendário + clima + fechamento) e `alocacao` saem por item (`blocos`) e no total (`totais_blocos`), e somam exatamente o gap. O markdown, a aba EQUILIBRIO e o PDF mostram a tabela dos blocos, com a nota de que o bloco circunstancial não indica erro de catálogo. Oráculo `/2`, vetor `economic_break_even_decomposition_v2.json`. Um teste confere o bloco circunstancial pela forma fechada `T^cat·Σm − C^{cat,K}`.
+
+## Ponte exata N1→N4 (#226, W4)
+
+`application/scheduling/exact_bridge.bridge_from` (P23 N28) é a cascata, no projeto, dos blocos de N25.5. `build_exact_break_even` a anexa como `ponte`:
+
+- **N1** = catálogo;
+- **N2** = N1 + estrutural;
+- **N3** = N2 + circunstancial;
+- **N4** = N3 + alocação, verificado igual ao custo exato.
+
+Ela sai `NOT_EVALUATED` com os motivos quando o N24 ou o N25 não está avaliado.
+
+`CanonicalModel.bridge_analysis` saiu, e um valor persistido é descartado na leitura (N12.3, derivado sob demanda). Com isso a Skill06 não registra mais nenhuma análise legada em `analises_nao_avaliadas`, e `ANALISES_W4` perdeu a entrada `ponte_n1_n4`.
+
+Consumidores:
+- **Artefato executivo `BridgeWaterfall` do Skill09:** schema 2.0.0, com racionais exatos e motivos quando não avaliado.
+- **Aba REFERÊNCIA:** níveis e degraus, cada um com o valor aproximado e o racional exato.
+- **Seção de viabilidade do markdown e do PDF.**
+- **`relatorio.json`:** `ponto_equilibrio_status.ponte`.

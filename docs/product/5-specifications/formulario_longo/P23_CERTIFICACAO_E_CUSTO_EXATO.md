@@ -200,7 +200,7 @@ Evidência: oráculo `missing_contract_terms` (`not_evaluated_reason_reference.p
 | Campo | Vazio | Análise | Reconstrução |
 |---|---|---|---|
 | `ponto_equilibrio` | `[]` | ponto de equilíbrio por item | #257 — reconstruído (N24), derivado sob demanda e nunca persistido |
-| `bridge_analysis` | nulo | ponte N1→N4 | #226 |
+| `bridge_analysis` | nulo | ponte N1→N4 | #226 — reconstruída (N28), derivada sob demanda e nunca persistida; campo removido do canônico |
 | `diagnostico_pe` | nulo | diagnóstico de PE | #258 — reconstruído (N25), derivado sob demanda e nunca persistido; campo removido do canônico (#260) |
 | `backtracking_pe` | nulo | backtracking de PE | #259 — reconstruído (N26), derivado sob demanda e nunca persistido; campo removido do canônico (#260) |
 | `curva_abc_insumo` | nulo | curva ABC | #230 — reconstruída (N15), derivada sob demanda e nunca persistida |
@@ -469,3 +469,27 @@ Decisão do owner (#281, #261). O catálogo (`ρ`, `γ`, `κ`, preços de insumo
 - **Saídas proibidas:** nenhuma dessas análises emite ajuste, meta de calibração ou fator de correção de parâmetro de catálogo.
 - **Motivo:** o gap de um plano mistura causas estruturais e circunstanciais (N25.5). Levá-lo ao catálogo faria as circunstâncias de uma obra enviesarem todas as seguintes (ADR-172; #124, alternativa A3 rejeitada).
 - **Única fonte de calibração:** produção **realizada**, normalizada pelas circunstâncias registradas. É um fluxo próprio, fora destas análises.
+
+## N28 — ponte exata N1→N4 (#226)
+
+Reconstrução da ponte do ADR-039 sobre os ledgers exatos. É a cascata, no projeto, dos blocos de N25.5, do custo de catálogo ao custo exato. O catálogo é a referência imutável do ponto de partida (N27).
+
+**N28.1 — escopo e estado.** Derivada sob demanda da visão N24 e anexada como `ponte`. É `AVALIADO` somente se N24 e a decomposição N25 estão `AVALIADO`; senão fica `NOT_EVALUATED` com os motivos da visão que falhou, sem número. A ponte não lê campo legado: `bridge_analysis` foi removido do canônico, e um valor persistido é descartado na leitura (N12.3).
+
+**N28.2 — níveis.** Com `T` os totais de N24 e `B` os `totais_blocos` de N25.5:
+
+- `N1 = T.catalogo = Σ C^cat_i`, o custo de catálogo;
+- `N2 = N1 + B.estrutural`, que soma tarifa e consumíveis contra o catálogo;
+- `N3 = N2 + B.circunstancial`, que soma jornada, calendário, clima e fechamento desta obra;
+- `N4 = N3 + B.alocacao = T.custo = Σ C_i`, o custo exato.
+
+A igualdade `N4 = T.custo` é verificada exatamente; uma divergência é erro de implementação, nunca um resultado. Publicam-se:
+
+- `niveis` (N1–N4);
+- `degraus`, os três blocos, cada um com as suas colunas de N25.3;
+- `razao = N4/N1`;
+- `estado`, com as faixas de N24.
+
+**N28.3 — leitura.** A ponte separa o que é da obra (circunstancial) e do pool (alocação) do que é de contrato e insumo (estrutural). Nenhum degrau é um ajuste de catálogo (N27). O antigo "delta real" de gestão (N4 − N3 com custo medido) exige execução realizada e não existe no plano.
+
+Evidência: oráculo `bridge_reference.py` e vetor `economic_bridge_v1.json`; paridade com `bridge_from`; E2E ouro.

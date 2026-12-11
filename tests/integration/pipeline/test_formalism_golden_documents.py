@@ -128,16 +128,10 @@ def test_canonical_resultado_is_exact_only_and_legacy_analytics_are_not_evaluate
     dumped = resultado.model_dump()
     for legado in ("venda", "custo", "margem_pct", "status_margem", "balanco_ponto_equilibrio"):
         assert legado not in dumped
-    # N14-N18, N24-N26: derived on demand
-    derived = {
-        "memorial_calculo_bdi", "curva_abc_insumo", "s_curve", "cubo_analitico", "ponto_equilibrio",
-        "diagnostico_pe", "backtracking_pe",
-    }
-    for campo in LEGACY_FINANCIAL_ANALYTICS - derived:
-        assert getattr(canonical, campo) is None, campo
-    assert not derived & set(canonical.model_dump())
-    assert set(canonical.analises_nao_avaliadas) == set(LEGACY_FINANCIAL_ANALYTICS) - derived
-    assert {b["status"] for b in canonical.analises_nao_avaliadas.values()} == {"NOT_EVALUATED"}
+    # N14-N18, N24-N26 and N28 (#226): every legacy analytic is rebuilt and derived on demand; none
+    # is a canonical field any more and none is left NOT_EVALUATED pending a rebuild.
+    assert not set(LEGACY_FINANCIAL_ANALYTICS) & set(canonical.model_dump())
+    assert canonical.analises_nao_avaliadas == {}
 
 
 def test_bdi_memorial_is_evaluated_and_reproduces_the_certified_price(golden: dict[str, Any]) -> None:
@@ -431,7 +425,7 @@ def test_break_even_per_item_is_exact(golden: dict[str, Any]) -> None:
         "atividades": [{"atividade": a.atividade_id, "eap_item_id": a.eap_item_id} for a in canonical.atividades],
     })
     # A decomposição (N25, #258) e o backtracking (N26, #259) são anexados pelo construtor.
-    sem_anexos = {k: v for k, v in pe.items() if k != "backtracking"}
+    sem_anexos = {k: v for k, v in pe.items() if k not in ("backtracking", "ponte")}
     assert {**sem_anexos, "decomposicao": expected["decomposicao"]} == expected
 
 
@@ -625,3 +619,50 @@ def test_break_even_backtracking_is_exact(golden: dict[str, Any]) -> None:
     inicio = next(i for i, r in enumerate(linhas) if r[0] == "BACKTRACKING (P23 N26) — ITENS DEFICITÁRIOS")
     exatos = {r[0]: r[5] for r in linhas[inicio + 2 : inicio + 2 + len(backtracking["itens"])]}
     assert exatos == {r["item"]: r["frente_semanas_estrela"] or "inviável" for r in backtracking["itens"]}
+
+
+def test_bridge_n1_n4_is_exact(golden: dict[str, Any]) -> None:
+    """#226 (P23 N28): the bridge goes from the catalog cost (N1) through the structural and
+    circumstantial blocks to the exact cost (N4), reproduced by the independent oracle over
+    the run's items; markdown, REFERÊNCIA and the executive artifact carry it."""
+    from openpyxl import load_workbook
+
+    from concilium.application.runtime.deliverables.reports.financial_report_markdown import (
+        render_financial_report_markdown,
+    )
+    from concilium.application.scheduling.exact_bridge import ROTULOS_NIVEIS, linhas_exibicao
+    from tests.reference_formalism.bridge_reference import evaluate
+
+    canonical = golden["canonical"]
+    pe = build_exact_break_even(canonical)
+    ponte = pe["ponte"]
+    assert ponte["status"] == "AVALIADO", ponte.get("motivos")
+    colunas = {r["item"]: r for r in pe["decomposicao"]["itens"]}
+    expected = evaluate({
+        "pe": {"status": pe["status"]},
+        "decomposicao": {"status": pe["decomposicao"]["status"]},
+        "itens": [{**colunas[r["item"]], "custo": r["custo"], "catalogo": r["catalogo"]} for r in pe["itens"]],
+    })
+    assert ponte == expected
+    assert Fraction(ponte["niveis"]["N1"]) == Fraction(pe["totais"]["catalogo"])
+    assert Fraction(ponte["niveis"]["N4"]) == Fraction(pe["totais"]["custo"])
+
+    relatorio = json.loads(_one(golden["root"], "relatorio.json").read_text(encoding="utf-8"))
+    assert relatorio["ponto_equilibrio_status"]["ponte"] == ponte
+    text = render_financial_report_markdown(relatorio, canonical)
+    secao = text.split("### Ponte N1→N4 — do catálogo ao custo exato (R$)")[1].split("\n---\n")[0]
+    for rotulo, passo, valor in linhas_exibicao(ponte):
+        assert f"| {rotulo} | {passo} | {valor} |" in secao
+
+    wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
+    linhas = [[c.value for c in r] for r in wb["REFERÊNCIA"].iter_rows()]
+    exatos = {r[0]: r[2] for r in linhas if r[0] in ROTULOS_NIVEIS.values()}
+    assert exatos == {ROTULOS_NIVEIS[k]: v for k, v in ponte["niveis"].items()}
+
+    artefatos = [
+        json.loads(p.with_name(p.name.replace(".meta.json", ".json")).read_text(encoding="utf-8"))
+        for p in golden["root"].rglob("*.meta.json")
+        if json.loads(p.read_text(encoding="utf-8")).get("schema_name") == "BridgeWaterfall"
+    ]
+    assert artefatos, "BridgeWaterfall not persisted by the golden run"
+    assert artefatos[-1]["niveis"] == ponte["niveis"] and artefatos[-1]["status"] == "AVALIADO"

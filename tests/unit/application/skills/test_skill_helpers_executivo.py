@@ -170,45 +170,43 @@ class TestRreHelpers:
         assert not hasattr(relatorio.eixos_intervencao[0], "margem_estimada")
         assert validacao.status == "OK"
 
-    def test_rre_build_bridge_no_data(self):
-        mod = self._load()
-        artifact, validacao = mod._rre_build_bridge(None, _make_proj(), _NOW)
-        assert artifact is None
-        assert validacao.status == "AVISO"
+    _PONTE = {
+        "status": "AVALIADO",
+        "niveis": {"N1": "1280", "N2": "1170", "N3": "1440", "N4": "1470"},
+        "degraus": [
+            {"bloco": "estrutural", "valor": "-110", "colunas": {"tarifa": "-120", "consumiveis": "10"}},
+            {"bloco": "circunstancial", "valor": "270",
+             "colunas": {"jornada": "10", "calendario": "10", "clima": "200", "fechamento": "50"}},
+            {"bloco": "alocacao", "valor": "30", "colunas": {"alocacao": "30"}},
+        ],
+        "razao": "147/128",
+        "estado": "OK",
+    }
 
-    def test_rre_build_bridge_non_dict(self):
+    def test_rre_build_bridge_not_evaluated_carries_the_reasons(self):
+        """#226 (P23 N28): sem ponte exata, o artefato traz só os motivos, nenhum número."""
         mod = self._load()
-        artifact, validacao = mod._rre_build_bridge("not a dict", _make_proj(), _NOW)
-        assert artifact is None
-
-    def test_rre_build_bridge_with_data(self):
-        mod = self._load()
-        bridge = {
-            "nivel_1_catalogo_base": 1_000_000,
-            "nivel_2_catalogo_escalado": 1_050_000,
-            "nivel_3_catalogo_normalizado": 1_020_000,
-            "nivel_4_operacional": 1_040_000,
-            "status_alerta": "AMARELO",
-            "delta_real_abs": 20_000,
-            "delta_real_percentual": 2.0,
-        }
-        artifact, validacao = mod._rre_build_bridge(bridge, _make_proj(), _NOW)
-        assert artifact is not None
-        # AMARELO → AVISO (status_bridge not VERDE or SEM_DADOS)
-        assert validacao.status == "AVISO"
-        # #203: the payload content survives the envelope (it used to be
-        # coerced into a bare BaseModel and lost).
+        ponte = {"status": "NOT_EVALUATED", "motivos": [{"code": "TAXA_SEM_TESTEMUNHA", "message": "sem taxa"}]}
+        artifact, validacao = mod._rre_build_bridge(ponte, _make_proj(), _NOW)
         payload = artifact.payload.model_dump(mode="json")
-        assert payload["niveis"] == {
-            "N1_catalogo_base": 1_000_000,
-            "N2_catalogo_escalado": 1_050_000,
-            "N3_catalogo_normalizado": 1_020_000,
-            "N4_operacional_real": 1_040_000,
-        }
-        assert payload["desvios"]["delta_real_abs"] == 20_000
-        assert payload["status_alerta"] == "AMARELO"
-        # Absent climate limitation is persisted explicitly as null.
-        assert payload == {**mod._rre_build_bridge_waterfall(bridge), "limitacao_clima_n4": None}
+        assert payload["status"] == "NOT_EVALUATED" and payload["niveis"] == {}
+        assert payload["motivos"] == ponte["motivos"]
+        assert validacao.status == "AVISO" and "sem taxa" in validacao.mensagem
+
+    def test_rre_build_bridge_with_the_exact_bridge(self):
+        mod = self._load()
+        artifact, validacao = mod._rre_build_bridge(self._PONTE, _make_proj(), _NOW)
+        payload = artifact.payload.model_dump(mode="json")
+        assert payload["niveis"] == self._PONTE["niveis"]
+        assert payload["degraus"] == self._PONTE["degraus"]
+        assert (payload["razao"], payload["estado"]) == ("147/128", "OK")
+        assert artifact.meta.schema_version == "2.0.0"
+        assert validacao.status == "OK" and "N4=1,470" in validacao.mensagem
+
+    def test_rre_build_bridge_outside_ok_band_is_a_warning(self):
+        mod = self._load()
+        artifact, validacao = mod._rre_build_bridge({**self._PONTE, "estado": "AVISO"}, _make_proj(), _NOW)
+        assert artifact is not None and validacao.status == "AVISO"
 
     def test_rre_bridge_artifact_is_persisted_with_its_content(self):
         """#203: _persist_typed_artifacts writes the BridgeWaterfall payload."""
@@ -217,19 +215,12 @@ class TestRreHelpers:
         from concilium.application.runtime.deliverables.side_effects import _persist_typed_artifacts
 
         mod = self._load()
-        bridge = {
-            "nivel_1_catalogo_base": 10.0,
-            "nivel_2_catalogo_escalado": 11.0,
-            "nivel_3_catalogo_normalizado": 12.0,
-            "nivel_4_operacional": None,
-            "status_alerta": "SEM_DADOS",
-        }
-        artifact, _validacao = mod._rre_build_bridge(bridge, _make_proj(), _NOW)
+        artifact, _validacao = mod._rre_build_bridge(self._PONTE, _make_proj(), _NOW)
         project = MagicMock()
         _persist_typed_artifacts(SimpleNamespace(artifacts=[artifact]), project, "v1")
         written = {call.args[0]: call.args[1] for call in project.write_json.call_args_list}
         artifact_id = artifact.meta.artifact_id
-        expected = {**mod._rre_build_bridge_waterfall(bridge), "limitacao_clima_n4": None}
+        expected = {**mod._rre_build_bridge_waterfall(self._PONTE), "motivos": []}
         assert written[f"v1/artifacts/{artifact_id}.json"] == expected
         assert written[f"v1/artifacts/{artifact_id}.meta.json"]["schema_name"] == "BridgeWaterfall"
 
@@ -243,53 +234,6 @@ class TestRreHelpers:
         eixo = mod._rre_oport_eixo(oport)
         assert "EQUIPES" in eixo.nome
         assert eixo.confianca == "ALTA"
-
-    # ── Issue #124: gap climático diagnosticado (N3) nunca cobrado em N4 ──────
-
-    def test_rre_build_bridge_sem_limitacao_clima_nao_adiciona_chave(self):
-        """Sem limitacao_clima_n4 (comportamento pré-existente), a chave não aparece."""
-        mod = self._load()
-        bridge = {
-            "nivel_1_catalogo_base": 1_000_000,
-            "nivel_2_catalogo_escalado": 1_050_000,
-            "nivel_3_catalogo_normalizado": 1_020_000,
-            "nivel_4_operacional": 1_040_000,
-            "status_alerta": "VERDE",
-        }
-        waterfall = mod._rre_build_bridge_waterfall(bridge)
-        assert "limitacao_clima_n4" not in waterfall
-        # e o artefato/validação continuam sendo gerados normalmente
-        artifact, _validacao = mod._rre_build_bridge(bridge, _make_proj(), _NOW)
-        assert artifact is not None
-
-    def test_rre_build_bridge_com_limitacao_clima_adiciona_nota(self):
-        """Issue #124: quando Resultado.limitacao_clima_n4 é passado, o artefato
-        BridgeWaterfall expõe a limitação conhecida (gap diagnosticado, não cobrado)."""
-        mod = self._load()
-        bridge = {
-            "nivel_1_catalogo_base": 1_000_000,
-            "nivel_2_catalogo_escalado": 1_050_000,
-            "nivel_3_catalogo_normalizado": 1_020_000,
-            "nivel_4_operacional": 1_040_000,
-            "status_alerta": "AMARELO",
-        }
-        limitacao = MagicMock(
-            gap_praticabilidade_abs=7_000.0,
-            cobrado_no_custo_operacional=False,
-            mensagem="Custo climático diagnosticado mas não cobrado (ADR-148/ADR-082-cons, issue #124).",
-        )
-        waterfall = mod._rre_build_bridge_waterfall(bridge, limitacao)
-        artifact, _validacao = mod._rre_build_bridge(bridge, _make_proj(), _NOW, limitacao)
-        assert artifact.payload.model_dump(mode="json")["limitacao_clima_n4"] == waterfall["limitacao_clima_n4"]
-        nota = waterfall["limitacao_clima_n4"]
-        assert nota["gap_praticabilidade_abs"] == 7_000.0
-        assert nota["cobrado_no_custo_operacional"] is False
-        assert "ADR-148" in nota["mensagem"]
-
-        # e o wiring completo (_rre_build_bridge) segue gerando artefato/validação
-        artifact, _validacao = mod._rre_build_bridge(bridge, _make_proj(), _NOW, limitacao)
-        assert artifact is not None
-
 
 
 # ─── application/skills/manifests/09/_skill_helpers_executivo.py ─────────────

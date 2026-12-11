@@ -185,103 +185,61 @@ def _rre_build_intervencao(psr, proj, now, financeiro_exato: FinanceiroExatoRela
     return relatorio, artifact, validacao
 
 
-def _rre_build_bridge_waterfall(bridge_analysis: dict, limitacao_clima_n4: Any = None) -> dict:
-    """Monta o dict do artefato BridgeWaterfall (extraído para ser testável isoladamente).
+_NOTA_PONTE = (
+    "Ponte exata N1→N4 (ADR-039 reconstruída como P23 N28, #226): N1 = custo de catálogo; "
+    "N2 = N1 + estrutural (tarifa e consumíveis contra o catálogo); N3 = N2 + circunstancial "
+    "(jornada, calendário, clima e fechamento desta obra); N4 = N3 + alocação (standby e "
+    "mob/desmob do pool) = custo exato. Racionais exatos. O catálogo é a referência imutável "
+    "(P23 N27): nenhum degrau é um ajuste de catálogo. O antigo delta de gestão exige execução "
+    "realizada e não existe no plano."
+)
 
-    Args:
-        limitacao_clima_n4: `Resultado.limitacao_clima_n4` (issue #124) quando presente —
-            documenta no artefato que o gap climático diagnosticado (N3) não é cobrado em N4.
-    """
-    n1 = bridge_analysis.get("nivel_1_catalogo_base", 0)
-    n2 = bridge_analysis.get("nivel_2_catalogo_escalado", 0)
-    n3 = bridge_analysis.get("nivel_3_catalogo_normalizado", 0)
-    n4 = bridge_analysis.get("nivel_4_operacional")
-    status_bridge = bridge_analysis.get("status_alerta", "SEM_DADOS")
-    delta_real = bridge_analysis.get("delta_real_abs")
-    delta_pct = bridge_analysis.get("delta_real_percentual")
-    waterfall = {
-        "nota_metodologica": (
-            "ADR-039 The Bridge: N1=catálogo base puro | "
-            "N2=escalado por quantização de frentes (overhead de escala) | "
-            "N3=normalizado por praticabilidade climática (parada forçada por chuva) | "
-            "N4=custo operacional real medido. "
-            "O delta real (N4−N3) isola a ineficiência gestional genuína, "
-            "separada de causas estruturais não controláveis pelo orçamentista. "
-            "Glossário de eficiência (ADR-124): a fase de PLANEJAMENTO usa "
-            "η_plan = η_clima · δ (praticabilidade climática × calendário); os fatores "
-            "η_s (alocação) e η_w (gestão) pertencem à fase de CONTROLE e só têm conteúdo "
-            "diagnóstico com dados de execução real."
-        ),
-        "niveis": {
-            "N1_catalogo_base": round(n1, 2),
-            "N2_catalogo_escalado": round(n2, 2),
-            "N3_catalogo_normalizado": round(n3, 2),
-            "N4_operacional_real": round(n4, 2) if n4 is not None else None,
-        },
-        "desvios": {
-            "desvio_escala_abs": bridge_analysis.get("desvio_escala_abs"),
-            "desvio_clima_abs": bridge_analysis.get("desvio_clima_abs"),
-            "delta_estrutural_abs": bridge_analysis.get("delta_estrutural_abs"),
-            "delta_real_abs": delta_real,
-            "delta_real_pct": delta_pct,
-        },
-        "fatores": {
-            "fator_quantizacao": bridge_analysis.get("fator_quantizacao"),
-            "fator_praticabilidade": bridge_analysis.get("fator_praticabilidade"),
-        },
-        "status_alerta": status_bridge,
+
+def _rre_build_bridge_waterfall(ponte: dict) -> dict:
+    """Payload do artefato BridgeWaterfall a partir da ponte exata N28."""
+    if ponte.get("status") != "AVALIADO":
+        return {"nota_metodologica": _NOTA_PONTE, "status": "NOT_EVALUATED",
+                "motivos": [dict(m) for m in ponte.get("motivos") or []]}
+    return {
+        "nota_metodologica": _NOTA_PONTE,
+        "status": "AVALIADO",
+        "niveis": dict(ponte["niveis"]),
+        "degraus": [dict(d) for d in ponte["degraus"]],
+        "razao": ponte["razao"],
+        "estado": ponte["estado"],
     }
-    # Issue #124: torna explícito, no artefato voltado ao usuário final, que o gap
-    # climático diagnosticado (N3) nunca é cobrado no custo operacional real (N4).
-    if limitacao_clima_n4 is not None:
-        waterfall["limitacao_clima_n4"] = {
-            "gap_praticabilidade_abs": limitacao_clima_n4.gap_praticabilidade_abs,
-            "cobrado_no_custo_operacional": limitacao_clima_n4.cobrado_no_custo_operacional,
-            "mensagem": limitacao_clima_n4.mensagem,
-        }
-    return waterfall
 
 
-def _rre_build_bridge(bridge_analysis, proj, now, limitacao_clima_n4: Any = None) -> tuple:
-    """Builds bridge waterfall artifact and validation.
+def _rre_build_bridge(ponte: dict, proj, now) -> tuple:
+    """Artefato BridgeWaterfall exato (P23 N28) e a sua validação.
 
-    Args:
-        limitacao_clima_n4: `Resultado.limitacao_clima_n4` (issue #124) quando presente —
-            documenta no artefato que o gap climático diagnosticado (N3) não é cobrado em N4.
+    Sempre há artefato: não avaliada, ele carrega os motivos (AVISO). Avaliada, a validação é
+    OK quando N4/N1 está na faixa OK de N24 e AVISO fora dela — achado diagnóstico, nunca ERRO
+    (NEP-041: o nó terminal não falha por isso).
     """
-    if not (bridge_analysis and isinstance(bridge_analysis, dict)):
+    waterfall = _rre_build_bridge_waterfall(ponte)
+    if waterfall["status"] != "AVALIADO":
+        motivos = "; ".join(str(m.get("message") or m.get("code")) for m in waterfall["motivos"]) or "sem motivo"
+        validacao = ValidacaoItem(
+            codigo="VAL-REX-BRIDGE", status="AVISO", mensagem=f"Ponte N1→N4 não avaliada (P23 N28): {motivos}"
+        )
+    else:
+        from fractions import Fraction
+
+        n = {k: float(Fraction(v)) for k, v in waterfall["niveis"].items()}
         validacao = ValidacaoItem(
             codigo="VAL-REX-BRIDGE",
-            status="AVISO",
+            status="OK" if waterfall["estado"] == "OK" else "AVISO",
             mensagem=(
-                "Bridge Analysis ausente — execute a consolidação financeira "
-                "(06-resultado-financeiro/_consolidacao) antes."
+                f"Ponte {waterfall['estado']}: N1={n['N1']:,.0f} → N2={n['N2']:,.0f} → N3={n['N3']:,.0f} "
+                f"→ N4={n['N4']:,.0f} (N4/N1={float(Fraction(waterfall['razao'])):.4f})"
             ),
         )
-        return None, validacao
-    n4 = bridge_analysis.get("nivel_4_operacional")
-    status_bridge = bridge_analysis.get("status_alerta", "SEM_DADOS")
-    delta_pct = bridge_analysis.get("delta_real_percentual")
-    n1 = bridge_analysis.get("nivel_1_catalogo_base", 0)
-    n2 = bridge_analysis.get("nivel_2_catalogo_escalado", 0)
-    n3 = bridge_analysis.get("nivel_3_catalogo_normalizado", 0)
-    waterfall = _rre_build_bridge_waterfall(bridge_analysis, limitacao_clima_n4)
-    # NEP-041 Fase 1: como estágio interno do skill de saída (09), um bridge VERMELHO
-    # é um achado diagnóstico a reportar — não uma falha de geração de relatório.
-    # Mantém-se como AVISO (visível) em vez de ERRO (que bloquearia o nó terminal).
-    status_val = "OK" if status_bridge in ("VERDE", "SEM_DADOS") else "AVISO"
-    n4_str = f" → N4={n4:,.0f}" if n4 is not None else ""
-    delta_str = f" | Δreal={delta_pct:+.1f}%" if delta_pct is not None else ""
-    validacao = ValidacaoItem(
-        codigo="VAL-REX-BRIDGE",
-        status=status_val,
-        mensagem=(f"Bridge {status_bridge}: N1={n1:,.0f} → N2={n2:,.0f} → N3={n3:,.0f}{n4_str}{delta_str}"),
-    )
     artifact = ArtifactEnvelope.create(
         payload=BridgeWaterfall.model_validate(waterfall),
         kind=ArtifactKind.RELATORIO_EXECUTIVO,
         schema_name="BridgeWaterfall",
-        schema_version="1.0.0",
+        schema_version="2.0.0",
         created_by=_CREATED_BY,
     )
     return artifact, validacao
@@ -296,7 +254,6 @@ def build_relatorio_executivo(canonical_in: Any) -> tuple[dict, list, list]:
     """
     now = datetime.now(UTC)
     proj = canonical_in.projeto
-    resultado = canonical_in.resultado
     artifacts: list = []
     validacoes: list[ValidacaoItem] = []
     financeiro_exato, gates_p21 = _rre_estado_exato(canonical_in)
@@ -315,10 +272,12 @@ def build_relatorio_executivo(canonical_in: Any) -> tuple[dict, list, list]:
     )
     artifacts.append(art_int)
     validacoes.append(val_int)
-    _limitacao_clima_n4 = getattr(resultado, "limitacao_clima_n4", None) if resultado else None
-    art_bridge, val_bridge = _rre_build_bridge(canonical_in.bridge_analysis, proj, now, _limitacao_clima_n4)
-    if art_bridge is not None:
-        artifacts.append(art_bridge)
+    from concilium.application.scheduling.exact_break_even import build_exact_break_even
+
+    pe = build_exact_break_even(canonical_in)
+    ponte = pe.get("ponte") or {"status": "NOT_EVALUATED", "motivos": list(pe.get("motivos") or [])}
+    art_bridge, val_bridge = _rre_build_bridge(ponte, proj, now)
+    artifacts.append(art_bridge)
     validacoes.append(val_bridge)
 
     canonical_update = {

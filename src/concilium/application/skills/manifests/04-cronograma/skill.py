@@ -378,7 +378,6 @@ def run_cronograma(
                 "indiretos_semanal": [],
                 "resultado_reconciliado": None,
                 "tabela_bdi_efetiva": None,
-                "bridge_analysis": None,
                 "criticality_report": None,
                 "cost_criticality_report": None,
                 "replan_suggestions": None,

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from ...styles import (
     _C,
     _align,
@@ -98,15 +100,64 @@ def render_referencia(wb, canonical) -> None:
 
     row += 1
 
-    # ── Seção 2: Bridge N1 → N3 — não avaliado até a reconstrução exata (#226) ──
-    from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
-
-    _section_row(ws, row, "BRIDGE DE PRECIFICAÇÃO N1 → N2 → N3 (NEP-042)", NCOLS)
-    row += 1
-    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=NCOLS)
-    cell_nota = ws.cell(row=row, column=1, value=f"não avaliado: {analise_nao_avaliada('ponte_n1_n4')['motivo']}")
-    cell_nota.alignment = _align("left")
-    cell_nota.font = _font(italic=True, size=9)
-    row += 1
+    # ── Seção 2: ponte exata N1 → N4 (P23 N28, #226) ──
+    row = _render_ponte(ws, row, fills, canonical, NCOLS)
 
     ws.freeze_panes = "A4"
+
+
+def _linhas_ponte(ponte: dict) -> list[tuple[str, str]]:
+    """(rótulo, racional exato) na ordem N1, +estrutural, N2, +circunstancial, N3, +alocação, N4."""
+    from concilium.application.scheduling.exact_bridge import ROTULOS_NIVEIS, composicao_degrau
+
+    degraus = ponte["degraus"]
+    linhas = [(ROTULOS_NIVEIS["N1"], ponte["niveis"]["N1"])]
+    for degrau, nivel in zip(degraus, ("N2", "N3", "N4"), strict=True):
+        linhas.append((f"  + {composicao_degrau(degrau)}", degrau["valor"]))
+        linhas.append((ROTULOS_NIVEIS[nivel], ponte["niveis"][nivel]))
+    return linhas
+
+
+def _render_ponte(ws, row: int, fills: list, canonical: Any, ncols: int) -> int:
+    """Ponte exata N1→N4 (P23 N28): catálogo, + estrutural, + circunstancial, + alocação."""
+    from fractions import Fraction
+
+    from concilium.application.scheduling.exact_break_even import build_exact_break_even
+
+    _section_row(ws, row, "PONTE N1 → N4 (P23 N28) — CATÁLOGO ATÉ O CUSTO EXATO", ncols)
+    row += 1
+    pe = build_exact_break_even(canonical)
+    ponte: dict[str, Any] = pe.get("ponte") or {"status": "NOT_EVALUATED", "motivos": list(pe.get("motivos") or [])}
+    if ponte.get("status") != "AVALIADO":
+        motivos: list[dict[str, Any]] = list(ponte.get("motivos") or []) or [{"message": "Motivo não registrado."}]
+        for motivo in motivos:
+            detalhe = f" ({motivo['detail']})" if motivo.get("detail") else ""
+            texto = f"não avaliada: {motivo.get('message') or motivo.get('code')}{detalhe}"
+            ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=ncols)
+            cell = ws.cell(row=row, column=1, value=texto)
+            cell.alignment = _align("left")
+            cell.font = _font(italic=True, size=9)
+            row += 1
+        return row
+    _header_row(ws, row, ["Nível / degrau", "Valor (aprox. do exato)", "Racional exato"])
+    row += 1
+    for i, (rotulo, exato) in enumerate(_linhas_ponte(ponte)):
+        nivel = not rotulo.startswith("  +")
+        for j, v in enumerate([rotulo, float(Fraction(exato)), exato], 1):
+            cell = ws.cell(row=row, column=j, value=v)
+            cell.fill = fills[i % 2]
+            cell.border = _border()
+            if j == 2:
+                cell.number_format = "R$ #,##0.00"
+            if nivel:
+                cell.font = _font(bold=True)
+        row += 1
+    nota = (
+        f"N4/N1 = {float(Fraction(ponte['razao'])):.4f} ({ponte['estado']}). O catálogo é a referência imutável "
+        "(P23 N27); o bloco circunstancial é desta obra e não indica erro de catálogo."
+    )
+    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=ncols)
+    cell = ws.cell(row=row, column=1, value=nota)
+    cell.alignment = _align("left")
+    cell.font = _font(italic=True, size=9)
+    return row + 1
