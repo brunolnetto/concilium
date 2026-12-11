@@ -471,3 +471,23 @@ class ConflitoPico(BaseModel):
 
 
 # ── ADR-009: Indirect Costs as First-Class Models ─────────────────────────────
+
+
+# #234 (W5): campos de dinheiro legado (float) das instâncias e do resumo de utilização.
+# Não são servidos em relatórios; o custo do pool é o exato (P23 N19). Saem do modelo
+# quando os produtores da Skill 05 forem removidos.
+CAMPOS_DINHEIRO_LEGADO_INSTANCIA: frozenset[str] = frozenset({
+    "custo_standby",
+    "economia_desmobilizacao_antecipada",
+    "semanas_antecipacao_possivel",
+    "custo_ativo_mo",
+    "custo_ativo_eq",
+    "custo_ativo_comb",
+    "custo_ativo_mat",
+    "custo_idle_mo",
+    "custo_idle_eq",
+    "custo_mob_instancia",
+    "custo_demob_instancia",
+    "custo_instancia_total",
+})
+CAMPOS_DINHEIRO_LEGADO_RESUMO: frozenset[str] = frozenset({"custo_standby_total"})

@@ -3,6 +3,11 @@
 from datetime import UTC, datetime
 from typing import Any
 
+from concilium.domain.models.canonical._pool_recursos import (
+    CAMPOS_DINHEIRO_LEGADO_INSTANCIA,
+    CAMPOS_DINHEIRO_LEGADO_RESUMO,
+)
+
 from ._compressao_cronograma import (  # ty: ignore[import-not-found]
     _rra_build_compressao_cronograma,
     _rra_build_decomposicao_pool,
@@ -127,8 +132,14 @@ def _rra_build_relatorio(
         "ACTIONABLE_INSIGHTS": _rra_build_actionable_insights(canonical_in),
         "validacoes_pipeline": validacoes_pipeline,
         # ADR-077: mapa instancial de utilização
-        "resumo_utilizacao_contratos": [r.model_dump() for r in (canonical_in.resumo_utilizacao_contratos or [])],
-        "instancias_recurso": [i.model_dump() for i in (canonical_in.instancias_recurso or [])],
+        # #234 (W5): sem os campos de dinheiro legado; o custo do pool é o exato (decomposicao_pool).
+        "resumo_utilizacao_contratos": [
+            r.model_dump(exclude=set(CAMPOS_DINHEIRO_LEGADO_RESUMO))
+            for r in (canonical_in.resumo_utilizacao_contratos or [])
+        ],
+        "instancias_recurso": [
+            i.model_dump(exclude=set(CAMPOS_DINHEIRO_LEGADO_INSTANCIA)) for i in (canonical_in.instancias_recurso or [])
+        ],
         # ADR-086: decomposição explorável de pool (faces físicas + causais + narrativa honesta)
         "decomposicao_pool": _rra_build_decomposicao_pool(canonical_in),  # #232: pool exato (P23 N19)
         # ADR-078: pré-processamento estrutural de compartilhamento

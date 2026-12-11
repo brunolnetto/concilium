@@ -666,3 +666,21 @@ def test_bridge_n1_n4_is_exact(golden: dict[str, Any]) -> None:
     ]
     assert artefatos, "BridgeWaterfall not persisted by the golden run"
     assert artefatos[-1]["niveis"] == ponte["niveis"] and artefatos[-1]["status"] == "AVALIADO"
+
+
+def test_report_carries_no_legacy_instance_or_team_money(golden: dict[str, Any]) -> None:
+    """#234 (W5): relatorio.json não serve dinheiro legado de instâncias, contratos e equipes."""
+    from concilium.application.runtime.deliverables.reports.financial_report_pdf import _mob_row_values
+    from concilium.domain.models.canonical._pool_recursos import (
+        CAMPOS_DINHEIRO_LEGADO_INSTANCIA,
+        CAMPOS_DINHEIRO_LEGADO_RESUMO,
+    )
+
+    relatorio = json.loads(_one(golden["root"], "relatorio.json").read_text(encoding="utf-8"))
+    instancias = relatorio["instancias_recurso"]
+    assert instancias and all(not (CAMPOS_DINHEIRO_LEGADO_INSTANCIA & set(i)) for i in instancias)
+    assert all("semana_mobilizacao" in i and "semanas_off" in i for i in instancias)  # o físico fica
+    resumos = relatorio["resumo_utilizacao_contratos"]
+    assert resumos and all(not (CAMPOS_DINHEIRO_LEGADO_RESUMO & set(r)) for r in resumos)
+    assert all("custo_total" not in r and "custo_fixo_total" not in r for r in relatorio["EQUIPE"])
+    assert all(len(_mob_row_values(i)) == 6 for i in instancias)  # PDF: sem "Custo Mob+Desmob"
