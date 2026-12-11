@@ -180,47 +180,36 @@ def _di_collect_max_equipe(canonical, cpus_idx: dict) -> tuple[dict, dict]:
     return equip_max, func_max
 
 
-def _di_build_equip_resources(
-    equip_max: dict, insumos_idx: dict, horas_mes: float, dias_mes: float
-) -> tuple[list, list]:
+def _di_build_equip_resources(equip_max: dict, insumos_idx: dict) -> tuple[list, list]:
     """Build tipos_recurso and pool_inicial entries for equipamentos."""
     tipos: list = []
     pool: list = []
     for tipo_id, qtd in equip_max.items():
         raw_id = tipo_id.removeprefix("EQUIP-")
         ins = insumos_idx.get(raw_id, {})
-        custo_hora = float(ins.get("preco_unitario", 0) or 0)
-        horas_ins = float((ins.get("atributos_especificos") or {}).get("horas_mes", horas_mes))
-        custo_dia = round(custo_hora * (horas_ins / dias_mes), 2)
         tipos.append(
             {
                 "id": tipo_id,
                 "nome": ins.get("descricao", raw_id),
                 "categoria": "EQUIPAMENTO",
-                "custo_unitario_dia": custo_dia,
             }
         )
         pool.append({"tipo_id": tipo_id, "quantidade_total": qtd})
     return tipos, pool
 
 
-def _di_build_func_resources(func_max: dict, insumos_idx: dict, horas_mes: float, dias_mes: float) -> tuple[list, list]:
+def _di_build_func_resources(func_max: dict, insumos_idx: dict) -> tuple[list, list]:
     """Build tipos_recurso and pool_inicial entries for funcoes/MO."""
     tipos: list = []
     pool: list = []
     for tipo_id, npessoas in func_max.items():
         raw_id = tipo_id.removeprefix("FUNC-")
         ins = insumos_idx.get(raw_id, {})
-        preco_unit = float(ins.get("preco_unitario", 0) or 0)
-        unidade = ins.get("unidade", "mes")
-        salario_mensal = preco_unit * horas_mes if unidade == "h" else preco_unit
-        custo_dia = round(salario_mensal / dias_mes, 2)
         tipos.append(
             {
                 "id": tipo_id,
                 "nome": ins.get("descricao", raw_id),
                 "categoria": "EQUIPE",
-                "custo_unitario_dia": custo_dia,
             }
         )
         pool.append({"tipo_id": tipo_id, "quantidade_total": npessoas})
@@ -232,7 +221,7 @@ def _derivar_inputs_01A(rt: Runtime, store: ProjectHandle, version: str) -> dict
     Deriva tipos_recurso e pool_inicial para 01A a partir das CPUs da EAP.
 
     Lê composicao_padrao_equipe.equipamentos E .funcoes de cada CPU usada no projeto,
-    cruza com o catálogo de insumos para obter custo_unitario_dia, e retorna
+    cruza com o catálogo de insumos para obter a descrição (#234, P23 N52: sem custo diário), e retorna
     o dict de inputs pronto para run_skill('03-catalogo-de-recursos', ..., inputs=...).
 
     Convenção de IDs (alinhada com 03A-derivar-requisitos):
@@ -256,12 +245,6 @@ def _derivar_inputs_01A(rt: Runtime, store: ProjectHandle, version: str) -> dict
     if not equip_max and not func_max:
         return {}
 
-    from concilium.domain.constants import SEMANAS_POR_MES as _SEMANAS_POR_MES
-    from concilium.domain.constants import HORAS_MES_REGIME_6x1 as _HORAS_MES_CONST
-
-    _HORAS_MES = _HORAS_MES_CONST
-    _DIAS_MES = _SEMANAS_POR_MES * 7.0
-
-    tipos_e, pool_e = _di_build_equip_resources(equip_max, insumos_idx, _HORAS_MES, _DIAS_MES)
-    tipos_f, pool_f = _di_build_func_resources(func_max, insumos_idx, _HORAS_MES, _DIAS_MES)
+    tipos_e, pool_e = _di_build_equip_resources(equip_max, insumos_idx)
+    tipos_f, pool_f = _di_build_func_resources(func_max, insumos_idx)
     return {"tipos_recurso": tipos_e + tipos_f, "pool_inicial": pool_e + pool_f}

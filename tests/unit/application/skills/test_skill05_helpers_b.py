@@ -190,7 +190,7 @@ class TestProcessarFuncoesRequisitos:
         t = tipos["FUNC-F1"]
         assert t.nome == "Operador"
         assert t.categoria == "EQUIPE"
-        assert t.custo_unitario_dia is None  # D6 (P23 N49.5)
+        assert "custo_unitario_dia" not in t.model_dump()  # D6 (N49.5), field gone in N52
 
     def test_creates_requisito_per_atividade(self):
         eq = _make_equipe("item-1", funcoes=[_make_funcao("F1", num_pessoas=3)])
@@ -208,7 +208,7 @@ class TestProcessarFuncoesRequisitos:
             assert req.quantidade == 3.0
 
     def test_does_not_overwrite_existing_tipo(self):
-        existing_tipo = TipoRecurso(id="FUNC-F1", nome="Existente", categoria="EQUIPE", custo_unitario_dia=99.0)
+        existing_tipo = TipoRecurso(id="FUNC-F1", nome="Existente", categoria="EQUIPE")
         eq = _make_equipe("item-1", funcoes=[_make_funcao("F1", "Novo")])
         atvs_por_item = defaultdict(list, {"item-1": []})
         tipos = {"FUNC-F1": existing_tipo}
@@ -238,7 +238,7 @@ class TestProcessarEquipamentosRequisitos:
         t = tipos["EQUIP-E1"]
         assert t.nome == "Escavadeira"
         assert t.categoria == "EQUIPAMENTO"
-        assert t.custo_unitario_dia is None  # D6 (P23 N49.5)
+        assert "custo_unitario_dia" not in t.model_dump()  # D6 (N49.5), field gone in N52
 
     def test_creates_requisito_with_num_unidades(self):
         eq = _make_equipe("item-2", equipamentos=[_make_equipamento("E1", num_unidades=3)])
@@ -358,7 +358,7 @@ class TestBuildRequisitosETipos:
 
     def test_existing_tipos_recurso_preserved(self):
         """Tipos already in canonical_in are included in returned tipos dict."""
-        existing = TipoRecurso(id="EXISTING-001", nome="Existente", categoria="EQUIPE", custo_unitario_dia=100.0)
+        existing = TipoRecurso(id="EXISTING-001", nome="Existente", categoria="EQUIPE")
         canonical = _make_canonical(atividades=[], tipos_recurso=[existing])
         validacoes = []
 
@@ -394,7 +394,7 @@ class TestBuildAlocacoesPool:
     def test_pool_auto_created_for_new_tipo(self):
         canonical = _make_canonical()
         tid = "FUNC-F99"
-        tipos = {tid: TipoRecurso(id=tid, nome="Operador", categoria="EQUIPE", custo_unitario_dia=100.0)}
+        tipos = {tid: TipoRecurso(id=tid, nome="Operador", categoria="EQUIPE")}
         requisitos = [self._make_requisito(tid)]
 
         alocacoes, pool_dict = _build_alocacoes_pool(requisitos, canonical, tipos)
@@ -408,7 +408,7 @@ class TestBuildAlocacoesPool:
     def test_alocacao_fields_are_correct(self):
         canonical = _make_canonical()
         tid = "EQUIP-E99"
-        tipos = {tid: TipoRecurso(id=tid, nome="Trator", categoria="EQUIPAMENTO", custo_unitario_dia=500.0)}
+        tipos = {tid: TipoRecurso(id=tid, nome="Trator", categoria="EQUIPAMENTO")}
         req = self._make_requisito(tid, atividade_id="atv-42", quantidade=3.0)
         alocacoes, pool_dict = _build_alocacoes_pool([req], canonical, tipos)
 
@@ -432,7 +432,7 @@ class TestBuildAlocacoesPool:
             quantidade_disponivel=5,
         )
         canonical = _make_canonical(recurso_pool=[existing_pool])
-        tipos = {tid: TipoRecurso(id=tid, nome="Encarregado", categoria="EQUIPE", custo_unitario_dia=200.0)}
+        tipos = {tid: TipoRecurso(id=tid, nome="Encarregado", categoria="EQUIPE")}
         req = self._make_requisito(tid)
         alocacoes, pool_dict = _build_alocacoes_pool([req], canonical, tipos)
 
@@ -452,7 +452,7 @@ class TestBuildAlocacoesPool:
     def test_multiple_requisitos_sorted_by_data_inicio(self):
         canonical = _make_canonical()
         tid = "FUNC-F20"
-        tipos = {tid: TipoRecurso(id=tid, nome="Operador", categoria="EQUIPE", custo_unitario_dia=150.0)}
+        tipos = {tid: TipoRecurso(id=tid, nome="Operador", categoria="EQUIPE")}
         req_late = RequisitoRecurso(
             requisito_id=str(uuid.uuid4()),
             atividade_id="atv-late",

@@ -1,17 +1,13 @@
 """Coverage tests for missing lines in skill 03-catalogo-de-recursos/skill.py.
 
 Missing lines covered:
-  36-39  — _resolve_custo_unit_from_repo: repo=None and insumo=None branches
-  45-51  — _resolve_custo_unit_from_repo: unit conversion branches (h, mes, other)
-  156    — _build_pool_from_specs: fallback to pools_existentes when pool is empty
+  _build_pool_from_specs: fallback to pools_existentes when pool is empty
+(#234, P23 N52: _resolve_custo_unit_from_repo saiu)
 """
 
 import importlib.util
 import uuid
 from pathlib import Path
-from unittest.mock import MagicMock
-
-import pytest
 
 _SKILL_PATH = Path("src/concilium/application/skills/manifests/03-catalogo-de-recursos/skill.py")
 
@@ -19,80 +15,12 @@ spec = importlib.util.spec_from_file_location("skill03", _SKILL_PATH)
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
-_resolve_custo_unit_from_repo = mod._resolve_custo_unit_from_repo
 _build_pool_from_specs = mod._build_pool_from_specs
 
 
 # ---------------------------------------------------------------------------
 # _resolve_custo_unit_from_repo
 # ---------------------------------------------------------------------------
-
-
-class TestResolveCustoUnitFromRepo:
-    def test_repo_none_returns_zero(self):
-        """Line 35: repo is falsy — return 0.0 immediately."""
-        result = _resolve_custo_unit_from_repo("tipo-a", None, None, None, None)
-        assert result == 0.0
-
-    def test_repo_falsy_empty_dict_returns_zero(self):
-        """Line 35: repo is an empty dict (falsy) — return 0.0."""
-        result = _resolve_custo_unit_from_repo("tipo-a", {}, None, None, None)
-        assert result == 0.0
-
-    def test_insumo_none_returns_zero(self):
-        """Lines 37-38: repo present but obter_insumo returns None — return 0.0."""
-        repo = MagicMock()
-        repo.obter_insumo.return_value = None
-        result = _resolve_custo_unit_from_repo("tipo-b", repo, None, None, None)
-        assert result == 0.0
-        repo.obter_insumo.assert_called_once_with("tipo-b")
-
-    def test_insumo_falsy_empty_dict_returns_zero(self):
-        """Lines 37-38: obter_insumo returns empty dict (falsy) — return 0.0."""
-        repo = MagicMock()
-        repo.obter_insumo.return_value = {}
-        result = _resolve_custo_unit_from_repo("tipo-c", repo, None, None, None)
-        assert result == 0.0
-
-    def test_unit_h_multiplies_by_8(self):
-        """Lines 45-48: unidade='h' — preco * 8."""
-        repo = MagicMock()
-        repo.obter_insumo.return_value = {"preco_unitario": 10.0, "unidade": "h"}
-        repo.resolver_preco.return_value = (10.0, "catalogo")
-        result = _resolve_custo_unit_from_repo("tipo-d", repo, "BR-SP", None, "2026-01-01")
-        assert result == pytest.approx(80.0)
-
-    def test_unit_h_uses_insumo_preco_when_resolver_returns_none(self):
-        """Line 45: preco_resolvido is None — falls back to insumo['preco_unitario']."""
-        repo = MagicMock()
-        repo.obter_insumo.return_value = {"preco_unitario": 5.0, "unidade": "h"}
-        repo.resolver_preco.return_value = (None, "fallback")
-        result = _resolve_custo_unit_from_repo("tipo-e", repo, None, None, None)
-        assert result == pytest.approx(40.0)
-
-    def test_unit_mes_divides_by_30(self):
-        """Lines 49-50: unidade='mes' — preco / 30."""
-        repo = MagicMock()
-        repo.obter_insumo.return_value = {"preco_unitario": 3000.0, "unidade": "mes"}
-        repo.resolver_preco.return_value = (3000.0, "catalogo")
-        result = _resolve_custo_unit_from_repo("tipo-f", repo, None, None, None)
-        assert result == pytest.approx(100.0)
-
-    def test_unit_other_returns_preco_as_is(self):
-        """Line 51: unidade is neither 'h' nor 'mes' — return preco unchanged."""
-        repo = MagicMock()
-        repo.obter_insumo.return_value = {"preco_unitario": 250.0, "unidade": "un"}
-        repo.resolver_preco.return_value = (250.0, "catalogo")
-        result = _resolve_custo_unit_from_repo("tipo-g", repo, None, None, None)
-        assert result == pytest.approx(250.0)
-
-    def test_unit_default_h_when_missing_from_insumo(self):
-        """Line 46: insumo has no 'unidade' key — defaults to 'h', so preco*8."""
-        repo = MagicMock()
-        repo.obter_insumo.return_value = {"preco_unitario": 20.0}
-        repo.resolver_preco.return_value = (20.0, "catalogo")
-        result = _resolve_custo_unit_from_repo("tipo-h", repo, None, None, None)
-        assert result == pytest.approx(160.0)
 
 
 # ---------------------------------------------------------------------------
@@ -151,7 +79,7 @@ class TestBuildPoolFromSpecsLine156:
 
         from concilium.domain.models.canonical import TipoRecurso
 
-        tipo = TipoRecurso(id="EQUIP-Z", nome="Equipamento Z", categoria="EQUIPAMENTO", custo_unitario_dia=100.0)
+        tipo = TipoRecurso(id="EQUIP-Z", nome="Equipamento Z", categoria="EQUIPAMENTO")
         tipos_por_id = {"EQUIP-Z": tipo}
         validacoes = []
 
@@ -174,8 +102,8 @@ class TestBuildPoolFromSpecsLine156:
 
         from concilium.domain.models.canonical import TipoRecurso
 
-        tipo_a = TipoRecurso(id="A", nome="A", categoria="EQUIPAMENTO", custo_unitario_dia=10.0)
-        tipo_b = TipoRecurso(id="B", nome="B", categoria="MATERIAL", custo_unitario_dia=20.0)
+        tipo_a = TipoRecurso(id="A", nome="A", categoria="EQUIPAMENTO")
+        tipo_b = TipoRecurso(id="B", nome="B", categoria="MATERIAL")
         tipos_por_id = {"A": tipo_a, "B": tipo_b}
         validacoes = []
 

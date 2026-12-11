@@ -35,7 +35,6 @@ def _processar_funcoes_requisitos(eq, d_ini, d_fim, atvs_por_item: dict, tipos: 
                 id=tid,
                 nome=f.descricao,
                 categoria="EQUIPE",
-                custo_unitario_dia=None,  # D6 (P23 N49): a equipe não carrega dinheiro
                 proveniencia="DERIVADO_SKILL05",
             )
         for atv in atvs_por_item[eq.item_id]:
@@ -61,7 +60,6 @@ def _processar_equipamentos_requisitos(eq, d_ini, d_fim, atvs_por_item: dict, ti
                 id=tid,
                 nome=e.descricao,
                 categoria="EQUIPAMENTO",
-                custo_unitario_dia=None,  # D6 (P23 N49): a equipe não carrega dinheiro
                 proveniencia="DERIVADO_SKILL05",
             )
         for atv in atvs_por_item[eq.item_id]:

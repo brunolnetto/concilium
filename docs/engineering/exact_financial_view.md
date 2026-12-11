@@ -777,3 +777,9 @@ O loader não injeta mais `tabela_bdi`, `bdi_lucro_impostos` nem `categorias_con
 As análises de benchmark não comparam contra referência ausente:
 - o confronto de etapas pula o campo sem valor;
 - a pergunta Q3 da auditoria é `NAO_AVALIADO`.
+
+### W5 #234 — N52: tipos e pools de recurso sem dinheiro em float
+
+Saíram `TipoRecurso.custo_unitario_dia` e `RecursoPool.custo_aquisicao_total`, que nenhum leitor usava. Os canônicos antigos os descartam na leitura.
+
+A Skill 03 não resolve mais o preço do insumo (`×8` por hora, `÷30` por mês) para o custo diário do tipo. A derivação de inputs do MCP grava só id, nome e categoria. O custo do pool é o da testemunha P16 (N19).

@@ -1068,3 +1068,24 @@ O loader de benchmark convertia parte disso em inputs da Skill 06, que já os ig
 - As planilhas brutas e as extrações em `artifacts/` são documentos de origem e não mudam.
 
 Evidência: oráculo `reference_money_reference.py`, vetor `economic_reference_money_v1.json`, paridade `test_reference_money_parity.py`.
+
+## N52 — tipos e pools de recurso sem dinheiro em float (#234)
+
+Dois campos do pool de recursos ainda carregavam dinheiro em float, sem nenhum leitor:
+- `TipoRecurso.custo_unitario_dia`, opcional desde N49.5 (D6);
+- `RecursoPool.custo_aquisicao_total`.
+
+A Skill 03 resolvia esse custo diário pelo preço do insumo no catálogo, convertido por `×8` (unidade h) ou `÷30` (unidade mês). A derivação de inputs do MCP calculava o mesmo valor por `horas_mes / dias_mes`. Pela norma da W5, os dois campos saem.
+
+**N52.1 — campos removidos.** `TipoRecurso.custo_unitario_dia` e `RecursoPool.custo_aquisicao_total` saem do modelo. São descartados na leitura de canônicos antigos, nunca convertidos. A quarentena de pool legado (`LEGACY_UNVERIFIED`) continua olhando o valor cru `custo_aquisicao_total` de um registro antigo: ela só se aplica quando o valor é 0 ou ausente.
+
+**N52.2 — Skill 03.**
+- A Skill 03 declara tipos com `id`, `nome`, `categoria`, `especificacoes` e `proveniencia`, e pools com as quantidades.
+- Ela não resolve mais preço de insumo nem lê `insumos_override`, `jurisdicao_id` ou a data-base para isso.
+- Um `custo_unitario_dia` ou `custo_aquisicao_total` vindo da entrada é ignorado.
+
+**N52.3 — MCP.** A derivação de `tipos_recurso` e `pool_inicial` a partir das CPUs da EAP grava, para cada tipo, só `id`, `nome` (a descrição do insumo, ou o id) e `categoria`. Para cada pool, grava o tipo e a quantidade máxima.
+
+**N52.4 — alcance.** Nenhum número exato muda. O custo do pool é o da testemunha P16 (N19).
+
+Evidência: oráculo `resource_type_money_reference.py`, vetor `economic_resource_type_money_v1.json`, paridade `test_resource_type_money_parity.py`.

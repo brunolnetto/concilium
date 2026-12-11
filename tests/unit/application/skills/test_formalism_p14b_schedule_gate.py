@@ -71,14 +71,12 @@ def _with_stale_schedule(canonical: CanonicalModel) -> CanonicalModel:
                     id="CFG-TRATOR",
                     nome="Trator declarado",
                     categoria="EQUIPAMENTO",
-                    custo_unitario_dia=123.0,
                     proveniencia="CONFIGURADO",
                 ),
                 TipoRecurso(
                     id="EQUIP-ESCAV",
                     nome="Escavadeira inferida",
                     categoria="EQUIPAMENTO",
-                    custo_unitario_dia=0.0,
                     proveniencia="DERIVADO_SKILL05",
                 ),
                 # Legacy persisted type without provenance: keep it when the
@@ -87,7 +85,6 @@ def _with_stale_schedule(canonical: CanonicalModel) -> CanonicalModel:
                     id="EQUIP-LEGACY",
                     nome="Equipamento inferido legado",
                     categoria="EQUIPAMENTO",
-                    custo_unitario_dia=0.0,
                 ),
             ],
             "recurso_pool": [

@@ -29,8 +29,7 @@ class TipoRecurso(BaseModel):
     id: str
     nome: str
     categoria: CategoriaRecurso
-    # D6 (P23 N49): opcional; None nos tipos FUNC-*/EQUIP-* derivados pela Skill 05.
-    custo_unitario_dia: float | None = Field(default=None, ge=0)
+    # #234 (P23 N52): `custo_unitario_dia` saiu (era opcional desde N49/D6); ignorado na leitura.
     especificacoes: dict = Field(default_factory=dict)
     proveniencia: Literal["CONFIGURADO", "DERIVADO_SKILL03", "DERIVADO_SKILL05"] = "CONFIGURADO"
 
@@ -46,7 +45,8 @@ class RecursoPool(BaseModel):
     quantidade_total: int = Field(ge=1)
     quantidade_disponivel: int = Field(ge=0)
     data_aquisicao: date | None = None
-    custo_aquisicao_total: float = Field(ge=0, default=0.0)
+    # #234 (P23 N52): `custo_aquisicao_total` saiu; ignorado na leitura. A quarentena abaixo
+    # ainda olha o valor cru de um registro antigo.
     proveniencia: Literal["CONFIGURADO", "DERIVADO_SKILL03", "DERIVADO_SKILL05", "LEGACY_UNVERIFIED"] = "CONFIGURADO"
 
     @model_validator(mode="before")
