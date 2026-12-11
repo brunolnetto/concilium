@@ -374,25 +374,6 @@ class TestGenerateDvVariations:
     def _make_runner(self):
         return ScenarioRunner(runtime=MagicMock(), project=MagicMock())
 
-    def test_invalid_dv4_raises(self):
-        """generate_dv_variations() raises ValueError for invalid dv4_options."""
-        runner = self._make_runner()
-        with pytest.raises(ValueError, match="inválido"):
-            runner.generate_dv_variations(
-                base_decisions=None,
-                dv4_options=["lean", "invalid_policy"],
-            )
-
-    def test_valid_dv4_options(self):
-        """generate_dv_variations() with valid dv4_options generates configs."""
-        runner = self._make_runner()
-        configs = runner.generate_dv_variations(
-            base_decisions=None,
-            dv4_options=["lean", "standard", "robust"],
-        )
-        # base + 3 dv4 = 4 configs
-        assert len(configs) == 4
-
     def test_dv2_options(self):
         """generate_dv_variations() with dv2_options generates configs."""
         runner = self._make_runner()
@@ -648,8 +629,8 @@ class TestCompare:
             mock_adjust.return_value = (mock_canonical, True, [])
             results = runner.run_dv_variations(
                 canonical_in=MagicMock(),
-                dv4_options=["lean"],
+                dv2_options=[{"act-01": {"2024-W01": 2}}],
             )
 
         assert isinstance(results, list)
-        assert len(results) == 2  # base + 1 dv4
+        assert len(results) == 2  # base + 1 dv2

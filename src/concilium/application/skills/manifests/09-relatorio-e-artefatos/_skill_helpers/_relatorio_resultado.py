@@ -71,7 +71,6 @@ def _rra_build_relatorio(
     res: Any,
     planejamento_rows: list,
     equipe_rows: list,
-    indireto_rows: list,
     graficos: Any,
     eap_by_item_id: dict,
     project_months: list,
@@ -110,7 +109,6 @@ def _rra_build_relatorio(
         "EQUIPE": equipe_rows,
         "analise_composicional": decomposicao.get("itens", []),
         "analise_composicional_status": {k: v for k, v in decomposicao.items() if k != "itens"},
-        "INDIRETOS": indireto_rows,
         "RESULTADO": resultado_section,
         "GRAFICOS": graficos,
         # #257 (P23 N24): ponto de equilíbrio por item exato, derivado sob demanda; sem a visão

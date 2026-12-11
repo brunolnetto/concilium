@@ -374,7 +374,6 @@ def run_cronograma(
                 "cadeias_perpetuacao": [],
                 "instancias_recurso": [],
                 "resumo_utilizacao_contratos": [],
-                "indiretos_semanal": [],
                 "resultado_reconciliado": None,
                 "tabela_bdi_efetiva": None,
                 "criticality_report": None,

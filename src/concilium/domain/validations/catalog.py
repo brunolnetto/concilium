@@ -83,9 +83,6 @@ class ValidationCode(StrEnum):
     VAL_REC_01 = "VAL-REC-01"  # Tipo de recurso referencia insumo no catálogo
     VAL_REC_02 = "VAL-REC-02"  # Quantidades devem ser inteiros positivos
 
-    # ── Política de indiretos (DV4) ───────────────────────────────────
-    VAL_IND_POL_01 = "VAL-IND-POL-01"  # indirect_policy deve ser "lean"|"standard"|"robust"
-
     # ── Adapter / Relatório ───────────────────────────────────────────
     VAL_ADAPTER_PRECONDICAO = "VAL-ADAPTER-PRECONDICAO"
     VAL_ADAPTER_01 = "VAL-ADAPTER-01"

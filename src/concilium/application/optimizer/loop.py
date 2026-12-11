@@ -1,22 +1,19 @@
 """PlanningLoop: orchestration utility for iterative decision application.
 
 This is a minimal implementation for v2.5: it applies DV2 (num_equipes)
-to `run_cronograma`, then `run_equipes_e_alocacao` and `run_custos_indiretos`, collects
+to `run_cronograma`, then `run_equipes_e_alocacao` (the float indirect stage was removed
+in #234, P23 N43), collects
 constraint violations and returns (canonical, feasible, violations).
 """
 
 from typing import Any
 
-from concilium.application.skills import load_skill_stage, run_cronograma, run_equipes_e_alocacao
+from concilium.application.skills import run_cronograma, run_equipes_e_alocacao
 from concilium.domain.models import (
     CanonicalModel,
     ConstraintViolation,
     DecisionVariables,
 )
-
-# NEP-041 F4: o estágio de indiretos vive no sub-pacote da skill unificada.
-# O loop re-roda apenas indiretos após ajuste de cronograma — uso de estágio, não da skill.
-run_custos_indiretos = load_skill_stage("06-resultado-financeiro", "_indiretos", "run_custos_indiretos")
 
 
 def _convert_validacoes_to_violations(validacoes: list[Any]) -> list[ConstraintViolation]:
@@ -58,17 +55,6 @@ def _run_equipes_step(can, decision_variables, extra_inputs, catalogo, validacoe
     return can, validacoes, violations
 
 
-def _run_indiretos_step(can, decision_variables, extra_inputs, perfil, validacoes, violations):
-    ind_inputs = {"decision_variables": decision_variables} if decision_variables is not None else {}
-    ind_inputs.update(extra_inputs.get("indiretos", {}))
-    ind_res = run_custos_indiretos(can, ind_inputs, perfil=perfil)
-    can = ind_res.canonical
-    validacoes = list(validacoes) + list(ind_res.validacoes)
-    violations = list(violations)
-    violations.extend(_convert_validacoes_to_violations(ind_res.validacoes))
-    return can, validacoes, violations
-
-
 def adjust_schedule(
     canonical_in: CanonicalModel,
     decision_variables: DecisionVariables | dict | None,
@@ -76,7 +62,7 @@ def adjust_schedule(
     perfil: dict[str, Any] | None,
     extra_inputs: dict[str, Any] | None = None,
 ) -> tuple[CanonicalModel, bool, list[ConstraintViolation]]:
-    """Apply a simple planning loop: cronograma -> equipes -> indiretos.
+    """Apply a simple planning loop: cronograma -> equipes.
 
     Returns (canonical, feasible, violations).
     - feasible: True when no ValidacaoItem with status 'ERRO' and no ConstraintViolation with status 'ERRO'.
@@ -98,9 +84,6 @@ def adjust_schedule(
 
     can, validacoes, violations = _run_equipes_step(
         can, decision_variables, extra_inputs, catalogo, validacoes, violations
-    )
-    can, validacoes, violations = _run_indiretos_step(
-        can, decision_variables, extra_inputs, perfil, validacoes, violations
     )
 
     violations.extend(list(getattr(can, "constraint_violations", []) or []))

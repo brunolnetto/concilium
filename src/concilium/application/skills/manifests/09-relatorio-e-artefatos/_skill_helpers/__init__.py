@@ -8,7 +8,6 @@ Estrutura Excel gerada:
   - RESUMO: metadados do projeto + indicadores financeiros
   - PLANEJAMENTO: itens da EAP com preços, BDI, subtotais
   - EQUIPES: composição, custos e ponto de equilíbrio
-  - INDIRETOS: custos indiretos por categoria
   - RESULTADO: resultado financeiro consolidado
 """
 
@@ -35,7 +34,6 @@ from ._compressao_cronograma import (  # ty: ignore[import-not-found]
 )
 from ._equipes_indiretos import (  # ty: ignore[import-not-found]
     _build_equipe_rows,
-    _build_indireto_rows,
 )
 from ._executivo import build_relatorio_executivo  # ty: ignore[import-not-found]
 from ._graficos import (  # ty: ignore[import-not-found]
@@ -79,7 +77,6 @@ __all__ = [
     "_bgs_series_section",
     "_build_equipe_rows",
     "_build_graficos_section",
-    "_build_indireto_rows",
     "_build_planejamento_row",
     "_build_planejamento_rows",
     "_fmt_mes",

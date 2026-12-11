@@ -1,4 +1,8 @@
-"""Skill 10 — Adapter de Saída (gera JSON + Excel .xlsm) — linhas de EQUIPE (break-even) e INDIRETOS."""
+"""Skill 10 — Adapter de Saída (gera JSON + Excel .xlsm) — linhas de EQUIPE.
+
+As linhas INDIRETOS (custo em float do estágio de indiretos) saíram em #234 (P23 N43);
+o custo indireto exato está em RESULTADO (ledger P20, N10).
+"""
 
 from typing import Any
 
@@ -24,20 +28,3 @@ def _build_equipe_row(eq: Any) -> dict:
 def _build_equipe_rows(canonical_in: CanonicalModel) -> list[dict]:
     """Linhas EQUIPE. A análise composicional é a decomposição exata do PE (N25), no relatório."""
     return [_build_equipe_row(eq) for eq in canonical_in.equipes_diretas]
-
-
-def _build_indireto_rows(canonical_in: CanonicalModel, inputs: dict[str, Any]) -> list[dict]:
-    _ = inputs
-    rows: list[dict] = []
-    for ind in canonical_in.indiretos:
-        rows.append(
-            {
-                "categoria": ind.categoria,
-                "descricao": ind.descricao,
-                "permanencia_meses": ind.permanencia_meses,
-                "custo_total": ind.custo_total,
-            }
-        )
-    return rows
-
-

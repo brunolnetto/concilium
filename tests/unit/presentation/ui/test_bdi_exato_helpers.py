@@ -212,7 +212,7 @@ def test_exact_editor_has_no_numeric_widget_and_no_float_conversion() -> None:
 
 def test_bdi_tab_renders_exact_first_and_labels_the_float_editor_as_legacy() -> None:
     source = (UI / "organisms/layout/_bdi_tab_indiretos.py").read_text(encoding="utf-8")
-    tab = source[source.index("def render_bdi_tab(") : source.index("_INDIR_REGIMES")]
+    tab = source[source.index("def render_bdi_tab(") :]
     assert tab.index("render_bdi_exato(") < tab.index("render_bdi_editor(")
     assert "Legado (ponto flutuante) — não usado pelo preço exato" in tab
     legacy = (UI / "organisms/layout/_bdi_editor.py").read_text(encoding="utf-8")

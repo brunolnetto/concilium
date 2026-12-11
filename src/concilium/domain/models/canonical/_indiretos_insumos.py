@@ -7,60 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ._eap import DistribuicaoSemanal
 
-
-class IndirectoCostComponent(BaseModel):
-    """Componente de custo indireto: MÃO_DE_OBRA, EQUIPAMENTOS ou VERBAS."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    nome: str
-    custo_fixo_mensal: float = Field(ge=0)
-    itens: list[dict] = Field(default_factory=list)
-
-
-class IndirectoCategoria(BaseModel):
-    """Categoria de custo indireto com driver de escalonamento (ADR-009)."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    categoria: Literal["TOP", "ADM", "LAB", "QSMS", "MOB"]
-    driver: Literal["permanencia", "one_time"]
-    mao_de_obra: IndirectoCostComponent | None = None
-    equipamentos: IndirectoCostComponent | None = None
-    verbas: IndirectoCostComponent | None = None
-    custo_fixo_mensal: float = Field(default=0.0, ge=0)
-    custo_fixo_total: float = Field(default=0.0, ge=0)  # apenas para driver="one_time"
-
-    @property
-    def custo_semanal(self) -> float:
-        """Custo por semana para categorias permanencia. MOB retorna 0 (one_time)."""
-        if self.driver == "one_time":
-            return 0.0
-        from concilium.domain.constants import SEMANAS_POR_MES
-
-        return round(self.custo_fixo_mensal / SEMANAS_POR_MES, 2)
-
-    def custo_total_para_semanas(self, n_semanas: int) -> float:
-        """Custo total para uma duração em semanas."""
-        if self.driver == "one_time":
-            return self.custo_fixo_total
-        return round(self.custo_semanal * n_semanas, 2)
-
-
-class IndiretoSemanal(BaseModel):
-    """Breakdown semanal de custo indireto por categoria (ADR-009 §D2)."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    semana: int = Field(ge=0)
-    categoria: str
-    custo_mao_de_obra: float = Field(default=0.0, ge=0)
-    custo_equipamentos: float = Field(default=0.0, ge=0)
-    custo_verbas: float = Field(default=0.0, ge=0)
-    custo_semanal: float = Field(default=0.0, ge=0)
-    ativa: bool = True
-
-
 # ── ADR-010: Activity Cost Breakdown Models ────────────────────────────────────
 
 

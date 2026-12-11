@@ -63,7 +63,6 @@ def _with_stale_schedule(canonical: CanonicalModel) -> CanonicalModel:
             "intervalos_atividade": ["stale-interval"],
             "resultado": object(),
             "mob_schedule": object(),
-            "indiretos": [{"stale": True}],
             # These are legitimate Skill 03 resource configuration. Skill 05
             # also augments the same fields, so schedule invalidation must not
             # erase them without explicit provenance.
@@ -302,7 +301,7 @@ def test_p14c_empty_eap_precondition_clears_stale_outputs() -> None:
     assert outcome.canonical.mob_schedule is None
 
 
-def test_p14c_pool_violation_invalidates_stale_mobilization_and_indirect_costs(monkeypatch) -> None:
+def test_p14c_pool_violation_invalidates_stale_schedule_derived_state(monkeypatch) -> None:
     """Pool rejection must clear every old schedule-derived input to Skill 06."""
     canonical = _with_stale_schedule(_canonical(1.0))
 
@@ -336,13 +335,11 @@ def test_p14c_pool_violation_invalidates_stale_mobilization_and_indirect_costs(m
     assert outcome.canonical is not canonical
     assert outcome.canonical.cronograma is None
     assert outcome.canonical.mob_schedule is None
-    assert outcome.canonical.indiretos == []
     assert outcome.canonical.equipes_diretas == []
     assert outcome.canonical.composicao_equipes_atividade == []
     assert outcome.canonical.requisitos == []
     assert outcome.canonical.alocacoes == []
     assert outcome.canonical.conflitos_pico == []
-    assert outcome.canonical.indiretos_semanal == []
     # Remove explicitly inferred Skill 05 state, but retain ambiguous legacy records.
     assert [item.id for item in outcome.canonical.tipos_recurso] == [
         "CFG-TRATOR",

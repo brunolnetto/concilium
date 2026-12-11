@@ -11,8 +11,6 @@ import pytest
 
 import concilium.application.skills as _skills_pkg
 from concilium.domain.models.canonical import RecursoContrato
-from concilium.domain.services.financial.roster_custo_mo import parse_roster_mo
-from concilium.domain.services.financial.roster_custo_mo_substituicao import cobertura_funcao_suficiente
 
 _ = _skills_pkg.run_equipes_e_alocacao  # lazy load puts the skill modules in sys.modules
 _SKILL_MOD = sys.modules["_concilium_skillpkg_05_equipes_e_alocacao.skill"]
@@ -59,8 +57,6 @@ def test_skill05_contract_ignores_the_roster(case: dict) -> None:
     assert {k: dumped[k] for k in case["expected"]} == case["expected"]
 
 
-@pytest.mark.parametrize("case", _cases("coverage"), ids=lambda c: c["case_id"])
-def test_coverage_criterion(case: dict) -> None:
-    spec = case["case"]
-    roster = parse_roster_mo(spec["roster"])
-    assert cobertura_funcao_suficiente(roster, spec["funcao_id"], spec["needed"]) is case["expected"]
+# N42.2 (roster coverage criterion) was superseded by N43: its only consumer, the Skill 06
+# float indirects, is gone, and so is the production function. The coverage cases stay
+# oracle-only in the N42 vector.

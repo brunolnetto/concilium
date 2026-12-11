@@ -150,15 +150,15 @@ def test_save_comparison_grava_json(tmp_path: Path) -> None:
     assert '"resumo"' in out.read_text()
 
 
-# ── v2.5: DV1-DV4 tests (DEC-29) ─────────────────────────────────────────────
+# ── v2.5: DV1-DV3 tests (DEC-29; DV4 removed in #234) ─────────────────────────────────────────────
 
 
 def test_scenario_config_accepts_decision_variables() -> None:
     """ScenarioConfig deve aceitar decision_variables (v2.5 DEC-29)."""
-    dv = DecisionVariables(dv4_indirect_policy="lean")
+    dv = DecisionVariables(dv3_start_offset={"A": 2})
     cfg = ScenarioConfig(nome="dv_test", decision_variables=dv)
     assert cfg.decision_variables is not None
-    assert cfg.decision_variables.dv4_indirect_policy == "lean"
+    assert cfg.decision_variables.dv3_start_offset == {"A": 2}
     # Deltas legados permanecem em 1.0 (não foram variados)
     assert cfg.custo_delta == 1.0
     assert cfg.duracao_delta == 1.0
@@ -167,33 +167,11 @@ def test_scenario_config_accepts_decision_variables() -> None:
 def test_generate_dv_variations_inclui_base() -> None:
     """generate_dv_variations deve sempre incluir cenário base."""
     runner = ScenarioRunner(runtime=_FakeRuntime(), project=_FakeProject(_canonical_com_metricas()))
-    dv = DecisionVariables(dv4_indirect_policy="standard")
+    dv = DecisionVariables(dv3_start_offset={"A": 2})
     cfgs = runner.generate_dv_variations(base_decisions=dv)
     assert len(cfgs) >= 1
     assert cfgs[0].nome == "base_dv"
     assert cfgs[0].decision_variables is not None
-
-
-def test_generate_dv_variations_com_dv4_options() -> None:
-    """generate_dv_variations com dv4_options deve gerar cenários por política."""
-    runner = ScenarioRunner(runtime=_FakeRuntime(), project=_FakeProject(_canonical_com_metricas()))
-    cfgs = runner.generate_dv_variations(
-        base_decisions=None,
-        dv4_options=["lean", "robust"],
-    )
-    nomes = [c.nome for c in cfgs]
-    assert "dv4_lean" in nomes
-    assert "dv4_robust" in nomes
-
-
-def test_generate_dv_variations_rejeita_policy_invalida() -> None:
-    """generate_dv_variations deve rejeitar dv4_indirect_policy fora do enum."""
-    runner = ScenarioRunner(runtime=_FakeRuntime(), project=_FakeProject(_canonical_com_metricas()))
-    try:
-        runner.generate_dv_variations(base_decisions=None, dv4_options=["invalid_policy"])
-        raise AssertionError("Era esperado ValueError")
-    except ValueError as e:
-        assert "DEC-29" in str(e)
 
 
 def test_run_dv_scenario_requer_decision_variables() -> None:

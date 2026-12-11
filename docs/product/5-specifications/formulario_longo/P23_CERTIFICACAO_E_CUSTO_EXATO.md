@@ -812,3 +812,25 @@ A substituição do custo de MO do contrato de pool pelo roster real (ADR-156, l
 **N42.3 — alcance.** Nenhum número exato muda. Os goldens não declaram roster.
 
 Evidência: oráculo `roster_contract_reference.py`, vetor `economic_roster_contract_v1.json`, paridade `test_roster_contract_parity.py`.
+
+## N43 — sem estágio de custos indiretos em float na Skill 06 (#234)
+
+O estágio de custos indiretos da Skill 06 (a antiga skill 07) calculava ADM, TOP, LAB, QSMS e MOB em ponto flutuante. Ele usava bottom-up por roster, dimensionamento, alojamento, a política DV4 e a dedução de MOB do pool, e gravava `indiretos` e `indiretos_semanal` no canônico. Os indiretos de canteiro do preço exato vêm só da declaração exata N10 (P20). Nenhum gate do certificado e nenhuma decisão física lê o estágio em float. Pela norma da W5, ele sai inteiro.
+
+**N43.1 — modelo canônico.** O canônico não tem os campos `indiretos` nem `indiretos_semanal`. Os modelos `Indireto`, `Mobilizacao`, `IndirectoCostComponent`, `IndirectoCategoria` e `IndiretoSemanal` deixam de existir. Um canônico persistido com essas chaves é lido normalmente e as chaves são ignoradas. Isto estende a N13.1: das chaves `planejamento`, `indiretos`, `indiretos_semanal` e `indiretos_com_bdi`, só `planejamento` fica.
+
+**N43.2 — Skill 06.** A Skill 06 tem dois estágios: precificação e consolidação. Ela não emite `VAL-IND-OK`, `VAL-IND-PRECONDICAO`, `VAL-IND-POL-01` nem `VAL-INDIR-MOB-BLOQUEADO`. A regra N36.4 continua e passa para a própria Skill 06: se o perfil declara `razao_indireto_direto_alvo` e há equipes diretas, ela registra um único `VAL-POL-INDIRETO` INFO marcado `NOT_EVALUATED`; nos outros casos, nada. Os campos de perfil `categorias_indireto` e `razao_indireto_direto_alvo` continuam, porque são declarações sem dinheiro. O critério de cobertura da N42.2 perde seu único consumidor e sai da produção. Os vetores dele ficam como referência do oráculo N42.
+
+**N43.3 — variáveis de decisão.** A variável `dv4_indirect_policy` (lean/standard/robust) deixa de existir. As variações de cenário cobrem só DV1–DV3, e uma DV4 persistida é ignorada na leitura. O otimizador não roda mais o estágio de indiretos nem verifica orçamento de indiretos.
+
+**N43.4 — documentos.**
+- O `relatorio.json` não tem a chave `INDIRETOS`.
+- A planilha não tem as abas `INDIRETOS.DET` nem `EQUIPE.INDIRETO.{QSMS,TOP,LAB,ADM}`.
+- A aba `INDIRETOS.RES` mostra só os KPIs do ledger exato.
+- O fluxo de caixa mensal não tem custos diretos nem indiretos em float.
+- A UI não tem o editor de indiretos por categoria.
+- A comparação de benchmarks não tem a etapa de indiretos.
+
+**N43.5 — alcance.** Nenhum número exato muda. Os campos de taxa em float do contrato de pool continuam até a etapa que os remove.
+
+Evidência: oráculo `indirect_stage_reference.py`, vetor `economic_indirect_stage_v1.json`, paridade `test_indirect_stage_parity.py`, golden `test_no_float_indirect_stage`.

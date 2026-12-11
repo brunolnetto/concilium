@@ -473,9 +473,6 @@ def test_real_skill06_json_contract_builds_p19_p20_and_reaches_p21_pass(monkeypa
     def stage_pre(current, *_args):
         return SkillResult(current, [])
 
-    def stage_indirect(current, *_args):
-        return SkillResult(current, [])
-
     def stage_consolidation(current, inputs, *_args):
         # The real Skill 06 must turn the caller's plain JSON into typed internal
         # evidence before invoking the consolidation stage.
@@ -488,7 +485,6 @@ def test_real_skill06_json_contract_builds_p19_p20_and_reaches_p21_pass(monkeypa
         return SkillResult(current, validations)
 
     monkeypatch.setattr(skill_module, "_run_precificacao", stage_pre)
-    monkeypatch.setattr(skill_module, "_run_indiretos", stage_indirect)
     monkeypatch.setattr(skill_module, "_run_consolidacao", stage_consolidation)
     monkeypatch.setattr(
         skill_module,
@@ -549,9 +545,6 @@ def test_p21_json_contract_rejects_caller_supplied_authoritative_ledgers(monkeyp
     def stage_pre(current, *_args):
         return SkillResult(current, [])
 
-    def stage_indirect(current, *_args):
-        return SkillResult(current, [])
-
     def stage_consolidation(current, inputs, *_args):
         result = _result()
         validations: list = []
@@ -560,7 +553,6 @@ def test_p21_json_contract_rejects_caller_supplied_authoritative_ledgers(monkeyp
         return SkillResult(current, validations)
 
     monkeypatch.setattr(skill_module, "_run_precificacao", stage_pre)
-    monkeypatch.setattr(skill_module, "_run_indiretos", stage_indirect)
     monkeypatch.setattr(skill_module, "_run_consolidacao", stage_consolidation)
 
     outcome = skill_module.run_resultado_financeiro(
@@ -594,9 +586,6 @@ def test_complete_inventory_scope_without_p19_financial_charges_still_validates_
     def stage_pre(current, *_args):
         return SkillResult(current, [])
 
-    def stage_indirect(current, *_args):
-        return SkillResult(current, [])
-
     def stage_consolidation(current, inputs, *_args):
         context = inputs["p21_pricing_evidence"]
         result = _result()
@@ -607,7 +596,6 @@ def test_complete_inventory_scope_without_p19_financial_charges_still_validates_
         return SkillResult(current, validations)
 
     monkeypatch.setattr(skill_module, "_run_precificacao", stage_pre)
-    monkeypatch.setattr(skill_module, "_run_indiretos", stage_indirect)
     monkeypatch.setattr(skill_module, "_run_consolidacao", stage_consolidation)
     monkeypatch.setattr(
         skill_module,
@@ -711,7 +699,6 @@ def _run_skill06_with(monkeypatch, evidence: dict[str, object] | None = None, **
         return SkillResult(current, validations)
 
     monkeypatch.setattr(skill_module, "_run_precificacao", lambda current, *_a: SkillResult(current, []))
-    monkeypatch.setattr(skill_module, "_run_indiretos", lambda current, *_a: SkillResult(current, []))
     monkeypatch.setattr(skill_module, "_run_consolidacao", stage_consolidation)
     monkeypatch.setattr(skill_module, "build_skill06_p17_reconciliation", lambda _c: {"status": "RECONCILED"})
     inputs: dict[str, object] = {

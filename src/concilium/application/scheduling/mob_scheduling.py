@@ -6,7 +6,7 @@ Inferência automática de janelas de mobilização baseado em:
 
 Outputs:
 - mob_windows: Datas de início e fim de cada fase (mobilizacao, operacao, desmobilizacao)
-- mob_costs: Distribuição de custos conforme driver (projeto vs mensal)
+- (the float MOB cost distribution was removed in #234, P23 N43)
 """
 
 from __future__ import annotations
@@ -113,75 +113,3 @@ def infer_mob_windows(
         "operacao": {"inicio": op_start, "fim": op_end},
         "desmobilizacao": {"inicio": demob_start, "fim": demob_end},
     }
-
-
-def calcular_custo_indireto_mob(
-    indiretos: list[dict[str, Any]],
-    mob_windows: dict[str, dict[str, date]],
-) -> dict[str, Any]:
-    """Distribui custos de MOB segundo driver (projeto vs mensal).
-
-    Args:
-        indiretos: Lista de dicts com tipo, fase, driver, custo_fixo_*
-        mob_windows: Output de infer_mob_windows()
-
-    Returns:
-        {
-            "mob": {
-                "mobilizacao": {"custo_total": float, "semana_inicio": str},
-                "operacao": {"custo_mensal": float, "duracao_meses": float, "total": float},
-                "desmobilizacao": {"custo_total": float, "semana_inicio": str}
-            },
-            "custo_mob_total": float
-        }
-    """
-    mob: dict[str, dict[str, Any]] = {}
-    resultado: dict[str, Any] = {"mob": mob, "custo_mob_total": 0.0}
-
-    for indireto in indiretos:
-        if indireto.get("tipo") != "MOB":
-            continue
-
-        fase = indireto.get("fase")  # "mobilizacao", "operacao", "desmobilizacao"
-        if fase not in mob_windows:
-            continue
-
-        driver = indireto.get("driver")
-        window = mob_windows[fase]
-
-        if driver == "projeto":
-            # Custo incorre na primeira semana da fase
-            custo_total = indireto.get("custo_fixo_total", 0.0)
-            mob[fase] = {
-                "custo_total": custo_total,
-                "semana_inicio": _iso_week_key(window["inicio"]),
-            }
-            resultado["custo_mob_total"] += custo_total
-
-        elif driver == "mensal":
-            # Distribuir ao longo da janela
-            custo_mensal = indireto.get("custo_fixo_mensal", 0.0)
-            duracao_dias = (window["fim"] - window["inicio"]).days + 1
-            duracao_meses = duracao_dias / 30.5  # Média mensal
-            total = custo_mensal * duracao_meses
-
-            mob[fase] = {
-                "custo_mensal": custo_mensal,
-                "duracao_meses": duracao_meses,
-                "duracao_dias": duracao_dias,
-                "total": total,
-            }
-            resultado["custo_mob_total"] += total
-
-    return resultado
-
-
-def get_mob_summary(mob_costs: dict[str, Any]) -> dict[str, float]:
-    """Extrai resumo de custos MOB por fase."""
-    summary = {}
-    for fase, dados in mob_costs.get("mob", {}).items():
-        if "custo_total" in dados:
-            summary[fase] = dados["custo_total"]
-        elif "total" in dados:
-            summary[fase] = dados["total"]
-    return summary

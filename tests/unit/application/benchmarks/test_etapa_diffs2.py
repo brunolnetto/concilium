@@ -277,103 +277,6 @@ class TestNormalizeRefPlanejamento:
         assert result == []
 
 
-class TestNormalizeRefIndiretos:
-    def test_non_dict_returns_empty(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_ref_indiretos
-
-        assert _normalize_ref_indiretos([]) == {}
-        assert _normalize_ref_indiretos("x") == {}
-
-    def test_direct_cat_keys_passthrough(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_ref_indiretos
-
-        data = {cat: {"custo_com_bdi": float(i * 100)} for i, cat in enumerate(("ADM", "TOP", "LAB", "QSMS", "MOB"))}
-        result = _normalize_ref_indiretos(data)
-        assert result == data
-
-    def test_raw_indiretos_list(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_ref_indiretos
-
-        data = {
-            "raw_indiretos": [{"categoria": "ADM", "custo_total": 500.0}, {"categoria": "TOP", "custo_total": 200.0}]
-        }
-        result = _normalize_ref_indiretos(data)
-        assert result["ADM"]["custo_com_bdi"] == 500.0
-        assert result["TOP"]["custo_com_bdi"] == 200.0
-
-    def test_raw_indiretos_com_bdi_list(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_ref_indiretos
-
-        data = {"raw_indiretos_com_bdi": [{"categoria": "LAB", "custo_com_bdi": 300.0}]}
-        result = _normalize_ref_indiretos(data)
-        assert result["LAB"]["custo_com_bdi"] == 300.0
-
-    def test_empty_dict_returns_zero_categories(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_ref_indiretos
-
-        result = _normalize_ref_indiretos({})
-        for cat in ("ADM", "TOP", "LAB", "QSMS", "MOB"):
-            assert result[cat]["custo_com_bdi"] == 0.0
-
-    def test_raw_indiretos_unknown_categoria_is_skipped(self):
-        """categoria fora do conjunto conhecido não deve ser adicionada a out."""
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_ref_indiretos
-
-        data = {"raw_indiretos": [{"categoria": "DESCONHECIDA", "custo_total": 999.0}]}
-        result = _normalize_ref_indiretos(data)
-        assert "DESCONHECIDA" not in result
-        for cat in ("ADM", "TOP", "LAB", "QSMS", "MOB"):
-            assert result[cat]["custo_com_bdi"] == 0.0
-
-
-class TestCompareIndiretos:
-    def test_no_discrepancy_when_equal(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import compare_indiretos_skill05
-
-        canonical = [{"categoria": "ADM", "custo_total": 1000.0}]
-        ref = {
-            "ADM": {"custo_com_bdi": 1000.0},
-            "TOP": {"custo_com_bdi": 0.0},
-            "LAB": {"custo_com_bdi": 0.0},
-            "QSMS": {"custo_com_bdi": 0.0},
-            "MOB": {"custo_com_bdi": 0.0},
-        }
-        result = compare_indiretos_skill05(canonical, ref)
-        assert result == []
-
-    def test_critica_when_can_zero_ref_positive(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import compare_indiretos_skill05
-
-        canonical = []
-        ref = {
-            "ADM": {"custo_com_bdi": 5000.0},
-            "TOP": {"custo_com_bdi": 0.0},
-            "LAB": {"custo_com_bdi": 0.0},
-            "QSMS": {"custo_com_bdi": 0.0},
-            "MOB": {"custo_com_bdi": 0.0},
-        }
-        result = compare_indiretos_skill05(canonical, ref)
-        adm = next(d for d in result if d["categoria"] == "ADM")
-        assert "CRÍT" in adm["severidade"] or adm["severidade"].startswith("CR")
-
-    def test_ref_val_zero_gives_zero_pct(self):
-        """When ref_val=0 and can_val≠0, pct_diff=0 (no division by zero)."""
-        from concilium.application.benchmarks.analysis.etapa_diffs import compare_indiretos_skill05
-
-        canonical = [{"categoria": "ADM", "custo_total": 1000.0}]
-        ref = {
-            "ADM": {"custo_com_bdi": 0.0},
-            "TOP": {"custo_com_bdi": 0.0},
-            "LAB": {"custo_com_bdi": 0.0},
-            "QSMS": {"custo_com_bdi": 0.0},
-            "MOB": {"custo_com_bdi": 0.0},
-        }
-        result = compare_indiretos_skill05(canonical, ref)
-        assert any(d["categoria"] == "ADM" for d in result)
-        adm = next(d for d in result if d["categoria"] == "ADM")
-        assert adm["pct_diff"] == 0.0
-
-
 class TestNormalizeReferencePayload:
     def test_non_dict_returns_empty(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_reference_payload
@@ -384,11 +287,12 @@ class TestNormalizeReferencePayload:
     def test_already_normalized_passthrough(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_reference_payload
 
-        data = {"equipes": [], "planejamento": [], "indiretos": {}, "resultado": {}}
+        data = {"equipes": [], "planejamento": [], "resultado": {}}
         result = _normalize_reference_payload(data)
         assert result == data
 
-    def test_agis_format_with_cat_keys(self):
+    def test_agis_format_derives_no_indirects(self):
+        """#234 (P23 N43): no float indirect stage, so the reference ADM..MOB keys are not compared."""
         from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_reference_payload
 
         data = {
@@ -397,48 +301,10 @@ class TestNormalizeReferencePayload:
             "resultado": {},
             "rcpsp_spec": {"deadline_weeks": 52},
             "ADM": {"custo_fixo_mensal_total": 100.0, "custo_fixo_total": 0.0},
-            "TOP": {"custo_fixo_mensal_total": 50.0, "custo_fixo_total": 0.0},
-            "LAB": {"custo_fixo_mensal_total": 0.0, "custo_fixo_total": 0.0},
-            "QSMS": {"custo_fixo_mensal_total": 0.0, "custo_fixo_total": 0.0},
-            "MOB": {"custo_fixo_mensal_total": 0.0, "custo_fixo_total": 0.0},
         }
         result = _normalize_reference_payload(data)
         assert "equipes" in result
-        assert "indiretos" in result
-        assert "ADM" in result["indiretos"]
-        assert result["indiretos"]["ADM"]["custo_com_bdi"] > 0
-
-    def test_agis_zero_deadline_weeks(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_reference_payload
-
-        data = {
-            "equipes_detalhadas": [],
-            "planejamento_detalhado": [],
-            "resultado": {},
-            "rcpsp_spec": {"deadline_weeks": 0},
-            "ADM": {"custo_fixo_mensal_total": 100.0, "custo_fixo_total": 0.0},
-            "TOP": {"custo_fixo_mensal_total": 0.0, "custo_fixo_total": 0.0},
-            "LAB": {"custo_fixo_mensal_total": 0.0, "custo_fixo_total": 0.0},
-            "QSMS": {"custo_fixo_mensal_total": 0.0, "custo_fixo_total": 0.0},
-            "MOB": {"custo_fixo_mensal_total": 0.0, "custo_fixo_total": 0.0},
-        }
-        result = _normalize_reference_payload(data)
-        # With 0 deadline_weeks, meses_estimados=0, monthly cost contributes nothing
-        assert result["indiretos"]["ADM"]["custo_com_bdi"] == 0.0
-
-    def test_missing_cat_keys_skips_indiretos_derivation(self):
-        """Payload sem os 5 campos de categoria não deve derivar indiretos (mantém {})."""
-        from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_reference_payload
-
-        data = {
-            "equipes_detalhadas": [],
-            "planejamento_detalhado": [],
-            "resultado": {},
-            "ADM": {"custo_fixo_mensal_total": 100.0},
-            # TOP, LAB, QSMS, MOB ausentes.
-        }
-        result = _normalize_reference_payload(data)
-        assert result["indiretos"] == {}
+        assert "indiretos" not in result
 
 
 class TestGenerateDiffsForBenchmark:

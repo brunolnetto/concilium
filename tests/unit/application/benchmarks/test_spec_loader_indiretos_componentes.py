@@ -981,14 +981,3 @@ class TestComponentesPropagados:
         assert lab.get("categoria") == "LAB"
         assert lab.get("equipamentos") is None
         assert lab.get("verbas") is None
-
-    def test_config_valida_como_indireto_categoria(self):
-        """O config produzido instancia IndirectoCategoria sem erro (caminho do skill)."""
-        from concilium.domain.models.canonical import IndirectoCategoria
-
-        spec = _load_spec(_ref_minimo_com_indiretos())
-        adm = _cat_cfg(spec, "ADM")
-        cat_obj = IndirectoCategoria(**adm)
-        assert cat_obj.equipamentos is not None
-        assert cat_obj.equipamentos.custo_fixo_mensal == pytest.approx(271_467.37, abs=0.01)
-        assert cat_obj.verbas.custo_fixo_mensal == pytest.approx(377_870.83, abs=0.01)

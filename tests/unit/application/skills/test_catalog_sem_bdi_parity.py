@@ -17,6 +17,7 @@ from tests.reference_formalism.catalog_sem_bdi_reference import (
     apply_override,
     catalog_item,
 )
+from tests.reference_formalism.indirect_stage_reference import DROPPED_CANONICAL_KEYS as N43_DROPPED_CANONICAL_KEYS
 
 ROOT = Path(__file__).resolve().parents[4]
 VECTORS = json.loads(
@@ -74,7 +75,8 @@ def test_persisted_canonical_read_without_indiretos_com_bdi(case: dict) -> None:
     raw["indiretos_com_bdi"] = [{"categoria": "ADM", "custo_sem_bdi": 1.0, "bdi_aplicado": 0.2, "custo_com_bdi": 1.2}]
     dumped = CanonicalModel.model_validate(raw).model_dump()
     kept = [k for k in case["case"]["keys"] if k in dumped]
-    assert kept == case["expected"]
+    # N43.1 extends N13.1: indiretos/indiretos_semanal are ignored on read too.
+    assert kept == [k for k in case["expected"] if k not in N43_DROPPED_CANONICAL_KEYS]
 
 
 @pytest.mark.parametrize("case", _cases("apply_override"), ids=lambda c: c["case_id"])

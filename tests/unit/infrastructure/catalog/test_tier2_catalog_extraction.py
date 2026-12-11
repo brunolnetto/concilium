@@ -435,7 +435,8 @@ class TestExtractEngineIterationReferences:
         out_file = out_dir / "iteracao_referencias_testslug.json"
         assert out_file.exists()
 
-    def test_indiretos_populated_from_canonical(self, tmp_path):
+    def test_legacy_indiretos_in_canonical_are_not_extracted(self, tmp_path):
+        """#234 (P23 N43): the float indirect stage is gone; its persisted rows are not references."""
         out_dir = tmp_path / "extracted2"
         report_path = self._build_repo(tmp_path, "TESTSLUG2", "Meu Projeto 2")
         result = extract_engine_iteration_references(
@@ -443,7 +444,7 @@ class TestExtractEngineIterationReferences:
             root=tmp_path,
             out_dir=out_dir,
         )
-        assert result["indiretos"]["ADM"]["total"] == 5000
+        assert "indiretos" not in result
 
 
 # ---------------------------------------------------------------------------

@@ -9,13 +9,12 @@ def test_decision_variables_roundtrip():
         dv1_crew_template={"ativ_1": "template_01"},
         dv2_num_equipes={"ativ_1": {"2026-06": 2}},
         dv3_start_offset={"ativ_1": 5},
-        dv4_indirect_policy="standard",
     )
 
     assert dv.dv1_crew_template["ativ_1"] == "template_01"
     assert dv.dv2_num_equipes["ativ_1"]["2026-06"] == 2
     assert dv.dv3_start_offset["ativ_1"] == 5
-    assert dv.dv4_indirect_policy == "standard"
+    assert "dv4_indirect_policy" not in dv.model_dump()  # #234 (P23 N43)
 
 
 def test_constraint_violation_defaults():
@@ -55,7 +54,7 @@ def test_canonical_model_has_decision_variables_field():
 
 def test_decision_variables_embedded_in_canonical():
     """CanonicalModel deve persitir DecisionVariables quando fornecido."""
-    dv = DecisionVariables(dv4_indirect_policy="lean")
+    dv = DecisionVariables(dv3_start_offset={"ativ_1": 2})
     can = CanonicalModel(
         meta=Meta(gerado_em=datetime.now(UTC), contexto_id="test"),
         projeto=Projeto(
@@ -73,4 +72,4 @@ def test_decision_variables_embedded_in_canonical():
         decision_variables=dv,
     )
     assert can.decision_variables is not None
-    assert can.decision_variables.dv4_indirect_policy == "lean"
+    assert can.decision_variables.dv3_start_offset == {"ativ_1": 2}

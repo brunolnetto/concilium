@@ -18,7 +18,6 @@ from concilium.domain.models.canonical import (
     EquipamentoEquipeDireta,
     EquipeDireta,
     FuncaoEquipeDireta,
-    Indireto,
     Meta,
     Planejamento,
     PrecoUnitarioCategoria,
@@ -255,19 +254,13 @@ class TestSkillConsolidar:
                 ),
             ),
         )
-        ind = Indireto(categoria="ADM", descricao="adm", custo_total=indiretos)
         return CanonicalModel(
             meta=meta,
             projeto=proj,
             eap=eap,
             equipes_diretas=[equipe],
             planejamento=[plan],
-            indiretos=[ind],
         )
-
-
-
-
 
 
 # ─────────────────────── Skills 02-05 ───────────────────────
@@ -276,7 +269,6 @@ from datetime import UTC, datetime
 
 from concilium.application.skills import run_cronograma, run_equipes_e_alocacao
 
-run_custos_indiretos = load_skill_stage("06-resultado-financeiro", "_indiretos", "run_custos_indiretos")
 run_precificacao_unitaria = load_skill_stage("06-resultado-financeiro", "_precificacao", "run_precificacao_unitaria")
 from concilium.domain.models.canonical import (
     Cronograma,
@@ -492,47 +484,6 @@ class TestSkillEquipesDiretasMobilizacaoOverride:
 
 
 class TestSkillPlanejamentoBDI:
-    def test_decomposicao_4_categorias(self, inputs_escopo_terraplenagem, config_root):
-        import json
-
-        catalogo = {
-            "cpus": json.loads((config_root / "catalogos" / "test" / "cpus.json").read_text())["cpus"],
-            "insumos": _load_catalogo_insumos(config_root),
-        }
-        perfil = json.loads((config_root / "perfis" / "mendeslobo.json").read_text())
-        inputs = {
-            **inputs_escopo_terraplenagem,
-            "contexto_id": "mendeslobo",
-            "snapshot_catalogo_id": "abc",
-            "snapshot_perfil_id": "def",
-        }
-        can = run_escopo_e_eap(None, inputs, catalogo).canonical
-        result = run_custos_indiretos(can, {}, catalogo, perfil)
-        assert not result.has_errors
-        for p in result.canonical.planejamento:
-            # Total = soma das 4 categorias
-            pu = p.preco_unitario
-            assert abs(pu.total - (pu.material + pu.diesel + pu.mao_obra + pu.equipamentos)) < 0.01
-
-    def test_preco_com_bdi_maior_que_sem(self, inputs_escopo_terraplenagem, config_root):
-        import json
-
-        catalogo = {
-            "cpus": json.loads((config_root / "catalogos" / "test" / "cpus.json").read_text())["cpus"],
-            "insumos": _load_catalogo_insumos(config_root),
-        }
-        perfil = json.loads((config_root / "perfis" / "mendeslobo.json").read_text())
-        inputs = {
-            **inputs_escopo_terraplenagem,
-            "contexto_id": "mendeslobo",
-            "snapshot_catalogo_id": "abc",
-            "snapshot_perfil_id": "def",
-        }
-        can = run_escopo_e_eap(None, inputs, catalogo).canonical
-        result = run_custos_indiretos(can, {}, catalogo, perfil)
-        for p in result.canonical.planejamento:
-            assert p.subtotal.com_bdi.total > p.subtotal.sem_bdi.total
-
     def test_val_pol_bdi_aviso_quando_fora_da_faixa(self, inputs_escopo_terraplenagem, config_root):
         import json
 
@@ -557,81 +508,6 @@ class TestSkillPlanejamentoBDI:
         )
         val = [v for v in result.validacoes if v.codigo == "VAL-POL-BDI"]
         assert val and val[0].status == "AVISO"
-
-
-class TestSkillIndiretos:
-    def _canonical_pronto_ate_equipes(self, inputs_escopo, config_root):
-        import json
-
-        catalogo = {
-            "cpus": json.loads((config_root / "catalogos" / "test" / "cpus.json").read_text())["cpus"],
-            "insumos": _load_catalogo_insumos(config_root),
-        }
-        perfil = json.loads((config_root / "perfis" / "mendeslobo.json").read_text())
-        inputs = {
-            **inputs_escopo,
-            "contexto_id": "mendeslobo",
-            "snapshot_catalogo_id": "abc",
-            "snapshot_perfil_id": "def",
-        }
-        can = run_escopo_e_eap(None, inputs, catalogo).canonical
-        prat = Praticabilidade(
-            fonte="mock",
-            limiar_inviabilidade_mm=10,
-            calculada_em=datetime.now(UTC),
-            percentual_produtivo_mensal={str(m).zfill(2): 0.85 for m in range(1, 13)},
-        )
-        can = can.model_copy(update={"praticabilidade": prat})
-        cron_inputs = {
-            "num_equipes_por_item": {
-                "eap-01": {
-                    "2026-06": 1,
-                    "2026-07": 1,
-                    "2026-08": 1,
-                    "2026-09": 1,
-                    "2026-10": 1,
-                    "2026-11": 1,
-                    "2026-12": 2,
-                },
-                "eap-02": {"2026-08": 1, "2026-09": 1, "2026-10": 1, "2026-11": 1, "2026-12": 2},
-                "eap-03": {"2026-11": 1, "2026-12": 1},
-            }
-        }
-        can = run_cronograma(can, cron_inputs, catalogo).canonical
-        can = run_equipes_e_alocacao(can, {}, catalogo).canonical
-        return can, perfil
-
-    def test_produz_5_categorias_agis(self, inputs_escopo_terraplenagem, config_root):
-        can, perfil = self._canonical_pronto_ate_equipes(inputs_escopo_terraplenagem, config_root)
-        result = run_custos_indiretos(can, {}, perfil=perfil)
-        categorias = {i.categoria for i in result.canonical.indiretos}
-        assert categorias == {"ADM", "TOP", "LAB", "QSMS", "MOB"}
-
-    def test_todos_custos_positivos(self, inputs_escopo_terraplenagem, config_root):
-        can, perfil = self._canonical_pronto_ate_equipes(inputs_escopo_terraplenagem, config_root)
-        result = run_custos_indiretos(can, {}, perfil=perfil)
-        for ind in result.canonical.indiretos:
-            assert ind.custo_total >= 0, f"{ind.categoria}: custo {ind.custo_total}"
-
-    def test_mob_com_dados_customizados(self, inputs_escopo_terraplenagem, config_root):
-        can, perfil = self._canonical_pronto_ate_equipes(inputs_escopo_terraplenagem, config_root)
-        dados_mob = {
-            "mobilizacoes": [
-                {
-                    "descricao": "Mob. equip.",
-                    "num_unidades": 3,
-                    "origem": "Goiânia",
-                    "destino": "Aracoiaba",
-                    "distancia_km": 2200,
-                    "custo_km": 12.50,
-                },
-            ],
-            "custo_pessoa_mes": 1850,
-        }
-        result = run_custos_indiretos(can, {"dados_mobilizacao": dados_mob}, perfil=perfil)
-        mob = next(i for i in result.canonical.indiretos if i.categoria == "MOB")
-        # 3 unidades × 2200km × 12.50 = 82500
-        assert any(abs(m.custo_total - 82500) < 1 for m in mob.mobilizacoes)
 
 
 # ────────────────────────────────────────────────────────────────────────────
@@ -759,7 +635,6 @@ def _canonical_com_resultado(margem_pct: float = 0.20) -> CanonicalModel:
         equipes_diretas=[_equipe_direta_01()],
         planejamento=[_planejamento_01()],
         cronograma=[_cronograma_01()],
-        indiretos=[],
         ponto_equilibrio=[],
     )
 
@@ -976,17 +851,13 @@ class TestConsolidarCoberturaBranches:
                 ),
             ),
         )
-        ind = Indireto(categoria="ADM", descricao="adm", custo_total=indiretos)
         return CanonicalModel(
             meta=meta,
             projeto=proj,
             eap=eap,
             equipes_diretas=[equipe],
             planejamento=[plan],
-            indiretos=[ind],
         )
-
-
 
 
     def test_precondicao_sem_equipes(self):
@@ -1275,7 +1146,7 @@ class TestCronogramaBranches:
 
 
 class TestPlanejamentoBDIBranches:
-    """Cobre branches adicionais em run_custos_indiretos."""
+    """Cobre branches adicionais da precificação."""
 
     def test_precondicao_eap_vazia(self, config_root):
         """Cobre branch 'EAP vazia' → erro precondicao em run_precificacao_unitaria."""
@@ -1306,96 +1177,3 @@ class TestPlanejamentoBDIBranches:
         assert result.has_errors
         assert any(v.codigo == "VAL-PLAN-PRECONDICAO" for v in result.validacoes)
 
-    def test_insumo_ausente_no_catalogo(self, inputs_escopo_terraplenagem, config_root):
-        """Cobre branch 'insumo não encontrado → erros_insumo.add + continue'."""
-        import json
-
-        catalogo_cpus = json.loads((config_root / "catalogos" / "test" / "cpus.json").read_text())["cpus"]
-        perfil = json.loads((config_root / "perfis" / "mendeslobo.json").read_text())
-        # Catálogo com insumos vazio → todos insumos ausentes
-        catalogo_vazio = {"cpus": catalogo_cpus, "insumos": []}
-        inputs = {
-            **inputs_escopo_terraplenagem,
-            "contexto_id": "mendeslobo",
-            "snapshot_catalogo_id": "abc",
-            "snapshot_perfil_id": "def",
-        }
-        can = run_escopo_e_eap(None, inputs, catalogo_vazio).canonical
-        result = run_custos_indiretos(can, {}, catalogo_vazio, perfil)
-        # Preços resultantes devem ser zero (nenhum insumo encontrado)
-        for p in result.canonical.planejamento:
-            assert p.preco_unitario.total == 0.0
-
-
-class TestIndiretosBranches:
-    """Cobre branches adicionais em run_custos_indiretos — categorias TOP, LAB, QSMS."""
-
-    def _canonical_com_equipes(self, inputs_escopo, config_root):
-        import json
-
-        catalogo = {
-            "cpus": json.loads((config_root / "catalogos" / "test" / "cpus.json").read_text())["cpus"],
-            "insumos": _load_catalogo_insumos(config_root),
-        }
-        perfil = json.loads((config_root / "perfis" / "mendeslobo.json").read_text())
-        inputs = {
-            **inputs_escopo,
-            "contexto_id": "mendeslobo",
-            "snapshot_catalogo_id": "abc",
-            "snapshot_perfil_id": "def",
-        }
-        can = run_escopo_e_eap(None, inputs, catalogo).canonical
-        prat = Praticabilidade(
-            fonte="mock",
-            limiar_inviabilidade_mm=10,
-            calculada_em=_dt.now(UTC),
-            percentual_produtivo_mensal={str(m).zfill(2): 0.85 for m in range(1, 13)},
-        )
-        can = can.model_copy(update={"praticabilidade": prat})
-        cron_inputs = {
-            "num_equipes_por_item": {
-                "eap-01": {
-                    "2026-06": 1,
-                    "2026-07": 1,
-                    "2026-08": 1,
-                    "2026-09": 1,
-                    "2026-10": 1,
-                    "2026-11": 1,
-                    "2026-12": 2,
-                },
-                "eap-02": {"2026-08": 1, "2026-09": 1, "2026-10": 1, "2026-11": 1, "2026-12": 2},
-                "eap-03": {"2026-11": 1, "2026-12": 1},
-            }
-        }
-        can = run_cronograma(can, cron_inputs, catalogo).canonical
-        can = run_equipes_e_alocacao(can, {}, catalogo).canonical
-        return can, perfil
-
-    def test_categorias_top_lab_qsms_individuais(self, inputs_escopo_terraplenagem, config_root):
-        """Cobre branches dos if categoria == 'TOP', 'LAB', 'QSMS' em _composicao_default."""
-        import sys
-
-        from concilium.application.skills import load_skill_stage
-
-        fn = load_skill_stage("06-resultado-financeiro", "_indiretos", "run_custos_indiretos")
-        mod = sys.modules[fn.__module__]
-        _composicao_default = mod._composicao_default_por_categoria
-
-        comp_top = _composicao_default("TOP")
-        assert "mao_de_obra" in comp_top
-
-        comp_lab = _composicao_default("LAB")
-        assert "verbas" in comp_lab
-
-        comp_qsms = _composicao_default("QSMS")
-        assert "verbas" in comp_qsms
-
-        comp_unknown = _composicao_default("OUTRO")
-        assert comp_unknown == {}
-
-    def test_mob_com_dados_padrao(self, inputs_escopo_terraplenagem, config_root):
-        """Cobre _custo_mob via run_custos_indiretos sem dados customizados (fallback padrão)."""
-        can, perfil = self._canonical_com_equipes(inputs_escopo_terraplenagem, config_root)
-        result = run_custos_indiretos(can, {}, perfil=perfil)
-        mob = next(i for i in result.canonical.indiretos if i.categoria == "MOB")
-        assert mob.custo_total >= 0

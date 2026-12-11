@@ -7,7 +7,7 @@ descricao = "Renderiza canônico final em planilha Excel auditável (.xlsm) e in
 
 [depends_on]
 skills = ["06-resultado-financeiro", "07-diagnostico-criticidade"]
-canonical_sections = ["resultado_reconciliado", "resultado", "planejamento", "equipes_diretas", "indiretos", "relatorio_criticidade", "relatorio_sensibilidade", "relatorio_intervencao"]
+canonical_sections = ["resultado_reconciliado", "resultado", "planejamento", "equipes_diretas", "relatorio_criticidade", "relatorio_sensibilidade", "relatorio_intervencao"]
 
 [produces]
 canonical_section = "relatorio_saida"

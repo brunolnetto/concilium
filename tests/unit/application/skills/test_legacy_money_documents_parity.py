@@ -105,16 +105,16 @@ def test_pdf_lifecycle_columns(case: dict) -> None:
 
 @pytest.mark.parametrize("case", _cases("ratio_policy"), ids=lambda c: c["case_id"])
 def test_ratio_policy(case: dict) -> None:
-    helpers = _package(
-        "_n36_skill06_helpers", SKILLS / "06-resultado-financeiro/_indiretos/_skill_helpers/__init__.py"
-    )
+    from concilium.application.skills import _load
+
+    _load("06-resultado-financeiro", "run_resultado_financeiro")
+    skill = sys.modules["_concilium_skillpkg_06_resultado_financeiro.skill"]
     spec = case["case"]
     perfil = {"razao_indireto_direto_alvo": {"min": 0.1, "max": 0.2}} if spec["declared"] else {}
     equipes = [SimpleNamespace(custo_total=1.0)] if spec["has_teams"] else []
-    validacoes: list = []
-    helpers._validate_razao_indireto_direto(
-        perfil, SimpleNamespace(equipes_diretas=equipes), [SimpleNamespace(custo_total=1e9)], validacoes
-    )
+    # N43: the check moved from the removed float indirect stage into Skill 06 itself.
+    item = skill._razao_indireto_direto_nao_avaliada(perfil, SimpleNamespace(equipes_diretas=equipes))
+    validacoes = [item] if item is not None else []
     got = [
         {"codigo": v.codigo, "status": v.status, "marker": "NOT_EVALUATED"}
         for v in validacoes

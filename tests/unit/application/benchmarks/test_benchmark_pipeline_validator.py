@@ -8,7 +8,6 @@ from pathlib import Path
 import pytest
 
 from src.concilium.application.benchmarks.analysis.pipeline_validator import (
-    _bet_build_indiretos,
     _bet_extract_resultado,
     _bet_sum_equipes_custo,
     _build_etapas_from_canonical,
@@ -234,43 +233,6 @@ class TestBetSumEquipesCusto:
 # ---------------------------------------------------------------------------
 
 
-class TestBetBuildIndiretos:
-    def test_empty_list(self):
-        total, por_cat = _bet_build_indiretos([])
-        assert total == 0.0
-        assert por_cat == {}
-
-    def test_skips_items_without_categoria(self):
-        indiretos = [{"custo_total": 100.0}]  # no categoria
-        total, por_cat = _bet_build_indiretos(indiretos)
-        assert total == 0.0
-        assert por_cat == {}
-
-    def test_aggregates_by_category(self):
-        indiretos = [
-            {"categoria": "A", "custo_total": 100.0},
-            {"categoria": "B", "custo_total": 50.0},
-            {"categoria": "A", "custo_total": 75.0},
-        ]
-        total, por_cat = _bet_build_indiretos(indiretos)
-        assert total == 225.0
-        assert por_cat == {"A": 175.0, "B": 50.0}
-
-    def test_correct_total(self):
-        indiretos = [
-            {"categoria": "X", "custo_total": 10.0},
-            {"categoria": "Y", "custo_total": 20.0},
-        ]
-        total, _ = _bet_build_indiretos(indiretos)
-        assert total == 30.0
-
-    def test_none_custo_total_treated_as_zero(self):
-        indiretos = [{"categoria": "A", "custo_total": None}]
-        total, por_cat = _bet_build_indiretos(indiretos)
-        assert total == 0.0
-        assert por_cat == {"A": 0.0}
-
-
 # ---------------------------------------------------------------------------
 # _bet_extract_resultado
 # ---------------------------------------------------------------------------
@@ -323,8 +285,7 @@ class TestBuildEtapasFromCanonical:
         etapas = _build_etapas_from_canonical({})
         assert etapas["03_equipes_e_alocacao"]["agregados"]["custo_direto_total_equipes"] == 0.0
         assert etapas["04_planejamento_bdi"]["itens_planejamento"] == 0
-        assert etapas["05_indiretos"]["total_sem_bdi"] == 0.0
-        assert etapas["05_indiretos"]["por_categoria"] == {}
+        assert "05_indiretos" not in etapas  # #234 (P23 N43): no float indirect stage
 
     def test_wires_all_helpers(self):
         canonical = {
@@ -353,8 +314,7 @@ class TestBuildEtapasFromCanonical:
         # #223 fatia C: catálogo só sem BDI.
         assert "subtotal_com_bdi_total" not in etapas["04_planejamento_bdi"]
         assert etapas["04_planejamento_bdi"]["itens_planejamento"] == 2
-        assert etapas["05_indiretos"]["total_sem_bdi"] == 400.0
-        assert "BDI" in etapas["05_indiretos"]["por_categoria"]
+        assert "05_indiretos" not in etapas
         assert etapas["06_consolidacao"]["resultado"]["financeiro_exato"] == "NAO_AVALIADO"
 
     def test_counts_planejamento_itens(self):
@@ -546,14 +506,13 @@ class TestVpiBuildOutput:
         ref_zerados = [{"item_id": "B"}]
         e3 = {"agregados": {"custo_direto_total_equipes": 1000.0}, "equipes": [{"item_id": "eq1"}]}
         e4 = {"subtotal_sem_bdi_total": 500.0, "subtotal_com_bdi_total": 600.0, "itens_planejamento": 2}
-        e5 = {"total_sem_bdi": 100.0, "por_categoria": {"BDI": 100.0}}
         e6 = _bet_extract_resultado(_exact_canonical_json())
         checkpoints = [{"checkpoint": "04→06", "status": "OK"}]
-        return ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e5, e6, checkpoints
+        return ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints
 
     def test_output_structure(self):
-        ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e5, e6, checkpoints = self._make_inputs()
-        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e5, e6, checkpoints)
+        ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints = self._make_inputs()
+        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints)
         assert out["projeto"] == "TEST"
         assert out["slug"] == "TST"
         assert out["analise_base_referencia"]["total_atividades"] == 2
@@ -563,22 +522,21 @@ class TestVpiBuildOutput:
         assert "B" in out["analise_base_referencia"]["atividades_zeradas_ids"]
 
     def test_pipeline_integrity_section(self):
-        ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e5, e6, checkpoints = self._make_inputs()
-        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e5, e6, checkpoints)
+        ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints = self._make_inputs()
+        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints)
         pi = out["integridade_pipeline_concilium"]
         assert pi["03_equipes"]["custo_direto_total"] == 1000.0
         assert pi["03_equipes"]["equipes_count"] == 1
         assert pi["04_planejamento"]["subtotal_sem_bdi_total"] == 500.0
-        assert pi["05_indiretos"]["total_sem_bdi"] == 100.0
-        assert "BDI" in pi["05_indiretos"]["categorias"]
+        assert "05_indiretos" not in pi
         assert pi["06_consolidacao"]["financeiro_exato"] == "AVALIADO"
         assert pi["06_consolidacao"]["catalogo_exato"] == "25"
         assert pi["06_consolidacao"]["custo_total_exato"] == "51/2"
         assert "margem_pct" not in pi["06_consolidacao"]
 
     def test_validacoes_fechamento_included(self):
-        ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e5, e6, checkpoints = self._make_inputs()
-        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e5, e6, checkpoints)
+        ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints = self._make_inputs()
+        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints)
         assert out["validacoes_fechamento"] == checkpoints
 
     def test_slug_fallback_from_meta(self):
@@ -587,10 +545,9 @@ class TestVpiBuildOutput:
         ref_planej, ref_com_dados, ref_zerados = [], [], []
         e3 = {"agregados": {}, "equipes": []}
         e4 = {"subtotal_sem_bdi_total": 0, "subtotal_com_bdi_total": 0, "itens_planejamento": 0}
-        e5 = {"total_sem_bdi": 0, "por_categoria": {}}
         e6 = {"venda": {}, "custo": {}, "margem_pct": None}
         checkpoints = []
-        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e5, e6, checkpoints)
+        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints)
         # ref has slug=None (not present), so falls to meta.slug
         assert out["slug"] == "META_SLUG"
 

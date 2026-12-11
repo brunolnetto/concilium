@@ -32,13 +32,11 @@ from .sheets.memorial._bdi_exato import render_memorial_bdi_exato
 from .sheets.operacional import (
     render_cronograma,
     render_diretos,
-    render_indiretos_ml,
     render_planejamento_ml,
 )
 from .sheets.recursos import (
     render_calendario_operacional,
     render_equipe,
-    render_equipe_indireto,
 )
 from .sheets.resultado import (
     render_bdi,
@@ -82,19 +80,15 @@ class ExcelRenderer:
         render_s_curve(self.wb, self.canonical)  # #231: curva S de custo exata (P23 N16)
         render_diretos(self.wb, self.canonical)
         render_diretos_res(self.wb, self.canonical)
-        indiretos_refs = render_indiretos_ml(self.wb, self.canonical)
-        render_indiretos_res(self.wb, self.canonical)
+        render_indiretos_res(self.wb, self.canonical)  # #234 (P23 N43): só KPIs do ledger exato
         planejamento_total_row = render_planejamento_ml(self.wb, self.canonical)
         render_cronograma(self.wb, self.canonical)
         render_cronograma_res(self.wb, self.canonical)
         render_equipe(self.wb, self.canonical)
-        for cat in ("QSMS", "TOP", "LAB", "ADM"):
-            render_equipe_indireto(self.wb, self.canonical, cat)
         render_equilibrio(self.wb, self.canonical)  # #257: ponto de equilíbrio exato (P23 N24)
         render_resultado_ml(
             self.wb,
             self.canonical,
-            indiretos_refs=indiretos_refs,
             planejamento_total_row=planejamento_total_row,
         )
         render_fluxo_caixa(self.wb, self.canonical)  # #231: fluxo de caixa exato (P23 N17)
@@ -118,12 +112,7 @@ class ExcelRenderer:
                 "DIRETOS.RES",
                 "DIRETOS.DET",
                 "INDIRETOS.RES",
-                "INDIRETOS.DET",
                 "EQUIPE.DIRETO",
-                "EQUIPE.INDIRETO.QSMS",
-                "EQUIPE.INDIRETO.TOP",
-                "EQUIPE.INDIRETO.LAB",
-                "EQUIPE.INDIRETO.ADM",
                 "MEMORIAL.CATALOGO",
                 "MEMORIAL.BDI",
                 "MEMORIAL.MAO_OBRA",

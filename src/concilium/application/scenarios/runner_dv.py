@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
 from concilium.application.scenarios.config import ScenarioConfig
 
@@ -34,25 +34,17 @@ class DVResult:
 def generate_dv_variations(
     base_decisions: DecisionVariables | None,
     dv2_options: list[dict[str, dict[str, int]]] | None = None,
-    dv4_options: list[Literal["lean", "standard", "robust"]] | None = None,
 ) -> list[ScenarioConfig]:
-    """Gera cenários variando APENAS no espaço DV1-DV4 (DEC-29).
+    """Gera cenários variando APENAS no espaço DV1-DV3 (DEC-29; DV4 removida em #234, P23 N43).
 
     Args:
         base_decisions: DecisionVariables de referência. Se None, usa defaults.
         dv2_options:    Lista de valores alternativos para dv2_num_equipes.
-        dv4_options:    Lista de valores alternativos para dv4_indirect_policy.
 
     Returns:
         Lista de ScenarioConfig onde cada config tem decision_variables preenchido.
     """
     from concilium.domain.models.project.decision_variables import DecisionVariables
-
-    _valid_policies = {"lean", "standard", "robust"}
-    if dv4_options:
-        invalid = set(dv4_options) - _valid_policies
-        if invalid:
-            raise ValueError(f"DEC-29: dv4_indirect_policy inválido: {invalid}. Permitidos: {_valid_policies}")
 
     base = base_decisions or DecisionVariables()
 
@@ -70,27 +62,11 @@ def generate_dv_variations(
             dv1_crew_template=base.dv1_crew_template,
             dv2_num_equipes=dv2,
             dv3_start_offset=base.dv3_start_offset,
-            dv4_indirect_policy=base.dv4_indirect_policy,
         )
         configs.append(
             ScenarioConfig(
                 nome=f"dv2_var_{i + 1}",
                 descricao=f"Variação DV2 #{i + 1}: {dv2}",
-                decision_variables=dv,
-            )
-        )
-
-    for policy in dv4_options or []:
-        dv = DecisionVariables(
-            dv1_crew_template=base.dv1_crew_template,
-            dv2_num_equipes=base.dv2_num_equipes,
-            dv3_start_offset=base.dv3_start_offset,
-            dv4_indirect_policy=policy,
-        )
-        configs.append(
-            ScenarioConfig(
-                nome=f"dv4_{policy}",
-                descricao=f"Política de indiretos: {policy}",
                 decision_variables=dv,
             )
         )
