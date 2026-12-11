@@ -185,8 +185,13 @@ class CanonicalModel(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _migrate_cronograma_list(cls, values: dict) -> dict:
-        """Backward-compat: convert old list[CronogramaItem] to new unified Cronograma."""
+    def _migrate_cronograma_list(cls, values: Any) -> Any:
+        """Backward-compat: convert old list[CronogramaItem] to new unified Cronograma.
+
+        Non-dict input passes through untouched so pydantic reports a
+        ``ValidationError`` instead of an ``AttributeError``."""
+        if not isinstance(values, dict):
+            return values
         cron = values.get("cronograma")
         if isinstance(cron, list):
             values["cronograma"] = _migrate_cron_list_to_cronograma(cron)
