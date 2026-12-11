@@ -71,53 +71,6 @@ def _v2_build_cronograma(spec: dict[str, Any], eap_by_id: dict[str, Any]) -> tup
     return atividades, cron_compacto
 
 
-def _v2_build_planejamento(spec: dict[str, Any], eap_by_id: dict[str, Any]) -> list:
-    """5. planejamento: flat v2 → subtotal aninhado v1."""
-    planejamento_detalhado = []
-    for item in spec.get("planejamento") or []:
-        item_id = item["item_id"]
-        eap_item = eap_by_id.get(item_id, {})
-        planejamento_detalhado.append(
-            {
-                "item_id": item_id,
-                "cpu_id": eap_item.get("cpu_id", ""),
-                "quantitativo": eap_item.get("quantitativo", 0.0),
-                "subtotal": {
-                    "sem_bdi": {"total": item.get("custo_sem_bdi", 0.0)},
-                    "com_bdi": {"total": item.get("custo_com_bdi", 0.0)},
-                },
-            }
-        )
-    return planejamento_detalhado
-
-
-def _v2_build_indiretos(spec: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """7. indiretos[] → indiretos_detalhamento (dict) + equipes_indiretas (lista).
-
-    driver "mensal"  → custo_fixo_mensal_total  (multiplicado por duração no pipeline)
-    driver "projeto" → custo_fixo_total          (custo único, ex: mobilização)
-    """
-    indiretos_detalhamento: dict[str, Any] = {}
-    equipes_indiretas: list[dict[str, Any]] = []
-    for ind in spec.get("indiretos") or []:
-        cat = ind["categoria"]
-        driver = ind.get("driver", "mensal")
-        if driver == "projeto":
-            indiretos_detalhamento[cat] = {"custo_fixo_total": ind.get("custo_fixo_total", 0.0)}
-        else:
-            indiretos_detalhamento[cat] = {"custo_fixo_mensal_total": ind.get("custo_fixo_mensal_total", 0.0)}
-        mao_obra = ind.get("mao_obra") or []
-        if mao_obra:
-            eq_ind: dict[str, Any] = {"id": f"INDIR-{cat}", "categoria": cat, "mao_obra": mao_obra}
-            # Auditoria AGIS 2026-06-11: a planilha decompõe indiretos em MO+EQUIP+VERBAS
-            # (indiretos.adm.txt). Propagar os totais mensais para BDI fiel por sub-categoria.
-            for campo in ("equipamentos_mensal_total", "verbas_mensal_total"):
-                if isinstance(ind.get(campo), (int, float)):
-                    eq_ind[campo] = float(ind[campo])
-            equipes_indiretas.append(eq_ind)
-    return indiretos_detalhamento, equipes_indiretas
-
-
 def _v2_build_eap_and_rcpsp(spec: dict[str, Any]) -> tuple[list, dict[str, Any], dict]:
     """2. eap direto + 3. rcpsp_spec (inalterado)."""
     eap = spec.get("eap") or []
@@ -154,9 +107,7 @@ def _unpack_v2_schema(ref: dict[str, Any]) -> dict[str, Any]:
         spec.eap                → ref["eap"]
         spec.rcpsp_spec         → ref["rcpsp_spec"]
         spec.cronograma[]       → ref["cronograma"]["atividades"] (+ quantitativo da eap)
-        spec.planejamento[]     → ref["planejamento_detalhado"] (subtotal aninhado)
-        spec.bdi                → ref["bdi"]
-        spec.indiretos[]        → ref["indiretos_detalhamento"] + ref["equipes_indiretas"]
+        (#234, P23 N51: spec.planejamento, spec.bdi e o dinheiro de spec.indiretos não são mapeados)
         spec.diretos            → ref["equipes_detalhadas"]
         spec.cenarios           → ref["cenarios"]
         resultado               → ref["resultado"]  (mantido no topo)
@@ -177,15 +128,6 @@ def _unpack_v2_schema(ref: dict[str, Any]) -> dict[str, Any]:
     out["cronograma"] = {"atividades": atividades}
     # Expõe a lista compacta direta para _norm_ref_build_rcpsp_activities
     out["cronograma_compacto"] = cron_compacto
-
-    out["planejamento_detalhado"] = _v2_build_planejamento(spec, eap_by_id)
-
-    # 6. bdi
-    out["bdi"] = spec.get("bdi") or {}
-
-    indiretos_detalhamento, equipes_indiretas = _v2_build_indiretos(spec)
-    out["indiretos_detalhamento"] = indiretos_detalhamento
-    out["equipes_indiretas"] = equipes_indiretas
 
     out.update(_v2_build_tail_fields(ref, spec))
 

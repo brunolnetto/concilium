@@ -7,9 +7,6 @@ from typing import TYPE_CHECKING, Any
 from concilium.infrastructure.catalog.catalog_loader import CatalogLoader
 
 from .._spec_loader_helpers_a import (
-    _ebr_apply_fallbacks,
-    _ebr_from_por_item,
-    _ebr_from_stats,
     _norm_ref_atividades_to_eap,
     _norm_ref_datas_block,
     _norm_ref_ensure_rcpsp_spec,
@@ -75,23 +72,6 @@ class _NormalizeMixin(_Base):
         if not (isinstance(itens_eap, list) and itens_eap):
             return []
         return _ea_normalize_itens_eap(itens_eap)
-
-
-    @staticmethod
-    def _extract_bdi_rates(ref: dict[str, Any]) -> dict[str, float]:
-        """Extrai BDI final por categoria em referências no formato extraído.
-
-        Fontes suportadas:
-        - ref["bdi"]["estatisticas_componentes"][<categoria>]["media"]
-        - ref["bdi"]["por_item"][*]["bdi"][<categoria>] (fallback)
-        """
-        bdi_ref = ref.get("bdi") or {}
-        stats = bdi_ref.get("estatisticas_componentes") or {}
-        mapped = _ebr_from_stats(stats)
-        if not mapped:
-            mapped = _ebr_from_por_item(bdi_ref)
-        _ebr_apply_fallbacks(mapped)
-        return mapped
 
 
     def _enrich_eap_with_cpu_ids(

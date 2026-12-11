@@ -19,8 +19,6 @@ from pathlib import Path
 import pytest
 
 _GOLDEN_REF = Path(__file__).parents[3] / "benchmarks/data/GOLDEN/referencia.json"
-_ABS_TOL = 0.0001  # 0.01% — invariantes algébricos
-_REG_TOL = 0.005  # 0.5%  — invariantes de regressão
 
 
 @pytest.fixture(scope="module")
@@ -36,18 +34,12 @@ def golden_ref() -> dict:
 
 
 class TestAlgebraicInvariants:
-    """Verifica Q×PU=subtotal e consistência do referencia.json sem rodar o pipeline."""
+    """Consistência física do referencia.json sem rodar o pipeline.
 
-    def test_snapshot_operational_margin_closes_against_price_and_cost(
-        self, golden_ref
-    ):
-        """A calibrated regression snapshot cannot disagree with its own P&L."""
-        expected = golden_ref["resultado"]
-        venda = expected["venda"]["total_custo_plus"]
-        custo = expected["custo"]["total"]
-        assert venda > 0
-        margem = (venda - custo) / venda
-        assert abs(expected["margem_pct"] - margem) <= 1e-10
+    #234 (P23 N51, D3): os invariantes de preço em float (Q×PU = subtotal, Σ componentes do PU,
+    margem do snapshot) saíram com o dinheiro do golden.
+    """
+
 
     def test_golden_ref_file_exists(self):
         assert _GOLDEN_REF.exists(), f"Golden reference não encontrada: {_GOLDEN_REF}"
@@ -57,29 +49,6 @@ class TestAlgebraicInvariants:
         assert "planejamento" in golden_ref
         assert "eap" in golden_ref
 
-    def test_pu_x_q_equals_subtotal_sem_bdi_for_each_item(self, golden_ref):
-        """Q × PU.total = subtotal_sem_bdi para cada item (invariante fundamental)."""
-        for item in golden_ref.get("planejamento", []):
-            item_id = item["item_id"]
-            q = float(item["quantitativo"])
-            pu_total = float(item["preco_unitario"]["total"])
-            subtotal = float(item["subtotal"]["sem_bdi"]["total"])
-            expected = round(q * pu_total, 2)
-            desvio = abs(expected - subtotal) / max(abs(subtotal), 1.0)
-            assert desvio <= _ABS_TOL, (
-                f"{item_id}: Q={q} × PU={pu_total} = {expected} ≠ subtotal_sem_bdi={subtotal} (desvio={desvio:.4%})"
-            )
-
-    def test_pu_components_sum_to_total(self, golden_ref):
-        """PU.material + PU.diesel + PU.mao_obra + PU.equipamentos = PU.total."""
-        for item in golden_ref.get("planejamento", []):
-            item_id = item["item_id"]
-            pu = item["preco_unitario"]
-            components = pu.get("material", 0) + pu.get("diesel", 0) + pu.get("mao_obra", 0) + pu.get("equipamentos", 0)
-            total = float(pu["total"])
-            assert abs(components - total) <= _ABS_TOL * max(total, 1), (
-                f"{item_id}: Σ componentes PU = {components} ≠ PU.total = {total}"
-            )
 
     def test_eap_and_planejamento_item_ids_match(self, golden_ref):
         """Cada item_id na EAP deve ter entrada correspondente no planejamento."""
@@ -95,12 +64,6 @@ class TestAlgebraicInvariants:
             assert p["quantitativo"] == eap_q[p["item_id"]], (
                 f"{p['item_id']}: Q_eap={eap_q[p['item_id']]} ≠ Q_planej={p['quantitativo']}"
             )
-
-    def test_sum_subtotal_sem_bdi_is_reasonable(self, golden_ref):
-        """Soma dos subtotais sem BDI deve ser > 0 e < 10 bilhões."""
-        total = sum(float(p["subtotal"]["sem_bdi"]["total"]) for p in golden_ref.get("planejamento", []))
-        assert total > 0, "Soma subtotais_sem_bdi deve ser > 0"
-        assert total < 10_000_000_000, "Soma subtotais_sem_bdi parece excessiva"
 
 
 # ─────────────────────────────────────────────────────────────────────────────

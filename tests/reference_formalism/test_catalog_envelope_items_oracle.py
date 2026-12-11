@@ -12,7 +12,7 @@ import pytest
 from tests.reference_formalism.catalog_envelope_items_reference import VERSION, evaluate
 
 PATH = Path(__file__).parent / "vectors" / "economic_catalog_envelope_items_v1.json"
-BLOB_PINNED = "bad2ad4b701a472a78dd3d2209aa43179f637314"
+BLOB_PINNED = "07e505a2c01135ee8c5743799717287c857213e1"
 
 
 def goldens() -> list[dict]:

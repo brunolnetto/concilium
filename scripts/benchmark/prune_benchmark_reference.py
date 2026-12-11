@@ -5,9 +5,9 @@ Keeps only fields required for deterministic benchmark execution:
 - project identity and date window
 - EAP item list (from cpus.itens_eap)
 - cronograma weeks/activities required for team sizing
-- BDI aggregate rates used by spec_loader
-- indirect cost blocks used by spec_loader
-- benchmark confrontation reference targets
+- benchmark confrontation reference targets (the four external totals)
+
+#234 (P23 N51, D3/D7): BDI rates and indirect costs in R$ are no longer kept.
 
 Usage:
     python scripts/prune_benchmark_reference.py AGIS
@@ -24,15 +24,6 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 BENCH_ROOT = ROOT / "benchmarks" / "data"
-
-
-def _pick_float(value: Any) -> float | None:
-    try:
-        if value is None:
-            return None
-        return float(value)
-    except Exception:
-        return None
 
 
 def _build_min_eap(ref: dict[str, Any], scheduled_item_ids: set[str] | None = None) -> dict[str, Any]:
@@ -58,8 +49,6 @@ def _build_min_eap(ref: dict[str, Any], scheduled_item_ids: set[str] | None = No
         }
         out.append({k: v for k, v in item.items() if v is not None})
     return {"itens_eap": out}
-
-
 
 
 def _build_min_cronograma(ref: dict[str, Any]) -> dict[str, Any] | None:
@@ -154,96 +143,11 @@ def _build_min_cronograma(ref: dict[str, Any]) -> dict[str, Any] | None:
     return out
 
 
-def _build_min_bdi(ref: dict[str, Any]) -> dict[str, Any] | None:
-    bdi = ref.get("bdi")
-    if not isinstance(bdi, dict):
-        return None
-
-    stats = bdi.get("estatisticas_componentes") if isinstance(bdi.get("estatisticas_componentes"), dict) else None
-    if stats:
-        out_stats: dict[str, dict[str, float]] = {}
-        for key in ("materiais", "material", "diesel", "mao_obra", "equipamentos", "servicos", "indireto"):
-            row = stats.get(key)
-            if isinstance(row, dict):
-                media = _pick_float(row.get("media"))
-                if media is not None:
-                    out_stats[key] = {"media": media}
-        if out_stats:
-            return {"estatisticas_componentes": out_stats}
-
-    por_item = bdi.get("por_item") if isinstance(bdi.get("por_item"), list) else []
-    sample = por_item[0] if por_item and isinstance(por_item[0], dict) else {}
-    bdi_item = sample.get("bdi") if isinstance(sample.get("bdi"), dict) else {}
-    if not bdi_item:
-        return None
-
-    # Build a synthetic stat block from first item for deterministic replay.
-    out_stats: dict[str, dict[str, float]] = {}
-    mapping = {
-        "material": "material",
-        "diesel": "diesel",
-        "mao_obra": "mao_obra",
-        "equipamentos": "equipamentos",
-        "servicos": "servicos",
-        "indireto": "indireto",
-    }
-    for src, dst in mapping.items():
-        value = _pick_float(bdi_item.get(src))
-        if value is not None:
-            out_stats[dst] = {"media": value}
-    if "material" in out_stats and "materiais" not in out_stats:
-        out_stats["materiais"] = {"media": out_stats["material"]["media"]}
-
-    return {"estatisticas_componentes": out_stats} if out_stats else None
-
-
-def _build_min_indiretos(ref: dict[str, Any]) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
-    detail = ref.get("indiretos_detalhamento")
-    if not isinstance(detail, dict):
-        detail = ref.get("indiretos_detalhados")
-
-    detalhe_out: dict[str, dict[str, float]] = {}
-    raw_rows: list[dict[str, Any]] = []
-
-    if isinstance(detail, dict):
-        for cat, row in detail.items():
-            if not isinstance(row, dict):
-                continue
-            mensal = _pick_float(row.get("custo_fixo_mensal_total") or row.get("mao_de_obra_mensal"))
-            total = _pick_float(row.get("custo_fixo_total") or row.get("custo_total"))
-            cat_key = str(cat).upper()
-
-            out_row: dict[str, float] = {}
-            if mensal is not None:
-                out_row["custo_fixo_mensal_total"] = mensal
-            if total is not None:
-                out_row["custo_fixo_total"] = total
-            if out_row:
-                detalhe_out[cat_key] = out_row
-
-            if total is not None:
-                raw_rows.append({"categoria": cat_key, "custo_total": total, "permanencia_meses": None})
-            elif mensal is not None:
-                raw_rows.append({"categoria": cat_key, "custo_total": mensal, "permanencia_meses": 1.0})
-
-    indiretos_out = {"raw_indiretos": raw_rows} if raw_rows else None
-    detalhe_out_final = detalhe_out if detalhe_out else None
-    return detalhe_out_final, indiretos_out
-
-
 def _build_min_resultado(ref: dict[str, Any]) -> dict[str, Any]:
     resultado = ref.get("resultado") if isinstance(ref.get("resultado"), dict) else {}
     confronto_ref = resultado.get("benchmark_confronto_referencia") if isinstance(resultado.get("benchmark_confronto_referencia"), dict) else {}
 
-    venda = ((resultado.get("canonical") or {}).get("venda") or {}) if isinstance(resultado.get("canonical"), dict) else {}
-    bdi_lucro = _pick_float(resultado.get("bdi_lucro_impostos"))
-    if bdi_lucro is None:
-        bdi_lucro = _pick_float(venda.get("bdi_lucro_impostos"))
-    if bdi_lucro is None:
-        bdi_lucro = 0.15
-
     return {
-        "bdi_lucro_impostos": bdi_lucro,
         "benchmark_confronto_referencia": {
             "custo_direto": confronto_ref.get("custo_direto"),
             "custo_indireto": confronto_ref.get("custo_indireto"),
@@ -272,16 +176,6 @@ def prune_reference(ref: dict[str, Any]) -> dict[str, Any]:
 
     if cron:
         out["cronograma"] = cron
-
-    bdi = _build_min_bdi(ref)
-    if bdi:
-        out["bdi"] = bdi
-
-    ind_det, ind_raw = _build_min_indiretos(ref)
-    if ind_det:
-        out["indiretos_detalhamento"] = ind_det
-    if ind_raw:
-        out["indiretos"] = ind_raw
 
     out["resultado"] = _build_min_resultado(ref)
 

@@ -3,31 +3,6 @@ from __future__ import annotations
 from concilium.application.benchmarks.inference import BenchmarkInferenceService
 
 
-def test_derives_reference_projection_with_itemized_direct_override() -> None:
-    """reference_projection é extraída corretamente — custo_direto vem da soma dos itens."""
-    ref = {
-        "planejamento_detalhado": [
-            {"subtotal": {"sem_bdi": {"total": 60.0}, "com_bdi": {"total": 80.0}}},
-            {"subtotal": {"sem_bdi": {"total": 40.0}, "com_bdi": {"total": 50.0}}},
-        ],
-        "resultado": {
-            "benchmark_confronto_referencia": {
-                "custo_direto": 95.0,
-                "custo_indireto": 30.0,
-                "custo_total": 125.0,
-                "preco_venda": 140.0,
-            }
-        },
-    }
-
-    pack = BenchmarkInferenceService.derive(ref)
-
-    assert pack.reference_projection is not None
-    assert pack.reference_projection["custo_direto"] == 100.0  # soma dos itens, não confronto
-    assert pack.reference_projection["custo_total"] == 130.0
-    assert pack.reference_projection["preco_venda"] == 140.0
-
-
 def test_nep030_bdi_indireto_efetivo_not_injected() -> None:
     """NEP-030: bdi_indireto_efetivo NÃO é mais injetado no skill-08.
 

@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib.util
 import os
 import sys
-from unittest.mock import MagicMock
 
 
 def _load_skill_module(skill_dir: str, module_name: str):
@@ -42,14 +41,6 @@ class TestSpecLoaderHelpersAMore:
         _norm_ref_atividades_to_eap(out)
         assert "eap" in out or isinstance(out, dict)
 
-    def test_ebr_from_stats(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_stats
-
-        stats = MagicMock()
-        stats.preco_venda_total = 1e6
-        stats.custo_direto_total = 7e5
-        result = _ebr_from_stats(stats)
-        assert isinstance(result, dict)
 
     def test_norm_ref_ensure_rcpsp_spec(self):
         from concilium.application.benchmarks.spec._spec_loader_helpers_a import _norm_ref_ensure_rcpsp_spec
@@ -57,8 +48,6 @@ class TestSpecLoaderHelpersAMore:
         out = {}
         _norm_ref_ensure_rcpsp_spec(out)
         assert isinstance(out, dict)
-
-
 
 
 # ─── _spec_loader_helpers_a ──────────────────────────────────────────────────
@@ -111,19 +100,6 @@ class TestSpecLoaderHelpers:
         # May return None or a generated id
         assert result is None or isinstance(result, dict)
 
-    def test_ebr_as_float(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_as_float
-
-        assert _ebr_as_float(1.5) == 1.5
-        assert _ebr_as_float("2.0") == 2.0
-        assert _ebr_as_float(None) is None
-        assert _ebr_as_float("invalid") is None
-
-    def test_ebr_apply_fallbacks(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_apply_fallbacks
-
-        mapped = {}
-        _ebr_apply_fallbacks(mapped)  # Should not raise
 
     def test_norm_ref_metas_confronto(self):
         from concilium.application.benchmarks.spec._spec_loader_helpers_a import _norm_ref_metas_confronto
@@ -141,9 +117,6 @@ class TestSpecLoaderHelpers:
         result = _norm_ref_parse_atividade_duration(atividade, weeks)
         assert isinstance(result, int)
         assert result > 0
-
-
-
 
 
 # ─── _spec_loader_helpers_a.py ────────────────────────────────────────────────
@@ -205,30 +178,6 @@ class TestSpecLoaderHelpersA:
         assert result is not None
         assert result["item_id"] == "A1"
 
-    def test_ebr_as_float(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_as_float
-
-        assert _ebr_as_float(1.5) == 1.5
-        assert _ebr_as_float("2.0") == 2.0
-        assert _ebr_as_float(None) is None
-        assert _ebr_as_float("abc") is None
-
-    def test_ebr_from_stats(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_stats
-
-        stats = MagicMock()
-        stats.custo_direto = 1000000.0
-        stats.custo_indireto = 200000.0
-        stats.preco_venda = 1500000.0
-        stats.margem_pct = 0.15
-        result = _ebr_from_stats(stats)
-        assert isinstance(result, dict)
-
-    def test_ebr_apply_fallbacks(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_apply_fallbacks
-
-        mapped: dict = {"custo_direto": 1000, "preco_venda": 1500}
-        _ebr_apply_fallbacks(mapped)  # should fill in missing keys from available
 
     def test_norm_ref_metas_confronto(self):
         from concilium.application.benchmarks.spec._spec_loader_helpers_a import _norm_ref_metas_confronto
@@ -280,38 +229,6 @@ class TestSpecLoaderHelpersA:
         result = _norm_ref_build_rcpsp_activities({}, [])
         assert result == []
 
-    def test_ebr_from_stats_dict_format(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_stats
-
-        stats = {"overhead_ac": {"media": 0.05}, "overhead_df": {"media": 0.01}}
-        result = _ebr_from_stats(stats)
-        assert isinstance(result, dict)
-
-    def test_ebr_from_por_item(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_por_item
-
-        bdi_ref = {"por_item": [{"bdi": {"overhead_ac": 0.05, "overhead_df": 0.01, "lucro": 0.08}}]}
-        result = _ebr_from_por_item(bdi_ref)
-        assert isinstance(result, dict)
-
-    def test_ebr_from_por_item_empty(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_por_item
-
-        assert _ebr_from_por_item({}) == {}
-
-    def test_ebr_apply_fallbacks_servicos_from_equipamentos(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_apply_fallbacks
-
-        mapped = {"equipamentos": 0.05}
-        _ebr_apply_fallbacks(mapped)
-        assert mapped.get("servicos") == 0.05
-
-    def test_ebr_apply_fallbacks_servicos_from_mao_obra(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_apply_fallbacks
-
-        mapped = {"mao_obra": 0.08}
-        _ebr_apply_fallbacks(mapped)
-        assert mapped.get("servicos") == 0.08
 
     def test_norm_ref_ensure_rcpsp_spec(self):
         from concilium.application.benchmarks.spec._spec_loader_helpers_a import _norm_ref_ensure_rcpsp_spec
@@ -319,8 +236,6 @@ class TestSpecLoaderHelpersA:
         out = {"data_inicio": "2026-W01", "data_termino": "2026-W10"}
         _norm_ref_ensure_rcpsp_spec(out)
         assert "rcpsp_spec" in out or True  # no crash
-
-
 
 
 # ─── Additional helpers_a edge case coverage ──────────────────────────────────
@@ -385,21 +300,6 @@ class TestSpecLoaderHelpersAExtra:
         result = _norm_ref_build_rcpsp_activities(out, ["W1"])
         assert result == []
 
-    def test_ebr_from_stats_raw_dict_no_media(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_stats
-
-        # raw is dict but has no "media" key -> rate is None -> not added (lines 236-238)
-        stats = {"materiais": {"min": 0.01, "max": 0.10}}  # no "media"
-        result = _ebr_from_stats(stats)
-        assert "material" not in result
-
-    def test_ebr_from_por_item_bdi_has_none_rate(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_por_item
-
-        # bdi_item dict but rate is None -> not included (line 254)
-        bdi_ref = {"por_item": [{"bdi": {"materiais": None}}]}
-        result = _ebr_from_por_item(bdi_ref)
-        assert "material" not in result
 
     def test_norm_ref_atividade_item_missing_cpu_id(self):
         from concilium.application.benchmarks.spec._spec_loader_helpers_a import _norm_ref_atividade_item
@@ -619,15 +519,6 @@ class TestSpecLoaderHelpersAExtra:
         result = _norm_ref_build_default_rcpsp_spec(out, {})
         assert result["resource_pool"] == {"mao_obra": 9}
 
-    def test_ebr_from_por_item_extracts_valid_rate(self):
-        """Covers the `if rate is not None:` true branch (line 259-260) in
-        _ebr_from_por_item, mapping a bdi rate through _EBR_KEY_MAP."""
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_por_item
-
-        bdi_ref = {"por_item": [{"bdi": {"mao_obra": 0.15, "diesel": 0.05}}]}
-        result = _ebr_from_por_item(bdi_ref)
-        assert result["mao_obra"] == 0.15
-        assert result["diesel"] == 0.05
 
     def test_norm_ref_build_default_restricao_equipes_path(self):
         from concilium.application.benchmarks.spec._spec_loader_helpers_a import _norm_ref_build_default_rcpsp_spec
@@ -671,41 +562,4 @@ class TestSpecLoaderHelpersAExtra:
         _norm_ref_ensure_rcpsp_spec(out)
         assert out["rcpsp_spec"]["deadline_weeks"] == 8
 
-    def test_ebr_from_stats_non_dict_returns_empty(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_stats
-
-        # stats is not a dict -> {} (line 236-238 first condition)
-        assert _ebr_from_stats("not-a-dict") == {}
-        assert _ebr_from_stats(None) == {}
-        assert _ebr_from_stats([1, 2]) == {}
-
-    def test_ebr_from_stats_raw_not_dict_skipped(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_stats
-
-        # raw is not a dict (e.g. float) -> skipped (line 236-238 inside loop)
-        stats = {"materiais": 0.05}  # not a dict, just a float -> no media key
-        result = _ebr_from_stats(stats)
-        assert "material" not in result
-
-    def test_ebr_from_por_item_not_list(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_por_item
-
-        # por_item is not a list -> {} (lines 244-245)
-        result = _ebr_from_por_item({"por_item": "not-a-list"})
-        assert result == {}
-
-    def test_ebr_from_por_item_bdi_not_dict(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_from_por_item
-
-        # bdi_item not a dict -> {} (lines 248-249)
-        result = _ebr_from_por_item({"por_item": [{"bdi": "invalid"}]})
-        assert result == {}
-
-    def test_ebr_apply_fallbacks_no_servicos_no_equipamentos_uses_mao_obra(self):
-        from concilium.application.benchmarks.spec._spec_loader_helpers_a import _ebr_apply_fallbacks
-
-        # no servicos, no equipamentos -> falls to mao_obra branch (line 262-263)
-        mapped = {"mao_obra": 0.12}
-        _ebr_apply_fallbacks(mapped)
-        assert mapped["servicos"] == 0.12
 

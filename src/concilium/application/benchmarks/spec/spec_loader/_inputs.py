@@ -1,10 +1,8 @@
-"""BenchmarkSpecLoader — construção de inputs de escopo e indiretos."""
+"""BenchmarkSpecLoader — construção de inputs de escopo."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
-
-from .._spec_loader_helpers_b import _bii_build_detalhe_por_cat, _bii_build_entry, _bii_scale_categories
 
 if TYPE_CHECKING:
     from ._host_protocol import BenchmarkSpecLoaderHost as _Base
@@ -37,20 +35,3 @@ class _InputsMixin(_Base):
             "data_termino": data_fim,
             "eap": [item for item in eap if item.get("cpu_id")],
         }
-
-    @staticmethod
-    def _build_inputs_indiretos(
-        ind_ref: dict[str, Any],
-        weeks: list[str],
-        referencia_indireto_total: float | None,
-        equipes_indiretas: list[dict[str, Any]] | None = None,
-    ) -> dict[str, Any]:
-        if not ind_ref:
-            return {}
-        detalhe_por_cat = _bii_build_detalhe_por_cat(equipes_indiretas or [])
-        permanencia_meses = len(weeks) / 4.34
-        categorias_config = [_bii_build_entry(cat, data, detalhe_por_cat) for cat, data in ind_ref.items() if data]
-        if not categorias_config:
-            return {}
-        _bii_scale_categories(categorias_config, referencia_indireto_total, permanencia_meses)
-        return {"categorias_config": categorias_config}

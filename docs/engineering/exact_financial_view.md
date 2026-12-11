@@ -761,3 +761,19 @@ Os leitores de benchmark (detalhamento direto, diffs, integridade, consolidaçã
 Ele não é mais derivado de `decomposicao_equip.custo_diesel_h / preco_diesel`, e `VAL-EQUIP-COMB-04` saiu. Sem declaração, o consumo fica nulo (não avaliado), com o aviso `VAL-EQUIP-COMB-03`, e o diesel físico desse equipamento é zero litro.
 
 **P_canonico.** Saiu o diagnóstico da Skill 04 (NEP-029 D2), que calculava `custo_hora_equipe / PU_sbdi` em float. Com ele saíram `VAL-PROD-CANONICO`, `VAL-PROD-INCONSISTENCIA` e o input `taxa_encargos_mo`. O catálogo é imutável (N27), e o cronograma já usava o `valor_horario` declarado.
+
+### W5 #234 — N51: referências de benchmark sem dinheiro em float
+
+Os `benchmarks/data/*/referencia.json` ficaram físicos (decisão D3). Saíram:
+- as taxas de BDI;
+- os salários e custos dos indiretos;
+- o preço unitário e os subtotais do planejamento;
+- o snapshot venda/custo/margem do GOLDEN e as suas derivações.
+
+Ficam os quatro totais do orçamento externo em `resultado.benchmark_confronto_referencia` (decisão D7). O gate do benchmark (#221) compara esses totais com a visão exata.
+
+O loader não injeta mais `tabela_bdi`, `bdi_lucro_impostos` nem `categorias_config` na Skill 06, que já os ignorava. A projeção de referência vem só dos totais.
+
+As análises de benchmark não comparam contra referência ausente:
+- o confronto de etapas pula o campo sem valor;
+- a pergunta Q3 da auditoria é `NAO_AVALIADO`.

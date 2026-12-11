@@ -7,7 +7,6 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .._spec_loader_helpers_b import _bs_lfd_build_bdi_section, _lfd_parse_raw_row
 from ._project_spec import ProjectSpec
 
 if TYPE_CHECKING:
@@ -65,33 +64,6 @@ class _ResolveMixin(_Base):
         except Exception:
             pass
         return ctx_version, perfil_id, perfil_version
-
-
-    def _lfd_build_bdi_section(self, extra_inputs: dict, ref: dict[str, Any], bdi_ref: dict) -> dict:
-        return _bs_lfd_build_bdi_section(self, extra_inputs, ref, bdi_ref)
-
-
-    def _lfd_build_ind_ref(self, ref: dict[str, Any], weeks: list) -> dict:
-        """Converts raw_indiretos list to ind_ref dict when indiretos_detalhamento absent."""
-        ind_ref = ref.get("indiretos_detalhamento", {})
-        if ind_ref:
-            return ind_ref
-        indiretos_block = ref.get("indiretos") or {}
-        raw_indiretos = indiretos_block.get("raw_indiretos") if isinstance(indiretos_block, dict) else None
-        if not isinstance(raw_indiretos, list):
-            return {}
-        converted: dict = {}
-        fallback_meses = max(len(weeks) / 4.34, 1.0)
-        for row in raw_indiretos:
-            parsed = _lfd_parse_raw_row(row, fallback_meses)
-            if parsed is None:
-                continue
-            cat, custo_total, permanencia = parsed
-            if cat == "MOB":
-                converted[cat] = {"custo_fixo_total": round(custo_total, 2)}
-            else:
-                converted[cat] = {"custo_fixo_mensal_total": round(custo_total / permanencia, 2)}
-        return converted
 
 
     def _lfd_resolve_projeto_nome(self, ref: dict[str, Any], projeto_block: dict, path: Path) -> str:

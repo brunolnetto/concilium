@@ -985,23 +985,6 @@ class TestPrepareInputs:
 
         assert result["04-cronograma"] == {"duration_weeks": 4}
 
-    def test_inputs_indiretos_merged_into_resultado(self):
-        runner = AlgorithmComparisonRunner(Path("/tmp/cfg"), Path("/tmp/prj"))
-        spec = SimpleNamespace(
-            contexto_id="CTX-1",
-            inputs_escopo=None,
-            inputs_01A=None,
-            inputs_cronograma=None,
-            inputs_indiretos={"taxa": 0.1},
-            extra_inputs={},
-        )
-        mock_mod, mock_svc = self._make_mock_svc()
-
-        with patch("importlib.import_module", return_value=mock_mod):
-            result = runner._prepare_inputs(spec, None, {})
-
-        assert "06-resultado-financeiro" in result
-        assert result["06-resultado-financeiro"]["taxa"] == 0.1
 
     def test_extra_inputs_merged(self):
         runner = AlgorithmComparisonRunner(Path("/tmp/cfg"), Path("/tmp/prj"))

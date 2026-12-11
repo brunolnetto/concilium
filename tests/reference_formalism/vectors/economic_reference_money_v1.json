@@ -1,0 +1,533 @@
+{
+  "protocol": "formalism-reference-money/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "07e505a2c01135ee8c5743799717287c857213e1",
+    "clauses": [
+      "N51",
+      "N51.1",
+      "N51.2",
+      "N51.3",
+      "N51.4",
+      "N51.5"
+    ],
+    "scope": "benchmark references without float money; external totals kept (D7); reference projection; missing reference never zero",
+    "rounding": "none: values are passed through"
+  },
+  "vectors": [
+    {
+      "case_id": "v2_reference_keeps_totals_and_physics",
+      "hand_check": "v2 record: BDI table gone; ADM keeps category, driver and staff (code, role, count, contract), loses monthly totals and salaries; MOB keeps route, distances and quantities, loses cost per km/person, subtotals and unit prices; the four totals stay (D7).",
+      "case": {
+        "kind": "strip",
+        "reference": {
+          "slug": "X",
+          "meta": {
+            "projeto": "X",
+            "data_inicio": "2026-01-05",
+            "data_termino": "2026-06-28",
+            "regime_trabalho": {
+              "horas_dia": 8,
+              "dias_semana": 5
+            }
+          },
+          "spec": {
+            "eap": [
+              {
+                "item_id": "1.1",
+                "cpu_id": "CPU-1",
+                "quantitativo": 1200.0
+              }
+            ],
+            "bdi": {
+              "mao_obra": {
+                "ac": 0.04,
+                "df": 0.01,
+                "r": 0.01,
+                "cr": 0.0,
+                "lucro": 0.1,
+                "ir": 0.0274
+              },
+              "bdi_lucro_impostos": 0.18
+            },
+            "indiretos": [
+              {
+                "categoria": "ADM",
+                "driver": "mensal",
+                "custo_fixo_mensal_total": 415101.27,
+                "equipamentos_mensal_total": 271467.37,
+                "verbas_mensal_total": 377870.83,
+                "mao_obra": [
+                  {
+                    "codigo": "ENG-01",
+                    "funcao": "Engenheiro",
+                    "quantidade": 2,
+                    "tipo_contratacao": "CLT",
+                    "salario_base": 18000.0,
+                    "custo_unitario": 31986.0
+                  }
+                ]
+              },
+              {
+                "categoria": "MOB",
+                "driver": "projeto",
+                "custo_fixo_total": 250000.0,
+                "detalhamento": {
+                  "rota": {
+                    "origem": "A",
+                    "destino": "B",
+                    "distancia_km": 320
+                  },
+                  "equipamentos": {
+                    "quantidade_mob": 4,
+                    "distancia_km": 320,
+                    "custo_km": 12.5,
+                    "subtotal": 16000.0
+                  },
+                  "pessoal": {
+                    "quantidade_pessoas": 12,
+                    "custo_por_pessoa": 1500.0,
+                    "subtotal": 18000.0
+                  },
+                  "verbas": {
+                    "itens": [
+                      {
+                        "descricao": "Alojamento",
+                        "quantidade": 3,
+                        "unidade": "mes",
+                        "preco_unitario": 20000.0,
+                        "subtotal": 60000.0
+                      }
+                    ],
+                    "subtotal": 60000.0
+                  }
+                }
+              }
+            ]
+          },
+          "resultado": {
+            "benchmark_confronto_referencia": {
+              "custo_direto": 2947287.54,
+              "custo_indireto": 1813470.08,
+              "custo_total": 4760757.62,
+              "preco_venda": 6299957.17
+            }
+          }
+        }
+      },
+      "expected": {
+        "slug": "X",
+        "meta": {
+          "projeto": "X",
+          "data_inicio": "2026-01-05",
+          "data_termino": "2026-06-28",
+          "regime_trabalho": {
+            "horas_dia": 8,
+            "dias_semana": 5
+          }
+        },
+        "spec": {
+          "eap": [
+            {
+              "item_id": "1.1",
+              "cpu_id": "CPU-1",
+              "quantitativo": 1200.0
+            }
+          ],
+          "indiretos": [
+            {
+              "categoria": "ADM",
+              "driver": "mensal",
+              "mao_obra": [
+                {
+                  "codigo": "ENG-01",
+                  "funcao": "Engenheiro",
+                  "quantidade": 2,
+                  "tipo_contratacao": "CLT"
+                }
+              ]
+            },
+            {
+              "categoria": "MOB",
+              "driver": "projeto",
+              "detalhamento": {
+                "rota": {
+                  "origem": "A",
+                  "destino": "B",
+                  "distancia_km": 320
+                },
+                "equipamentos": {
+                  "quantidade_mob": 4,
+                  "distancia_km": 320
+                },
+                "pessoal": {
+                  "quantidade_pessoas": 12
+                },
+                "verbas": {
+                  "itens": [
+                    {
+                      "descricao": "Alojamento",
+                      "quantidade": 3,
+                      "unidade": "mes"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "resultado": {
+          "benchmark_confronto_referencia": {
+            "custo_direto": 2947287.54,
+            "custo_indireto": 1813470.08,
+            "custo_total": 4760757.62,
+            "preco_venda": 6299957.17
+          }
+        }
+      }
+    },
+    {
+      "case_id": "golden_reference_is_physical",
+      "hand_check": "GOLDEN-like v1 record: planning keeps item, CPU and quantity; indirects keep only the category; resultado keeps only makespan_weeks; the price clarification, numeric derivation and invariant sections of the audit go.",
+      "case": {
+        "kind": "strip",
+        "reference": {
+          "$comment": "golden",
+          "$golden_audit": {
+            "versao": "1.3.0",
+            "proposito": "p",
+            "clarificacao_precos": {
+              "total_sem_bdi": "1"
+            },
+            "derivacao_numerica": {
+              "soma_catalog": "2"
+            },
+            "invariantes": {
+              "1_PU_check": "3"
+            }
+          },
+          "projeto": {
+            "id": "GOLDEN",
+            "nome": "G"
+          },
+          "eap": [
+            {
+              "item_id": "eap-01",
+              "cpu_id": "CPU-1",
+              "quantitativo": 1000
+            }
+          ],
+          "planejamento": [
+            {
+              "item_id": "eap-01",
+              "cpu_id": "CPU-1",
+              "quantitativo": 1000,
+              "preco_unitario": {
+                "total": 7.3,
+                "diesel": 1.1
+              },
+              "subtotal": {
+                "sem_bdi": {
+                  "total": 7300.0
+                },
+                "com_bdi": {
+                  "total": 8760.0
+                }
+              }
+            }
+          ],
+          "indiretos": [
+            {
+              "categoria": "ADM",
+              "custo_total": 12000.0
+            }
+          ],
+          "resultado": {
+            "venda": {
+              "total_sem_bdi": 1.0,
+              "total_com_bdi": 2.0
+            },
+            "custo": {
+              "total": 3.0
+            },
+            "margem_pct": 0.15,
+            "status_margem": "AMARELO",
+            "makespan_weeks": 8,
+            "$nota": "n"
+          }
+        }
+      },
+      "expected": {
+        "$comment": "golden",
+        "$golden_audit": {
+          "versao": "1.3.0",
+          "proposito": "p"
+        },
+        "projeto": {
+          "id": "GOLDEN",
+          "nome": "G"
+        },
+        "eap": [
+          {
+            "item_id": "eap-01",
+            "cpu_id": "CPU-1",
+            "quantitativo": 1000
+          }
+        ],
+        "planejamento": [
+          {
+            "item_id": "eap-01",
+            "cpu_id": "CPU-1",
+            "quantitativo": 1000
+          }
+        ],
+        "indiretos": [
+          {
+            "categoria": "ADM"
+          }
+        ],
+        "resultado": {
+          "makespan_weeks": 8
+        }
+      }
+    },
+    {
+      "case_id": "projection_from_totals",
+      "hand_check": "the projection is exactly the four totals (INF-BENCH-102).",
+      "case": {
+        "kind": "projection",
+        "reference": {
+          "slug": "X",
+          "meta": {
+            "projeto": "X",
+            "data_inicio": "2026-01-05",
+            "data_termino": "2026-06-28",
+            "regime_trabalho": {
+              "horas_dia": 8,
+              "dias_semana": 5
+            }
+          },
+          "spec": {
+            "eap": [
+              {
+                "item_id": "1.1",
+                "cpu_id": "CPU-1",
+                "quantitativo": 1200.0
+              }
+            ],
+            "bdi": {
+              "mao_obra": {
+                "ac": 0.04,
+                "df": 0.01,
+                "r": 0.01,
+                "cr": 0.0,
+                "lucro": 0.1,
+                "ir": 0.0274
+              },
+              "bdi_lucro_impostos": 0.18
+            },
+            "indiretos": [
+              {
+                "categoria": "ADM",
+                "driver": "mensal",
+                "custo_fixo_mensal_total": 415101.27,
+                "equipamentos_mensal_total": 271467.37,
+                "verbas_mensal_total": 377870.83,
+                "mao_obra": [
+                  {
+                    "codigo": "ENG-01",
+                    "funcao": "Engenheiro",
+                    "quantidade": 2,
+                    "tipo_contratacao": "CLT",
+                    "salario_base": 18000.0,
+                    "custo_unitario": 31986.0
+                  }
+                ]
+              },
+              {
+                "categoria": "MOB",
+                "driver": "projeto",
+                "custo_fixo_total": 250000.0,
+                "detalhamento": {
+                  "rota": {
+                    "origem": "A",
+                    "destino": "B",
+                    "distancia_km": 320
+                  },
+                  "equipamentos": {
+                    "quantidade_mob": 4,
+                    "distancia_km": 320,
+                    "custo_km": 12.5,
+                    "subtotal": 16000.0
+                  },
+                  "pessoal": {
+                    "quantidade_pessoas": 12,
+                    "custo_por_pessoa": 1500.0,
+                    "subtotal": 18000.0
+                  },
+                  "verbas": {
+                    "itens": [
+                      {
+                        "descricao": "Alojamento",
+                        "quantidade": 3,
+                        "unidade": "mes",
+                        "preco_unitario": 20000.0,
+                        "subtotal": 60000.0
+                      }
+                    ],
+                    "subtotal": 60000.0
+                  }
+                }
+              }
+            ]
+          },
+          "resultado": {
+            "benchmark_confronto_referencia": {
+              "custo_direto": 2947287.54,
+              "custo_indireto": 1813470.08,
+              "custo_total": 4760757.62,
+              "preco_venda": 6299957.17
+            }
+          }
+        }
+      },
+      "expected": {
+        "custo_direto": 2947287.54,
+        "custo_indireto": 1813470.08,
+        "custo_total": 4760757.62,
+        "preco_venda": 6299957.17
+      }
+    },
+    {
+      "case_id": "no_totals_no_projection",
+      "hand_check": "without benchmark_confronto_referencia there is no projection, even with a legacy money snapshot.",
+      "case": {
+        "kind": "projection",
+        "reference": {
+          "$comment": "golden",
+          "$golden_audit": {
+            "versao": "1.3.0",
+            "proposito": "p",
+            "clarificacao_precos": {
+              "total_sem_bdi": "1"
+            },
+            "derivacao_numerica": {
+              "soma_catalog": "2"
+            },
+            "invariantes": {
+              "1_PU_check": "3"
+            }
+          },
+          "projeto": {
+            "id": "GOLDEN",
+            "nome": "G"
+          },
+          "eap": [
+            {
+              "item_id": "eap-01",
+              "cpu_id": "CPU-1",
+              "quantitativo": 1000
+            }
+          ],
+          "planejamento": [
+            {
+              "item_id": "eap-01",
+              "cpu_id": "CPU-1",
+              "quantitativo": 1000,
+              "preco_unitario": {
+                "total": 7.3,
+                "diesel": 1.1
+              },
+              "subtotal": {
+                "sem_bdi": {
+                  "total": 7300.0
+                },
+                "com_bdi": {
+                  "total": 8760.0
+                }
+              }
+            }
+          ],
+          "indiretos": [
+            {
+              "categoria": "ADM",
+              "custo_total": 12000.0
+            }
+          ],
+          "resultado": {
+            "venda": {
+              "total_sem_bdi": 1.0,
+              "total_com_bdi": 2.0
+            },
+            "custo": {
+              "total": 3.0
+            },
+            "margem_pct": 0.15,
+            "status_margem": "AMARELO",
+            "makespan_weeks": 8,
+            "$nota": "n"
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "case_id": "pairs_from_totals",
+      "hand_check": "price and total cost pairs come from preco_venda and custo_total.",
+      "case": {
+        "kind": "resultado_pairs",
+        "resultado": {
+          "benchmark_confronto_referencia": {
+            "custo_direto": 2947287.54,
+            "custo_indireto": 1813470.08,
+            "custo_total": 4760757.62,
+            "preco_venda": 6299957.17
+          }
+        }
+      },
+      "expected": [
+        [
+          "venda",
+          6299957.17
+        ],
+        [
+          "custo",
+          4760757.62
+        ]
+      ]
+    },
+    {
+      "case_id": "missing_reference_is_none",
+      "hand_check": "no totals: both reference values are None, never 0 (N51.4).",
+      "case": {
+        "kind": "resultado_pairs",
+        "resultado": {
+          "makespan_weeks": 8
+        }
+      },
+      "expected": [
+        [
+          "venda",
+          null
+        ],
+        [
+          "custo",
+          null
+        ]
+      ]
+    },
+    {
+      "case_id": "reference_not_object",
+      "hand_check": "a reference must be a JSON object.",
+      "case": {
+        "kind": "strip",
+        "reference": [
+          "not",
+          "an",
+          "object"
+        ]
+      },
+      "expected_error": "a reference must be a JSON object"
+    }
+  ]
+}
