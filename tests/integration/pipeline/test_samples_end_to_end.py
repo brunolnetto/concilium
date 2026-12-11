@@ -53,7 +53,7 @@ class TestPipelineComSamples:
         assert "resumo" in relatorio
         assert "PLANEJAMENTO" in relatorio
         assert "EQUIPE" in relatorio
-        assert "INDIRETOS" in relatorio
+        assert "INDIRETOS" not in relatorio  # #234 (P23 N43)
         assert "RESULTADO" in relatorio
 
         assert relatorio["resumo"]["projeto"] is not None
@@ -87,7 +87,7 @@ class TestSkill07OutputFormat:
         assert "resumo" in output
         assert "PLANEJAMENTO" in output
         assert "EQUIPE" in output
-        assert "INDIRETOS" in output
+        assert "INDIRETOS" not in output  # #234 (P23 N43)
         assert "RESULTADO" in output
 
         # Seção RESUMO
@@ -115,11 +115,6 @@ class TestSkill07OutputFormat:
             assert "item_id" in first
             # #234 (P23 N36.2): sem custo em float da equipe na linha EQUIPE.
             assert "custo_fixo_total" not in first and "custo_total" not in first
-
-        # Seção INDIRETOS
-        indiretos = output["INDIRETOS"]
-        assert isinstance(indiretos, list)
-        # Pode estar vazio dependendo do projeto
 
         # Seção RESULTADO
         resultado = output["RESULTADO"]

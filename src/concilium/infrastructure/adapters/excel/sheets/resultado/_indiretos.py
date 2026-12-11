@@ -11,45 +11,13 @@ from ...styles import (
     _align,
     _border,
     _fill,
-    _font,
     _freeze,
-    _header_row,
     _label,
     _money,
     _section_row,
     _set_col_widths,
     _title_row,
 )
-
-
-def _rir_build_lookups(canonical) -> tuple:
-    """Build category lookup dict and total_sem for render_indiretos_res (#223: só sem BDI)."""
-    inds_by_cat = {ind.categoria: ind for ind in canonical.indiretos}
-    total_sem = sum(ind.custo_total for ind in canonical.indiretos) or 1.0
-    return inds_by_cat, total_sem
-
-
-def _rir_render_total_row(ws, row: int, subtotal_rows_sem: list, fill_tot) -> None:
-    """Render totals row in INDIRETOS.RES."""
-    f_sem = ("=" + "+".join(f"C{r}" for r in subtotal_rows_sem)) if subtotal_rows_sem else "0"
-    _money(ws, row, 3, f_sem, fill_tot, bold=True, color=_C["white"])
-    ws.cell(row=row, column=4).fill = fill_tot
-    ws.cell(row=row, column=4).border = _border()
-
-
-def _rir_render_cat_row(ws, row: int, cat: str, ind, fill, total_sem: float) -> int:
-    """Render one indirect-cost category row (sem BDI, #223 fatia C). Returns next row."""
-    custo_sem = ind.custo_total
-    pct = custo_sem / total_sem * 100
-    _label(ws, row, 1, cat, fill, bold=True, color=_C["nav_dk"])
-    _label(ws, row, 2, ind.descricao, fill)
-    _money(ws, row, 3, custo_sem, fill)
-    cell = ws.cell(row=row, column=4, value=round(pct, 2))
-    cell.fill = fill
-    cell.border = _border()
-    cell.number_format = '0.00"%"'
-    cell.alignment = _align("right")
-    return row + 1
 
 
 def _rir_kpis(canonical) -> list[tuple[str, float | str, bool]]:
@@ -108,38 +76,18 @@ def _rir_render_kpis(ws, row: int, canonical, ncols: int) -> int:
 
 
 def render_indiretos_res(wb: Workbook, canonical: CanonicalModel) -> None:
-    """INDIRETOS.RES — Custos indiretos resumidos por categoria + KPIs de composição."""
+    """INDIRETOS.RES — indicadores de composição do ledger exato (#222).
+
+    #234 (P23 N43): a tabela por categoria vinha do estágio de indiretos em float e saiu;
+    o custo indireto é o do ledger exato (P20, N10).
+    """
     ws = wb.create_sheet("INDIRETOS.RES")
     NCOLS = 4
     _set_col_widths(ws, [14, 36, 18, 14])
     _freeze(ws, "A3")
     row = 1
-    _title_row(ws, row, "INDIRETOS RESUMIDO — CATEGORIAS + INDICADORES", NCOLS)
-    row += 1
-    _header_row(ws, row, ["Categoria", "Descrição", "Custo s/BDI (R$)", "% do Total"])
-    row += 1
-    ws.freeze_panes = f"A{row}"
-    ORDEM_CAT = ["ADM", "TOP", "LAB", "QSMS", "MOB"]
-    inds_by_cat, total_sem = _rir_build_lookups(canonical)
-    fill_colors = [_fill(_C["white"]), _fill(_C["row_alt"])]
-    subtotal_rows_sem: list[int] = []
-    for i, cat in enumerate(ORDEM_CAT):
-        ind = inds_by_cat.get(cat)  # type: ignore[call-overload]
-        if not ind:
-            continue
-        fill = fill_colors[i % 2]
-        row = _rir_render_cat_row(ws, row, cat, ind, fill, total_sem)
-        subtotal_rows_sem.append(row - 1)
-    row += 1
-    fill_tot = _fill(_C["nav_dk"])
-    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=2)
-    cell = ws.cell(row=row, column=1, value="TOTAL INDIRETO")
-    cell.fill = fill_tot
-    cell.font = _font(bold=True, color=_C["white"], size=11)
-    cell.alignment = _align("right")
-    cell.border = _border()
-    _rir_render_total_row(ws, row, subtotal_rows_sem, fill_tot)
-    row += 3
+    _title_row(ws, row, "INDIRETOS — INDICADORES DO LEDGER EXATO", NCOLS)
+    row += 2
     _section_row(ws, row, "INDICADORES DE COMPOSIÇÃO DE CUSTO", NCOLS)
     row += 1
-    row = _rir_render_kpis(ws, row, canonical, NCOLS)
+    _rir_render_kpis(ws, row, canonical, NCOLS)

@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from fractions import Fraction
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from concilium.application.runtime import Runtime
 from concilium.application.services.project.project_repository import ProjectHandle
@@ -282,12 +282,11 @@ class ScenarioRunner:
         canonical_in: CanonicalModel,
         base_decisions: DecisionVariables | None = None,
         dv2_options: list[dict[str, dict[str, int]]] | None = None,
-        dv4_options: list[Literal["lean", "standard", "robust"]] | None = None,
         catalogo: dict[str, Any] | None = None,
         perfil: dict[str, Any] | None = None,
     ) -> list[ScenarioResult]:
-        """Gera e executa cenários restritos ao espaço DV1-DV4 (DEC-29)."""
-        configs = self.generate_dv_variations(base_decisions, dv2_options, dv4_options)
+        """Gera e executa cenários restritos ao espaço DV1-DV3 (DEC-29; DV4 removida, P23 N43)."""
+        configs = self.generate_dv_variations(base_decisions, dv2_options)
         return [
             ScenarioResult(
                 config=cfg,
@@ -305,10 +304,9 @@ class ScenarioRunner:
         self,
         base_decisions: DecisionVariables | None = None,
         dv2_options: list[dict[str, dict[str, int]]] | None = None,
-        dv4_options: list[Literal["lean", "standard", "robust"]] | None = None,
     ) -> list[ScenarioConfig]:
         """Wrapper para generate_dv_variations from runner_dv module."""
-        return generate_dv_variations(base_decisions, dv2_options, dv4_options)
+        return generate_dv_variations(base_decisions, dv2_options)
 
     def run_dv_scenario(
         self,

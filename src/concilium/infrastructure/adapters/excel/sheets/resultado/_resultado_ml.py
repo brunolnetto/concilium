@@ -43,7 +43,6 @@ def render_resultado_ml(
     wb: Workbook,
     canonical: CanonicalModel,
     diretos_total_row: int | None = None,
-    indiretos_refs: dict[str, int] | None = None,
     planejamento_total_row: int | None = None,
 ) -> None:
     """RESULTADO — financeiro exato consolidado (#222).

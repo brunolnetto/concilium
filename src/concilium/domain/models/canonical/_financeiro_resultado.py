@@ -65,44 +65,6 @@ class Planejamento(BaseModel):
     beta_praticabilidade: float = 1.0
 
 
-class Mobilizacao(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    descricao: str
-    num_unidades: int
-    origem: str
-    destino: str
-    distancia_km: float
-    custo_km: float
-    custo_total: float
-
-
-class Indireto(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    categoria: Literal["ADM", "TOP", "LAB", "QSMS", "MOB"]
-    descricao: str
-    funcoes: list[dict] = Field(default_factory=list)
-    equipamentos: list[dict] = Field(default_factory=list)
-    verbas_mensais: list[dict] = Field(default_factory=list)
-    verbas_fixas: list[dict] = Field(default_factory=list)
-    mobilizacoes: list[Mobilizacao] = Field(default_factory=list)
-    baixadas: list[dict] = Field(default_factory=list)
-    permanencia_meses: float | None = None
-    custo_total: float = 0.0
-    # ADR-090: sub-custos por categoria_insumo — calculados por skill-07.
-    # Permite BDI diferenciado por natureza (MO ≈ 30%, EQ ≈ 30%, material/comb = 4%, verba ≈ 25%).
-    # Invariante: custo_total ≈ custo_mao_obra + custo_equipamentos + custo_combustivel
-    #                          + custo_verba + custo_mobilizacao
-    custo_mao_obra: float = 0.0  # funcoes base (sem encargos) — BDI_mao_obra
-    # NEP-037 D4: encargos sociais separados do salário base, mesmo para indiretos.
-    custo_encargos: float = 0.0  # encargos sobre MO indireta — BDI_mao_obra (mesmo rate)
-    custo_equipamentos: float = 0.0  # equipamentos (aluguel+manut, sem comb) — BDI_servicos
-    custo_combustivel: float = 0.0  # combustivel de equipamentos indiretos — BDI_material
-    custo_verba: float = 0.0  # verbas_mensais + verbas_fixas — BDI_indireto
-    custo_mobilizacao: float = 0.0  # mobilizacoes (overhead admin) — BDI_indireto
-
-
 class MetricasRealizadasP11(BaseModel):
     """Exact, explicit P20×Skill04 diagnostic, NEVER a sale/cost authority.
 

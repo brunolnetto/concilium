@@ -4,12 +4,10 @@ Scenario: skill 03-equipes-diretas has been marked as a GATE failure
 (pipeline_blocked_from=["05-equipes-e-alocacao"]).
 
 Expected behaviour:
-  1. Skill 07-custos-indiretos must NOT produce a MOB=R$0 silently.
-     Instead, MOB is omitted entirely from canonical.indiretos,
-     and a VAL-INDIR-MOB-BLOQUEADO validation item (AVISO) is emitted.
-  2. Skill 06-consolidar receives the result of skill 05 (no MOB).
-     It uses MOB=0.0 in the cost aggregation (partial cost — acknowledged absence).
-  3. pipeline_integridade stays "CORROMPIDO" through both skills.
+  1. Skill 06 consolidation does not evaluate the exact financial result and
+     records why (#223); the float indirect stage that used to drop MOB here
+     was removed in #234 (P23 N43).
+  2. pipeline_integridade stays "CORROMPIDO".
 """
 
 from __future__ import annotations
@@ -79,60 +77,10 @@ def _perfil_com_mob() -> dict[str, Any]:
 class TestGateCorruptPipeline:
     """ADR-022 §D5: skill 03 GATE failure → MOB omitted → CORROMPIDO preserved."""
 
-    def test_skill05_omits_mob_when_03_blocked(self):
-        """Skill 05 must skip MOB when 03-equipes-diretas is in pipeline_blocked_from."""
-        mod = _import_05_indiretos()
-
-        canonical = _make_minimal_canonical(pipeline_blocked_from=["05-equipes-e-alocacao"])
-        perfil = _perfil_com_mob()
-
-        result = mod.run_custos_indiretos(canonical, inputs={}, perfil=perfil)
-
-        # MOB must be absent from indiretos
-        mob_entries = [ind for ind in result.canonical.indiretos if ind.categoria == "MOB"]
-        assert mob_entries == [], (
-            f"MOB should be omitted (not R$0) when 03-equipes-diretas is blocked. Got: {mob_entries}"
-        )
-
-        # Explicit validation item must be present
-        val_codigos = [v.codigo for v in result.validacoes]
-        assert "VAL-INDIR-MOB-BLOQUEADO" in val_codigos, (
-            f"Expected VAL-INDIR-MOB-BLOQUEADO in validacoes. Got: {val_codigos}"
-        )
-
-        # Validation item must be AVISO (not ERRO — does not block pipeline by itself)
-        mob_val = next(v for v in result.validacoes if v.codigo == "VAL-INDIR-MOB-BLOQUEADO")
-        assert mob_val.status == "AVISO", f"VAL-INDIR-MOB-BLOQUEADO should be AVISO, got {mob_val.status}"
-
-        # pipeline_integridade must stay CORROMPIDO (not reset by skill 05)
-        assert result.canonical.pipeline_integridade == "CORROMPIDO", (
-            "pipeline_integridade should remain CORROMPIDO after skill 05. "
-            f"Got: {result.canonical.pipeline_integridade}"
-        )
-
-    def test_skill05_includes_mob_when_03_not_blocked(self):
-        """Control: MOB IS included when 03-equipes-diretas is not blocked."""
-        mod = _import_05_indiretos()
-
-        canonical = _make_minimal_canonical(
-            pipeline_blocked_from=[],
-            pipeline_integridade=None,
-        )
-        perfil = _perfil_com_mob()
-
-        result = mod.run_custos_indiretos(canonical, inputs={}, perfil=perfil)
-
-        mob_entries = [ind for ind in result.canonical.indiretos if ind.categoria == "MOB"]
-        assert mob_entries, "MOB should be present when pipeline is not blocked"
-
-        val_codigos = [v.codigo for v in result.validacoes]
-        assert "VAL-INDIR-MOB-BLOQUEADO" not in val_codigos
-
-    def test_skill06_uses_zero_for_missing_mob(self):
-        """Skill 06 with MOB omitted by skill 05: no partial legacy cost, exact result not evaluated (#223)."""
+    def test_skill06_corrupt_pipeline_is_not_evaluated(self):
+        """Skill 06 on a corrupt pipeline: no partial legacy cost, exact result not evaluated (#223)."""
         from concilium.domain.models.canonical import (
             EquipeDireta,
-            Indireto,
             Planejamento,
             PrecoUnitarioCategoria,
             SubtotalCatalogo,
@@ -141,13 +89,10 @@ class TestGateCorruptPipeline:
 
         mod_06 = _import_06_consolidar()
 
-        # Build a canonical that has gone through skill 05 with blocked MOB:
-        # - indiretos: ADM + TOP present, MOB absent
+        # Build a canonical with a blocked pipeline:
         # - equipes_diretas: a minimal entry (required by skill 06 pre-condition)
         # - planejamento: a minimal entry
         canonical = _make_minimal_canonical(pipeline_blocked_from=["05-equipes-e-alocacao"])
-        adm = Indireto(categoria="ADM", descricao="Administração", custo_total=50_000.0)
-        top = Indireto(categoria="TOP", descricao="Topografia", custo_total=20_000.0)
 
         equipe = EquipeDireta(
             equipe_id="eq-01",
@@ -168,7 +113,6 @@ class TestGateCorruptPipeline:
 
         canonical_after_05 = canonical.model_copy(
             update={
-                "indiretos": [adm, top],
                 "equipes_diretas": [equipe],
                 "planejamento": [plan],
             }
@@ -189,33 +133,7 @@ class TestGateCorruptPipeline:
             f"Got: {result.canonical.pipeline_integridade}"
         )
 
-    def test_pipeline_integridade_corrompido_preserved_end_to_end(self):
-        """End-to-end: pipeline_blocked_from is preserved across skill executions."""
-        mod_05 = _import_05_indiretos()
-
-        canonical = _make_minimal_canonical(pipeline_blocked_from=["05-equipes-e-alocacao"])
-
-        # After skill 05, the canonical should still carry the blocked skill
-        result_05 = mod_05.run_custos_indiretos(canonical, inputs={}, perfil=_perfil_com_mob())
-
-        assert "05-equipes-e-alocacao" in (result_05.canonical.pipeline_blocked_from or []), (
-            "pipeline_blocked_from should still contain '03-equipes-diretas' after skill 05"
-        )
-        assert result_05.canonical.pipeline_integridade == "CORROMPIDO"
-
-
 # ── Import helpers (skills have dashes in their directory names) ──────────────
-
-
-def _import_05_indiretos():
-    """Import run_custos_indiretos from the skill module (dashes in path require the
-    production stage loader so relative imports inside skill.py resolve correctly)."""
-    import sys
-
-    from concilium.application.skills import load_skill_stage
-
-    load_skill_stage("06-resultado-financeiro", "_indiretos", "run_custos_indiretos")
-    return sys.modules["_concilium_stagepkg_06_resultado_financeiro_indiretos.skill"]
 
 
 def _import_06_consolidar():

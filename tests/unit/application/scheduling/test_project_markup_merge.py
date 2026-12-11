@@ -300,7 +300,6 @@ def _skill06(monkeypatch, seen: dict):
         return None, ["stub"]
 
     monkeypatch.setattr(skill, "_run_precificacao", stage)
-    monkeypatch.setattr(skill, "_run_indiretos", stage)
     monkeypatch.setattr(skill, "_run_consolidacao", consolidation)
     monkeypatch.setattr(skill, "build_skill06_p17_reconciliation", lambda _canonical: {"status": "RECONCILED"})
     monkeypatch.setattr(skill, "build_p21_declaration", build)

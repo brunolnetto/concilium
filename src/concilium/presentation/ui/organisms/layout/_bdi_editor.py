@@ -23,60 +23,6 @@ from ...helpers.helpers import (
 from ...infra.api import api_call
 
 
-def _fetch_s07_categorias_config(base_url: str, project_id: str, actor: str) -> list:
-    """Busca a lista categorias_config salva no override da skill 06, ou [] em qualquer falha/formato inesperado."""
-    try:
-        ov = api_call(method="GET", path=f"/api/projects/{project_id}/overrides", base_url=base_url, actor=actor)
-    except Exception:
-        return []
-    s07 = ov.get("06-resultado-financeiro") if isinstance(ov, dict) else None
-    if not isinstance(s07, dict):
-        return []
-    cats = s07.get("categorias_config") or []
-    return cats if isinstance(cats, list) else []
-
-
-def _mob_fallback_custo(cat: dict) -> dict:
-    """Constrói o fallback de custo fixo total para a categoria MOB."""
-    return {"custo_fixo_total": float(cat.get("custo_fixo_total") or cat.get("custo_total") or 0.0)}
-
-
-def _consolidated_custo_verba(cat: dict) -> list:
-    """Fallback de verba única de custo consolidado quando a categoria não tem mão de obra/equipamentos/verbas."""
-    total_month = float(cat.get("custo_fixo_mensal") or 0.0)
-    if total_month > 0:
-        return [{"descricao": "custo consolidado", "valor_mensal": total_month}]
-    return []
-
-
-def _equipe_fallback_from_categoria(cat: dict) -> dict:
-    """Extrai mão de obra/equipamentos/verbas de uma categoria de override, com fallback de custo consolidado."""
-    mo = ((cat.get("mao_de_obra") or {}).get("itens") or []) if isinstance(cat.get("mao_de_obra"), dict) else []
-    equips = cat.get("equipamentos") or []
-    verbas = cat.get("verbas_mensais") or []
-    if not mo and not equips and not verbas:
-        verbas = _consolidated_custo_verba(cat)
-    return {"mao_obra": mo, "equipamentos": equips, "verbas_mensais": verbas}
-
-
-def _hydrate_indiretos_from_overrides(base_url: str, project_id: str, actor: str) -> tuple[dict, dict]:
-    """Fallback: use saved skill 07 overrides when benchmark reference has no indirect baseline."""
-    cats = _fetch_s07_categorias_config(base_url, project_id, actor)
-    equipes_fallback: dict[str, dict] = {}
-    ind_det_fallback: dict[str, dict] = {}
-    for cat in cats:
-        if not isinstance(cat, dict):
-            continue
-        cid = str(cat.get("categoria") or "").upper().strip()
-        if not cid:
-            continue
-        if cid == "MOB":
-            ind_det_fallback["MOB"] = _mob_fallback_custo(cat)
-            continue
-        equipes_fallback[cid] = {"categoria": cid, **_equipe_fallback_from_categoria(cat)}
-    return equipes_fallback, ind_det_fallback
-
-
 def _bdi_tcu_cv(saved_comp: dict, key: str, dom_val: float) -> float:
     """Returns component value from saved or default, scaled to percentage."""
     return float(saved_comp.get(key, dom_val)) * 100

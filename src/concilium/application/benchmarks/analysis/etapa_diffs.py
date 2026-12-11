@@ -209,62 +209,6 @@ def _normalize_ref_planejamento(ref_plan_raw: Any) -> list[dict[str, Any]]:
     return normalizados
 
 
-def compare_indiretos_skill05(canonical_indir: list, ref_indir: dict) -> list[dict[str, Any]]:
-    """Compare indirect costs by category (ADM, TOP, LAB, QSMS, MOB).
-
-    Sums canonical costs per category and compares against reference.
-    Severity: CRITICA if canonical=0 but ref>0, else ALTA if pct_diff > 15%, else MEDIA.
-    """
-    discrepancias: list[dict[str, Any]] = []
-    for cat in ("ADM", "TOP", "LAB", "QSMS", "MOB"):
-        can_val = sum(i.get("custo_total", 0.0) for i in canonical_indir if i.get("categoria") == cat)
-        ref_val = ref_indir.get(cat, {}).get("custo_com_bdi", 0.0)
-        if abs(can_val - ref_val) > 0.01:
-            pct_diff = abs((can_val - ref_val) / (ref_val + 0.01)) * 100 if ref_val > 0 else 0
-            discrepancias.append(
-                {
-                    "categoria": cat,
-                    "campo": "custo_total",
-                    "canonical": can_val,
-                    "referencia": ref_val,
-                    "delta": can_val - ref_val,
-                    "pct_diff": round(pct_diff, 2),
-                    "severidade": "CRÃTICA" if can_val == 0 and ref_val > 0 else "ALTA" if pct_diff > 15 else "MÃ‰DIA",
-                }
-            )
-    return discrepancias
-
-
-def _normalize_ref_indiretos(ref_indir_raw: Any) -> dict[str, dict[str, float]]:
-    """Normalize indirect costs from reference payload (legacy/current formats).
-
-    Priority:
-      1. Direct dict with keys (ADM, TOP, LAB, QSMS, MOB)
-      2. dict.raw_indiretos list with (categoria, custo_total) → indexed
-      3. dict.raw_indiretos_com_bdi list (same structure, value_key diff)
-
-    Returns dict{categoria: {custo_com_bdi: value}} for each category.
-    """
-    if not isinstance(ref_indir_raw, dict):
-        return {}
-
-    if all(k in ref_indir_raw for k in ("ADM", "TOP", "LAB", "QSMS", "MOB")):
-        return ref_indir_raw
-
-    out: dict[str, dict[str, float]] = {cat: {"custo_com_bdi": 0.0} for cat in ("ADM", "TOP", "LAB", "QSMS", "MOB")}
-    raw_list = ref_indir_raw.get("raw_indiretos")
-    value_key = "custo_total"
-    if not isinstance(raw_list, list):
-        raw_list = ref_indir_raw.get("raw_indiretos_com_bdi")
-        value_key = "custo_com_bdi"
-    if isinstance(raw_list, list):
-        for row in raw_list:
-            cat = row.get("categoria")
-            if cat in out:
-                out[cat]["custo_com_bdi"] = float(row.get(value_key) or 0.0)
-    return out
-
-
 def compare_resultado_skill06(canonical: Any, ref_result: dict) -> list[dict[str, Any]]:
     """Compare o resultado financeiro exato com a referência: preço e custo total (#221).
 
@@ -442,49 +386,23 @@ def _gdfb_load_canonical(bench: dict, r: Path) -> dict:
     return {}
 
 
-def _build_indiretos_from_categorias(payload: dict[str, Any], cats: tuple[str, ...]) -> dict[str, dict[str, float]]:
-    """Build indirect cost dict from AGIS categories (monthly + one-time costs).
-
-    Extracts custo_fixo_mensal_total and custo_fixo_total per category, scales
-    monthly by deadline_weeks / 4.34524 (weeks per month). Returns dict indexed by cat.
-    """
-    indiretos_out: dict[str, dict[str, float]] = {}
-    semanas = float((payload.get("rcpsp_spec") or {}).get("deadline_weeks") or 0.0)
-    # Evita hardcode de constante externa e mantém aproximação estável para benchmark.
-    semanas_por_mes = 4.34524
-    meses_estimados = semanas / semanas_por_mes if semanas > 0 else 0.0
-    for cat in cats:
-        row = payload.get(cat) or {}
-        mensal = float(row.get("custo_fixo_mensal_total") or 0.0)
-        one_time = float(row.get("custo_fixo_total") or 0.0)
-        total = one_time + (mensal * meses_estimados)
-        indiretos_out[cat] = {"custo_com_bdi": round(total, 2)}
-    return indiretos_out
-
-
 def _normalize_reference_payload(payload: dict[str, Any]) -> dict[str, Any]:
     """Normalize reference payload to stage-comparer contract.
 
-    If already normalized (has equipes/planejamento/indiretos), return as-is.
-    Else map equipes_detalhadas → equipes, planejamento_detalhado → planejamento,
-    and extract indiretos from categories.
+    If already normalized (has equipes/planejamento), return as-is.
+    Else map equipes_detalhadas → equipes, planejamento_detalhado → planejamento.
+    (#234, P23 N43: the float indirect stage is gone, so indirects are not compared.)
     """
     if not isinstance(payload, dict):
         return {}
-    if any(k in payload for k in ("equipes", "planejamento", "indiretos")):
+    if any(k in payload for k in ("equipes", "planejamento")):
         return payload
 
     normalized: dict[str, Any] = {
         "equipes": {"equipes": payload.get("equipes_detalhadas") or []},
         "planejamento": {"itens": payload.get("planejamento_detalhado") or []},
-        "indiretos": {},
         "resultado": payload.get("resultado") or {},
     }
-
-    cats = ("ADM", "TOP", "LAB", "QSMS", "MOB")
-    if all(cat in payload for cat in cats):
-        normalized["indiretos"] = _build_indiretos_from_categorias(payload, cats)
-
     return normalized
 
 
@@ -538,16 +456,6 @@ def generate_diffs_for_benchmark(slug: str, root: Path | None = None) -> dict[st
         "total_discrepancias": len(d04),
         "discrepancias": d04,
         "resumo": _summarize(d04),
-    }
-
-    d05 = compare_indiretos_skill05(
-        canonical.get("indiretos", []),
-        _normalize_ref_indiretos(extracted.get("indiretos", {})),
-    )
-    por_etapa["indiretos-e-contingencia"] = {  # NEP-041 F4: etapa, não skill
-        "total_discrepancias": len(d05),
-        "discrepancias": d05,
-        "resumo": _summarize(d05),
     }
 
     d06 = compare_resultado_skill06(canonical, extracted.get("resultado") or {})

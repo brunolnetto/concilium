@@ -16,10 +16,7 @@ from ._diretos import (
     render_diretos_res,
 )
 from ._indiretos import (
-    _rir_build_lookups,
-    _rir_render_cat_row,
     _rir_render_kpis,
-    _rir_render_total_row,
     render_indiretos_res,
 )
 from ._referencia import (
@@ -36,10 +33,7 @@ __all__ = [
     "_rcr_build_qty_by_item",
     "_rcr_render_item_row",
     "_render_referencia_items_rows",
-    "_rir_build_lookups",
-    "_rir_render_cat_row",
     "_rir_render_kpis",
-    "_rir_render_total_row",
     "_xl_dr_sem_vals",
     "_xl_dr_totals_row",
     "_xl_dr_write_cell",

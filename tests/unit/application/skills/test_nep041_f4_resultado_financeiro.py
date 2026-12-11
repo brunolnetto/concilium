@@ -131,7 +131,7 @@ class TestSkillUnificadaDescoberta:
 
 
 class TestParidadeComPipelineSeparado:
-    """Resultado da skill unificada == sequência 06→07→08 separada."""
+    """Resultado da skill unificada == sequência precificação→consolidação separada."""
 
     def test_paridade_numerica(self):
         from concilium.application.skills import load_skill_stage, run_resultado_financeiro
@@ -139,7 +139,6 @@ class TestParidadeComPipelineSeparado:
         run_precificacao_unitaria = load_skill_stage(
             "06-resultado-financeiro", "_precificacao", "run_precificacao_unitaria"
         )
-        run_custos_indiretos = load_skill_stage("06-resultado-financeiro", "_indiretos", "run_custos_indiretos")
         run_consolidacao_financeira = load_skill_stage(
             "06-resultado-financeiro", "_consolidacao", "run_consolidacao_financeira"
         )
@@ -147,10 +146,9 @@ class TestParidadeComPipelineSeparado:
         canonical = _base_canonical()
         catalogo = _catalogo_minimo()
 
-        # Caminho separado (3 skills)
+        # Caminho separado (2 estágios; o de indiretos em float saiu em #234, P23 N43)
         r1 = run_precificacao_unitaria(canonical, {}, catalogo, _PERFIL)
-        r2 = run_custos_indiretos(r1.canonical, {}, catalogo, _PERFIL)
-        r3 = run_consolidacao_financeira(r2.canonical, {}, _PERFIL)
+        r3 = run_consolidacao_financeira(r1.canonical, {}, _PERFIL)
         sep = r3.canonical
 
         # Caminho unificado
@@ -164,7 +162,7 @@ class TestParidadeComPipelineSeparado:
         assert uni.resultado.pricing_diagnostics == sep.resultado.pricing_diagnostics
         assert uni.resultado.pricing_gates == sep.resultado.pricing_gates
         assert len(uni.planejamento) == len(sep.planejamento)
-        assert len(uni.indiretos) == len(sep.indiretos)
+        assert "indiretos" not in uni.model_dump()
 
     def test_validacoes_de_todos_estagios(self):
         from concilium.application.skills import run_resultado_financeiro
@@ -342,15 +340,3 @@ class TestSemResiduosLegados:
             "concilium.application.skills.manifests.06-resultado-financeiro._consolidacao.skill"
         )
         assert hasattr(mod, "run_consolidacao_financeira")
-
-    def test_indiretos_skill_module_loads_via_real_package_dotted_path(self):
-        """A pasta '_indiretos' possui __init__.py, então importlib.import_module
-        com o caminho pontuado resolve o import relativo inicial de skill.py com
-        sucesso (ambos os `from ._skill_helpers_x import` completam) — cobrindo
-        o caminho feliz do bloco try (linha 42, segundo import nunca alcançado
-        pelas demais rotas de carregamento que sempre caem no fallback)."""
-        import importlib
-
-        mod = importlib.import_module("concilium.application.skills.manifests.06-resultado-financeiro._indiretos.skill")
-        assert hasattr(mod, "run_custos_indiretos")
-

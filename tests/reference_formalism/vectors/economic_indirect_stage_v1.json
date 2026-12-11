@@ -1,0 +1,192 @@
+{
+  "protocol": "formalism-indirect-stage/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "13abe7e568de6b4c93bdfe36902e9ac02f05e941",
+    "clauses": [
+      "N43",
+      "N43.1",
+      "N43.2",
+      "N43.3",
+      "N43.4",
+      "N43.5"
+    ],
+    "scope": "Skill 06 without the float indirect stage: canonical keys, validations, DV4, documents",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "legacy_canonical_drops_indirect_keys",
+      "hand_check": "planejamento kept; indiretos, indiretos_semanal and indiretos_com_bdi ignored on read (N43.1 extends N13.1).",
+      "case": {
+        "kind": "canonical_keys",
+        "keys": [
+          "planejamento",
+          "indiretos",
+          "indiretos_semanal",
+          "indiretos_com_bdi"
+        ]
+      },
+      "expected": [
+        "planejamento"
+      ]
+    },
+    {
+      "case_id": "skill06_removed_codes",
+      "hand_check": "the four codes of the float stage are gone; VAL-POL-INDIRETO and VAL-POOL-CONTRATO-OK stay (N43.2).",
+      "case": {
+        "kind": "codes",
+        "codes": [
+          "VAL-IND-OK",
+          "VAL-IND-PRECONDICAO",
+          "VAL-IND-POL-01",
+          "VAL-INDIR-MOB-BLOQUEADO",
+          "VAL-POL-INDIRETO",
+          "VAL-POOL-CONTRATO-OK"
+        ]
+      },
+      "expected": [
+        "VAL-POL-INDIRETO",
+        "VAL-POOL-CONTRATO-OK"
+      ]
+    },
+    {
+      "case_id": "ratio_policy_not_evaluated",
+      "hand_check": "declared policy + teams -> one INFO NOT_EVALUATED, now from Skill 06 itself (N43.2, N36.4).",
+      "case": {
+        "kind": "ratio_policy",
+        "declared": true,
+        "has_teams": true
+      },
+      "expected": [
+        {
+          "codigo": "VAL-POL-INDIRETO",
+          "status": "INFO",
+          "marker": "NOT_EVALUATED"
+        }
+      ]
+    },
+    {
+      "case_id": "ratio_policy_absent",
+      "hand_check": "no declared policy -> nothing (N43.2).",
+      "case": {
+        "kind": "ratio_policy",
+        "declared": false,
+        "has_teams": true
+      },
+      "expected": []
+    },
+    {
+      "case_id": "ratio_policy_without_teams",
+      "hand_check": "no teams -> nothing (N43.2).",
+      "case": {
+        "kind": "ratio_policy",
+        "declared": true,
+        "has_teams": false
+      },
+      "expected": []
+    },
+    {
+      "case_id": "persisted_dv4_ignored",
+      "hand_check": "dv4 lean is dropped; dv3 kept; dv1/dv2 absent -> null (N43.3).",
+      "case": {
+        "kind": "decision_variables",
+        "record": {
+          "dv3_start_offset": {
+            "A": 2
+          },
+          "dv4_indirect_policy": "lean"
+        }
+      },
+      "expected": {
+        "dv1_crew_template": null,
+        "dv2_num_equipes": null,
+        "dv3_start_offset": {
+          "A": 2
+        }
+      }
+    },
+    {
+      "case_id": "scenarios_without_dv2",
+      "hand_check": "base only (N43.3).",
+      "case": {
+        "kind": "scenarios",
+        "dv2_options": 0
+      },
+      "expected": [
+        "base_dv"
+      ]
+    },
+    {
+      "case_id": "scenarios_two_dv2",
+      "hand_check": "base + dv2_var_1 + dv2_var_2; no dv4_* scenario (N43.3).",
+      "case": {
+        "kind": "scenarios",
+        "dv2_options": 2
+      },
+      "expected": [
+        "base_dv",
+        "dv2_var_1",
+        "dv2_var_2"
+      ]
+    },
+    {
+      "case_id": "report_without_indiretos",
+      "hand_check": "relatorio.json loses INDIRETOS; RESULTADO kept (N43.4).",
+      "case": {
+        "kind": "report_keys",
+        "keys": [
+          "RESULTADO",
+          "INDIRETOS",
+          "ponto_equilibrio"
+        ]
+      },
+      "expected": [
+        "RESULTADO",
+        "ponto_equilibrio"
+      ]
+    },
+    {
+      "case_id": "sheets_without_float_indirects",
+      "hand_check": "INDIRETOS.DET and the four EQUIPE.INDIRETO.* go; INDIRETOS.RES stays (N43.4).",
+      "case": {
+        "kind": "sheets",
+        "names": [
+          "RESULTADO",
+          "INDIRETOS.RES",
+          "INDIRETOS.DET",
+          "EQUIPE.INDIRETO.QSMS",
+          "EQUIPE.INDIRETO.TOP",
+          "EQUIPE.INDIRETO.LAB",
+          "EQUIPE.INDIRETO.ADM",
+          "CRONOGRAMA"
+        ]
+      },
+      "expected": [
+        "RESULTADO",
+        "INDIRETOS.RES",
+        "CRONOGRAMA"
+      ]
+    },
+    {
+      "case_id": "negative_scenario_count",
+      "hand_check": "a count below zero is outside the contract.",
+      "case": {
+        "kind": "scenarios",
+        "dv2_options": -1
+      },
+      "expected_error": "non-negative"
+    },
+    {
+      "case_id": "dv_not_object",
+      "hand_check": "decision variables must be an object.",
+      "case": {
+        "kind": "decision_variables",
+        "record": [
+          "dv4"
+        ]
+      },
+      "expected_error": "must be an object"
+    }
+  ]
+}

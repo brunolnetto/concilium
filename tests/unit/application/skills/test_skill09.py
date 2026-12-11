@@ -52,16 +52,6 @@ class TestSkill09HelpersA:
         assert isinstance(result, list)
 
 
-    def test_build_indireto_rows_empty(self):
-        mod = self._load()
-        if mod is None:
-            return
-        canonical = MagicMock()
-        canonical.indiretos = []
-        result = mod._build_indireto_rows(canonical, {})
-        assert isinstance(result, list)
-
-
     def test_rra_build_criticidade_lookup_empty(self):
         mod = self._load()
         if mod is None:

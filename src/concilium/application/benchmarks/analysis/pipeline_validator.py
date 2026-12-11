@@ -78,20 +78,6 @@ def _bet_sum_equipes_custo(equipes: list) -> float:
     return total
 
 
-def _bet_build_indiretos(indiretos: list) -> tuple[float, dict]:
-    """Agrega indiretos por categoria e totaliza."""
-    por_categoria: dict = {}
-    total_indireto = 0.0
-    for ind in indiretos:
-        cat = ind.get("categoria")
-        if not cat:
-            continue
-        val = float(ind.get("custo_total") or 0)
-        por_categoria[cat] = por_categoria.get(cat, 0.0) + val
-        total_indireto += val
-    return total_indireto, por_categoria
-
-
 def _bet_extract_resultado(canonical: dict) -> dict:
     """Consolidação (06) a partir da visão financeira exata do canônico (#221).
 
@@ -119,9 +105,7 @@ def _bet_extract_resultado(canonical: dict) -> dict:
 def _build_etapas_from_canonical(canonical: dict[str, Any]) -> dict[str, Any]:
     equipes = canonical.get("equipes_diretas") or []
     planejamento = canonical.get("planejamento") or []
-    indiretos = canonical.get("indiretos") or []
     custo_direto_total = _bet_sum_equipes_custo(equipes)
-    total_indireto, por_categoria = _bet_build_indiretos(indiretos)
     res_formatted = _bet_extract_resultado(canonical)
     return {
         "03_equipes_e_alocacao": {
@@ -132,7 +116,6 @@ def _build_etapas_from_canonical(canonical: dict[str, Any]) -> dict[str, Any]:
             "subtotal_sem_bdi_total": _sum_subtotal(planejamento, "sem_bdi"),
             "itens_planejamento": len(planejamento),
         },
-        "05_indiretos": {"total_sem_bdi": round(total_indireto, 2), "por_categoria": por_categoria},
         "06_consolidacao": {"resultado": res_formatted},
     }
 
@@ -218,7 +201,6 @@ def _vpi_build_output(
     ref_zerados: list,
     e3: dict,
     e4: dict,
-    e5: dict,
     e6: dict,
     checkpoints: list,
 ) -> dict:
@@ -242,10 +224,6 @@ def _vpi_build_output(
             "04_planejamento": {
                 "subtotal_sem_bdi_total": e4.get("subtotal_sem_bdi_total"),
                 "itens_planejamento": e4.get("itens_planejamento"),
-            },
-            "05_indiretos": {
-                "total_sem_bdi": e5.get("total_sem_bdi"),
-                "categorias": list((e5.get("por_categoria") or {}).keys()),
             },
             "06_consolidacao": {
                 "financeiro_exato": e6.get("financeiro_exato", "NAO_AVALIADO"),
@@ -274,9 +252,8 @@ def validate_pipeline_integrity(slug: str, root: Path | None = None) -> dict[str
     etapas = _vpi_load_etapas(data_dir, ref, r, slug)
     e3 = etapas.get("03_equipes_e_alocacao", {})
     e4 = etapas.get("04_planejamento_bdi", {})
-    e5 = etapas.get("05_indiretos", {})
     e6 = etapas.get("06_consolidacao", {}).get("resultado", {})
     ref_planej = ref.get("planejamento_detalhado") or (ref.get("planejamento") or {}).get("itens") or []
     ref_com_dados, ref_zerados = _vpi_partition_ref(ref_planej)
     checkpoints = _vpi_build_checkpoints(e4, e6)
-    return _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e5, e6, checkpoints)
+    return _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints)

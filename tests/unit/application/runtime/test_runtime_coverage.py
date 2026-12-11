@@ -707,12 +707,12 @@ def test_process_decision_variables_applies_dv_dict(config_root):
     r = Runtime(config_root)
     canonical = _make_minimal_canonical_for_execution()
     result = SkillResult(canonical, [])
-    dv_raw = {"dv4_indirect_policy": "lean"}
+    dv_raw = {"dv3_start_offset": {"A": 2}}
     normalized_inputs = {"decision_variables": dv_raw}
     new_result, should_save = r._process_decision_variables(normalized_inputs, result, False)
     assert should_save is True
     assert new_result.canonical.decision_variables is not None
-    assert new_result.canonical.decision_variables.dv4_indirect_policy == "lean"
+    assert new_result.canonical.decision_variables.dv3_start_offset == {"A": 2}
 
 
 # ── execution mixin: _process_staleness_check (issue #121) ─────────────────
@@ -835,7 +835,7 @@ def test_process_decision_variables_no_change_returns_should_save_unchanged(conf
 
     r = Runtime(config_root)
     canonical = _make_minimal_canonical_for_execution()
-    dv = DecisionVariables(dv4_indirect_policy="lean")
+    dv = DecisionVariables(dv3_start_offset={"A": 2})
     canonical = canonical.model_copy(update={"decision_variables": dv})
     result = SkillResult(canonical, [])
     normalized_inputs = {"decision_variables": dv}

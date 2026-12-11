@@ -6,7 +6,6 @@ Covers:
   - Skill 04: _resolve_bdi() priority order (override > tabela_bdi input > DEFAULT)
   - Skill 04: EQUIP BDI = 70% MAO_OBRA + 30% DIESEL (ADR-023 §D3)
   - Skill 04: BDI applied per-category in planejamento output
-  - Skill 05: indiretos só sem BDI — nenhum IndiretoComBdi (#223 fatia C)
   - Skill 05: graceful degradation when tabela_bdi input is malformed
 """
 
@@ -483,40 +482,6 @@ class TestRbTryManualBdiDirectly:
             "mao_obra": 0.28,
             "equipamentos": 0.19,
         }
-
-
-# ── Skill 05: indiretos só sem BDI (#223 fatia C) ──────────────────────────────
-
-
-class TestSkill05IndiretosBdiEmission:
-    """Integration: skill 05 produces indiretos_com_bdi."""
-
-    def _load_skill05(self):
-        from concilium.application.skills import load_skill_stage
-
-        return load_skill_stage("06-resultado-financeiro", "_indiretos", "run_custos_indiretos")
-
-    def _minimal_perfil(self) -> dict:
-        return {
-            "categorias_indireto": [
-                {"codigo": "ADM", "descricao": "Administração Local"},
-                {"codigo": "TOP", "descricao": "Topografia"},
-            ],
-        }
-
-    def test_skill05_nao_emite_indiretos_com_bdi(self):
-        """#223 fatia C: run_custos_indiretos() não aplica BDI aos indiretos (só sem BDI)."""
-        run_custos_indiretos = self._load_skill05()
-        canonical_in = _make_minimal_canonical()
-        result = run_custos_indiretos(
-            canonical_in=canonical_in,
-            inputs={},
-            perfil=self._minimal_perfil(),
-        )
-        val_codes = [v.codigo for v in result.validacoes]
-        assert "VAL-IND-OK" in val_codes
-        assert not any(c.startswith("VAL-INDIR-BDI") for c in val_codes)
-        assert "indiretos_com_bdi" not in result.canonical.model_dump()
 
 
 # ── Phase 5 §D3 — DecomposicaoEquipamento ────────────────────────────────────

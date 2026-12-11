@@ -697,3 +697,16 @@ O relatório ADR-078/133 (`RelatorioOportunidades`, com `delta_c_pot`, `eta`, `l
 ### W5 #234 — N42: o roster de MO não regrava o contrato de pool
 
 A substituição ADR-156/173 F6 regravava `custo_unit_semanal_mo`, `custo_unit_semanal` e `custo_total_contrato` com o custo real do roster. Essas taxas em float não decidem mais nada (N40) e vão sair, então a substituição sai (`_roster_wiring.py`, `aplicar_roster_custo_real_mo`, `roster_cobre_composicao_mo`, `extrair_composicao_funcoes_mo`). Fica `cobertura_funcao_suficiente`, usado pelos indiretos da Skill 06.
+
+### W5 #234 — N43: sem estágio de indiretos em float na Skill 06
+
+O estágio de custos indiretos da Skill 06 (antiga skill 07: ADM/TOP/LAB/QSMS/MOB em float, com bottom-up por roster, alojamento, a política DV4 e a dedução de MOB do pool) sai inteiro. Os indiretos de canteiro do preço exato vêm só da declaração N10.
+
+Saem:
+- os modelos `Indireto`, `Mobilizacao`, `IndirectoCostComponent`, `IndirectoCategoria` e `IndiretoSemanal`, e os campos canônicos `indiretos` e `indiretos_semanal`;
+- a DV4, o orçamento de indiretos do otimizador e `calcular_custo_indireto_mob`;
+- `INDIRETOS` do `relatorio.json`, as abas `INDIRETOS.DET` e `EQUIPE.INDIRETO.*`, os custos mensais em float do fluxo de caixa e o editor de indiretos da UI;
+- a etapa de indiretos da comparação de benchmarks;
+- `cobertura_funcao_suficiente`, que ficou sem uso.
+
+A aba `INDIRETOS.RES` fica só com os KPIs do ledger exato. A N36.4 (razão indireto/direto declarada → `VAL-POL-INDIRETO` INFO NOT_EVALUATED) passa para a própria Skill 06.

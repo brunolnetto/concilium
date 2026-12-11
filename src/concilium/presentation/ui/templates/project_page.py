@@ -24,7 +24,6 @@ try:
         render_cube_analytics_by_version,
         render_deliverables_config,
         render_history,
-        render_indiretos_config,
         render_overview_tab,
         render_pipeline_monitor,
         render_planning_tab,
@@ -50,7 +49,6 @@ except ImportError:
         render_cube_analytics_by_version,
         render_deliverables_config,
         render_history,
-        render_indiretos_config,
         render_overview_tab,
         render_pipeline_monitor,
         render_planning_tab,
@@ -160,8 +158,6 @@ def _render_hot_control_panel_tab(base_url: str, actor: str, project: dict, proj
         st.divider()
 
         with st.expander("📈 Custos", expanded=False):
-            with st.expander("🏢 Indiretos", expanded=False):
-                render_indiretos_config(base_url, project_id, actor)
             with st.expander("🏗️ Diretos", expanded=False):
                 with st.expander("🔧 CPUs", expanded=False):
                     with st.expander("📜 Composição", expanded=False):

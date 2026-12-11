@@ -284,7 +284,6 @@ def _run_skill06(monkeypatch, project: FakeProject) -> tuple[Any, Any]:
         return SkillResult(current, validations)
 
     monkeypatch.setattr(skill, "_run_precificacao", stage)
-    monkeypatch.setattr(skill, "_run_indiretos", stage)
     monkeypatch.setattr(skill, "_run_consolidacao", consolidation)
     monkeypatch.setattr(skill, "build_skill06_p17_reconciliation", lambda _canonical: {"status": "RECONCILED"})
     inputs = _Runtime()._apply_runtime_defaults(

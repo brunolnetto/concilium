@@ -2,17 +2,12 @@
 
 Unifica o cluster financeiro em uma única skill gate:
   1. Precificação unitária (antiga 06)     → seção `planejamento`
-  2. Custos indiretos (antiga 07)          → seção `indiretos`
-  3. Consolidação financeira (antiga 08)   → seção `resultado`
+  2. Consolidação financeira (antiga 08)   → seção `resultado`
 
-Os três estágios são executados em sequência (06→07→08), preservando o fluxo de
-dados exato: 08 depende das saídas de 06 e 07. Cada estágio produz seções
-canônicas disjuntas, threaded pelo canônico. Comportamento numericamente idêntico
-ao pipeline de 3 skills anterior.
+O antigo estágio de custos indiretos em float (antiga 07) foi removido em #234
+(W5, P23 N43): os indiretos de canteiro vêm só da declaração exata N10 (P20).
 
-A lógica de cada estágio permanece intacta nos sub-pacotes _precificacao/,
-_indiretos/ e _consolidacao/ (cópias fiéis das skills originais, sem colisão de
-nomes de helper).
+A lógica de cada estágio vive nos sub-pacotes _precificacao/ e _consolidacao/.
 """
 
 from __future__ import annotations
@@ -74,8 +69,22 @@ def _load_estagio(subdir: str, func_name: str):
 
 
 _run_precificacao = _load_estagio("_precificacao", "run_precificacao_unitaria")
-_run_indiretos = _load_estagio("_indiretos", "run_custos_indiretos")
 _run_consolidacao = _load_estagio("_consolidacao", "run_consolidacao_financeira")
+
+
+def _razao_indireto_direto_nao_avaliada(perfil: dict | None, canonical: CanonicalModel) -> ValidacaoItem | None:
+    """N36.4: a declared indirect/direct ratio policy is recorded as not evaluated.
+
+    It used to be checked inside the float indirect stage; that stage is gone (N43),
+    and the declaration still needs an exact direct cost, so it stays NOT_EVALUATED.
+    """
+    if not (perfil or {}).get("razao_indireto_direto_alvo") or not canonical.equipes_diretas:
+        return None
+    return ValidacaoItem(
+        codigo="VAL-POL-INDIRETO",
+        status="INFO",
+        mensagem="NOT_EVALUATED: razão indireto/direto exige custo direto exato (#234).",
+    )
 
 
 def _exact_pool_available(canonical: CanonicalModel) -> bool:
@@ -93,14 +102,13 @@ def run_resultado_financeiro(
     perfil: dict[str, Any] | None = None,
     catalog_session: object | None = None,
 ) -> SkillResult:
-    """Executa precificação + indiretos + consolidação em um passo (NEP-041 F4).
+    """Executa precificação + consolidação em um passo (NEP-041 F4).
 
-    Estágio 1 (precificação): popula `planejamento` (PU + BDI por categoria).
-    Estágio 2 (indiretos): popula `indiretos` (custos indiretos por categoria).
-    Estágio 3 (consolidação): popula `resultado` (margem, venda, ponto_equilibrio).
+    Estágio 1 (precificação): popula `planejamento`.
+    Estágio 2 (consolidação): popula `resultado` a partir dos ledgers exatos.
 
-    Ordem 06→07→08 preserva o fluxo de dados: consolidação depende das duas
-    saídas anteriores. Validações de todos os estágios são consolidadas.
+    Validações de todos os estágios são consolidadas. Não há estágio de indiretos
+    em float (P23 N43).
     """
     catalogo = catalogo or {}
     perfil = perfil or {}
@@ -131,11 +139,9 @@ def run_resultado_financeiro(
         # Falha de gate: aborta antes de consolidar (preserva semântica ADR-022)
         return SkillResult(res_pre.canonical, validacoes)
     canonical = res_pre.canonical
-
-    # Estágio 2 — Custos indiretos
-    res_ind = _run_indiretos(canonical, inputs, catalogo, perfil)
-    validacoes.extend(res_ind.validacoes)
-    canonical = res_ind.canonical
+    razao = _razao_indireto_direto_nao_avaliada(perfil, canonical)
+    if razao is not None:
+        validacoes.append(razao)
 
     # Optional P18-C3 projection is a separate sidecar. It only consumes the
     # exact Skill05 P16 witness + final Skill04 schedule + resolved catalog.

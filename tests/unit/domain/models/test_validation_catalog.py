@@ -16,7 +16,6 @@ def test_validation_code_enum_has_core_codes():
         "VAL-SEQ-02",
         "VAL-MARGEM-01",
         "VAL-EAP-01",
-        "VAL-IND-POL-01",
     ]
     codes = {c.value for c in ValidationCode}
     for req in required:

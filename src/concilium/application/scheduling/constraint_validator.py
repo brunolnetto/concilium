@@ -6,7 +6,7 @@ can be surfaced to the engineer for preventive replanning.
 Checks:
   C2 — deadline:   makespan_weeks must not exceed contract duration
   C3 — resources:  no week may exceed pool capacity (reads conflitos_pico)
-  F1 — budget:     total indiretos must not exceed budget_indiretos (optional)
+  (F1 budget on the float indirects was removed in #234, P23 N43.)
 """
 
 from __future__ import annotations
@@ -27,14 +27,11 @@ class ConstraintValidator:
     def validate(
         self,
         canonical: CanonicalModel,
-        budget_indiretos: float | None = None,
     ) -> list[ConstraintViolation]:
         """Run all enabled hard-constraint checks.
 
         Args:
             canonical: Current project canonical model.
-            budget_indiretos: Optional budget ceiling for indirect costs (R$).
-                              If None, F1 check is skipped.
 
         Returns:
             List of ConstraintViolation objects (empty if all constraints pass).
@@ -42,8 +39,6 @@ class ConstraintValidator:
         violations: list[ConstraintViolation] = []
         violations.extend(self._check_deadline(canonical))
         violations.extend(self._check_resource_pool(canonical))
-        if budget_indiretos is not None:
-            violations.extend(self._check_budget(canonical, budget_indiretos))
         return violations
 
     def _check_deadline(self, canonical: CanonicalModel) -> list[ConstraintViolation]:
@@ -93,27 +88,3 @@ class ConstraintValidator:
                 )
             )
         return violations
-
-    def _check_budget(
-        self,
-        canonical: CanonicalModel,
-        budget_indiretos: float,
-    ) -> list[ConstraintViolation]:
-        """F1 — total indirect costs must not exceed budget_indiretos."""
-        total = sum(i.custo_total for i in canonical.indiretos)
-        if total > budget_indiretos:
-            excesso = total - budget_indiretos
-            return [
-                ConstraintViolation(
-                    code="VAL-INDIRETOS-04",
-                    status="ERRO",
-                    magnitude=float(excesso),
-                    affected_items=["indiretos"],
-                    remediation_hint=(
-                        f"Custo indireto total R$ {total:,.2f} excede orçamento "
-                        f"R$ {budget_indiretos:,.2f} em R$ {excesso:,.2f}. "
-                        "Opções: reduzir prazo (reduz permanência) ou reduzir escopo."
-                    ),
-                )
-            ]
-        return []

@@ -736,3 +736,27 @@ def test_no_sharing_opportunity_report(golden: dict[str, Any]) -> None:
     texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*") if p.is_file()]
     assert any("VAL-POOL-CONTRATO-OK" in t for t in texts)  # validations persisted: check not vacuous
     assert not any(REPORT_KEY in t or any(code in t for code in REMOVED_CODES) for t in texts)
+
+
+def test_no_float_indirect_stage(golden: dict[str, Any]) -> None:
+    """#234 (P23 N43): no float indirects in the canonical, relatorio.json, workbook or validations."""
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    from tests.reference_formalism.indirect_stage_reference import (
+        DROPPED_CANONICAL_KEYS,
+        KEPT_SHEET,
+        REMOVED_CODES,
+        REMOVED_REPORT_KEY,
+        REMOVED_SHEETS,
+    )
+
+    assert not DROPPED_CANONICAL_KEYS & set(golden["canonical"].model_dump())
+    relatorio = json.loads(_one(golden["root"], "relatorio.json").read_text(encoding="utf-8"))
+    assert "RESULTADO" in relatorio and REMOVED_REPORT_KEY not in relatorio
+    sheets = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes())).sheetnames
+    assert KEPT_SHEET in sheets and not set(REMOVED_SHEETS) & set(sheets)
+    texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*") if p.is_file()]
+    assert any("VAL-POOL-CONTRATO-OK" in t for t in texts)  # validations persisted: check not vacuous
+    assert not any(code in t for t in texts for code in REMOVED_CODES)

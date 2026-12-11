@@ -2,7 +2,7 @@
 
 from ._artifacts_tab import render_artifacts_tab
 from ._bdi_editor import render_bdi_editor
-from ._bdi_tab_indiretos import render_bdi_tab, render_indiretos_config
+from ._bdi_tab_indiretos import render_bdi_tab
 from ._cpu_composition_override import render_cpu_composition_override
 from ._cpu_productivity_override import render_cpu_productivity_override
 from ._cube_analytics import render_cube_analytics_by_version
@@ -32,7 +32,6 @@ __all__ = [
     "render_cube_analytics_by_version",
     "render_deliverables_config",
     "render_history",
-    "render_indiretos_config",
     "render_markdown_report_preview",
     "render_mobilizacao_policy_editor",
     "render_ops_audit_tab",

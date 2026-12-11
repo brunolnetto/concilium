@@ -62,7 +62,7 @@ from pathlib import Path  # noqa: E402
 
 
 class TestExtractEngineIterationReferencesNoCat:
-    def test_indireto_with_no_categoria_is_skipped(self):
+    def test_legacy_indiretos_are_not_extracted(self):
         """Line 114->112: cat = ind.get('categoria') is None → if cat: False → continue."""
         from concilium.infrastructure.catalog.extraction.engine_refs import (
             extract_engine_iteration_references,
@@ -97,12 +97,9 @@ class TestExtractEngineIterationReferencesNoCat:
 
             result = extract_engine_iteration_references(report_path=report_path, root=root, out_dir=out_dir)
 
-        # indiretos stays as initialised (no cat was populated)
         assert result["slug"] == "ENGINE"
-        # The indireto with no categoria was skipped → "indiretos" only has preset cats
-        for cat in ("ADM", "TOP", "LAB", "QSMS", "MOB"):
-            assert cat in result["indiretos"]
-            assert result["indiretos"][cat] == {}
+        # #234 (P23 N43): legacy indirect rows are not extracted at all.
+        assert "indiretos" not in result
 
 
 # ---------------------------------------------------------------------------

@@ -18,7 +18,6 @@ from concilium.domain.models.canonical import (  # noqa: E402
     EquipamentoEquipeDireta,
     EquipeDireta,
     FuncaoEquipeDireta,
-    Indireto,
     Meta,
     Planejamento,
     PrecoUnitarioCategoria,
@@ -186,9 +185,7 @@ def test_skill08_does_not_raise_when_ponto_equilibrio_has_no_custo_realizado():
             sem_bdi=SubtotalCategorias(material=27000.0, diesel=0.0, mao_obra=0.0, equipamentos=0.0, total=27000.0),
         ),
     )
-    indireto = Indireto(categoria="ADM", descricao="ADM", custo_total=100.0)
-
-    can = canonical.model_copy(update={"planejamento": [planejamento], "indiretos": [indireto]})
+    can = canonical.model_copy(update={"planejamento": [planejamento]})
     perfil = {
         "limiar_ponto_equilibrio": 0.05,
         "faixa_margem_alvo": {"min": 0.08, "max": 0.10},
