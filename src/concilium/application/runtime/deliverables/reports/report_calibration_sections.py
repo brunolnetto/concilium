@@ -70,7 +70,35 @@ def render_equilibrium_section(
             f"{format_money(row['gap'])} | {razao(row['razao'])} | {row['estado']} | {format_money(row['alocacao'])} |"
         )
     lines += _decomposicao_lines(status.get("decomposicao") or {})
+    lines += _backtracking_lines(status.get("backtracking") or {})
     return [*lines, "", "---", ""]
+
+
+def _backtracking_lines(backtracking: dict[str, Any]) -> list[str]:
+    """Backtracking exato dos itens deficitários (P23 N26, #259)."""
+    from concilium.application.scheduling.exact_break_even_backtracking import CABECALHO, linhas_exibicao
+
+    if backtracking.get("status") != "AVALIADO":
+        motivos = [
+            f"{m.get('message') or m.get('code')}" + (f" ({m['detail']})" if m.get("detail") else "")
+            for m in backtracking.get("motivos") or []
+            if isinstance(m, dict)
+        ] or ["motivo não registrado."]
+        return ["", f"_Backtracking não avaliado_ (P23 N26): {'; '.join(motivos)}"]
+    linhas = linhas_exibicao(backtracking)
+    if not linhas:
+        return ["", "Nenhum item deficitário: não há gap a fechar (P23 N26)."]
+    return [
+        "",
+        "### Backtracking — o que fecharia o gap de cada item deficitário",
+        "",
+        "ρ* é a produtividade que o catálogo precisaria declarar para pagar o custo real; W* é o máximo de "
+        "frente-semanas, à tarifa efetiva do item, com que ele caberia no catálogo.",
+        "",
+        "| " + " | ".join(CABECALHO) + " |",
+        "|---|" + "---:|" * (len(CABECALHO) - 1),
+        *("| " + " | ".join(linha) + " |" for linha in linhas),
+    ]
 
 
 def _decomposicao_lines(decomposicao: dict[str, Any]) -> list[str]:

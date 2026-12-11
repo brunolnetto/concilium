@@ -1133,19 +1133,30 @@ class TestArtifacts:
 
 
 class TestGetDiagnosticoPe:
-    """#223: diagnóstico/backtracking de PE não avaliados — nunca serializa o canônico."""
+    """#258/#259: diagnóstico e backtracking exatos (N25/N26), nunca o legado persistido."""
 
-    def test_returns_not_evaluated_without_reading_canonical(self):
-        svc, deps = _make_svc()
+    def test_serves_the_exact_views_not_the_legacy_report(self, monkeypatch):
+        from concilium.application.scheduling import exact_break_even
+
+        svc, _deps = _make_svc()
         diag = MagicMock()
-        diag.to_dict.return_value = {"gap_total_rs": 1.0}
-        deps.project_service.get_last_canonical.return_value = MagicMock(diagnostico_pe=diag)
+        canonical = MagicMock(diagnostico_pe=diag)
+        monkeypatch.setattr(svc, "_load_canonical_for_version", lambda _p, _v=None: (canonical, "v1"))
+        pe = {"status": "AVALIADO", "itens": [], "totais": {"gap": "1"},
+              "decomposicao": {"status": "AVALIADO"}, "backtracking": {"status": "AVALIADO"}}
+        monkeypatch.setattr(exact_break_even, "build_exact_break_even", lambda _c: pe)
         result = svc.get_diagnostico_pe("p1")
-        assert result["diagnostico_pe"] is None
-        assert result["backtracking_pe"] is None
-        assert result["status"] == "NOT_EVALUATED"
-        assert result["rebuild_issue"] == "#227"
+        assert result["diagnostico_pe"] == {"status": "AVALIADO"}
+        assert result["backtracking_pe"] == {"status": "AVALIADO"}
+        assert result["version"] == "v1" and result["totais"] == {"gap": "1"}
         diag.to_dict.assert_not_called()
+
+    def test_without_canonical_is_not_evaluated(self, monkeypatch):
+        svc, _deps = _make_svc()
+        monkeypatch.setattr(svc, "_load_canonical_for_version", lambda _p, _v=None: (None, None))
+        result = svc.get_diagnostico_pe("p1")
+        assert result["status"] == "NOT_EVALUATED"
+        assert result["diagnostico_pe"] is None and result["backtracking_pe"] is None
 
 
 # ─── mobilizacao methods ──────────────────────────────────────────────────────
