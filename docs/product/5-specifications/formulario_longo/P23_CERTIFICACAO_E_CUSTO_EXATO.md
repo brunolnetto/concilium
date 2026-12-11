@@ -493,3 +493,64 @@ A igualdade `N4 = T.custo` é verificada exatamente; uma divergência é erro de
 **N28.3 — leitura.** A ponte separa o que é da obra (circunstancial) e do pool (alocação) do que é de contrato e insumo (estrutural). Nenhum degrau é um ajuste de catálogo (N27). O antigo "delta real" de gestão (N4 − N3 com custo medido) exige execução realizada e não existe no plano.
 
 Evidência: oráculo `bridge_reference.py` e vetor `economic_bridge_v1.json`; paridade com `bridge_from`; E2E ouro.
+
+## N29 — catálogo de alavancas exatas e alvo (decisão, #261)
+
+Decisão do owner (#261). Substitui as alavancas legadas, que se mediam contra a venda e as faixas de margem legadas.
+
+**N29.1 — alavancas.** São alavancas apenas os parâmetros do plano:
+
+- `frentes` — frentes e frente-semanas;
+- `jornada` — horas/dia e dias/semana;
+- `inicio` — janela de início (calendário e clima);
+- `equipe` — composição de equipe e alocação (standby, mobilização);
+- `tarifa` — renegociação de tarifa, alavanca de contrato.
+
+Não são alavancas o catálogo (N27) nem o BDI e as camadas de markup: o preço é certificado por P21, e ajustá-lo contornaria o gate.
+
+**N29.2 — alvo.** Gates P21 `PASS` ao menor custo exato. Os gates são restrições; o gap por item contra o catálogo (N24) é só diagnóstico, nunca o alvo.
+
+**N29.3 — granularidade.** Cada alavanca é avaliada por item, e os efeitos são somados exatamente no projeto.
+
+**N29.4 — onde tentar.** As colunas de N25 ordenam as tentativas: as colunas circunstanciais apontam para alavancas de plano; a tarifa aponta para renegociação de contrato. Nenhuma coluna aponta para o catálogo.
+
+## N30 — avaliador contrafactual exato (#262)
+
+Avalia uma alavanca de N29 sobre uma versão já executada e devolve os deltas exatos dos fatos que ela altera. Não lê campo nem calculadora legada. É a base de #263 (motor de alavancas) e #267 (MCP).
+
+**N30.1 — reexecução, não fórmula.** O cenário é o canônico persistido da versão com a alavanca aplicada. A partir dele reexecutam-se, em memória, as skills 04 → 05 → 06 com os mesmos inputs do último run concluído que produziu a versão (sem ele, `SEM_RUN`) e o catálogo do projeto resolvido como no run (imutável, N27; qualquer deriva é recusada por N30.2). Valem estas regras:
+
+- **Nada é persistido:** a reexecução vê o projeto só para leitura, fixado na versão avaliada; uma escrita é erro da reexecução.
+- **Clima e calendário:** vêm do canônico e dos snapshots da versão; nenhuma fonte externa é consultada.
+- **Fórmula fechada:** só é permitida quando provada igual à reexecução.
+
+**N30.2 — testemunha de reprodutibilidade.** A identidade (o canônico sem alavanca) também é reexecutada. A sua visão financeira exata e a sua visão N24 têm de ser iguais às da versão persistida; senão o avaliador fica `NOT_EVALUATED` com `REEXECUCAO_DIVERGENTE`. Os deltas medem cenário menos identidade reexecutada, logo a identidade dá deltas exatamente zero.
+
+**N30.3 — alavancas avaliáveis.** Cada alavanca é uma transformação tipada do canônico, com parâmetros validados:
+
+- `jornada`: `horas_dia` inteiro em 1..24 e `dias_semana` inteiro em 1..7, que substituem os do regime de trabalho;
+- `inicio`: `deslocamento_dias` inteiro, que desloca o início e o término juntos.
+
+`frentes`, `equipe` e `tarifa` ainda não têm transformação exata (#263) e ficam `NOT_EVALUATED` com `ALAVANCA_SEM_TRANSFORMACAO`. Parâmetro inválido dá `PARAMETRO_INVALIDO`. Nada é estimado no lugar.
+
+**N30.4 — catálogo do cenário.** O envelope `C^cat` depende da jornada (a taxa horária do catálogo é o preço ÷ `S_mes·d·h`) sem que o catálogo mude. Quando a versão declara a evidência P21 por input, o benchmark de catálogo e a base regulatória são valores derivados (FORMALISMO_LONGO §XIV.8), não termos livres. Por isso, o seu montante e a sua impressão digital (também a operacional) são religados ao `C^cat` derivado do cenário, e os demais termos declarados ficam como estão. Sem declaração por input, a Skill 06 já deriva a declaração do cenário. Publica-se `declaracao_p21` = `religada`, `derivada` ou `invalida` (declaração que não é objeto: fica intacta e a Skill 06 a recusa).
+
+**N30.5 — estado e fatos.** O avaliador é `AVALIADO` somente se identidade e cenário reexecutam sem `ERRO` de validação e as duas visões, financeira exata e N24, estão `AVALIADO`. Senão fica `NOT_EVALUATED`:
+
+- `CENARIO_COM_ERRO` traz as mensagens das skills;
+- `BASE_NAO_AVALIADA` ou `CENARIO_NAO_AVALIADO` trazem os motivos da visão.
+
+Nenhum número é publicado nesse caso. Os fatos de cada lado são:
+
+- `custo` (total, direto, indireto), `preco` e `gates` (P21);
+- `catalogo`, o total de N24;
+- `itens`, com `custo` e `catalogo` de N24 por item.
+
+**N30.6 — deltas e meta.** Publicam-se:
+
+- `deltas.custo`, `deltas.preco` e `deltas.catalogo`;
+- `deltas.itens[i].custo` e `deltas.itens[i].catalogo`.
+
+`Σ_i deltas.itens[i].custo = Δ totais.custo de N24` é verificado exatamente; divergência é erro de implementação. Os itens são os do envelope, na ordem dele, e precisam ser os mesmos nos dois lados (senão `CENARIO_NAO_AVALIADO`). A `meta` traz `gates_pass` (gates do cenário `PASS`) e `reduz_custo` (`deltas.custo < 0`), e atende N29.2 quando ambos são verdadeiros. Ordenar candidatos é de #263.
+
+Evidência: oráculo `counterfactual_reference.py` e vetor `economic_counterfactual_v1.json`. O vetor cobre deltas, identidade, soma por item e as transformações de alavanca. Há paridade com `counterfactual_from` e E2E ouro: identidade com deltas zero; `jornada` e `inicio` com números fixados; e o `C^cat` do cenário de jornada conferido pelo oráculo independente do envelope com o regime alterado.

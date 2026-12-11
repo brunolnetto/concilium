@@ -570,6 +570,34 @@ class PipelineService:
             )
         return progress
 
+    def evaluate_counterfactual(
+        self, project_id: str, version: str, alavanca: dict[str, Any]
+    ) -> dict[str, Any]:
+        """P23 N30 (#262): one N29 lever over ``version``, re-run in memory; nothing is persisted.
+
+        The inputs are those of the last finished run that produced the version (N30.1).
+        """
+        from concilium.application.scheduling.exact_counterfactual import (
+            MENSAGENS,
+            evaluate_counterfactual,
+            nao_avaliado,
+            pipeline_rerunner,
+        )
+
+        project = self._repository.get_project(project_id)
+        runs = project.read_json(self._files.runs, [])
+        produced = [
+            run for run in (runs if isinstance(runs, list) else [])
+            if isinstance(run, dict) and run.get("version") == version and run.get("status") in ("OK", "ERRO")
+        ]
+        canonical = project.load_canonical(version)
+        if not produced or canonical is None:
+            return nao_avaliado(alavanca, [{"code": "SEM_RUN", "message": MENSAGENS["SEM_RUN"], "detail": version}])
+        run = max(produced, key=lambda item: item.get("finished_at") or "")
+        skill_inputs = self._prepare_skill_inputs(project, run)
+        rerun = pipeline_rerunner(self._runtime_factory(), project, version, skill_inputs)
+        return evaluate_counterfactual(canonical, alavanca, rerun)
+
     def _find_run(self, project: ProjectHandle, run_id: str) -> dict[str, Any] | None:
         runs = project.read_json(self._files.runs, [])
         if not isinstance(runs, list):
