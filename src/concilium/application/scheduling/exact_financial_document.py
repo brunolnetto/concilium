@@ -208,13 +208,10 @@ def markdown_lines(section: Any, *, heading: str = "## Dimensionamento Financeir
     return lines
 
 
-# Analytics still computed from the legacy ledgers until their W4 rebuild (#225-#233).
-ANALISES_W4: dict[str, tuple[str, str]] = {
-    # O ponto de equilíbrio por item (P23 N24, #257), a decomposição do seu gap (N25, #258) e o
-    # backtracking (N26, #259) e a ponte N1→N4 (N28, #226) foram reconstruídos; segue pendente a
-    # simulação de cenários.
-    "simulacao_pe": ("Simulação de cenário sobre o ponto de equilíbrio", "#267"),
-}
+# Analytics still computed from the legacy ledgers until their W4 rebuild (#225-#233). Empty:
+# the break-even (P23 N24-N26), the bridge (N28), the levers (N31) and the MCP scenario
+# simulation (N32, #267) are rebuilt on the exact ledgers.
+ANALISES_W4: dict[str, tuple[str, str]] = {}
 
 
 # Exact analytics evaluated on demand, outside the run (P23 N31.5): each lever candidate costs

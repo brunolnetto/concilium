@@ -34,7 +34,7 @@ Estrutura de módulos:
     tools/pipeline.py  — avancar_pipeline
     tools/analise.py   — consultar_viabilidade_prazo, identificar_gargalos_recurso,
                          consultar_alternativas_replan
-    tools/replan.py    — simular_cenario_replan (ADR-101 F4: tipo='lever_adjust',
+    tools/replan.py    — simular_cenario_replan (efeito exato P23 N30/N32; tipo='lever_adjust'
                          consumido pelos sliders do app ui://concilium/diagnostico-pe)
     tools/cenarios.py  — explorar_alternativas
 """

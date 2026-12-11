@@ -1,7 +1,7 @@
 """ADR-101 F4/F5 — Sliders de levers e Gantt interativo.
 
 Cobre:
-  F4: simular_cenario_replan com tipo='lever_adjust' — estimativa linear
+  F4: simular_cenario_replan com tipo='lever_adjust' — efeito exato (P23 N32, #267)
   F5: diagnostico-pe app tem sliders; artefatos app tem Gantt
 """
 
@@ -70,47 +70,26 @@ def _make_canonical(n_items: int = 2, horas_dia: int = 8, dias_semana: int = 6):
 
 
 class TestSimularCenarioReplan:
-    def test_lever_adjust_sem_estimativa_financeira(self):
-        """#223: só os parâmetros aplicados; PE (frentes, custo) NOT_EVALUATED, sem margem."""
+    """P23 N32 (#267): the linear float prod_factor is gone; the call becomes an N29 lever."""
+
+    def test_linear_estimate_helpers_are_removed(self):
         mod = _load_replan()
-        result = mod._simular_lever_adjust(_make_canonical(), {"fator_equipes": 2.0})
-        assert result["tipo"] == "lever_adjust"
-        assert result["parametros_aplicados"]["prod_factor"] == 2.0
-        assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
-        assert result["ponto_equilibrio"]["rebuild_issue"] == "#267"
-        assert result["financeiro_exato_estimado"]["status"] == "NOT_EVALUATED"
-        assert "resumo" not in result and "itens" not in result
-        assert "margem" not in str(result).lower()
+        for name in ("_simular_lever_adjust", "_lever_prod_factor", "_pe_nao_avaliado"):
+            assert not hasattr(mod, name)
 
+    def test_app_call_becomes_the_journey_lever(self):
+        from concilium.application.scheduling.exact_counterfactual import alavanca_da_simulacao
 
+        out = alavanca_da_simulacao("lever_adjust", {"fator_equipes": 1.0, "horas_dia": 10, "dias_semana": 6})
+        assert out == {"alavanca": {"tipo": "jornada", "parametros": {"horas_dia": 10, "dias_semana": 6}},
+                       "motivos": []}
 
+    def test_crew_factor_is_not_evaluated_and_never_combined(self):
+        from concilium.application.scheduling.exact_counterfactual import alavanca_da_simulacao
 
-    def test_mais_horas_dia_aumenta_prod_factor(self):
-        mod = _load_replan()
-        canonical = _make_canonical(horas_dia=8)
-        result = mod._simular_lever_adjust(canonical, {"horas_dia": 10})
-        pf = result["parametros_aplicados"]["prod_factor"]
-        assert abs(pf - 10 / 8) < 0.01
-
-    def test_mais_dias_semana_aumenta_prod_factor(self):
-        mod = _load_replan()
-        canonical = _make_canonical(dias_semana=6)
-        result = mod._simular_lever_adjust(canonical, {"dias_semana": 7})
-        pf = result["parametros_aplicados"]["prod_factor"]
-        assert abs(pf - 7 / 6) < 0.01
-
-
-
-
-
-    def test_combinacao_fator_e_horas(self):
-        mod = _load_replan()
-        canonical = _make_canonical(horas_dia=8)
-        # fator=1.5, horas=10 → prod_factor = 1.5 × 10/8 = 1.875
-        result = mod._simular_lever_adjust(canonical, {"fator_equipes": 1.5, "horas_dia": 10})
-        pf = result["parametros_aplicados"]["prod_factor"]
-        assert abs(pf - 1.875) < 0.01
-
+        out = alavanca_da_simulacao("lever_adjust", {"fator_equipes": 1.5, "horas_dia": 10})
+        assert out["alavanca"] is None and out["motivos"][0]["code"] == "ALAVANCA_SEM_TRANSFORMACAO"
+        assert "margem" not in str(out).lower()
 
 
 # ── Testes de estrutura dos apps HTML ───────────────────────────────────────

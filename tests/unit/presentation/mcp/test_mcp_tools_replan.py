@@ -39,13 +39,30 @@ class TestReplanMcpTool:
             result = tools["simular_cenario_replan"](project_id="proj-1", tipo="lever_adjust", parametros={})
         assert "erro" in result
 
-    def test_simular_cenario_unsupported_type(self, monkeypatch, tmp_path):
+    def _fake_service(self, calls: list):
+        service = MagicMock()
+
+        def evaluate(project_id, version, alavanca):
+            calls.append((project_id, version, alavanca))
+            return {"status": "AVALIADO", "alavanca": alavanca}
+
+        service.evaluate_counterfactual.side_effect = evaluate
+        return lambda: service
+
+    def test_simular_cenario_other_type_goes_to_n30_as_is(self, monkeypatch, tmp_path):
+        """N32.1: any tipo other than lever_adjust is the N29 lever itself (N30 refuses unknown ones)."""
         tools = self._register_tools(monkeypatch, tmp_path)
-        store = self._make_flat_store(MagicMock())
-        with patch("concilium.presentation.mcp._context._project", return_value=store):
-            result = tools["simular_cenario_replan"](project_id="proj-1", tipo="unsupported_type", parametros={})
-        assert "erro" in result
-        assert "tipos_suportados" in result
+        store = self._make_flat_store(MagicMock(resultado=None))
+        store.current_version.return_value = "v1"
+        calls: list = []
+        with (
+            patch("concilium.presentation.mcp._context._project", return_value=store),
+            patch("concilium.presentation.mcp.tools.replan._pipeline_service", self._fake_service(calls)),
+        ):
+            result = tools["simular_cenario_replan"](
+                project_id="proj-1", tipo="inicio", parametros={"deslocamento_dias": 28})
+        assert calls == [("proj-1", "v1", {"tipo": "inicio", "parametros": {"deslocamento_dias": 28}})]
+        assert result["contrafactual"]["status"] == "AVALIADO"
 
     def test_simular_cenario_exception(self, monkeypatch, tmp_path):
         tools = self._register_tools(monkeypatch, tmp_path)
@@ -56,8 +73,8 @@ class TestReplanMcpTool:
             result = tools["simular_cenario_replan"](project_id="proj-1", tipo="lever_adjust", parametros={})
         assert "erro" in result
 
-    def test_simular_cenario_resolve_via_escopo_ativo(self, monkeypatch, tmp_path):
-        """Caminho feliz: escopo -> plano ativo -> canonical, sem cair no fallback flat."""
+    def test_simular_cenario_active_plan_has_no_run_version(self, monkeypatch, tmp_path):
+        """Escopo -> plano ativo: the canonical shows, but N30 needs a run version (SEM_RUN)."""
         tools = self._register_tools(monkeypatch, tmp_path)
         canonical = MagicMock(ponto_equilibrio=[], resultado=None, projeto=None)
         active = MagicMock(plano_id="v1")
@@ -68,30 +85,56 @@ class TestReplanMcpTool:
         es.plan.return_value = plano
         store = MagicMock()
         store.escopo.return_value = es
+        calls: list = []
         with (
             patch("concilium.presentation.mcp._context._project", return_value=store),
             patch("concilium.presentation.mcp.tools.escopo._resolve_escopo_id", return_value="default"),
+            patch("concilium.presentation.mcp.tools.replan._pipeline_service", self._fake_service(calls)),
         ):
-            result = tools["simular_cenario_replan"](project_id="proj-1", tipo="lever_adjust", parametros={})
-        assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
+            result = tools["simular_cenario_replan"](
+                project_id="proj-1", tipo="lever_adjust", parametros={"horas_dia": 9})
+        assert result["contrafactual"]["motivos"][0]["code"] == "SEM_RUN" and calls == []
+        assert result["financeiro_exato_atual"]["status"] == "NAO_AVALIADO"
         store.load_canonical.assert_not_called()
 
-    def test_simular_cenario_no_active_plan_falls_back_to_flat(self, monkeypatch, tmp_path):
-        """Branch 142->146: es.active_plan() é None -> cai no fallback store.load_canonical()."""
+    def test_simular_cenario_no_active_plan_falls_back_to_flat_version(self, monkeypatch, tmp_path):
+        """es.active_plan() None -> flat canonical; the app call becomes the jornada lever on its version."""
         tools = self._register_tools(monkeypatch, tmp_path)
-        canonical = MagicMock(ponto_equilibrio=[], resultado=None, projeto=None)
         es = MagicMock()
         es.active_plan.return_value = None
         store = MagicMock()
         store.escopo.return_value = es
-        store.load_canonical.return_value = canonical
+        store.load_canonical.return_value = MagicMock(ponto_equilibrio=[], resultado=None, projeto=None)
+        store.current_version.return_value = "v2"
+        calls: list = []
         with (
             patch("concilium.presentation.mcp._context._project", return_value=store),
             patch("concilium.presentation.mcp.tools.escopo._resolve_escopo_id", return_value="default"),
+            patch("concilium.presentation.mcp.tools.replan._pipeline_service", self._fake_service(calls)),
         ):
-            result = tools["simular_cenario_replan"](project_id="proj-1", tipo="lever_adjust", parametros={})
-        assert result["ponto_equilibrio"]["status"] == "NOT_EVALUATED"
+            result = tools["simular_cenario_replan"](
+                project_id="proj-1", tipo="lever_adjust",
+                parametros={"fator_equipes": 1.0, "horas_dia": 9, "dias_semana": 6})
+        lever = {"tipo": "jornada", "parametros": {"horas_dia": 9, "dias_semana": 6}}
+        assert calls == [("proj-1", "v2", lever)] and result["alavanca"] == lever
         store.load_canonical.assert_called_once()
+
+    def test_simular_cenario_crew_factor_and_empty_call_do_not_rerun(self, monkeypatch, tmp_path):
+        tools = self._register_tools(monkeypatch, tmp_path)
+        store = self._make_flat_store(MagicMock(resultado=None))
+        store.current_version.return_value = "v1"
+        calls: list = []
+        with (
+            patch("concilium.presentation.mcp._context._project", return_value=store),
+            patch("concilium.presentation.mcp.tools.replan._pipeline_service", self._fake_service(calls)),
+        ):
+            crew = tools["simular_cenario_replan"](
+                project_id="proj-1", tipo="lever_adjust", parametros={"fator_equipes": 1.5, "horas_dia": 9})
+            empty = tools["simular_cenario_replan"](project_id="proj-1", tipo="lever_adjust", parametros={})
+        assert calls == []
+        assert crew["contrafactual"]["motivos"][0]["code"] == "ALAVANCA_SEM_TRANSFORMACAO"
+        assert empty["contrafactual"]["motivos"][0]["code"] == "PARAMETRO_INVALIDO"
+        assert "ponto_equilibrio" not in crew and "financeiro_exato_estimado" not in crew
 
     def test_ui_metas_missing_tool_is_skipped_silently(self, monkeypatch, tmp_path):
         """register(): se 'simular_cenario_replan' não estiver no tool_manager, o loop apenas pula."""
@@ -145,14 +188,6 @@ class TestReplanMcpTool:
         server._tool_manager._tools = _RaisingForReplan()
 
         mod.register(server)  # should not raise
-
-    def test_simular_lever_adjust_sem_resultado_ignora_custo_indireto(self):
-        from concilium.presentation.mcp.tools.replan import _simular_lever_adjust
-
-        canonical = MagicMock(ponto_equilibrio=[], resultado=None, projeto=None)
-        result = _simular_lever_adjust(canonical, {})
-        assert "resumo" not in result  # #223: sem custo estimado
-        assert result["financeiro_exato_atual"]["status"] == "NAO_AVALIADO"
 
 
 class TestConsultarPontoEquilibrio:

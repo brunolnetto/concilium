@@ -587,3 +587,25 @@ Cada candidato publica a alavanca, `deltas` (com os itens, N29.3), os `gates` do
 **N31.5 — consumidores.** O motor é sob demanda, como N24–N28: `PipelineService.evaluate_levers` e a rota `alavancas-exatas`. Os documentos do run (resumo executivo, relatório) e a Skill 08 não executam o motor durante o pipeline, porque cada candidato custa uma reexecução 04 → 06. Eles apontam para a avaliação sob demanda e não exibem número de alavanca.
 
 Evidência: oráculo `levers_reference.py` e vetor `economic_levers_v1.json` (geração dos candidatos, ordenação, recomendação e falha da identidade); paridade com `candidatos` e `ranking_from`; E2E ouro com o ranking fixado nos dois RFPs.
+
+## N32 — simulação MCP sobre o avaliador contrafactual (#267)
+
+`simular_cenario_replan` devolve o efeito exato de N30 no lugar do fator de produtividade linear em ponto flutuante (removido). A simulação nada persiste.
+
+**N32.1 — tradução da chamada.** A ferramenta traduz `tipo` e `parametros` em uma alavanca de N29:
+
+- **`lever_adjust`** (contrato do app `diagnostico-pe`):
+  - `fator_equipes` é um número; ausente vale 1. Um fator diferente de 1 é a alavanca `equipe`, que ainda não tem transformação exata (`ALAVANCA_SEM_TRANSFORMACAO`, N30.3). Ela não é combinada com a jornada, porque um efeito parcial seria enganoso.
+  - `horas_dia` e `dias_semana` ausentes ou `0` não mudam o regime (contrato legado do app). Os demais valores entram como a alavanca `jornada`, validada por N30.3.
+  - Sem nenhum parâmetro alterado, a chamada é `PARAMETRO_INVALIDO`.
+- **Outro `tipo`:** é a própria alavanca de N29, com `parametros` sem tradução. Um tipo fora de N29.1 é `PARAMETRO_INVALIDO`.
+
+**N32.2 — resposta.** A resposta traz:
+
+- `alavanca`, a alavanca traduzida (nula quando a tradução recusa);
+- `contrafactual`, o resultado N30 da versão corrente do projeto;
+- `financeiro_exato_atual`, a visão exata compacta.
+
+Uma recusa de tradução é `NOT_EVALUATED` com o motivo, sem reexecução. Um projeto sem run concluído da versão é `SEM_RUN` (N30.1). Não há estimativa linear nem ponto de equilíbrio legado.
+
+Evidência: oráculo `mcp_simulation_reference.py` e vetor `economic_mcp_simulation_v1.json` (tradução); paridade com `alavanca_da_simulacao`; E2E ouro da ferramenta sobre o RFP de referência, que reproduz o delta fixado de N30.

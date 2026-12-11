@@ -2,7 +2,7 @@
   "protocol": "formalism-activity-cost-view/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "e9034ff20a9f3a68062fe3a9358a4d8b80204a6d",
+    "baseline_blob": "eeab0ca834c76078c2a550f03cb704b610215c21",
     "clauses": [
       "N20",
       "N20.1",

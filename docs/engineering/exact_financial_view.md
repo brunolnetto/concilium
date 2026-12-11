@@ -553,3 +553,16 @@ Entradas:
 O motor é sob demanda (N31.5): cada candidato custa uma reexecução 04 → 06. Por isso o resumo executivo, a aba RESULTADO e a seção `sugestoes` da Skill 08 (`status = SOB_DEMANDA`) só apontam para a rota. `alavancas_equilibrio` saiu de `ANALISES_W4` e foi para `ANALISES_SOB_DEMANDA`.
 
 Ouro: no single, a recomendada é +1 h/dia (−433.126,32). No sharing, nenhum candidato reduz o custo (`SEM_REDUCAO_COM_GATES`). Dois deltas ínfimos (−6,4·10⁻⁹ e +1,9·10⁻¹⁰) são resíduo de ponto flutuante a montante, fixados como saem.
+
+## Simulação MCP exata (#267, W4)
+
+`simular_cenario_replan` (P23 N32) traduz a chamada em uma alavanca de N29 com `exact_counterfactual.alavanca_da_simulacao`:
+
+- **`lever_adjust`, contrato do app `diagnostico-pe`:**
+  - `horas_dia`/`dias_semana` ≠ 0 viram a alavanca `jornada`;
+  - `fator_equipes` ≠ 1 é a alavanca `equipe`, `NOT_EVALUATED` e nunca combinada com a jornada.
+- **Outro `tipo`:** vai sem tradução ao N30.
+
+A ferramenta devolve `alavanca`, `contrafactual` (N30 da versão corrente, via `PipelineService.evaluate_counterfactual`) e `financeiro_exato_atual`. Um canônico de plano ativo, sem versão de run, dá `SEM_RUN`.
+
+Saíram o `prod_factor` linear em float, o bloco de PE legado e `financeiro_exato_estimado`, e `ANALISES_W4` ficou vazio. O app mostra os deltas exatos ou os motivos, sem chamar `render()` com o payload da simulação (que zerava o `project_id`). O E2E ouro confere que a chamada do app reproduz o N30 fixado.

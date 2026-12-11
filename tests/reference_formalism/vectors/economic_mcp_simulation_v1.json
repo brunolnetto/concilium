@@ -1,0 +1,211 @@
+{
+  "protocol": "formalism-mcp-simulation/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "eeab0ca834c76078c2a550f03cb704b610215c21",
+    "clauses": [
+      "N32"
+    ],
+    "scope": "MCP simulation call -> N29 lever translation",
+    "rounding": "Fraction exact"
+  },
+  "vectors": [
+    {
+      "case_id": "app_call_journey",
+      "hand_check": "The app sends all three sliders: crew 1.0, 9 h, 6 d -> jornada {horas_dia 9, dias_semana 6}.",
+      "case": {
+        "tipo": "lever_adjust",
+        "parametros": {
+          "fator_equipes": 1.0,
+          "horas_dia": 9,
+          "dias_semana": 6
+        }
+      },
+      "expected": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9,
+            "dias_semana": 6
+          }
+        },
+        "motivos": []
+      }
+    },
+    {
+      "case_id": "zero_means_unchanged",
+      "hand_check": "horas_dia 0 keeps the regime (legacy contract): only dias_semana 5 goes in.",
+      "case": {
+        "tipo": "lever_adjust",
+        "parametros": {
+          "horas_dia": 0,
+          "dias_semana": 5
+        }
+      },
+      "expected": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "dias_semana": 5
+          }
+        },
+        "motivos": []
+      }
+    },
+    {
+      "case_id": "crew_factor_is_equipe",
+      "hand_check": "fator_equipes 1.5 is the equipe lever: no exact transform yet, never combined with 9 h.",
+      "case": {
+        "tipo": "lever_adjust",
+        "parametros": {
+          "fator_equipes": 1.5,
+          "horas_dia": 9
+        }
+      },
+      "expected": {
+        "alavanca": null,
+        "motivos": [
+          {
+            "code": "ALAVANCA_SEM_TRANSFORMACAO",
+            "message": "Esta alavanca de N29 ainda não tem transformação exata (#263).",
+            "detail": "equipe"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "crew_factor_not_a_number",
+      "hand_check": "A string crew factor is invalid.",
+      "case": {
+        "tipo": "lever_adjust",
+        "parametros": {
+          "fator_equipes": "2",
+          "horas_dia": 9
+        }
+      },
+      "expected": {
+        "alavanca": null,
+        "motivos": [
+          {
+            "code": "PARAMETRO_INVALIDO",
+            "message": "A alavanca ou os seus parâmetros não são válidos (N30.3).",
+            "detail": "fator_equipes: número exigido"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "nothing_changed",
+      "hand_check": "Empty parameters: nothing to simulate.",
+      "case": {
+        "tipo": "lever_adjust",
+        "parametros": {}
+      },
+      "expected": {
+        "alavanca": null,
+        "motivos": [
+          {
+            "code": "PARAMETRO_INVALIDO",
+            "message": "A alavanca ou os seus parâmetros não são válidos (N30.3).",
+            "detail": "lever_adjust: nenhum parâmetro alterado"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "only_zeros",
+      "hand_check": "Crew 1 and zeros: nothing changed.",
+      "case": {
+        "tipo": "lever_adjust",
+        "parametros": {
+          "fator_equipes": 1,
+          "horas_dia": 0,
+          "dias_semana": 0
+        }
+      },
+      "expected": {
+        "alavanca": null,
+        "motivos": [
+          {
+            "code": "PARAMETRO_INVALIDO",
+            "message": "A alavanca ou os seus parâmetros não são válidos (N30.3).",
+            "detail": "lever_adjust: nenhum parâmetro alterado"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "fractional_hours_pass_through",
+      "hand_check": "8.5 h is passed to N30, which rejects it (N30.3 integer).",
+      "case": {
+        "tipo": "lever_adjust",
+        "parametros": {
+          "horas_dia": 8.5
+        }
+      },
+      "expected": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 8.5
+          }
+        },
+        "motivos": []
+      }
+    },
+    {
+      "case_id": "direct_start_lever",
+      "hand_check": "tipo inicio is the N29 lever itself.",
+      "case": {
+        "tipo": "inicio",
+        "parametros": {
+          "deslocamento_dias": 28
+        }
+      },
+      "expected": {
+        "alavanca": {
+          "tipo": "inicio",
+          "parametros": {
+            "deslocamento_dias": 28
+          }
+        },
+        "motivos": []
+      }
+    },
+    {
+      "case_id": "direct_unknown_lever",
+      "hand_check": "tipo catalogo goes to N30 as is (refused there: outside N29.1).",
+      "case": {
+        "tipo": "catalogo",
+        "parametros": {}
+      },
+      "expected": {
+        "alavanca": {
+          "tipo": "catalogo",
+          "parametros": {}
+        },
+        "motivos": []
+      }
+    },
+    {
+      "case_id": "parameters_not_an_object",
+      "hand_check": "lever_adjust with a list.",
+      "case": {
+        "tipo": "lever_adjust",
+        "parametros": [
+          9
+        ]
+      },
+      "expected": {
+        "alavanca": null,
+        "motivos": [
+          {
+            "code": "PARAMETRO_INVALIDO",
+            "message": "A alavanca ou os seus parâmetros não são válidos (N30.3).",
+            "detail": "parametros: objeto exigido"
+          }
+        ]
+      }
+    }
+  ]
+}

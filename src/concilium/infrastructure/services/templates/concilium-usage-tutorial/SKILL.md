@@ -567,22 +567,27 @@ explorar_roster_real(project_id="rodovia-ce040-lote09", face="resumo_por_grupo")
 
 ### Simular cenário de replanejamento
 
+Efeito exato de uma alavanca de plano (P23 N30/N32): a versão corrente é reexecutada em
+memória (skills 04 → 06) e a resposta traz os deltas exatos de custo, preço e catálogo e os
+gates P21 do cenário. Nada é persistido. O ranking de alavancas está na rota `alavancas-exatas`.
+
 ```python
-# Impacto de estender o prazo 4 semanas
+# Uma hora a mais por dia
 simular_cenario_replan(
     project_id="rodovia-ce040-lote09",
-    tipo="extend_deadline",
-    parametros={"semanas": 4},
-    incluir_indiretos=True
+    tipo="jornada",
+    parametros={"horas_dia": 9}
 )
 
-# Impacto de adicionar equipes em itens críticos
+# Início quatro semanas mais tarde
 simular_cenario_replan(
     project_id="rodovia-ce040-lote09",
-    tipo="add_teams",
-    parametros={"eap_item_id": "eap-1_6", "delta_equipes": 2}
+    tipo="inicio",
+    parametros={"deslocamento_dias": 28}
 )
 ```
+
+Frentes, equipe (`fator_equipes` ≠ 1) e tarifa voltam `NOT_EVALUATED` até terem transformação exata.
 
 ### Comparar dois planos
 
@@ -804,7 +809,7 @@ consultar_estrutura_projeto(project_id="rodovia-ce040-lote09")
 | `explorar_estoque_consumiveis(project_id, face)` | Reabastecimento/consumo de diesel/material (4 faces), em paridade com `explorar_pool_recursos` — ADR-128 F6 |
 | `explorar_roster_real(project_id, face, categoria=, grupo_id=, instancia_id=)` | Custo real por instância de MO/equipamento (4 faces), hierarquia categoria/grupo/instância — ADR-174 |
 | `comparar_planos(project_id, plano_a, plano_b)` | Compara dois planos do mesmo escopo |
-| `simular_cenario_replan(project_id, tipo, params)` | Simula impacto de alteração no plano |
+| `simular_cenario_replan(project_id, tipo, params)` | Efeito exato de uma alavanca de plano (P23 N32) |
 
 ### Artefatos
 
