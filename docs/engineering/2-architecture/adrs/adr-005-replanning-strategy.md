@@ -1,6 +1,6 @@
 # ADR-005: Replanning Strategy: Triggers, Scope, and Governance
 
-**Status:** Implementado  
+**Status:** Removido (2026-12-10, #268): o pacote `application/replanning/` (gatilhos, gerador e avaliador com heurísticas em R$ float) era usado só por testes e foi apagado por decisão do owner (#265). O motor de sugestões é reconstruído sobre o avaliador contrafactual exato (#262/#263).  
 **Date Decided:** 2026-04-29  
 **Date Implemented:** 2026-04-29  
 **Implementers:** scheduling/replan_trigger.py, scheduling/replan_generator.py, models/replan_decision.py  

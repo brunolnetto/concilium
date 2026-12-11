@@ -369,6 +369,7 @@ class ReplannValidator:
 - [x] `ReplanningCandidateGenerator` producing 3 strategic options (`replanning/generator.py`)
 - [x] Impact assessment for each option (`replanning/assessor.py`)
 - [x] Escalation rules via tier system in `replanning/models.py` + `replanning/detector.py`
+- Note (2026-12-10, #268): the `application/replanning/` package above was removed (owner decision #265); the exact suggestion engine replaces it (#262/#263).
 - [x] CLI: `concilium replan validate` and `concilium replan replan-options` (`cli/commands_replan.py`)
 - [x] Iterative loop: validate → replan-options → engineer decides → rerun skill → validate again
 - [x] 14 test cases in `tests/unit/test_adr006_preventive_replan.py`:

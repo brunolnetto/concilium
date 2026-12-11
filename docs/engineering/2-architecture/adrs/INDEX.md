@@ -59,7 +59,7 @@ D1, D2, D3 — decisões numeradas com exemplos de código
 | [002](adr-002-resolution-and-matching.md) | Resolution & Matching | ✅ Implementado | — |
 | [003](adr-003-weekly-progress.md) | Weekly Progress | ✅ Implementado | — |
 | [004](adr-004-scheduling-algorithms.md) | Scheduling Algorithms | ✅ Implementado | — |
-| [005](adr-005-replanning-strategy.md) | Replanning Strategy | ✅ Implementado | — |
+| [005](adr-005-replanning-strategy.md) | Replanning Strategy | 🗑️ Removido (#268) | #262/#263 |
 | [006](adr-006-team-composition.md) | Team Composition | ✅ Implementado | — |
 | [007](adr-007-productivity-as-first-class.md) | Productivity as First-Class | ✅ Implementado | — |
 | [008](adr-008-skills-visualization-mermaid.md) | Skills Visualization (Mermaid) | ✅ Implementado | — |
