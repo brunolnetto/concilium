@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from fractions import Fraction
 
 from concilium.domain.models.canonical import CadeiaPerpetuacao, ValidacaoItem
@@ -64,6 +65,7 @@ def _build_perpetuation_chains(
     gap_max: int = 9999,
     validacoes: list | None = None,
     week_demand: dict[str, int] | None = None,
+    regra_p16: Callable[[int], bool] | None = None,
 ) -> list[CadeiaPerpetuacao]:
     """Build perpetuation chains for a resource type (ADR-073).
 
@@ -109,7 +111,7 @@ def _build_perpetuation_chains(
 
     use_cost_threshold = (custo_mob_unit + custo_demob_unit) > 0
 
-    if not use_cost_threshold and len(sorted_items) > 1 and validacoes is not None:
+    if regra_p16 is None and not use_cost_threshold and len(sorted_items) > 1 and validacoes is not None:
         validacoes.append(
             ValidacaoItem(
                 codigo="VAL-POOL-MOB-ZERO",
@@ -171,7 +173,13 @@ def _build_perpetuation_chains(
     for run in runs[1:]:
         gap = run["start_idx"] - coverage_end  # always > 0 here (runs never overlap by construction)
 
-        if use_cost_threshold:
+        if regra_p16 is not None:
+            # P23 N35 (#234, opção A): declared exact P16 tariff — keep idle iff
+            # k <= min(max_idle_gap, gap_max_viavel) and k*idle_week <= mobilize+demobilize.
+            demand_end = _boundary_required(chain_runs[-1], at_end=True, week_demand=week_demand)
+            demand_start = _boundary_required(run, at_end=False, week_demand=week_demand)
+            perpetuate = min(demand_end, demand_start) > 0 and regra_p16(gap)
+        elif use_cost_threshold:
             # Cost-based: perpetuate if standby is cheaper than mob+demob
             demand_end = _boundary_required(chain_runs[-1], at_end=True, week_demand=week_demand)
             demand_start = _boundary_required(run, at_end=False, week_demand=week_demand)
@@ -191,7 +199,7 @@ def _build_perpetuation_chains(
             perpetuate = gap <= delta_max
 
         # ADR-079: G_r^viável hard constraint — never perpetuate beyond gap_max
-        if gap > gap_max:
+        if regra_p16 is None and gap > gap_max:
             perpetuate = False
 
         if perpetuate:

@@ -57,7 +57,6 @@ def _contract_and_witness() -> RecursoContrato:
             "demobilize": "30",
             "max_idle_gap_declared": 1,
             "gap_max_viavel": 1,
-            "gap_max_economico_legado": 1,
             "max_idle_gap_effective": 1,
         },
         "calendar_weeks": list(weeks),

@@ -657,3 +657,28 @@ Os demais campos do registro são preservados sem alteração.
 - a projeção de benchmark rateia o `custo_total` legado pelas parcelas mensais da equipe. Esses custos mensais e o `custo_total` da equipe saem em etapa posterior do #234.
 
 Evidência: oráculo `team_cost_fields_reference.py` e vetor `economic_team_cost_fields_v1.json`; paridade com os modelos `EquipeDireta`, `CustoParticionadoItem`, `EquipamentoEquipeDireta` e `CanonicalModel` (`test_team_cost_fields_parity.py`).
+
+## N35 — ociosidade legada da Skill 05 pela tarifa P16 declarada (#234)
+
+Decisão do owner (#234, W5, opção A). As cadeias de perpetuação (ADR-073) e o ciclo de vida das instâncias (ADR-085) da Skill 05 deixam de decidir com o custo em ponto flutuante da equipe. Para um tipo de recurso com tarifa P16 exata declarada (`p16_exact_tariffs`, N8), a decisão usa essa tarifa.
+
+**N35.1 — regra.** Seja `k ≥ 1` o número de semanas de um intervalo entre dois trechos de uso de uma unidade. A unidade é mantida ociosa durante o intervalo se, e somente se:
+
+```
+k ≤ min(max_idle_gap, gap_max_viavel)   e   k · idle_week ≤ mobilize + demobilize
+```
+
+O cálculo é racional e exato. No empate, a unidade é mantida. O teto é o mesmo que a testemunha P16 aplica (`max_idle_gap_effective`). Na cadeia, a regra só vale se a demanda nas duas bordas do intervalo for positiva; caso contrário, a unidade não é mantida.
+
+**N35.2 — onde se aplica.**
+- Na cadeia de perpetuação: manter ociosa une os dois trechos na mesma cadeia; caso contrário, a cadeia termina e outra começa.
+- No ciclo de vida da instância: o intervalo é classificado como ocioso ou desmobilizado (`off`). Com tarifa declarada, a classificação sempre ocorre, mesmo com `idle_week` nulo.
+- No contrato: `gap_max_economico` passa a ser o teto de N35.1, e as taxas registradas de mobilização, desmobilização e ociosidade são as da tarifa.
+
+**N35.3 — sem tarifa declarada.** Tipos sem tarifa P16, ou seja, com contrato desconhecido (`UNKNOWN_CONTRACT`) ou vindos do caminho legado, mantêm a regra legada até a remoção do custo da equipe (#234).
+
+**N35.4 — testemunha.** A testemunha P16 não repete mais o limite legado (`gap_max_economico_legado`). Suas tarifas, cadeias e custos não mudam.
+
+**N35.5 — consequência.** Em projetos com tarifa declarada, as cadeias, o `n_cadeias`, a mobilização por instância, as semanas `off` e os segmentos ociosos podem mudar. As impressões digitais dos certificados mudam com eles. Os ledgers exatos e o custo exato não mudam, porque não leem esses campos.
+
+Evidência: oráculo `p16_idle_rule_reference.py` e vetor `economic_p16_idle_rule_v1.json`; paridade com `p16_idle_rule.regra_ociosidade`, com a cadeia de perpetuação e com o ciclo de vida das instâncias (`test_p16_idle_rule_parity.py`).

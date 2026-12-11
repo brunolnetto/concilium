@@ -615,3 +615,14 @@ gravados, acrescentados à tabela N34.1 (descartados na leitura): os `gamma_*_ca
 
 Próximo (decisão do owner, opção A): as cadeias de perpetuação e o ciclo de vida legados da
 Skill05 passam a usar a tarifa exata declarada do P16 em vez do custo em float da equipe.
+
+## W5 (#234), PR 2b-2 — ociosidade legada pela tarifa P16 declarada (P23 N35)
+
+Decisão do owner (opção A). Com tarifa P16 exata declarada para o tipo, a cadeia de
+perpetuação e o ciclo de vida das instâncias mantêm a unidade ociosa num intervalo de `k`
+semanas sse `k ≤ min(max_idle_gap, gap_max_viavel)` e `k·idle_week ≤ mobilize + demobilize`
+(racional, empate mantém) — `application/scheduling/p16_idle_rule.py`. Antes, o custo em float
+da equipe zerava o `gap_max` e nada era perpetuado. No golden de compartilhamento, a usina de
+solos passa a ficar ociosa no intervalo (12 → 11 cadeias, sem semana `off`); os ledgers e o
+custo exato não mudam. A testemunha P16 deixa de repetir `gap_max_economico_legado`. Tipos
+sem tarifa mantêm a regra legada até a remoção do custo da equipe.

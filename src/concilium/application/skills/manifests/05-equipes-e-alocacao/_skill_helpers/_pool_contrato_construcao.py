@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 from hashlib import sha1
 from typing import Any
 
+from concilium.application.scheduling.p16_idle_rule import limite_ociosidade, regra_ociosidade
 from concilium.domain.models.canonical import (
     CadeiaPerpetuacao,
     CanonicalModel,
@@ -49,8 +51,14 @@ def _build_contrato_entry(
     equipe_map: dict,
     resource_costs_absent: bool = False,
     validacoes: list | None = None,
+    p16_tariff: dict | None = None,
 ) -> RecursoContrato:
-    """Constrói um RecursoContrato completo para o tipo dado."""
+    """Constrói um RecursoContrato completo para o tipo dado.
+
+    P23 N35 (#234, opção A): com tarifa P16 exata declarada para o tipo, a decisão de
+    manter a unidade ociosa entre trechos usa essa tarifa (ocioso vs mobilizar+desmobilizar,
+    teto min(max_idle_gap, gap_max_viavel)), nunca o custo em float da equipe.
+    """
     all_weeks_sorted = sorted(week_demand.keys(), key=_week_idx)
     semana_inicio = all_weeks_sorted[0]
     semana_fim = all_weeks_sorted[-1]
@@ -59,12 +67,20 @@ def _build_contrato_entry(
     pool_cap = int(pool.get(tipo, peak_demand))
     quantidade_contratada = min(peak_demand, pool_cap)
     custo_total_contrato = quantidade_contratada * custo_unit_semanal * semanas_contrato
-    c_mob = float(tipo_costs.get("custo_mob_unit", 0.0))
-    c_demob = float(tipo_costs.get("custo_demob_unit", 0.0))
-    c_idle = float(tipo_costs.get("custo_idle_semanal_unit", 0.0))
-    c_idle, gap_max = _resolve_gap_max_e_idle_efetivo(
-        c_mob, c_demob, c_idle, resource_costs_absent, cus_mo, cus_locacao
-    )
+    regra_p16 = None
+    if p16_tariff is not None:
+        regra_p16 = regra_ociosidade(p16_tariff)
+        c_mob = float(Fraction(str(p16_tariff["mobilize"])))
+        c_demob = float(Fraction(str(p16_tariff["demobilize"])))
+        c_idle = float(Fraction(str(p16_tariff["idle_week"])))
+        gap_max = limite_ociosidade(p16_tariff)
+    else:
+        c_mob = float(tipo_costs.get("custo_mob_unit", 0.0))
+        c_demob = float(tipo_costs.get("custo_demob_unit", 0.0))
+        c_idle = float(tipo_costs.get("custo_idle_semanal_unit", 0.0))
+        c_idle, gap_max = _resolve_gap_max_e_idle_efetivo(
+            c_mob, c_demob, c_idle, resource_costs_absent, cus_mo, cus_locacao
+        )
     cadeias = _build_perpetuation_chains(
         tipo_id=tipo,
         items=items,
@@ -75,6 +91,7 @@ def _build_contrato_entry(
         gap_max=gap_max,
         validacoes=validacoes,
         week_demand=week_demand,
+        regra_p16=regra_p16,
     )
     todas_cadeias.extend(cadeias)
     _fill_atribuicao(atribuicao, mw_list, custo_total_contrato, tipo)
@@ -144,6 +161,7 @@ def _build_tipo_contrato(
     todas_cadeias: list,
     resource_costs_absent: bool = False,
     validacoes: list | None = None,
+    p16_tariff: dict | None = None,
 ) -> RecursoContrato:
     """Builds one RecursoContrato entry from tipo/items data."""
     custo_unit_semanal, fmo, feq, fcomb, fmat = _compute_custo_unit_fracs(mw_list)
@@ -174,6 +192,7 @@ def _build_tipo_contrato(
         equipe_map,
         resource_costs_absent=resource_costs_absent,
         validacoes=validacoes,
+        p16_tariff=p16_tariff,
     )
 
 
@@ -423,6 +442,7 @@ def _build_contratos_por_tipo(
     todas_cadeias: list,
     resource_costs_absent: bool,
     validacoes: list | None = None,
+    p16_tariffs: dict | None = None,
 ) -> list[RecursoContrato]:
     """Constrói um RecursoContrato por tipo de pool com machine-weeks > 0."""
     contratos: list[RecursoContrato] = []
@@ -454,6 +474,7 @@ def _build_contratos_por_tipo(
                 todas_cadeias,
                 resource_costs_absent=resource_costs_absent,
                 validacoes=validacoes,
+                p16_tariff=(p16_tariffs or {}).get(tipo),
             )
         )
     return contratos
@@ -537,6 +558,7 @@ def _build_contratos_recurso(
 
     atribuicao: dict[str, tuple[float, str, float]] = {}
     todas_cadeias: list[CadeiaPerpetuacao] = []
+    p16_tariffs = rcpsp_spec.get("p16_exact_tariffs")
 
     contratos = _build_contratos_por_tipo(
         tipo_items,
@@ -549,6 +571,7 @@ def _build_contratos_recurso(
         todas_cadeias,
         resource_costs_absent,
         validacoes=validacoes,
+        p16_tariffs=p16_tariffs if isinstance(p16_tariffs, dict) else None,
     )
 
     atribuicao_total = _accumulate_atribuicao_total(contratos)

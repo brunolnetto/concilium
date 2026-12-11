@@ -166,7 +166,8 @@ def test_p16_enforces_explicit_viability_cap_instead_of_legacy_economic_gap() ->
     assert witness is not None
     assert witness["tariff"]["max_idle_gap_declared"] == 2
     assert witness["tariff"]["gap_max_viavel"] == 0
-    assert witness["tariff"]["gap_max_economico_legado"] == 9999
+    # P23 N35 (#234): the legacy money-derived gap is no longer echoed in the witness.
+    assert "gap_max_economico_legado" not in witness["tariff"]
     assert witness["tariff"]["max_idle_gap_effective"] == 0
     assert all(
         following - preceding == 1
