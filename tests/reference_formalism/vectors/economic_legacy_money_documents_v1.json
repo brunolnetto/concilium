@@ -1,0 +1,199 @@
+{
+  "protocol": "formalism-legacy-money-documents/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "b1f9e87f803b25ef2909b6c8dd2048cec00df433",
+    "clauses": [
+      "N36",
+      "N36.1",
+      "N36.2",
+      "N36.3",
+      "N36.4"
+    ],
+    "scope": "legacy float instance/contract/team money is not served by relatorio.json, EQUIPE rows, the PDF lifecycle table or the Skill06 ratio policy",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "instance_money_dropped_physics_kept",
+      "hand_check": "all 12 N36.1 fields gone; lifecycle/weeks/utilisation unchanged.",
+      "case": {
+        "kind": "instance_record",
+        "record": {
+          "instancia_id": "EQ-01",
+          "contrato_id": "C1",
+          "tipo_id": "EQ",
+          "numero": 1,
+          "semanas_ativas": 3,
+          "semanas_standby": 1,
+          "semanas_off": 2,
+          "semana_mobilizacao": "2026-W19",
+          "semana_desmobilizacao": "2026-W23",
+          "taxa_utilizacao_pct": 75.0,
+          "custo_standby": 100.0,
+          "economia_desmobilizacao_antecipada": 5.0,
+          "semanas_antecipacao_possivel": 1,
+          "custo_ativo_mo": 1.0,
+          "custo_ativo_eq": 2.0,
+          "custo_ativo_comb": 3.0,
+          "custo_ativo_mat": 4.0,
+          "custo_idle_mo": 5.0,
+          "custo_idle_eq": 6.0,
+          "custo_mob_instancia": 7.0,
+          "custo_demob_instancia": 8.0,
+          "custo_instancia_total": 36.0
+        }
+      },
+      "expected": {
+        "instancia_id": "EQ-01",
+        "contrato_id": "C1",
+        "tipo_id": "EQ",
+        "numero": 1,
+        "semanas_ativas": 3,
+        "semanas_standby": 1,
+        "semanas_off": 2,
+        "semana_mobilizacao": "2026-W19",
+        "semana_desmobilizacao": "2026-W23",
+        "taxa_utilizacao_pct": 75.0
+      }
+    },
+    {
+      "case_id": "instance_without_money_unchanged",
+      "hand_check": "a record with no legacy money is served as is (N36.1).",
+      "case": {
+        "kind": "instance_record",
+        "record": {
+          "instancia_id": "EQ-01",
+          "contrato_id": "C1",
+          "tipo_id": "EQ",
+          "numero": 1,
+          "semanas_ativas": 3,
+          "semanas_standby": 1,
+          "semanas_off": 2,
+          "semana_mobilizacao": "2026-W19",
+          "semana_desmobilizacao": "2026-W23",
+          "taxa_utilizacao_pct": 75.0
+        }
+      },
+      "expected": {
+        "instancia_id": "EQ-01",
+        "contrato_id": "C1",
+        "tipo_id": "EQ",
+        "numero": 1,
+        "semanas_ativas": 3,
+        "semanas_standby": 1,
+        "semanas_off": 2,
+        "semana_mobilizacao": "2026-W19",
+        "semana_desmobilizacao": "2026-W23",
+        "taxa_utilizacao_pct": 75.0
+      }
+    },
+    {
+      "case_id": "summary_standby_money_dropped",
+      "hand_check": "custo_standby_total gone; counts kept (N36.1).",
+      "case": {
+        "kind": "summary_record",
+        "record": {
+          "contrato_id": "C1",
+          "tipo_id": "EQ",
+          "quantidade_contratada": 2,
+          "machine_weeks_usados": 6,
+          "taxa_utilizacao_pct": 75.0,
+          "custo_standby_total": 200.0
+        }
+      },
+      "expected": {
+        "contrato_id": "C1",
+        "tipo_id": "EQ",
+        "quantidade_contratada": 2,
+        "machine_weeks_usados": 6,
+        "taxa_utilizacao_pct": 75.0
+      }
+    },
+    {
+      "case_id": "team_row_identity_only",
+      "hand_check": "EQUIPE row = id, item, cpu, permanence; no float team cost (N36.2).",
+      "case": {
+        "kind": "team_row",
+        "team": {
+          "equipe_id": "E1",
+          "item_id": "I1",
+          "cpu_id": "C1",
+          "permanencia_meses": 2.0,
+          "custo_fixo_mensal": 10.0,
+          "custo_total": 50.0
+        }
+      },
+      "expected": {
+        "equipe_id": "E1",
+        "item_id": "I1",
+        "cpu_id": "C1",
+        "permanencia_meses": 2.0
+      }
+    },
+    {
+      "case_id": "pdf_lifecycle_has_no_cost_column",
+      "hand_check": "six physical columns, no 'Custo Mob+Desmob' (N36.3).",
+      "case": {
+        "kind": "pdf_lifecycle_columns"
+      },
+      "expected": [
+        "Frente / Recurso",
+        "Tipo",
+        "Mob.",
+        "Desmob.",
+        "Sem. Ativas",
+        "Utiliz."
+      ]
+    },
+    {
+      "case_id": "ratio_policy_not_evaluated",
+      "hand_check": "declared policy + teams -> one INFO NOT_EVALUATED (N36.4).",
+      "case": {
+        "kind": "ratio_policy",
+        "declared": true,
+        "has_teams": true
+      },
+      "expected": [
+        {
+          "codigo": "VAL-POL-INDIRETO",
+          "status": "INFO",
+          "marker": "NOT_EVALUATED"
+        }
+      ]
+    },
+    {
+      "case_id": "ratio_policy_absent",
+      "hand_check": "no declared policy -> nothing recorded (N36.4).",
+      "case": {
+        "kind": "ratio_policy",
+        "declared": false,
+        "has_teams": true
+      },
+      "expected": []
+    },
+    {
+      "case_id": "ratio_policy_without_teams",
+      "hand_check": "no teams -> nothing recorded (N36.4).",
+      "case": {
+        "kind": "ratio_policy",
+        "declared": true,
+        "has_teams": false
+      },
+      "expected": []
+    },
+    {
+      "case_id": "team_without_permanence_rejected",
+      "hand_check": "the four row fields are required (N36.2).",
+      "case": {
+        "kind": "team_row",
+        "team": {
+          "equipe_id": "E1",
+          "item_id": "I1",
+          "cpu_id": "C1"
+        }
+      },
+      "expected_error": "team lacks"
+    }
+  ]
+}

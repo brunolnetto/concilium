@@ -84,18 +84,19 @@ def _build_eap_flowables(planejamento: list, styles: dict, rl: dict, usable_w: f
     ]
 
 
-def _mob_row_values(inst: dict) -> tuple[str, str, str, str, str, str, str]:
-    """Calcula os valores formatados de uma linha da tabela de mobilização/desmobilização."""
+def _mob_row_values(inst: dict) -> tuple[str, str, str, str, str, str]:
+    """Valores formatados de uma linha da tabela de mobilização/desmobilização.
+
+    #234 (W5): só o ciclo de vida físico; a coluna "Custo Mob+Desmob" lia o dinheiro legado
+    da instância e saiu (o custo exato do pool está na decomposição exata, P23 N19).
+    """
     inst_id = _safe_text(inst.get("instancia_id", "-"))
     tipo = _safe_text(_fmt_tipo_id(inst.get("tipo_id", "-") or "-"))
     mob = _safe_text(inst.get("semana_mobilizacao", "-") or "-")
     demob = _safe_text(inst.get("semana_desmobilizacao", "-") or "-")
     sem_ativas = str(inst.get("semanas_ativas", "-") or "-")
     utilizacao = f"{float(inst.get('taxa_utilizacao_pct', 0.0) or 0.0):.0f}%"
-    custo_mob = float(inst.get("custo_mob_instancia", 0.0) or 0.0)
-    custo_demob = float(inst.get("custo_demob_instancia", 0.0) or 0.0)
-    custo_md = _brl(custo_mob + custo_demob)
-    return inst_id, tipo, mob, demob, sem_ativas, utilizacao, custo_md
+    return inst_id, tipo, mob, demob, sem_ativas, utilizacao
 
 
 def _build_mob_flowables(instancias_recurso: list, styles: dict, rl: dict, usable_w: float) -> list:
@@ -114,9 +115,6 @@ def _build_mob_flowables(instancias_recurso: list, styles: dict, rl: dict, usabl
     base = styles["base"]
 
     st_small = ParagraphStyle("small4", parent=base["Normal"], fontName="Helvetica", fontSize=7, leading=9)
-    st_small_right = ParagraphStyle(
-        "small_right4", parent=base["Normal"], fontName="Helvetica", fontSize=7, leading=9, alignment=2
-    )
     st_small_center = ParagraphStyle(
         "small_center4", parent=base["Normal"], fontName="Helvetica", fontSize=7, leading=9, alignment=1
     )
@@ -129,11 +127,10 @@ def _build_mob_flowables(instancias_recurso: list, styles: dict, rl: dict, usabl
             Paragraph("<b>Desmob.</b>", st_small_center),
             Paragraph("<b>Sem. Ativas</b>", st_small_center),
             Paragraph("<b>Utiliz.</b>", st_small_center),
-            Paragraph("<b>Custo Mob+Desmob</b>", st_small_right),
         ]
     ]
     for inst in instancias_recurso:
-        inst_id, tipo, mob, demob, sem_ativas, utilizacao, custo_md = _mob_row_values(inst)
+        inst_id, tipo, mob, demob, sem_ativas, utilizacao = _mob_row_values(inst)
         mob_data.append(
             [
                 Paragraph(inst_id[:35], st_small),
@@ -142,20 +139,18 @@ def _build_mob_flowables(instancias_recurso: list, styles: dict, rl: dict, usabl
                 Paragraph(demob, st_small_center),
                 Paragraph(sem_ativas, st_small_center),
                 Paragraph(utilizacao, st_small_center),
-                Paragraph(custo_md, st_small_right),
             ]
         )
 
     mob_tbl = Table(
         mob_data,
         colWidths=[
-            usable_w * 0.22,
-            usable_w * 0.18,
+            usable_w * 0.28,
+            usable_w * 0.24,
+            usable_w * 0.13,
+            usable_w * 0.13,
+            usable_w * 0.12,
             usable_w * 0.10,
-            usable_w * 0.10,
-            usable_w * 0.10,
-            usable_w * 0.08,
-            usable_w * 0.22,
         ],
     )
     mob_tbl.setStyle(

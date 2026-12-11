@@ -637,3 +637,13 @@ Agora `domain/services/analytics/diesel_fisico.py` calcula os litros direto da f
 para a projeção da API, o total `total_consumo_diesel_L` e o gráfico `bar_diesel_temporal`.
 Sem regime de trabalho declarado não há litros. O construtor e o modelo `CuboAnalitico`
 foram apagados.
+
+## W5 (#234), PR 2b-4 — vazamentos de dinheiro legado fechados no relatório
+
+- `relatorio.json` (Skill 09): `instancias_recurso` e `resumo_utilizacao_contratos` saem sem
+  os campos de dinheiro legado (`CAMPOS_DINHEIRO_LEGADO_INSTANCIA`/`_RESUMO`); o físico
+  (ciclo de vida, semanas, utilização) fica e o custo do pool é o exato (`decomposicao_pool`).
+- Linhas `EQUIPE`: sem `custo_fixo_total`/`custo_total` (custo em float da equipe).
+- PDF, tabela "Ciclo de Vida dos Recursos": sem a coluna "Custo Mob+Desmob".
+- Skill 06, `VAL-POL-INDIRETO`: a razão indireto/direto comparava com o custo em float da
+  equipe; agora é `INFO` com `NOT_EVALUATED`.

@@ -203,24 +203,19 @@ def _validate_razao_indireto_direto(
     indiretos_out: list,
     validacoes: list,
 ) -> None:
+    """#234 (W5): a razão indireto/direto lia o custo em float da equipe; não é avaliada.
+
+    Sem um custo direto exato disponível aqui, a política declarada fica registrada como não
+    avaliada em vez de comparada com dinheiro legado.
+    """
+    _ = indiretos_out
     razao_alvo = (perfil or {}).get("razao_indireto_direto_alvo")
     if not razao_alvo or not canonical_in.equipes_diretas:
         return
-    custo_direto = sum(eq.custo_total for eq in canonical_in.equipes_diretas)
-    custo_indireto = sum(i.custo_total for i in indiretos_out)
-    if custo_direto <= 0:
-        return
-    razao = custo_indireto / custo_direto
-    if not (razao_alvo["min"] <= razao <= razao_alvo["max"]):
-        validacoes.append(
-            ValidacaoItem(
-                codigo="VAL-POL-INDIRETO",
-                status="AVISO",
-                mensagem=(
-                    f"Razão indireto/direto {razao * 100:.1f}% fora da faixa"
-                    f" [{razao_alvo['min'] * 100:.1f}%, {razao_alvo['max'] * 100:.1f}%]"
-                ),
-            )
+    validacoes.append(
+        ValidacaoItem(
+            codigo="VAL-POL-INDIRETO",
+            status="INFO",
+            mensagem="NOT_EVALUATED: razão indireto/direto exige custo direto exato (#234).",
         )
-    else:
-        validacoes.append(ValidacaoItem(codigo="VAL-POL-INDIRETO", status="OK"))
+    )

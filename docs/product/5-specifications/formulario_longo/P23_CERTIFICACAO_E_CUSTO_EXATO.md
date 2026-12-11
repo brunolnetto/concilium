@@ -682,3 +682,17 @@ O cálculo é racional e exato. No empate, a unidade é mantida. O teto é o mes
 **N35.5 — consequência.** Em projetos com tarifa declarada, as cadeias, o `n_cadeias`, a mobilização por instância, as semanas `off` e os segmentos ociosos podem mudar. As impressões digitais dos certificados mudam com eles. Os ledgers exatos e o custo exato não mudam, porque não leem esses campos.
 
 Evidência: oráculo `p16_idle_rule_reference.py` e vetor `economic_p16_idle_rule_v1.json`; paridade com `p16_idle_rule.regra_ociosidade`, com a cadeia de perpetuação e com o ciclo de vida das instâncias (`test_p16_idle_rule_parity.py`).
+
+## N36 — dinheiro legado fora dos documentos (#234)
+
+Os campos em float de instâncias, contratos e equipes ainda existem no modelo enquanto os produtores da Skill 05 não forem removidos, mas nenhum documento os serve.
+
+**N36.1 — instâncias e resumo de utilização.** No `relatorio.json`, cada registro de `instancias_recurso` omite `custo_standby`, `economia_desmobilizacao_antecipada`, `semanas_antecipacao_possivel` (derivado de dinheiro), `custo_ativo_mo`, `custo_ativo_eq`, `custo_ativo_comb`, `custo_ativo_mat`, `custo_idle_mo`, `custo_idle_eq`, `custo_mob_instancia`, `custo_demob_instancia` e `custo_instancia_total`. Cada registro de `resumo_utilizacao_contratos` omite `custo_standby_total`. Os demais campos (ciclo de vida, semanas, utilização) são servidos inalterados. O custo do pool é o exato (N19).
+
+**N36.2 — linhas EQUIPE.** Cada linha traz apenas `equipe_id`, `item_id`, `cpu_id` e `permanencia_meses`.
+
+**N36.3 — tabela de ciclo de vida do PDF.** As colunas são Frente/Recurso, Tipo, Mob., Desmob., Sem. Ativas e Utiliz.; não há coluna de custo.
+
+**N36.4 — razão indireto/direto.** Quando o perfil declara `razao_indireto_direto_alvo` e há equipes, a Skill 06 registra `VAL-POL-INDIRETO` com status `INFO` e `NOT_EVALUATED` na mensagem. Sem política declarada ou sem equipes, não registra nada. O dinheiro legado nunca é comparado.
+
+Evidência: oráculo `legacy_money_documents_reference.py`, vetor `economic_legacy_money_documents_v1.json`, paridade `test_legacy_money_documents_parity.py`.

@@ -6,17 +6,17 @@ from concilium.domain.models.canonical import CanonicalModel
 
 
 def _build_equipe_row(eq: Any) -> dict:
-    """Linha EQUIPE: dados físicos e de custo próprio da equipe (#223).
+    """Linha EQUIPE: identificação e permanência da equipe (#223, #234).
 
     ``delta_pct``, ``status_pe`` e ``custo_venda_cpu`` vinham do ponto de equilíbrio legado
-    e saíram; a composição do gap por causa é a decomposição exata do PE (P23 N25, #258).
+    e saíram; ``custo_fixo_total`` e ``custo_total`` eram o custo em float da equipe (#234,
+    W5). O custo exato por atividade e a composição do gap estão nas análises exatas
+    (P23 N20, N25).
     """
     return {
         "equipe_id": eq.equipe_id,
         "item_id": eq.item_id,
         "cpu_id": eq.cpu_id,
-        "custo_fixo_total": round(eq.custo_fixo_mensal * (eq.permanencia_meses or 0.0), 2),
-        "custo_total": eq.custo_total,
         "permanencia_meses": eq.permanencia_meses,
     }
 

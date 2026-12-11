@@ -1100,7 +1100,7 @@ class TestRunRelatorioBenchmarkReferenceProjectionDict:
 
 
 class TestBuildEquipeRowsSemPE:
-    """#223: linhas EQUIPE sem campos do PE legado (a análise composicional é N25, no relatório)."""
+    """#223/#234: linhas EQUIPE sem PE legado nem custo em float da equipe."""
 
     def test_rows_have_no_legacy_pe_field_and_no_composicional(self):
         from types import SimpleNamespace
@@ -1115,8 +1115,6 @@ class TestBuildEquipeRowsSemPE:
                 "equipe_id": "E1",
                 "item_id": "I1",
                 "cpu_id": "C1",
-                "custo_fixo_total": 20.0,
-                "custo_total": 50.0,
                 "permanencia_meses": 2.0,
             }
         ]
