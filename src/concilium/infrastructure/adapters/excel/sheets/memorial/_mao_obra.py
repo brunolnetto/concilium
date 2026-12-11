@@ -33,7 +33,6 @@ def _xl_memorial_mao_obra_agg(canonical: CanonicalModel) -> dict[str, dict[str, 
                     "descricao": f.descricao or key,
                     "papel": getattr(f, "papel", "direto") or "direto",
                     "qtd": 0.0,
-                    "custo": float(getattr(f, "custo_mensal_unitario", 0.0) or 0.0),
                 },
             )
             rec["qtd"] += float(getattr(f, "num_pessoas", 0.0) or 0.0) * float(
@@ -43,30 +42,31 @@ def _xl_memorial_mao_obra_agg(canonical: CanonicalModel) -> dict[str, dict[str, 
 
 
 def _xl_memorial_mao_obra_row(ws: Any, row: int, func_id: str, rec: dict[str, Any], fill: Any) -> None:
-    vals = [func_id, rec["descricao"], str(rec["papel"]).upper(), rec["qtd"], rec["custo"]]
+    vals = [func_id, rec["descricao"], str(rec["papel"]).upper(), rec["qtd"]]
     for col, val in enumerate(vals, 1):
         cell = ws.cell(row=row, column=col, value=val)
         cell.fill = fill
         cell.border = _border()
-        if col == 5:
-            cell.number_format = "R$ #,##0.00"
         if col == 4:
             cell.number_format = "0.00"
             cell.alignment = _align("right")
 
 
 def render_memorial_mao_obra(wb: Workbook, canonical: CanonicalModel) -> None:
-    """MEMORIAL.MAO_OBRA — base de mão de obra efetivamente usada no projeto."""
+    """MEMORIAL.MAO_OBRA — base de mão de obra efetivamente usada no projeto.
+
+    #234 (P23 N38): só quantidades; sem o custo mensal em float da função.
+    """
     ws = wb.create_sheet("MEMORIAL.MAO_OBRA")
-    _set_col_widths(ws, [22, 32, 12, 14, 16])
+    _set_col_widths(ws, [22, 32, 12, 14])
     row = 1
-    _title_row(ws, row, "MEMORIAL.MAO_OBRA — INSUMOS UTILIZADOS", 5)
+    _title_row(ws, row, "MEMORIAL.MAO_OBRA — INSUMOS UTILIZADOS", 4)
     row += 1
     ws.cell(row=row, column=1, value="Fonte: composições de EQUIPE.DIRETO e indiretos por categoria.").font = _font(
         italic=True, size=9
     )
     row += 2
-    _header_row(ws, row, ["Funcao ID", "Descricao", "Papel", "Qtd Base", "Custo Mensal Unit."])
+    _header_row(ws, row, ["Funcao ID", "Descricao", "Papel", "Qtd Base"])
     row += 1
 
     agg = _xl_memorial_mao_obra_agg(canonical)

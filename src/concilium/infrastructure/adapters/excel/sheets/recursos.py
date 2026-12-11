@@ -14,7 +14,6 @@ from ..styles import (
     _freeze,
     _header_row,
     _label,
-    _money,
     _section_row,
     _set_col_widths,
     _title_row,
@@ -109,91 +108,49 @@ def render_calendario_operacional(wb: Workbook, canonical: CanonicalModel) -> No
     _freeze(ws, "A5")
 
 
-def _req_render_equipe_subtotal(ws, row: int, eq, ncols: int, equipe_total_rows: list) -> int:
-    """Render subtotal row for one equipe. Returns next row."""
-    fill_sub = _fill(_C["orange_lt"])
-    _label(ws, row, 1, f"Subtotal {eq.item_id}", fill_sub, bold=True)
-    for col in range(2, ncols):
-        ws.cell(row=row, column=col).fill = fill_sub
-        ws.cell(row=row, column=col).border = _border()
-    _money(ws, row, ncols, eq.custo_total, fill_sub, bold=True, color=_C["orange"])
-    equipe_total_rows.append(row)
-    return row + 1
-
-
 def _req_render_func_row(ws, row: int, eq, func, fill, papel_color: dict) -> int:
-    """Render one funcao row in EQUIPE sheet. Returns next row."""
+    """Render one funcao row in EQUIPE sheet (physical only, P23 N38). Returns next row."""
     papel = getattr(func, "papel", "direto") or "direto"
-    cm = func.custo_mensal_unitario * func.num_pessoas
     _label(ws, row, 1, eq.item_id, fill)
     _label(ws, row, 2, eq.cpu_id, fill)
     _label(ws, row, 3, func.descricao or func.funcao_id, fill)
     _label(ws, row, 4, papel.upper(), fill, bold=True, color=papel_color.get(papel, _C["preto"]), align="center")
     _label(ws, row, 5, func.num_pessoas, fill, align="right")
-    _money(ws, row, 6, cm, fill)
-    _label(ws, row, 7, round(eq.permanencia_meses, 2), fill, align="right")
-    _label(ws, row, 8, eq.num_equipes_base, fill, align="right")
-    _money(ws, row, 9, cm * eq.permanencia_meses * eq.num_equipes_base, fill)
+    _label(ws, row, 6, round(eq.permanencia_meses, 2), fill, align="right")
+    _label(ws, row, 7, eq.num_equipes_base, fill, align="right")
     return row + 1
 
 
 def _req_render_equip_rows(ws, row: int, eq, equip, fill) -> int:
-    """Render equipment row (+ optional combustivel row) in EQUIPE sheet. Returns next row."""
-    cm_eq = getattr(equip, "custo_mensal", 0.0) or 0.0
+    """Render one equipment row in EQUIPE sheet (physical only, P23 N38). Returns next row."""
     desc = getattr(equip, "descricao", equip.equip_id) or equip.equip_id
     _label(ws, row, 1, eq.item_id, fill)
     _label(ws, row, 2, equip.equip_id, fill)
     _label(ws, row, 3, desc + " [EQ]", fill)
     _label(ws, row, 4, "EQ", fill, align="center", color=_C["nav_dk"])
     _label(ws, row, 5, equip.num_unidades, fill, align="right")
-    _money(ws, row, 6, cm_eq, fill)
-    _label(ws, row, 7, round(eq.permanencia_meses, 2), fill, align="right")
-    _label(ws, row, 8, eq.num_equipes_base, fill, align="right")
-    _money(ws, row, 9, cm_eq * eq.permanencia_meses * eq.num_equipes_base, fill)
-    row += 1
-    comb = getattr(equip, "custo_combustivel_mensal", 0.0) or 0.0
-    if comb > 0:
-        _label(ws, row, 1, eq.item_id, fill)
-        _label(ws, row, 2, equip.equip_id, fill)
-        _label(ws, row, 3, f"Diesel — {desc}", fill, color=_C["orange"])
-        _label(ws, row, 4, "COMB", fill, align="center", color=_C["orange"])
-        _label(ws, row, 5, equip.num_unidades, fill, align="right")
-        _money(ws, row, 6, comb, fill)
-        _label(ws, row, 7, round(eq.permanencia_meses, 2), fill, align="right")
-        _label(ws, row, 8, eq.num_equipes_base, fill, align="right")
-        _money(ws, row, 9, comb * eq.permanencia_meses * eq.num_equipes_base, fill)
-        row += 1
-    return row
+    _label(ws, row, 6, round(eq.permanencia_meses, 2), fill, align="right")
+    _label(ws, row, 7, eq.num_equipes_base, fill, align="right")
+    return row + 1
 
 
 def render_equipe(wb: Workbook, canonical: CanonicalModel) -> None:
-    """EQUIPE.DIRETO — Composição detalhada de funções e equipamentos por equipe direta."""
+    """EQUIPE.DIRETO — composição física de funções e equipamentos por equipe direta.
+
+    #234 (P23 N38): sem custo em float da equipe; o custo exato por atividade está nas
+    análises exatas (P23 N20).
+    """
     ws = wb.create_sheet("EQUIPE.DIRETO")
-    NCOLS = 9
-    _set_col_widths(ws, [12, 16, 28, 8, 6, 18, 10, 8, 18])
+    NCOLS = 7
+    _set_col_widths(ws, [12, 16, 28, 8, 6, 10, 8])
     _freeze(ws, "A3")
     row = 1
     _title_row(ws, row, "EQUIPE.DIRETO — COMPOSIÇÃO DE RECURSOS DIRETOS POR ATIVIDADE", NCOLS)
     row += 1
-    _header_row(
-        ws,
-        row,
-        [
-            "Item ID",
-            "CPU ID",
-            "Nome / Tipo",
-            "Papel",
-            "Qtd",
-            "Custo Mensal (R$)",
-            "Perm. (m)",
-            "Nº Eq.",
-            "Custo Total (R$)",
-        ],
-    )
+    _header_row(ws, row, ["Item ID", "CPU ID", "Nome / Tipo", "Papel", "Qtd", "Perm. (m)", "Nº Eq."])
     row += 1
     ws.freeze_panes = f"A{row}"
     _PAPEL_COLOR = {"direto": _C["verde"], "indireto": _C["nav_md"], "gestao": _C["orange"]}
-    equipe_total_rows = []
     for i_eq, eq in enumerate(canonical.equipes_diretas):
         eap_item = next((e for e in canonical.eap if e.item_id == eq.item_id), None)
         item_label = f"{eq.item_id} — {eap_item.descricao if eap_item else eq.item_id}"
@@ -204,17 +161,6 @@ def render_equipe(wb: Workbook, canonical: CanonicalModel) -> None:
             row = _req_render_func_row(ws, row, eq, func, fill, _PAPEL_COLOR)
         for equip in eq.equipamentos:
             row = _req_render_equip_rows(ws, row, eq, equip, fill)
-        row = _req_render_equipe_subtotal(ws, row, eq, NCOLS, equipe_total_rows)
-    row += 1
-    fill_tot = _fill(_C["nav_dk"])
-    ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=NCOLS - 1)
-    cell = ws.cell(row=row, column=1, value="TOTAL EQUIPES DIRETAS")
-    cell.fill = fill_tot
-    cell.font = _font(bold=True, color=_C["white"], size=11)
-    cell.alignment = _align("right")
-    cell.border = _border()
-    f_tot = ("=" + "+".join(f"I{r}" for r in equipe_total_rows)) if equipe_total_rows else "0"
-    _money(ws, row, NCOLS, f_tot, fill_tot, bold=True, color=_C["white"])
 
 
 def _find_indireto_entry(canonical: CanonicalModel, cat: str):

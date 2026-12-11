@@ -7,7 +7,6 @@ from ..styles import (
     _fill,
     _font,
     _header_row,
-    _section_row,
     _set_col_widths,
     _title_row,
 )
@@ -33,13 +32,11 @@ def _rcf_render_unavailable_message(ws, row: int) -> int:
 
 
 def _rcf_render_summary_line(ws, row: int, analise) -> int:
+    # #234 (P23 N38): sem economia/standby em float (custo legado do equipamento).
     ws.cell(
         row=row,
         column=1,
-        value=f"Campanhas: {analise.n_campanhas}  |  "
-        f"Economia vs. dismissal: R$ {analise.economia_total:,.2f}  |  "
-        f"Standby total: R$ {analise.custo_standby_total:,.2f}  |  "
-        f"Economia liquida: R$ {analise.economia_liquida:,.2f}",
+        value=f"Campanhas: {analise.n_campanhas}  |  Custos e economia: não avaliados (P23 N38).",
     ).font = _font(italic=True, size=9)
     return row + 2
 
@@ -83,11 +80,6 @@ def _rcf_render_table_header(ws, row: int) -> int:
             "Sem. Saida",
             "Sem. Ativas",
             "Sem. Standby",
-            "Mob (R$)",
-            "Demob (R$)",
-            "Standby Total",
-            "Custo Camp.",
-            "Economia",
             "Atividades",
         ],
     )
@@ -97,7 +89,6 @@ def _rcf_render_table_header(ws, row: int) -> int:
 
 
 def _rcf_render_campaign_row(ws, row: int, camp, fill) -> None:
-    economia_color = _C["verde"] if camp.economia_vs_dismissal > 0 else _C["preto"]
     for j, v in enumerate(
         [
             camp.instancia_id,
@@ -106,11 +97,6 @@ def _rcf_render_campaign_row(ws, row: int, camp, fill) -> None:
             camp.semana_saida,
             camp.semanas_ativas,
             camp.semanas_standby,
-            camp.custo_mob,
-            camp.custo_demob,
-            camp.custo_standby_total,
-            camp.custo_campanha,
-            camp.economia_vs_dismissal,
             " | ".join(camp.atividades),
         ],
         1,
@@ -118,11 +104,6 @@ def _rcf_render_campaign_row(ws, row: int, camp, fill) -> None:
         cell = ws.cell(row=row, column=j, value=v)
         cell.fill = fill
         cell.border = _border()
-        if j in (7, 8, 9, 10):
-            cell.number_format = "R$ #,##0.00"
-        if j == 11:
-            cell.number_format = "R$ #,##0.00"
-            cell.font = _font(bold=True, color=economia_color)
 
 
 def _rcf_render_campaign_rows(ws, row: int, analise) -> int:
@@ -133,24 +114,13 @@ def _rcf_render_campaign_rows(ws, row: int, analise) -> int:
     return row
 
 
-def _rcf_render_alertas(ws, row: int, analise, ncols: int) -> int:
-    if not analise.alertas_custo_duplicado:
-        return row
-    row += 1
-    _section_row(ws, row, "ALERTAS VAL-CAMP-01 — Dismissals potencialmente mais caros que standby", ncols)
-    row += 1
-    for alert in analise.alertas_custo_duplicado:
-        ws.cell(row=row, column=1, value=alert).font = _font(color=_C["amarelo"], size=9)
-        row += 1
-    return row
-
-
 def _rcf_render_analise(ws, row: int, canonical, analise, ncols: int) -> int:
     row = _rcf_render_summary_line(ws, row, analise)
     row = _rcf_render_zero_campanhas_message(ws, row, canonical, analise)
     row = _rcf_render_table_header(ws, row)
-    row = _rcf_render_campaign_rows(ws, row, analise)
-    return _rcf_render_alertas(ws, row, analise, ncols)
+    # Os alertas VAL-CAMP-01 comparavam custos em float de standby e dismissal (#234, N38).
+    _ = ncols
+    return _rcf_render_campaign_rows(ws, row, analise)
 
 
 def render_campanha_frota(wb, canonical) -> None:
@@ -158,8 +128,8 @@ def render_campanha_frota(wb, canonical) -> None:
     analise = _rcf_build_analise(canonical)
 
     ws = wb.create_sheet("CAMPANHA.FROTA")
-    NCOLS = 12
-    _set_col_widths(ws, [22, 14, 10, 10, 10, 10, 14, 14, 14, 14, 14, 30])
+    NCOLS = 7
+    _set_col_widths(ws, [22, 14, 10, 10, 10, 10, 30])
     row = 1
     _title_row(ws, row, "CAMPANHAS DE PERMANENCIA DE EQUIPAMENTOS (ADR-059)", NCOLS)
     row += 1
