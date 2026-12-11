@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from concilium.application.services.project.project_service import ProjectService
-from concilium.presentation.ui.helpers.helpers import extract_bdi_dict, extract_eap_items_for_policy, safe_count_eap
+from concilium.presentation.ui.helpers.helpers import extract_eap_items_for_policy, safe_count_eap
 
 
 def _svc() -> ProjectService:
@@ -92,22 +92,3 @@ def test_ui_helpers_read_only_canonical_eap_contract() -> None:
     assert safe_count_eap(historical_ref) == 0
     assert extract_eap_items_for_policy(historical_ref) == []
 
-
-def test_extract_bdi_dict_keeps_only_canonical_keys() -> None:
-    bdi_payload = {
-        "bdi": {
-            "mo": 0.15,
-            "eq": 0.07,
-            "mao_obra": 0.21,
-            "equipamentos": 0.11,
-        }
-    }
-
-    extracted = extract_bdi_dict(bdi_payload)
-
-    assert extracted.get("mao_obra") == 0.21
-    assert extracted.get("equipamentos") == 0.11
-    assert "mo" not in extracted
-    assert "eq" not in extracted
-    assert extracted.get("material") is None
-    assert extracted.get("indireto") is None

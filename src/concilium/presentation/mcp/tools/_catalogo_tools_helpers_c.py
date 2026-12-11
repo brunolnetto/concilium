@@ -162,7 +162,7 @@ def _impl_promover_override_projeto(
     seção Achados) constatou que esse arquivo não tem nenhum leitor no pipeline
     real nem gravador fora da inicialização vazia — a governança de BDI por
     projeto já existe, mas por um mecanismo totalmente diferente
-    (`PerfilBdiProjeto`/`bdi-update`), sem conceito de "promoção ao master".
+    (declaração exata N9.1 via `bdi-update`), sem conceito de "promoção ao master".
 
     Gate dual (D2), cumulativo:
       (a) `require_owner_or_admin` (ADR-126) — promotor é o dono do projeto ou admin;

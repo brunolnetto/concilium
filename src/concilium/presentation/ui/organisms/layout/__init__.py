@@ -1,7 +1,6 @@
 """Main UI layouts and tabs for Streamlit application."""
 
 from ._artifacts_tab import render_artifacts_tab
-from ._bdi_editor import render_bdi_editor
 from ._bdi_tab_indiretos import render_bdi_tab
 from ._cpu_composition_override import render_cpu_composition_override
 from ._cpu_productivity_override import render_cpu_productivity_override
@@ -24,7 +23,6 @@ from ._version_summary_detail import render_version_detail, render_version_summa
 __all__ = [
     "render_artifacts_tab",
     "render_audit",
-    "render_bdi_editor",
     "render_bdi_tab",
     "render_compare",
     "render_cpu_composition_override",

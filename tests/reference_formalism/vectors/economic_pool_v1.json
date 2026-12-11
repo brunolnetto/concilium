@@ -2,7 +2,7 @@
   "protocol": "formalism-pool/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "91fdd47c4eb7c04a83036aa2fa8111fa18ff04e3",
+    "baseline_blob": "711d4e5131b4356b4eaca51399b7bc38f923dba8",
     "clauses": [
       "N19",
       "N19.1",

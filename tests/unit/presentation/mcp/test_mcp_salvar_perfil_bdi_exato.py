@@ -105,41 +105,14 @@ def test_invalid_exact_declaration_is_rejected_with_the_reason(salvar, tmp_path,
     assert _files(tmp_path) == set()
 
 
-def test_invalid_exact_declaration_blocks_the_legacy_save_too(salvar, tmp_path) -> None:
+@pytest.mark.parametrize("with_exact", [False, True], ids=["float_alone", "float_with_exact"])
+def test_float_profile_is_refused_and_nothing_is_written(salvar, tmp_path, with_exact) -> None:
+    """#234 (P23 N45): tributario/lucro are refused, even beside a valid exact declaration."""
+    extra = {"declaracao_exata": EXATA} if with_exact else {}
     with patch(_PROJECT, return_value=FileProject(tmp_path)):
-        result = salvar(
-            project_id="proj-001",
-            tributario=TRIBUTARIO,
-            lucro=LUCRO,
-            confirmado_por="Eng. A",
-            declaracao_exata={**EXATA, "linhas": {"mao_obra": {"l": 0.08}}},
-        )
-    assert "Declaração exata inválida" in result["erro"]
+        result = salvar(project_id="proj-001", tributario=TRIBUTARIO, lucro=LUCRO, confirmado_por="Eng. A", **extra)
+    assert "não é mais aceito" in result["erro"] and "Nada foi gravado" in result["erro"]
     assert _files(tmp_path) == set()
-
-
-def test_float_profile_alone_never_writes_the_exact_file(salvar, tmp_path) -> None:
-    with patch(_PROJECT, return_value=FileProject(tmp_path)):
-        result = salvar(project_id="proj-001", tributario=TRIBUTARIO, lucro=LUCRO, confirmado_por="Eng. A")
-    assert result["versao"] == 1 and "exato" not in result
-    assert _files(tmp_path) == {"perfil_bdi.json", "perfil_bdi_v001.json"}
-
-
-def test_both_forms_are_saved_side_by_side(salvar, tmp_path) -> None:
-    with patch(_PROJECT, return_value=FileProject(tmp_path)):
-        result = salvar(
-            project_id="proj-001", tributario=TRIBUTARIO, lucro=LUCRO, confirmado_por="Eng. A", declaracao_exata=EXATA
-        )
-    assert result["versao"] == 1 and result["exato"]["versao"] == 1
-    assert _files(tmp_path) == {
-        "perfil_bdi.json",
-        "perfil_bdi_v001.json",
-        "perfil_bdi_exato.json",
-        "perfil_bdi_exato_v001.json",
-    }
-    # The exact file holds the exact declaration, not anything derived from the float model.
-    stored = json.loads((tmp_path / "bdi/perfil_bdi_exato.json").read_text(encoding="utf-8"))
-    assert stored["declaracao"] == EXATA
 
 
 def test_nothing_to_save_and_missing_confirmation_are_errors(salvar, tmp_path) -> None:

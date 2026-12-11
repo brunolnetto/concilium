@@ -1,0 +1,28 @@
+"""Independent goldens for N45 (#234): no floating-point project BDI profile."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from tests.reference_formalism.float_bdi_profile_reference import VERSION, FloatBdiProfileError, evaluate
+
+PATH = Path(__file__).parent / "vectors" / "economic_float_bdi_profile_v1.json"
+
+
+def goldens() -> list[dict]:
+    doc = json.loads(PATH.read_text(encoding="utf-8"))
+    assert doc["protocol"] == VERSION
+    assert doc["formalism"]["baseline_blob"] == "711d4e5131b4356b4eaca51399b7bc38f923dba8"
+    return doc["vectors"]
+
+
+@pytest.mark.parametrize("case", goldens(), ids=lambda c: c["case_id"])
+def test_float_bdi_profile_goldens(case: dict) -> None:
+    if "expected_error" in case:
+        with pytest.raises(FloatBdiProfileError, match=case["expected_error"]):
+            evaluate(case["case"])
+    else:
+        assert evaluate(case["case"]) == case["expected"]

@@ -7,7 +7,7 @@ Estrutura de arquivo por projeto:
     projetos/{uuid}/overrides/
     ├── insumos_override.json   — dict[codigo, InsumoOverride]
     ├── cpus_override.json      — dict[codigo, CPUOverride]
-    └── bdi_override.json       — BDIOverride (objeto único)
+    └── bdi_override.json       — vazio, sem leitor (o BDIOverride em float saiu em #234, P23 N45)
 """
 
 from __future__ import annotations
@@ -68,38 +68,6 @@ class CPUOverride(BaseModel):
     observacoes: str | None = None
 
 
-class BDIOverride(BaseModel):
-    """Override das alíquotas de BDI para o projeto inteiro.
-
-    Sobrepõe tanto o DEFAULT_BDI_TABELA quanto o motor_tributario_bdi da jurisdição.
-    Deve ser usado apenas quando há decisão explícita da diretoria (ex.: regime tributário
-    especial negociado para o contrato).
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    material: float | None = Field(default=None, ge=0, le=0.50)
-    diesel: float | None = Field(default=None, ge=0, le=0.50)
-    mao_obra: float | None = Field(default=None, ge=0, le=0.50)
-    equipamentos: float | None = Field(default=None, ge=0, le=0.50)
-    motivo: str = Field(description="Justificativa para o override de BDI.")
-    aprovado_por: str
-    aprovado_em: datetime
-
-    def como_dict_bdi(self) -> dict[str, float]:
-        """Retorna apenas as categorias com valor definido, no formato aceito pela Skill 04."""
-        return {
-            k: v
-            for k, v in {
-                "material": self.material,
-                "diesel": self.diesel,
-                "mao_obra": self.mao_obra,
-                "equipamentos": self.equipamentos,
-            }.items()
-            if v is not None
-        }
-
-
 # ── Tipo agrupado para carga pelo LifecycleCoordinator ───────────────────────
 
 
@@ -113,4 +81,3 @@ class ProjectOverrides(BaseModel):
         description="dict[codigo, InsumoOverride] — raw para compatibilidade com resolver_preco.",
     )
     cpus: dict[str, CPUOverride] = Field(default_factory=dict)
-    bdi: BDIOverride | None = None

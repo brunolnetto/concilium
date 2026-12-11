@@ -1,9 +1,9 @@
 """Tests for ADR-023 — BDI Diferenciado por Categoria.
 
 Covers:
-  - TabelaBdi model validates with DEFAULT_BDI_TABELA values
-  - resolver_componentes_bdi() applies PerfilBdiProjeto overrides
   - Skill 04: equipment decomposition (ADR-023 §D3)
+
+The float BDI table and project profile tests went with the models (#234, P23 N45).
 """
 
 from __future__ import annotations
@@ -13,13 +13,6 @@ from datetime import UTC, date, datetime
 import pytest
 
 from concilium.domain.models.canonical import CanonicalModel
-from concilium.domain.models.financial.bdi import (
-    DEFAULT_BDI_TABELA,
-    ComponentesBdi,
-    PerfilBdiProjeto,
-    TabelaBdi,
-    resolver_componentes_bdi,
-)
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -52,149 +45,7 @@ def _make_minimal_canonical(**kwargs) -> CanonicalModel:
     return CanonicalModel(**defaults)
 
 
-def _comp_bdi_from_total(target_bdi: float) -> ComponentesBdi:
-    """Build a ComponentesBdi where bdi_total == target_bdi.
-
-    Uses only the lucro (l) component with all others zeroed, so:
-        bdi_total = (1 + l) / 1 - 1 = l
-    """
-    return ComponentesBdi(
-        ac=0.0,
-        df=0.0,
-        r=0.0,
-        cr=0.0,
-        l=target_bdi,
-        cofins=0.0,
-        iss=0.0,
-        pis=0.0,
-        cssl=0.0,
-        ir=0.0,
-    )
-
-
-def _make_bdi_perfil(**lucro_overrides) -> PerfilBdiProjeto:
-    """Build a valid PerfilBdiProjeto using DEFAULT component values by default.
-
-    Pass keyword args (mao_obra, material, servicos, indireto, diesel) to override lucro.
-    """
-    from concilium.domain.models.financial.bdi import (
-        AplicacaoTributaria,
-        CheckboxTributo,
-        PerfilBdiProjeto,
-        PerfilLucroProjeto,
-        PerfilTributarioProjeto,
-    )
-
-    def _trib(a: float) -> CheckboxTributo:
-        return CheckboxTributo(aplicavel=a > 0, aliquota=a)
-
-    def _aplic_from_comp(comp: ComponentesBdi) -> AplicacaoTributaria:
-        return AplicacaoTributaria(
-            iss=_trib(comp.iss),
-            cofins=_trib(comp.cofins),
-            pis=_trib(comp.pis),
-            cssl=_trib(comp.cssl),
-            ir=_trib(comp.ir),
-        )
-
-    tributario = PerfilTributarioProjeto(
-        regime="lucro_presumido",
-        municipio="Goiânia/GO",
-        iss_aliquota_municipal=0.05,
-        mao_obra=_aplic_from_comp(DEFAULT_BDI_TABELA.mao_obra),
-        material=_aplic_from_comp(DEFAULT_BDI_TABELA.material),
-        servicos=_aplic_from_comp(DEFAULT_BDI_TABELA.servicos),
-        indireto=_aplic_from_comp(DEFAULT_BDI_TABELA.indireto),
-        diesel=_aplic_from_comp(DEFAULT_BDI_TABELA.diesel),
-    )
-    lucro = PerfilLucroProjeto(
-        mao_obra=lucro_overrides.get("mao_obra", DEFAULT_BDI_TABELA.mao_obra.l),
-        material=lucro_overrides.get("material", DEFAULT_BDI_TABELA.material.l),
-        servicos=lucro_overrides.get("servicos", DEFAULT_BDI_TABELA.servicos.l),
-        indireto=lucro_overrides.get("indireto", DEFAULT_BDI_TABELA.indireto.l),
-        diesel=lucro_overrides.get("diesel", DEFAULT_BDI_TABELA.diesel.l),
-    )
-    return PerfilBdiProjeto(
-        projeto_id="proj-bdi-test",
-        content_hash="test-hash-0000",
-        confirmado_em=datetime(2026, 1, 1, tzinfo=UTC),
-        confirmado_por="test@mendeslobo.com",
-        tributario=tributario,
-        lucro=lucro,
-    )
-
-
 # ── TabelaBdi model ──────────────────────────────────────────────────────────
-
-
-class TestTabelaBdi:
-    def test_default_tabela_bdi_is_valid(self):
-        """DEFAULT_BDI_TABELA must be a valid TabelaBdi instance."""
-        assert isinstance(DEFAULT_BDI_TABELA, TabelaBdi)
-
-    def test_default_bdi_mao_obra(self):
-        """Default MO BDI ≈ 29.97% — planilha AGIS / fórmula TCU multiplicativa.
-
-        Componentes: AC=5%, DF=1.5%, R=1%, L=9% | ISS=5%, CSSL=1.99%, IR=2.74%
-        BDI = (1.05)(1.015)(1.01)(1.09) / (1 - 0.0973) - 1 ≈ 29.97%
-        """
-        assert abs(DEFAULT_BDI_TABELA.mao_obra.bdi_total - 0.2997) < 1e-3
-
-    def test_default_bdi_material(self):
-        """Default material BDI = 4.00% — apenas lucro, sem tributos sobre fornecimento."""
-        assert abs(DEFAULT_BDI_TABELA.material.bdi_total - 0.04) < 1e-6
-
-    def test_default_bdi_diesel(self):
-        """Default diesel BDI = 4.00% — tratado como fornecimento de insumo (planilha AGIS)."""
-        assert abs(DEFAULT_BDI_TABELA.diesel.bdi_total - 0.04) < 1e-6
-
-    def test_default_bdi_indireto(self):
-        """Default indireto BDI ≈ 25.21% — planilha AGIS / fórmula TCU multiplicativa.
-
-        Componentes: AC=5%, DF=1.5%, R=1%, L=5% | ISS=5%, CSSL=1.99%, IR=2.74%
-        BDI = (1.05)(1.015)(1.01)(1.05) / (1 - 0.0973) - 1 ≈ 25.23%
-        (Planilha mostra 25.21% — diferença de 0.02% por arredondamento na planilha)
-        """
-        assert abs(DEFAULT_BDI_TABELA.indireto.bdi_total - 0.2523) < 1e-3
-
-    def test_tabela_bdi_round_trip(self):
-        """TabelaBdi serializes and deserializes without loss."""
-        raw = DEFAULT_BDI_TABELA.model_dump()
-        restored = TabelaBdi.model_validate(raw)
-        assert abs(restored.mao_obra.bdi_total - DEFAULT_BDI_TABELA.mao_obra.bdi_total) < 1e-9
-
-    def test_componentes_bdi_accepts_zero_values(self):
-        """ComponentesBdi with all-zero components gives BDI=0 (cost-plus contract)."""
-        comp = ComponentesBdi(
-            ac=0.0,
-            df=0.0,
-            r=0.0,
-            cr=0.0,
-            l=0.0,
-            cofins=0.0,
-            iss=0.0,
-            pis=0.0,
-            cssl=0.0,
-            ir=0.0,
-        )
-        assert comp.bdi_total == 0.0
-
-
-class TestResolverComponentesBdi:
-    def test_resolver_returns_tabela_when_override_matches_defaults(self):
-        """Passing DEFAULT's own component values returns a table with identical BDI."""
-        perfil = _make_bdi_perfil()  # all values mirror DEFAULT
-        result = resolver_componentes_bdi(DEFAULT_BDI_TABELA, perfil)
-        assert abs(result.mao_obra.bdi_total - DEFAULT_BDI_TABELA.mao_obra.bdi_total) < 1e-6
-        assert abs(result.material.bdi_total - DEFAULT_BDI_TABELA.material.bdi_total) < 1e-6
-
-    def test_resolver_applies_lucro_override(self):
-        """PerfilBdiProjeto with higher lucro on mao_obra increases its bdi_total."""
-        base_mo = DEFAULT_BDI_TABELA.mao_obra.bdi_total
-        # Increase MO lucro by 5 percentage points
-        perfil = _make_bdi_perfil(mao_obra=DEFAULT_BDI_TABELA.mao_obra.l + 0.05)
-        result = resolver_componentes_bdi(DEFAULT_BDI_TABELA, perfil)
-        assert result.mao_obra.bdi_total > base_mo
 
 
 # ── Phase 5 §D3 — DecomposicaoEquipamento ────────────────────────────────────
