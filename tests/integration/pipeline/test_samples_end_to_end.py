@@ -113,7 +113,8 @@ class TestSkill07OutputFormat:
             first = equipe[0]
             assert "equipe_id" in first
             assert "item_id" in first
-            assert "custo_fixo_total" in first
+            # #234 (P23 N36.2): sem custo em float da equipe na linha EQUIPE.
+            assert "custo_fixo_total" not in first and "custo_total" not in first
 
         # Seção INDIRETOS
         indiretos = output["INDIRETOS"]
