@@ -765,3 +765,22 @@ A Skill 05 deixa de calcular o custo em ponto flutuante por instância (ADR-085,
 **N39.5 — auditoria.** As validações `VAL-P17-*` da Skill 05, que auditavam o dinheiro instancial legado, deixam de ser emitidas.
 
 Evidência: oráculo `instance_money_reference.py`, vetor `economic_instance_money_v1.json`, paridade `test_instance_money_parity.py`.
+
+## N40 — ociosidade sem tarifa P16: nenhum intervalo fica ocioso (#234)
+
+Decisão do owner (#234, W5, opção A). Para um tipo de recurso sem tarifa P16 exata declarada, a física da Skill 05 não usa mais custo em ponto flutuante nem a heurística por tempo (`delta_max`). Nenhum intervalo entre usos é mantido ocioso. Esta cláusula substitui N35.3; com tarifa declarada, N35 continua valendo.
+
+**N40.1 — cadeia.** Os itens que se sobrepõem ou se tocam formam um trecho contínuo. Sem tarifa, cada trecho é uma cadeia: todo intervalo `k ≥ 1` entre dois trechos encerra a cadeia e abre outra, com nova mobilização. O tipo que tem dois ou mais trechos recebe uma única validação `VAL-POOL-SEM-TARIFA-P16` (AVISO). A validação `VAL-POOL-MOB-ZERO` deixa de existir.
+
+**N40.2 — ciclo de vida da instância.** Sem tarifa, toda instância usada tem ciclo de vida. Sejam `a₁ < … < aₙ` as semanas em que ela produz e `[c₀, c₁]` o intervalo do contrato:
+- semana de mobilização: `a₁`;
+- semanas `off`: `(a₁ − c₀) + (c₁ − aₙ)`, mais o tamanho de cada intervalo interno;
+- desmobilização antecipada aplicada: `c₁ > aₙ`;
+- semana de desmobilização: `aₙ` se houver desmobilização antecipada, senão `c₁`;
+- segmentos ociosos: nenhum.
+
+Uma instância nunca usada não tem ciclo de vida: mobilização e desmobilização vazias, zero semanas `off`. Antes, sem tarifa e sem taxa de ociosidade em float, a instância cobria o contrato inteiro sem ciclo de vida. Agora o ciclo é sempre calculado.
+
+**N40.3 — alcance.** Nos cenários golden todos os tipos têm tarifa declarada; nada muda neles. Sem tarifa, o contrato é desconhecido (`UNKNOWN_CONTRACT`) e o resultado financeiro exato já é não avaliado. Esta cláusula muda só a física desses tipos: cadeias, `n_cadeias`, mobilização por instância, semanas `off` e segmentos ociosos.
+
+Evidência: oráculo `p16_no_tariff_reference.py`, vetor `economic_p16_no_tariff_v1.json`, paridade `test_p16_no_tariff_parity.py`.

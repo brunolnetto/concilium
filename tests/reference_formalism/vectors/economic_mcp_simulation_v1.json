@@ -2,7 +2,7 @@
   "protocol": "formalism-mcp-simulation/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "af12abcae894cce11a0b273eb54fe42b277d0de0",
+    "baseline_blob": "efd9073b33f3dcb780a411c28f0f1386e4e4d528",
     "clauses": [
       "N32"
     ],

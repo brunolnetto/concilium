@@ -2,6 +2,10 @@
 
 This is a boundary contract for homogeneous fungible instances, not yet an
 oracle for global joint (workforce, calendar, pool) optimization.
+
+#234: the chain decision reads the declared exact P16 tariff (P23 N35); without one no
+gap is kept idle (P23 N40). The keep-vs-restart witnesses below therefore go through the
+tariff rule; the legacy float bound helpers are still checked until they are removed.
 """
 from __future__ import annotations
 
@@ -55,15 +59,32 @@ def _chains(
     mob: float = 80,
     demob: float = 80,
 ):
+    from concilium.application.scheduling.p16_idle_rule import regra_ociosidade
+
+    tariff = {
+        "idle_week": str(idle), "mobilize": str(mob), "demobilize": str(demob),
+        "max_idle_gap": gap_max, "gap_max_viavel": gap_max,
+    }
     return _helpers()._build_perpetuation_chains(
         tipo_id="GUINDASTE",
         items=_items(required),
-        custo_mob_unit=mob,
-        custo_demob_unit=demob,
         custo_standby_unit=idle,
-        gap_max=gap_max,
         week_demand={"2026-W01": required, "2026-W03": required},
+        regra_p16=regra_ociosidade(tariff),
     )
+
+
+def test_without_tariff_no_gap_is_kept() -> None:
+    """P23 N40: without a declared tariff even a free standby does not bridge the gap."""
+    chains = _helpers()._build_perpetuation_chains(
+        tipo_id="GUINDASTE",
+        items=_items(2),
+        custo_mob_unit=80,
+        custo_demob_unit=80,
+        custo_standby_unit=0,
+        week_demand={"2026-W01": 2, "2026-W03": 2},
+    )
+    assert len(chains) == 2
 
 
 def test_compare_idle_and_restart_for_the_same_two_instances() -> None:

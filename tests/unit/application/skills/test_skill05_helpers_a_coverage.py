@@ -1241,27 +1241,27 @@ class TestBuildPerpetuationChains:
         assert "A" in result[0].item_ids
 
     def test_close_items_merged_into_one_chain(self):
-        """Gap ≤ delta_max → single chain."""
+        """The P16 tariff rule keeps the 1-week gap → single chain (P23 N35)."""
         items = [
             self._make_item("A", 1, 5),
             self._make_item("B", 6, 10),  # gap = 1
         ]
-        result = _build_perpetuation_chains("TIPO-A", items, delta_max=2)
+        result = _build_perpetuation_chains("TIPO-A", items, regra_p16=lambda gap: gap <= 2)
         assert len(result) == 1
         assert "A" in result[0].item_ids
         assert "B" in result[0].item_ids
 
     def test_far_items_form_separate_chains(self):
-        """Gap > delta_max → two chains."""
+        """The tariff rule releases the 10-week gap → two chains."""
         items = [
             self._make_item("A", 1, 5),
             self._make_item("B", 15, 20),  # gap = 10
         ]
-        result = _build_perpetuation_chains("TIPO-A", items, delta_max=2)
+        result = _build_perpetuation_chains("TIPO-A", items, regra_p16=lambda gap: gap <= 2)
         assert len(result) == 2
 
     def test_gap_max_prevents_perpetuation(self):
-        """ADR-079: gap > gap_max → no perpetuation even if gap <= delta_max."""
+        """Without a P16 tariff no gap is kept (P23 N40), whatever delta_max/gap_max say."""
         items = [
             self._make_item("A", 1, 5),
             self._make_item("B", 6, 10),
@@ -1269,17 +1269,16 @@ class TestBuildPerpetuationChains:
         result = _build_perpetuation_chains("TIPO-A", items, delta_max=10, gap_max=0)
         assert len(result) == 2
 
-    def test_cost_based_perpetuation(self):
-        """When mob+demob > 0, use cost threshold."""
+    def test_float_costs_do_not_perpetuate_without_tariff(self):
+        """Legacy float costs no longer decide: free standby vs costly remob still splits (N40)."""
         items = [
             self._make_item("A", 1, 5, required=1),
             self._make_item("B", 6, 10, required=1),
         ]
-        # standby cost for gap=1 week: 0 * 1 = 0, mob+demob = 1000 → perpetuate
         result = _build_perpetuation_chains(
             "TIPO-A", items, custo_mob_unit=500.0, custo_demob_unit=500.0, custo_standby_unit=0.0
         )
-        assert len(result) == 1
+        assert len(result) == 2
 
 
 class TestBuildPerpetuationChainsAninhamento:
@@ -1306,7 +1305,7 @@ class TestBuildPerpetuationChainsAninhamento:
         cobertura (10), não 8 semanas após o fim do último item processado
         por start_idx (B, fim=4)."""
         items = [self._item("A", 0, 10), self._item("B", 2, 4), self._item("C", 12, 20)]
-        result = _build_perpetuation_chains("TIPO-X", items, delta_max=5)
+        result = _build_perpetuation_chains("TIPO-X", items, regra_p16=lambda gap: gap <= 5)
         assert len(result) == 1
         assert set(result[0].item_ids) == {"A", "B", "C"}
         assert result[0].semanas_ociosas == 2  # gap real 12-10, NÃO 12-4=8
@@ -1315,7 +1314,7 @@ class TestBuildPerpetuationChainsAninhamento:
         """O fix não super-funde: o gap real (2 semanas) ainda quebra a cadeia
         quando delta_max é menor que ele."""
         items = [self._item("A", 0, 10), self._item("B", 2, 4), self._item("C", 12, 20)]
-        result = _build_perpetuation_chains("TIPO-X", items, delta_max=1)
+        result = _build_perpetuation_chains("TIPO-X", items, regra_p16=lambda gap: gap <= 1)
         assert len(result) == 2
         assert set(result[0].item_ids) == {"A", "B"}
         assert set(result[1].item_ids) == {"C"}
@@ -1341,8 +1340,10 @@ class TestBuildPerpetuationChainsAninhamento:
             custo_demob_unit=1000.0,
             custo_standby_unit=10.0,
             week_demand=week_demand,
+            regra_p16=lambda gap: True,
         )
         assert len(result) == 1
+        assert result[0].custo_standby == 2 * 10.0 * 2  # gap 2 × rate × min(3, 2) at the borders
         assert result[0].custo_standby == pytest.approx(2 * 10.0 * 2)  # min(3,2)=2, não required de B (7)
 
 

@@ -48,23 +48,17 @@ def _compute_instancia_idle_gaps(
     aw: list,
     contract_start_idx: int,
     contract_end_idx: int,
-    c_mo: float,
-    c_idle_unit: float,
-    c_mob_unit: float,
-    c_demob_unit: float,
     regra_p16: Callable[[int], bool] | None = None,
 ) -> tuple:
     """Compute idle/off weeks and idle segments for ADR-085 per-instance lifecycle.
 
-    With a declared exact P16 tariff (``regra_p16``, P23 N35) a gap is kept idle by that
-    rule; otherwise by the legacy float comparison.
+    A gap is kept idle only by the declared exact P16 tariff (``regra_p16``, P23 N35);
+    without one, every gap is off (P23 N40, owner option A).
 
-    Returns (idle_w, semanas_off, desmob_aplicada, idle_segs, sm_mob, sm_demob)
+    Returns (idle_w, semanas_off, desmob_aplicada, idle_segs)
     """
     mob_idx = _week_idx(aw[0])
     last_idx = _week_idx(aw[-1])
-    idle_week_cost = c_mo + c_idle_unit
-    remob_cost = c_mob_unit + c_demob_unit
     idle_w = 0
     off_internal = 0
     idle_segs: list[SegmentoAtividade] = []
@@ -72,7 +66,7 @@ def _compute_instancia_idle_gaps(
         gap = _week_idx(aw[k]) - _week_idx(aw[k - 1]) - 1
         if gap <= 0:
             continue
-        manter = regra_p16(gap) if regra_p16 is not None else idle_week_cost * gap <= remob_cost
+        manter = regra_p16(gap) if regra_p16 is not None else False
         if manter:
             idle_w += gap
             # gap > 0 (checado acima) garante que enumerar_semanas(...)[1:-1] tenha
@@ -102,11 +96,6 @@ def _compute_instancia_lifecycle(
     contrato,
     contract_start_idx: int,
     contract_end_idx: int,
-    apply_idle_gaps: bool,
-    c_mo: float,
-    c_idle_unit: float,
-    c_mob_unit: float,
-    c_demob_unit: float,
     mobilizacao_por_instancia: dict,
     regra_p16: Callable[[int], bool] | None = None,
 ) -> tuple:
@@ -114,14 +103,13 @@ def _compute_instancia_lifecycle(
 
     #234: physical only. The instance money (LifecycleEngine) is gone; the pool money is the
     exact one (P23 N19). The idle/off classification is still gated by N35 (declared P16
-    tariff, or the legacy rule without one, N35.3).
+    tariff; without one, every gap is off, N40).
     """
-    if not (apply_idle_gaps and instance_week_map[i]):
+    if not instance_week_map[i]:
         return "", "", 0, False, []
     aw = sorted(instance_week_map[i].keys(), key=_week_idx)
     _idle_w, semanas_off, desmob_aplicada, idle_segs = _compute_instancia_idle_gaps(
-        aw, contract_start_idx, contract_end_idx, c_mo, c_idle_unit, c_mob_unit, c_demob_unit,
-        regra_p16=regra_p16,
+        aw, contract_start_idx, contract_end_idx, regra_p16=regra_p16,
     )
     sm_mob = aw[0]
     sm_demob = aw[-1] if desmob_aplicada else contrato.semana_fim

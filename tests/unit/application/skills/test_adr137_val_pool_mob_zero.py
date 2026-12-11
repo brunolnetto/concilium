@@ -55,94 +55,27 @@ def _items(starts_ends: list[tuple[int, int]], required: int = 1) -> list[dict]:
     return result
 
 
-class TestValPoolMobZero:
-    def test_custo_zerado_emite_aviso(self):
-        """custo_mob_unit=custo_demob_unit=0 e >1 item → emite VAL-POOL-MOB-ZERO."""
-        mod = _load_helpers_a()
-        validacoes: list = []
-        mod._build_perpetuation_chains(
-            tipo_id="ESC",
-            items=_items([(1, 4), (8, 11)]),
-            custo_mob_unit=0.0,
-            custo_demob_unit=0.0,
-            validacoes=validacoes,
-        )
-        codigos = [v.codigo for v in validacoes]
-        assert "VAL-POOL-MOB-ZERO" in codigos
-        aviso = next(v for v in validacoes if v.codigo == "VAL-POOL-MOB-ZERO")
-        assert aviso.status == "AVISO"
-        assert "ESC" in aviso.mensagem
+class TestValPoolSemTarifaP16:
+    """P23 N40 (#234): the ADR-137 time heuristic is gone; without a declared P16 tariff no gap
+    is kept idle, and the type with gaps gets VAL-POOL-SEM-TARIFA-P16 instead of VAL-POOL-MOB-ZERO."""
 
-    def test_custo_presente_nao_emite_aviso(self):
-        """Com custo_mob_unit/custo_demob_unit > 0, não há fallback → sem aviso."""
+    def _run(self, items, **kwargs):
         mod = _load_helpers_a()
         validacoes: list = []
-        mod._build_perpetuation_chains(
-            tipo_id="ESC",
-            items=_items([(1, 4), (8, 11)]),
-            custo_mob_unit=80_000.0,
-            custo_demob_unit=40_000.0,
-            validacoes=validacoes,
-        )
+        chains = mod._build_perpetuation_chains(tipo_id="ESC", items=items, validacoes=validacoes, **kwargs)
+        return chains, validacoes
+
+    def test_sem_tarifa_com_gap_emite_aviso(self):
+        chains, validacoes = self._run(_items([(1, 4), (6, 9)]), custo_mob_unit=80_000.0, custo_demob_unit=40_000.0)
+        assert len(chains) == 2
+        aviso = [v for v in validacoes if v.codigo == "VAL-POOL-SEM-TARIFA-P16"]
+        assert len(aviso) == 1 and aviso[0].status == "AVISO" and "ESC" in aviso[0].mensagem
+        assert not [v for v in validacoes if v.codigo == "VAL-POOL-MOB-ZERO"]
+
+    def test_um_unico_trecho_nao_emite_aviso(self):
+        _chains, validacoes = self._run(_items([(1, 4), (3, 9)]))  # overlap: one run, no gap
         assert validacoes == []
 
-    def test_sem_validacoes_nao_quebra(self):
-        """validacoes=None (default) não deve levantar exceção — retrocompat."""
-        mod = _load_helpers_a()
-        chains = mod._build_perpetuation_chains(
-            tipo_id="ESC",
-            items=_items([(1, 4), (8, 11)]),
-            custo_mob_unit=0.0,
-            custo_demob_unit=0.0,
-        )
-        assert len(chains) >= 1
-
-    def test_um_unico_item_nao_emite_aviso(self):
-        """Sem decisão de gap real (1 único item), não há fallback ativo → sem aviso."""
-        mod = _load_helpers_a()
-        validacoes: list = []
-        mod._build_perpetuation_chains(
-            tipo_id="ESC",
-            items=_items([(1, 4)]),
-            custo_mob_unit=0.0,
-            custo_demob_unit=0.0,
-            validacoes=validacoes,
-        )
+    def test_com_tarifa_nao_emite_aviso(self):
+        _chains, validacoes = self._run(_items([(1, 4), (6, 9)]), regra_p16=lambda gap: True)
         assert validacoes == []
-
-    def test_build_contratos_recurso_propaga_aviso(self):
-        """_build_contratos_recurso (chamador de produção) deve propagar o aviso
-        até a lista de validações do skill quando o rcpsp_spec não traz custos."""
-        mod = _load_helpers_a()
-
-        class _Eq:
-            def __init__(self, iid, c):
-                self.item_id = iid
-                self.custo_total = c
-
-        equipes = [_Eq("act-1", 100_000.0), _Eq("act-2", 100_000.0)]
-
-        class _Dist:
-            def __init__(self, ne):
-                self.num_equipes = ne
-
-        class _Sched:
-            def __init__(self, aid, weeks, ne):
-                self.activity_id = aid
-                self.distribuicao_semanal = {w: _Dist(ne) for w in weeks}
-
-        rcpsp_spec = {
-            "resource_pool": {"T4": 2},
-            "activities": [
-                {"item_id": "act-1", "required_resources": {"T4": 2}},
-                {"item_id": "act-2", "required_resources": {"T4": 2}},
-            ],
-        }
-        sched_lookup = {
-            "act-1": _Sched("act-1", _weeks(1, 4), 2),
-            "act-2": _Sched("act-2", _weeks(8, 11), 2),
-        }
-        validacoes: list = []
-        mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, validacoes)
-        codigos = [v.codigo for v in validacoes]
-        assert "VAL-POOL-MOB-ZERO" in codigos
