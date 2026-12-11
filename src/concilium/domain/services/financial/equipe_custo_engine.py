@@ -6,14 +6,10 @@ equipes diretas e indiretas, eliminando a duplicação entre skill-05 e skill-07
 Invariantes (NEP-028 IC-1 a IC-6):
   IC-3: CustoEquipeDecomposicao.total == soma de todos os componentes
   IC-5: Engine é stateless — mesmo input → mesmo output (idempotente)
-  IC-6: DirectTeamCostStrategy e IndirectTeamCostStrategy operam em
-        partições disjuntas do canônico
 
 Arquitetura:
   LifecycleEngine
     ├── calcular(prod_weeks, idle_weeks, c_mo, c_eq, ...) → CustoEquipeDecomposicao
-    └── (F2) DirectTeamCostStrategy   ← para equipes_diretas
-    └── (F4) IndirectTeamCostStrategy ← para indiretos
 """
 
 from __future__ import annotations
@@ -112,140 +108,11 @@ class CustoEquipeDecomposicao:
         )
 
 
-class DirectTeamCostStrategy:
-    """ADR-106 F2 — Estratégia de custo para equipes diretas (skill-05).
-
-    Converte os campos mensais de EquipeDireta em taxas semanais e delega
-    para LifecycleEngine. A taxa de MO já inclui encargos (custo_mao_obra_mensal
-    + custo_encargos_mensal = custo real de MO para o empregador).
-
-    IC-6: opera exclusivamente sobre equipes_diretas, nunca sobre indiretos.
-    """
-
-    def calcular_para_equipe(
-        self,
-        equipe: object,
-        semanas_ativas: int,
-        semanas_idle: int = 0,
-        c_mob: float = 0.0,
-        c_demob: float = 0.0,
-        rho_idle_eq: float = 1.0,
-    ) -> CustoEquipeDecomposicao:
-        """Calcula decomposição de custo para uma equipe direta.
-
-        Args:
-            equipe: EquipeDireta com campos custo_*_mensal preenchidos.
-            semanas_ativas: semanas produtivas do item no cronograma.
-            semanas_idle: semanas ociosas dentro do ciclo de vida.
-            c_mob: custo de mobilização (evento — default=0 até ADR-106 F5).
-            c_demob: custo de desmobilização (evento — default=0 até F5).
-            rho_idle_eq: fração de c_eq aplicada durante idle (default=1 = taxa plena).
-        """
-        from concilium.domain.constants import SEMANAS_POR_MES
-
-        def _semanal(custo_mensal: float) -> float:
-            return custo_mensal / SEMANAS_POR_MES
-
-        # MO = base + encargos (custo real do empregador)
-        c_mo = _semanal(
-            float(getattr(equipe, "custo_mao_obra_mensal", 0.0) or 0.0)
-            + float(getattr(equipe, "custo_encargos_mensal", 0.0) or 0.0)
-        )
-        c_eq = _semanal(float(getattr(equipe, "custo_equipamentos_mensal", 0.0) or 0.0))
-        c_comb = _semanal(float(getattr(equipe, "custo_combustivel_total_mensal", 0.0) or 0.0))
-        c_mat = _semanal(float(getattr(equipe, "custo_material_mensal", 0.0) or 0.0))
-        c_idle_eq = c_eq * rho_idle_eq
-
-        engine = LifecycleEngine()
-        return engine.calcular(
-            prod_weeks=semanas_ativas,
-            idle_weeks=semanas_idle,
-            c_mo=c_mo,
-            c_eq=c_eq,
-            c_comb=c_comb,
-            c_mat=c_mat,
-            c_idle_eq=c_idle_eq,
-            c_mob=c_mob,
-            c_demob=c_demob,
-        )
-
-
-class IndirectTeamCostStrategy:
-    """ADR-106 F4 — Estratégia de custo para equipes indiretas (skill-06).
-
-    Parameterização (ADR-106 F4-bis — correção de unidade):
-      Indireto.custo_mao_obra/custo_equipamentos/custo_verba são TOTAIS já
-      escalados para a permanência inteira, não taxas mensais — ver invariante
-      documentado em Indireto (domain/models/canonical/_financeiro_resultado.py):
-      custo_total ≈ custo_mao_obra + custo_equipamentos + custo_combustivel
-                   + custo_verba + custo_mobilizacao.
-      c_mo/c_eq são derivados dividindo por semanas_projeto (não por
-      SEMANAS_POR_MES) para que LifecycleEngine.calcular(), que multiplica de
-      volta por prod_weeks=semanas_projeto, reproduza o total original — não o
-      infle por semanas_projeto/SEMANAS_POR_MES.
-      Combustível e material = zero (indiretos não têm estas categorias — IC-6).
-
-    Escopo: project-scoped (permanência = duração do projeto; recursos indiretos
-    são tratados como sempre disponíveis — sem pool de recursos compartilhados).
-    MOB: driver "one_time" — custo_mobilizacao distribuído 50/50 entre mob e
-    demob (convenção de placeholder — não há dado de trajeto ida/volta em
-    Mobilizacao para uma atribuição mais precisa; ver ADR-105 §6.6).
-    IC-6: opera exclusivamente sobre Indireto, nunca sobre EquipeDireta.
-
-    Nota: esta estratégia ainda não é consumida por nenhum caminho de produção
-    (skill-06 calcula indiretos via _resolucao.py/_mob.py, com um modelo de
-    alocação proporcional estruturalmente diferente do rate×weeks do
-    LifecycleEngine) — ver ADR-106 para o racional de manter os dois modelos
-    separados em vez de unificar o cálculo de ADM/TOP/LAB/QSMS.
-    """
-
-    def calcular_para_indireto(
-        self,
-        indireto: object,
-        semanas_projeto: int,
-    ) -> CustoEquipeDecomposicao:
-        """Calcula decomposição de custo para uma equipe indireta.
-
-        Args:
-            indireto: Indireto com custo_mao_obra, custo_equipamentos, custo_verba,
-                custo_mobilizacao (todos totais para a permanência inteira).
-            semanas_projeto: duração total do projeto em semanas (para semanas produtivas).
-        """
-
-        def _taxa_semanal(custo_total_permanencia: float) -> float:
-            return custo_total_permanencia / semanas_projeto if semanas_projeto > 0 else 0.0
-
-        c_mo = _taxa_semanal(
-            float(getattr(indireto, "custo_mao_obra", 0.0) or 0.0)
-            + float(getattr(indireto, "custo_encargos", 0.0) or 0.0)
-        )
-        c_eq = _taxa_semanal(float(getattr(indireto, "custo_equipamentos", 0.0) or 0.0))
-        c_verba = float(getattr(indireto, "custo_verba", 0.0) or 0.0)  # já total, sem taxa
-
-        mob_total = float(getattr(indireto, "custo_mobilizacao", 0.0) or 0.0)
-        c_mob = round(mob_total / 2.0, 2)
-        c_demob = round(mob_total - c_mob, 2)  # garante que mob + demob == custo_mobilizacao
-
-        engine = LifecycleEngine()
-        return engine.calcular(
-            prod_weeks=semanas_projeto,
-            idle_weeks=0,  # indiretos não têm idle (project-scoped, sempre disponíveis)
-            c_mo=c_mo,
-            c_eq=c_eq,
-            c_comb=0.0,  # IC-6: sem combustível para indiretos
-            c_mat=0.0,  # IC-6: sem material para indiretos
-            c_idle_eq=c_eq,
-            c_mob=c_mob,
-            c_demob=c_demob,
-            c_verba=c_verba,
-        )
-
-
 class LifecycleEngine:
     """Engine stateless de custo instancial composicional (ADR-106 F1).
 
     Implementa a mesma lógica de ``calcular_custo_instancia_composicional``
-    (ADR-085 D3, atualmente em ``05-equipes-e-alocacao/_skill_helpers/_custo_diferenciado_permanencia.py``) mas retorna
+    (ADR-085 D3) mas retorna
     ``CustoEquipeDecomposicao`` em vez de dict, e aceita mob/demob explícitos.
 
     Stateless (IC-5): nenhum estado interno — mesmo input → mesmo output.

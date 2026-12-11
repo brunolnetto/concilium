@@ -3,10 +3,8 @@
 TDD: testes escritos antes da implementação dos campos de fase no modelo.
 
 Invariantes:
-  - EquipeDireta tem custo_mobilizacao_mensal, custo_operacao_mensal, custo_desmobilizacao_mensal
   - Todos default = 0.0 (retrocompatibilidade total)
   - Quando preenchidos: custo_mobilizacao_mensal + custo_desmobilizacao_mensal ≈ custo_mob_desmob
-  - custo_operacao_mensal captura custos recorrentes de canteiro (independente de mob/demob)
   - Campos são opcionais: custo_mob_desmob permanece como campo consolidado (não removido)
 """
 
@@ -23,7 +21,6 @@ class TestEquipeDiretaMobFasesCampos:
 
         eq = EquipeDireta(item_id="test", custo_total=0.0)
         assert hasattr(eq, "custo_mobilizacao_mensal")
-        assert hasattr(eq, "custo_operacao_mensal")
         assert hasattr(eq, "custo_desmobilizacao_mensal")
 
     def test_defaults_sao_zero(self):
@@ -31,7 +28,6 @@ class TestEquipeDiretaMobFasesCampos:
 
         eq = EquipeDireta(item_id="test", custo_total=0.0)
         assert eq.custo_mobilizacao_mensal == pytest.approx(0.0)
-        assert eq.custo_operacao_mensal == pytest.approx(0.0)
         assert eq.custo_desmobilizacao_mensal == pytest.approx(0.0)
 
     def test_custo_mob_desmob_original_preservado(self):
@@ -48,11 +44,9 @@ class TestEquipeDiretaMobFasesCampos:
             custo_total=100_000.0,
             custo_mob_desmob=8_000.0,
             custo_mobilizacao_mensal=3_000.0,
-            custo_operacao_mensal=50_000.0,
             custo_desmobilizacao_mensal=5_000.0,
         )
         assert eq.custo_mobilizacao_mensal == pytest.approx(3_000.0)
-        assert eq.custo_operacao_mensal == pytest.approx(50_000.0)
         assert eq.custo_desmobilizacao_mensal == pytest.approx(5_000.0)
 
 
@@ -82,11 +76,8 @@ class TestInvarianteFases:
             custo_total=200_000.0,
             custo_mob_desmob=8_000.0,
             custo_mobilizacao_mensal=3_000.0,
-            custo_operacao_mensal=180_000.0,
             custo_desmobilizacao_mensal=5_000.0,
         )
-        # operacao NÃO integra custo_mob_desmob — é custo recorrente de canteiro
-        assert eq.custo_operacao_mensal == pytest.approx(180_000.0)
         assert abs(eq.custo_mobilizacao_mensal + eq.custo_desmobilizacao_mensal - eq.custo_mob_desmob) < 0.01
 
 
@@ -106,7 +97,6 @@ class TestRetrocompatibilidade:
         # Campos novos ficam em zero — sem erro, sem regressão
         assert eq.custo_mobilizacao_mensal == pytest.approx(0.0)
         assert eq.custo_desmobilizacao_mensal == pytest.approx(0.0)
-        assert eq.custo_operacao_mensal == pytest.approx(0.0)
         # Campo original preservado
         assert eq.custo_mob_desmob == pytest.approx(5_000.0)
 
@@ -118,11 +108,9 @@ class TestRetrocompatibilidade:
             custo_total=100_000.0,
             custo_mob_desmob=8_000.0,
             custo_mobilizacao_mensal=3_000.0,
-            custo_operacao_mensal=75_000.0,
             custo_desmobilizacao_mensal=5_000.0,
         )
         data = eq.model_dump()
         eq2 = EquipeDireta.model_validate(data)
         assert eq2.custo_mobilizacao_mensal == pytest.approx(eq.custo_mobilizacao_mensal)
-        assert eq2.custo_operacao_mensal == pytest.approx(eq.custo_operacao_mensal)
         assert eq2.custo_desmobilizacao_mensal == pytest.approx(eq.custo_desmobilizacao_mensal)

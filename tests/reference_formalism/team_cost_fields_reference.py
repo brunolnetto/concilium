@@ -19,7 +19,11 @@ class TeamCostFieldsError(ValueError):
 DROPPED: dict[str, frozenset[str]] = {
     "EquipeDireta": frozenset({
         "custo_inst_mo", "custo_inst_eq", "custo_inst_comb", "custo_inst_mat", "custo_inst_mob_demob",
+        "gamma_mao_obra_catalogo", "gamma_equipamentos_catalogo", "gamma_material_catalogo",
+        "gamma_combustivel_catalogo", "custo_ocioso_equipamentos", "custo_operacao_mensal",
+        "custo_total_autonomo", "fracao_atribuicao", "custo_reconciliado_planejamento",
     }),
+    "FuncaoEquipeDireta": frozenset({"custo_encargos_mensal_unitario"}),
     "CustoParticionadoItem": frozenset({
         "custo_inst_mo", "custo_inst_eq", "custo_inst_comb", "custo_inst_mat",
     }),

@@ -2,7 +2,7 @@
   "protocol": "formalism-catalog-envelope-items/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "fbaed39a772d66586cbff3608bea80e70c14fdf2",
+    "baseline_blob": "857ffffc6d38052f23a68bcc4757dbd70fe1afea",
     "clauses": [
       "N22"
     ],

@@ -19,9 +19,6 @@ from ._causal_cost_partition import (  # ty: ignore[import-not-found]
 from ._composicao_por_tipo import (  # ty: ignore[import-not-found]
     enriquecer_composicao_por_tipo,
 )
-from ._custo_diferenciado_permanencia import (  # ty: ignore[import-not-found]
-    calcular_custo_contrato_por_instancia,
-)
 from ._custo_instancial_composicional import (  # ty: ignore[import-not-found]
     _aplicar_custo_instancial,
     _apply_instancial_to_contrato,
@@ -404,7 +401,6 @@ __all__ = [
     "_week_idx",
     "_week_to_idx",
     "aplicar_roster_a_contratos",
-    "calcular_custo_contrato_por_instancia",
     "enriquecer_composicao_por_tipo",
     "particionar_contrato",
 ]

@@ -94,8 +94,7 @@ def _atualizar_custo_via_atribuicao(equipes: list, atribuicao: dict, benchmark_m
     """Atualiza custo_total de cada equipe coberta pelo pool contract."""
     for eq in equipes:
         if eq.item_id in atribuicao:
-            custo_attr, tipo_id, frac = atribuicao[eq.item_id]
-            eq.custo_total_autonomo = eq.custo_total
+            custo_attr, tipo_id, _frac = atribuicao[eq.item_id]
             # Em benchmark, preservar comparabilidade com baseline de catálogo
             # (ADR-085): custo instancial não deve exceder o custo planejado.
             if benchmark_mode:
@@ -103,7 +102,6 @@ def _atualizar_custo_via_atribuicao(equipes: list, atribuicao: dict, benchmark_m
             else:
                 eq.custo_total = custo_attr
             eq.contrato_tipo_id = tipo_id
-            eq.fracao_atribuicao = frac
             # Mob/demob standalone não ocorre — pool gerencia via RecursoContrato.custo_mob_desmob_contrato.
             # Zerar evita que _transporte_ja_contabilizado_direto deduza o custo standalone
             # do bucket MOB indireto mesmo sem ele estar no custo direto.

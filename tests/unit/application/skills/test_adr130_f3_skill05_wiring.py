@@ -21,7 +21,6 @@ import pytest
 import concilium.application.skills as _skills_pkg
 from concilium.application.skills import run_cronograma
 from concilium.application.skills import run_equipes_e_alocacao as run_equipes_diretas
-from concilium.domain.constants import SEMANAS_POR_MES
 from concilium.domain.models.canonical import (
     CanonicalModel,
     Coordenadas,
@@ -440,10 +439,8 @@ class TestDimensionamentoEndToEndComGrafoSinergia:
 
         horas_mes = 8.0 * (30.0 * 5.0 / 7.0)
         custo_material_esperado = 2.5 * 10.0 * horas_mes
-        fator_hora_catalogo = SEMANAS_POR_MES * 8.0 * 5.0
 
         assert equipe.custo_material_mensal == pytest.approx(custo_material_esperado)
-        assert equipe.gamma_material_catalogo == pytest.approx(equipe.custo_material_mensal / fator_hora_catalogo)
 
     def test_custo_mensal_eh_identico_mas_custo_total_segue_cronograma_com_sinergia(self):
         """Composição e presença contratual fixas: F(m) altera capacidade, não tarifa."""

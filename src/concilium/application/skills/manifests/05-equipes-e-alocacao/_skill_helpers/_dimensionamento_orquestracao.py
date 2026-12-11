@@ -191,7 +191,6 @@ def _dimensionar_item_equipe(
     _checar_leadtime_mob_ausente(item, custo_total_final, validacoes)
     # NEP-037: custo_fixo_mensal usa custo_mo_base (sem encargos) — encargos ficam em custo_encargos_mensal.
     fixo_mensal_total = round(custo_mo_base + custo_eq + custo_comb_efetivo + custo_mat, 2)
-    horas_semana = horas_dia * dias_semana
     from concilium.domain.constants import SEMANAS_POR_MES
     from concilium.domain.services.sinergia_equipe import (
         construir_producao_catalogo_para_sinergia,
@@ -204,7 +203,6 @@ def _dimensionar_item_equipe(
         if producao_tipificada is not None
         else float((producao or {}).get("producao_horaria") or 0.0)
     )
-    fator_hora_catalogo = SEMANAS_POR_MES * horas_semana
 
     return EquipeDireta(
         equipe_id=f"eq-{item.item_id}",
@@ -230,7 +228,6 @@ def _dimensionar_item_equipe(
         # que a correção D4 já eliminou de permanencia_efetiva_meses).
         custo_operacional_agregado=round(custo_operacional_agregado, 2),
         modo_estimativa=modo_est,
-        custo_ocioso_equipamentos=custo_ocioso,
         custo_mob_desmob=custo_mob_desmob,
         custo_mobilizacao_mensal=custo_mob_mensal,
         custo_desmobilizacao_mensal=custo_demob_mensal,
@@ -240,10 +237,6 @@ def _dimensionar_item_equipe(
         produtividade_horaria=produtividade_horaria,
         horas_dia=horas_dia,
         dias_semana=dias_semana,
-        gamma_mao_obra_catalogo=custo_mo / fator_hora_catalogo if fator_hora_catalogo > 0 else 0.0,
-        gamma_equipamentos_catalogo=custo_eq / fator_hora_catalogo if fator_hora_catalogo > 0 else 0.0,
-        gamma_material_catalogo=custo_mat / fator_hora_catalogo if fator_hora_catalogo > 0 else 0.0,
-        gamma_combustivel_catalogo=custo_comb_efetivo / fator_hora_catalogo if fator_hora_catalogo > 0 else 0.0,
     )
 
 
