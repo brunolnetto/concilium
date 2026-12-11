@@ -7,8 +7,6 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-from ._audit_utils import _safe_float
-
 _DEFAULT_ROOT = Path(__file__).resolve().parents[5]
 
 
@@ -55,18 +53,6 @@ def _latest_project_by_name(project_name: str, projects_root: Path) -> Path | No
     return best[1] if best else None
 
 
-def _sum_subtotal(itens: list[dict[str, Any]], branch: str) -> float:
-    total = 0.0
-    for item in itens:
-        subtotal = item.get("subtotal") or {}
-        branch_obj = subtotal.get(branch) or {}
-        try:
-            total += float(branch_obj.get("total") or 0)
-        except Exception:
-            continue
-    return round(total, 2)
-
-
 def _bet_extract_resultado(canonical: dict) -> dict:
     """Consolidação (06) a partir da visão financeira exata do canônico (#221).
 
@@ -101,7 +87,7 @@ def _build_etapas_from_canonical(canonical: dict[str, Any]) -> dict[str, Any]:
             "equipes": equipes,
         },
         "04_planejamento_bdi": {
-            "subtotal_sem_bdi_total": _sum_subtotal(planejamento, "sem_bdi"),
+            # #234 (P23 N53): o planejamento não carrega preço; só a contagem física.
             "itens_planejamento": len(planejamento),
         },
         "06_consolidacao": {"resultado": res_formatted},
@@ -128,13 +114,14 @@ def _vpi_load_etapas(data_dir: object, ref: dict, r: object, slug: str) -> dict:
     return _build_etapas_from_canonical(canonical)
 
 
-def _vpi_build_checkpoints(e4: dict, e6: dict) -> list:
-    """Checkpoints de integridade 04→06 sobre a consolidação exata (#221).
+def _vpi_build_checkpoints(e6: dict) -> list:
+    """Checkpoint de integridade da consolidação exata (#221).
 
-    1. O subtotal sem BDI do planejamento (04) bate com o benchmark de catálogo exato (06).
-    2. As camadas exatas fecham o preço: custo + overhead + lucro + tributos = preço.
-    Uma consolidação não avaliada (ou gravada antes do financeiro exato) gera
-    checkpoints NAO_AVALIADO, sem número.
+    As camadas exatas fecham o preço: custo + overhead + lucro + tributos = preço.
+    Uma consolidação não avaliada (ou gravada antes do financeiro exato) gera o
+    checkpoint NAO_AVALIADO, sem número. O antigo checkpoint 04 → 06 comparava o
+    subtotal em float do planejamento com o catálogo exato; saiu com esse subtotal
+    (#234, P23 N53).
     """
     if e6.get("financeiro_exato") != "AVALIADO":
         motivos = e6.get("motivos") or [
@@ -142,21 +129,12 @@ def _vpi_build_checkpoints(e4: dict, e6: dict) -> list:
         ]
         return [
             {"checkpoint": nome, "status": "NAO_AVALIADO", "motivos": motivos}
-            for nome in ("04 \u2192 06 (catálogo sem BDI)", "06 (camadas fecham o preço)")
+            for nome in ("06 (camadas fecham o preço)",)
         ]
-    e4_total = Fraction(str(_safe_float(e4.get("subtotal_sem_bdi_total"))))
-    catalogo = Fraction(e6["catalog_benchmark"])
     layers = e6.get("layers") or {}
     soma = sum((Fraction(layers[k]) for k in ("cost", "overhead", "profit", "taxes")), Fraction(0))
     preco = Fraction(e6["price"])
     return [
-        {
-            "checkpoint": "04 \u2192 06 (catálogo sem BDI)",
-            "e4_valor": round(float(e4_total), 2),
-            "e6_catalogo_exato": e6["catalog_benchmark"],
-            "delta_exato": str(catalogo - e4_total),
-            "status": "OK" if abs(catalogo - e4_total) < Fraction(5, 100) else "DIVERGENTE",
-        },
         {
             "checkpoint": "06 (camadas fecham o preço)",
             "soma_camadas_exata": str(soma),
@@ -189,7 +167,6 @@ def _vpi_build_output(
                 "itens_com_equipes": [eq.get("item_id") for eq in e3.get("equipes", [])],
             },
             "04_planejamento": {
-                "subtotal_sem_bdi_total": e4.get("subtotal_sem_bdi_total"),
                 "itens_planejamento": e4.get("itens_planejamento"),
             },
             "06_consolidacao": {
@@ -221,5 +198,5 @@ def validate_pipeline_integrity(slug: str, root: Path | None = None) -> dict[str
     e4 = etapas.get("04_planejamento_bdi", {})
     e6 = etapas.get("06_consolidacao", {}).get("resultado", {})
     ref_planej = ref.get("planejamento_detalhado") or (ref.get("planejamento") or {}).get("itens") or []
-    checkpoints = _vpi_build_checkpoints(e4, e6)
+    checkpoints = _vpi_build_checkpoints(e6)
     return _vpi_build_output(ref, slug, ref_planej, e3, e4, e6, checkpoints)

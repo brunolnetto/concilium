@@ -859,6 +859,18 @@ def test_teams_carry_no_float_money(golden: dict[str, Any]) -> None:
     assert derived and all("custo_unitario_dia" not in t.model_dump() for t in derived)  # N49.5 -> N52
 
 
+def test_planning_record_is_physical(golden: dict[str, Any]) -> None:
+    """#234 (P23 N53): the persisted plan has one physical record per EAP item and no catalog price."""
+    from tests.reference_formalism.planning_record_reference import FIELDS
+
+    persisted = json.loads(_one(golden["root"], "canonical.json").read_text(encoding="utf-8"))
+    plan = persisted.get("planejamento") or []
+    assert plan, "golden has no planning record: check would be vacuous"
+    assert all(tuple(p) == FIELDS for p in plan)
+    assert [p["item_id"] for p in plan] == [e["item_id"] for e in persisted["eap"]]
+    assert all(p["produtividade_catalogo"] > 0 for p in plan)
+
+
 def test_resource_types_and_pools_carry_no_float_money(golden: dict[str, Any]) -> None:
     """#234 (P23 N52): no persisted resource type has a daily cost and no pool an acquisition cost."""
     from tests.reference_formalism.resource_type_money_reference import DROPPED

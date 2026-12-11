@@ -10,6 +10,9 @@ from typing import Any
 _DEFAULT_ROOT = Path(__file__).resolve().parents[5]
 _BENCH_REPORT_GLOB = "benchmark_*.json"
 
+# #234 (P23 N53): campos do registro físico do planejamento.
+_CAMPOS_FISICOS_PLANEJAMENTO = ("item_id", "cpu_id", "quantitativo", "produtividade_catalogo", "beta_praticabilidade")
+
 
 def _load_json(path: Path) -> dict[str, Any]:
     with path.open("r", encoding="utf-8") as f:
@@ -102,7 +105,12 @@ def extract_engine_iteration_references(
             "equipes": canonical.get("equipes_diretas", []),
         },
         "planejamento": {
-            "itens_com_precos": canonical.get("planejamento", []),
+            # #234 (P23 N53): só o registro físico; o preço de um canônico antigo não passa.
+            "itens": [
+                {k: p.get(k) for k in _CAMPOS_FISICOS_PLANEJAMENTO if k in p}
+                for p in canonical.get("planejamento", [])
+                if isinstance(p, dict)
+            ],
         },
         "resultado": canonical.get("resultado", {}),
     }

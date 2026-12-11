@@ -1,100 +1,90 @@
-"""Skill 06 (_precificacao) — Planejamento e BDI.
+"""Skill 06 (_precificacao) — entrada física do planejamento (P23 N53).
 
-Construção da entrada de Planejamento e overrides antecipados.
+O planejamento não carrega preço: item, CPU, quantitativo, ρ_i e β_i. O custo de
+catálogo por item é só o envelope exato do P21 (N22).
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from concilium.domain.models.canonical import (
-    Planejamento,
-    PrecoUnitarioCategoria,
-    SubtotalCatalogo,
-    SubtotalCategorias,
-    ValidacaoItem,
-)
+from concilium.domain.models.canonical import Planejamento, ValidacaoItem
+
+# N53.3: chaves de preço que um override de item não aplica mais.
+_CHAVES_DE_PRECO = ("preco_unitario", "preco_unitario_com_bdi")
 
 
-def _build_planejamento_entry(
-    item: Any,
-    preco_cat: dict,
-    precificacao_via_fallback_composicao: bool = False,
-    produtividade_catalogo: float = 0.0,
-    beta_praticabilidade: float = 1.0,
-) -> Planejamento:
-    q = item.quantitativo
-    total_sem_bdi = sum(preco_cat.values())
+def _build_planejamento_entry(item: Any, produtividade_catalogo: float, beta_praticabilidade: float) -> Planejamento:
     return Planejamento(
         item_id=item.item_id,
         cpu_id=item.cpu_id,
-        quantitativo=q,
-        precificacao_via_fallback_composicao=precificacao_via_fallback_composicao,
+        quantitativo=item.quantitativo,
         produtividade_catalogo=produtividade_catalogo,
         beta_praticabilidade=beta_praticabilidade,
-        preco_unitario=PrecoUnitarioCategoria(
-            material=round(preco_cat["material"], 4),
-            diesel=round(preco_cat["diesel"], 4),
-            mao_obra=round(preco_cat["mao_obra"], 4),
-            equipamentos=round(preco_cat["equipamentos"], 4),
-            total=round(total_sem_bdi, 4),
-        ),
-        subtotal=SubtotalCatalogo(
-            sem_bdi=SubtotalCategorias(
-                material=round(preco_cat["material"] * q, 2),
-                diesel=round(preco_cat["diesel"] * q, 2),
-                mao_obra=round(preco_cat["mao_obra"] * q, 2),
-                equipamentos=round(preco_cat["equipamentos"] * q, 2),
-                total=round(total_sem_bdi * q, 2),
-            ),
-        ),
     )
 
 
-def _try_early_override(
-    item: Any,
-    planejamento_item_overrides: Any,
-    validacoes: list,
-) -> Planejamento | None:
-    _item_ovr_early = (
-        planejamento_item_overrides.get(item.item_id, {}) if isinstance(planejamento_item_overrides, dict) else {}
-    )
-    _pu_early = _item_ovr_early.get("preco_unitario") if isinstance(_item_ovr_early, dict) else None
-    if not isinstance(_pu_early, dict):
-        return None
-    if not any(float(v or 0) != 0 for v in _pu_early.values()):
-        return None
-    _preco_early = {
-        "material": float(_pu_early.get("material", 0.0)),
-        "diesel": float(_pu_early.get("diesel", 0.0)),
-        "mao_obra": float(_pu_early.get("mao_obra", 0.0)),
-        "equipamentos": float(_pu_early.get("equipamentos", 0.0)),
-    }
+def _avisar_override_de_preco_ignorado(item_id: str, item_override: Any, validacoes: list) -> None:
+    """N53.3: um override de preço do item é ignorado com aviso, nunca em silêncio."""
+    if not isinstance(item_override, dict):
+        return
+    chaves = [k for k in _CHAVES_DE_PRECO if k in item_override]
+    if not chaves:
+        return
     validacoes.append(
         ValidacaoItem(
-            codigo="VAL-PLAN-OVR-ITEM",
-            status="INFO",
-            mensagem=f"Item '{item.item_id}': preço unitário sem BDI calibrado por referência.",
+            codigo="VAL-PLAN-OVR-IGNORADO",
+            status="AVISO",
+            mensagem=(
+                f"Item '{item_id}': override {', '.join(chaves)} ignorado; o planejamento não carrega preço "
+                "(P23 N53). O custo de catálogo do item é o envelope exato do P21."
+            ),
         )
     )
-    return _build_planejamento_entry(item, _preco_early)
 
 
-def _apply_equip_decomp(
-    ci: Any, insumo: dict, contribuicao: float, preco_cat: dict, equip_sem_decomp_item: set
-) -> None:
-    decomp_raw = (insumo.get("atributos_especificos") or {}).get("decomposicao_equip")
-    if decomp_raw and decomp_raw.get("custo_hora_total", 0.0) > 0:
-        total_h = decomp_raw["custo_hora_total"]
-        frac_mo = (decomp_raw.get("custo_mao_obra_h", 0.0) + decomp_raw.get("custo_capital_h", 0.0)) / total_h
-        frac_die = decomp_raw.get("custo_diesel_h", 0.0) / total_h
-        frac_mat = decomp_raw.get("custo_material_h", 0.0) / total_h
-        preco_cat["mao_obra"] += contribuicao * frac_mo
-        preco_cat["diesel"] += contribuicao * frac_die
-        preco_cat["material"] += contribuicao * frac_mat
-        preco_cat["equipamentos"] += contribuicao * max(0.0, 1.0 - frac_mo - frac_die - frac_mat)
-    else:
-        equip_sem_decomp_item.add(ci.insumo_id)
-        preco_cat["equipamentos"] += contribuicao
+def _resolve_produtividade_catalogo(cpu: dict, prod_lookup: dict, validacoes: list) -> float:
+    """N53.2: ρ_i = `producao_horaria` da produção referenciada; 0.0 quando não positiva."""
+    prod_id = cpu.get("producao_id_ref")
+    producao = prod_lookup.get(prod_id) if prod_id else None
+    rho = float((producao or {}).get("producao_horaria") or 0.0)
+    if rho > 0:
+        return rho
+    validacoes.append(
+        ValidacaoItem(
+            codigo="VAL-PLAN-PROD-HORARIO",
+            status="AVISO",
+            mensagem=(
+                f"CPU '{cpu.get('codigo')}': producao '{prod_id}' tem producao_horaria=0; "
+                "ρ_i não avaliado (0)."
+            ),
+        )
+    )
+    return 0.0
 
 
+def _resolve_beta_praticabilidade(item_id: str, sched_por_item: dict | None) -> float:
+    """ADR-172: β_i = média de η_p (praticabilidade: clima×calendário×jornada, já calculada
+    por semana em `DistribuicaoSemanal.eta_p`, skill 04) ponderada por `num_equipes`, só sobre
+    semanas ativas do cronograma já construído deste item.
+
+    1.0 (sem correção) quando o item não tem cronograma associado ou não há semanas ativas —
+    nunca um valor inventado (mesma filosofia do `causa_dominante`, ADR-162 D1).
+    """
+    sa = (sched_por_item or {}).get(item_id)
+    dist = getattr(sa, "distribuicao_semanal", None) if sa else None
+    if not dist:
+        return 1.0
+    peso_total = 0.0
+    soma_ponderada = 0.0
+    for d in dist.values():
+        num_equipes = float(getattr(d, "num_equipes", 0.0) or 0.0)
+        if num_equipes <= 0:
+            continue
+        eta_p = float(getattr(d, "eta_p", 1.0) or 0.0)
+        soma_ponderada += eta_p * num_equipes
+        peso_total += num_equipes
+    if peso_total <= 0:
+        return 1.0
+    beta = soma_ponderada / peso_total
+    return beta if beta > 0 else 1.0

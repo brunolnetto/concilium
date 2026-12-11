@@ -1089,3 +1089,49 @@ A Skill 03 resolvia esse custo diário pelo preço do insumo no catálogo, conve
 **N52.4 — alcance.** Nenhum número exato muda. O custo do pool é o da testemunha P16 (N19).
 
 Evidência: oráculo `resource_type_money_reference.py`, vetor `economic_resource_type_money_v1.json`, paridade `test_resource_type_money_parity.py`.
+
+## N53 — planejamento físico, sem preço de catálogo em float (#234)
+
+O estágio de precificação da Skill 06 gravava no `planejamento` o preço unitário de catálogo em ponto flutuante (N13.1) e o subtotal sem BDI. Esse preço era obtido bottom-up pela composição da equipe, com fallback para `composicao_itens × preço do insumo`, e usava diesel, encargos e decomposição de equipamento em float.
+
+Dois problemas:
+- O dinheiro decidia a presença do item: um item cujo preço não resolvia ficava fora do planejamento.
+- β_i dividia o preço.
+
+O custo de catálogo por item já existe exato no envelope do P21 (N22). Pela norma da W5 (D8), o preço em float sai. Esta cláusula substitui N13.1 e N13.2 na produção; o oráculo e o vetor de N13 ficam como histórico.
+
+**N53.1 — registro físico.** `Planejamento` tem só:
+
+| Campo | Valor |
+|---|---|
+| `item_id`, `cpu_id`, `quantitativo` | os do item da EAP |
+| `produtividade_catalogo` (ρ_i) | N53.2 |
+| `beta_praticabilidade` (β_i) | N53.2 |
+
+Um canônico persistido com `preco_unitario`, `subtotal`, `precificacao_via_fallback_composicao`, `bdi` ou `preco_unitario_com_bdi` é lido **sem eles**: descartados, nunca convertidos.
+
+**N53.2 — presença, ρ_i e β_i.** Para cada item da EAP, em ordem:
+
+1. **CPU.** A CPU é a do catálogo. Se ela não existe e o código começa com `CPU-`, usa-se a CPU sintética com produção `CPU-TERRA-ATI-003-PROD-001` (`VAL-CPU-SINTETICO`, AVISO). Senão, o item fica fora e a skill emite `VAL-EAP-01` (ERRO) ao final, com os códigos.
+2. **Produção.** Sem `producao_id_ref`, o item fica fora com `VAL-PLAN-PROD-REF-01` (ERRO). Com referência inexistente, fica fora com `VAL-PLAN-PROD-REF-02` (ERRO).
+3. **ρ_i.** É a `producao_horaria` da produção (o legado `valor_horario` quando ela falta), se positiva. Senão, ρ_i = 0 com `VAL-PLAN-PROD-HORARIO` (AVISO).
+4. **β_i (ADR-172).** Com ρ_i > 0, β_i é a média de `eta_p` ponderada por `num_equipes` sobre as semanas da atividade do item com `num_equipes > 0`. Vale 1 sem cronograma do item, sem semanas ativas ou quando a média não é positiva. Com ρ_i = 0, β_i = 1.
+
+O item entra no planejamento sempre que os passos 1 e 2 passam. Nenhum preço decide a presença.
+
+**N53.3 — override de preço.** Um `planejamento_item_overrides[item]` com `preco_unitario` ou `preco_unitario_com_bdi` (qualquer valor) nunca é aplicado. Ele gera `VAL-PLAN-OVR-IGNORADO` (AVISO), emitido antes dos passos de N53.2, mesmo que o item falhe por outro motivo.
+
+**N53.4 — o que sai.** Saem da Skill 06:
+- **Resolução de preço:** preço de insumo (repositório, jurisdição, overrides de insumo, data-base), diesel (incluindo a resolução regional da ADR-129), encargos, `precos_unitarios_sbdi` e a decomposição de equipamento.
+- **Validações:** `VAL-PLAN-BOTTOM-UP`, `-SBDI`, `-SBDI-MISSING`, `-SBDI-LEGADO`, `-INSUMO`, `-CAT`, `-UNIT`, `-MO-EQ-SEM-*`, `-COMPOSICAO-FALLBACK`, `-ENCARGOS-DUPLA`, `-OVR-ITEM`, `-OVR-COM-BDI-RECUSADO`, `-BENCHMARK` e `VAL-EQUIP-DECOMP`.
+- **Inputs:** `benchmark_mode` e `modo_benchmark`. O runner de benchmark não os injeta mais na Skill 06.
+
+**N53.5 — leitores.** Nenhum leitor mostra preço de catálogo do planejamento:
+- **Relatório da Skill 09:** a linha `PLANEJAMENTO` tem só `item_id`, `cpu_id`, `descricao`, `unidade` e `quantitativo`. O markdown e o PDF mostram quantitativos. A tabela de distribuição por categoria do PDF e o gráfico de composição de fallback saem.
+- **Excel:** as abas `PLANEJAMENTO` e `MEMORIAL.CATALOGO` mostram ρ_i e β_i. Saem as abas `DIRETOS.RES` e `MEMORIAL.MATERIAIS` e o nome `TOTAL_SEM_BDI`.
+- **Benchmark:** a etapa 04 do diff é `NAO_AVALIADO`. O validador de pipeline conta itens e perde o checkpoint 04 → 06; fica o das camadas exatas.
+- **Extração de referências de catálogo:** repassa só os campos de N53.1, mesmo de um canônico antigo.
+
+**N53.6 — alcance.** Nenhum número exato muda. A consolidação continua exigindo `planejamento` não vazio.
+
+Evidência: oráculo `planning_record_reference.py`, vetor `economic_planning_record_v1.json`, paridade `test_planning_record_parity.py` e E2E ouro.

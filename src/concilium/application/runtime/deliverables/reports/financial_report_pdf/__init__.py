@@ -9,7 +9,6 @@ from ._flowables_charts import (
     _build_charts_flowables,
 )
 from ._flowables_summary import (
-    _build_distribuicao_flowables,
     _build_header_flowables,
     _build_recomendacoes_flowables,
     _build_resultado_financeiro_flowables,
@@ -17,7 +16,6 @@ from ._flowables_summary import (
     _collect_recomendacoes,
     _collect_recs_from_list,
     _collect_recs_from_section,
-    _distribuicao_totais,
 )
 from ._flowables_tables import (
     _build_eap_flowables,
@@ -53,7 +51,6 @@ __all__ = [
     "_br_estado_approx",
     "_brl",
     "_build_charts_flowables",
-    "_build_distribuicao_flowables",
     "_build_eap_flowables",
     "_build_header_flowables",
     "_build_mob_flowables",
@@ -66,7 +63,6 @@ __all__ = [
     "_collect_recomendacoes",
     "_collect_recs_from_list",
     "_collect_recs_from_section",
-    "_distribuicao_totais",
     "_draw_fallback_content",
     "_draw_fallback_resultado",
     "_eap_row_values",

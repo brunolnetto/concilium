@@ -13,7 +13,6 @@ from src.concilium.application.benchmarks.analysis.pipeline_validator import (
     _latest_project_by_name,
     _lp_check_dir,
     _lp_matches_name,
-    _sum_subtotal,
     _vpi_build_checkpoints,
     _vpi_build_output,
     _vpi_load_etapas,
@@ -159,48 +158,6 @@ class TestLatestProjectByName:
 
 
 # ---------------------------------------------------------------------------
-# _sum_subtotal
-# ---------------------------------------------------------------------------
-
-
-class TestSumSubtotal:
-    def test_empty_list(self):
-        assert _sum_subtotal([], "sem_bdi") == 0.0
-
-    def test_normal_accumulation(self):
-        itens = [
-            {"subtotal": {"sem_bdi": {"total": 100.0}}},
-            {"subtotal": {"sem_bdi": {"total": 50.5}}},
-        ]
-        assert _sum_subtotal(itens, "sem_bdi") == 150.5
-
-    def test_missing_subtotal_key(self):
-        itens = [{"other": 1}, {"subtotal": {"com_bdi": {"total": 10.0}}}]
-        assert _sum_subtotal(itens, "sem_bdi") == 0.0
-
-    def test_malformed_total_skipped(self):
-        itens = [
-            {"subtotal": {"sem_bdi": {"total": "not_a_number"}}},
-            {"subtotal": {"sem_bdi": {"total": 20.0}}},
-        ]
-        # "not_a_number" raises, so only 20.0 contributes
-        assert _sum_subtotal(itens, "sem_bdi") == 20.0
-
-    def test_none_total_treated_as_zero(self):
-        itens = [{"subtotal": {"sem_bdi": {"total": None}}}]
-        assert _sum_subtotal(itens, "sem_bdi") == 0.0
-
-    def test_com_bdi_branch(self):
-        itens = [{"subtotal": {"com_bdi": {"total": 200.0}}}]
-        assert _sum_subtotal(itens, "com_bdi") == 200.0
-
-    def test_rounds_to_two_decimal_places(self):
-        itens = [{"subtotal": {"sem_bdi": {"total": 1.0 / 3}}}]
-        result = _sum_subtotal(itens, "sem_bdi")
-        assert result == round(1.0 / 3, 2)
-
-
-# ---------------------------------------------------------------------------
 # _bet_sum_equipes_custo
 # ---------------------------------------------------------------------------
 
@@ -287,9 +244,8 @@ class TestBuildEtapasFromCanonical:
         etapas = _build_etapas_from_canonical(canonical)
         assert "agregados" not in etapas["03_equipes_e_alocacao"]  # P23 N49
         assert len(etapas["03_equipes_e_alocacao"]["equipes"]) == 2
-        assert etapas["04_planejamento_bdi"]["subtotal_sem_bdi_total"] == 300.0
-        # #223 fatia C: catálogo só sem BDI.
-        assert "subtotal_com_bdi_total" not in etapas["04_planejamento_bdi"]
+        # P23 N53: o planejamento não carrega preço; só a contagem física.
+        assert set(etapas["04_planejamento_bdi"]) == {"itens_planejamento"}
         assert etapas["04_planejamento_bdi"]["itens_planejamento"] == 2
         assert "05_indiretos" not in etapas
         assert etapas["06_consolidacao"]["resultado"]["financeiro_exato"] == "NAO_AVALIADO"
@@ -398,27 +354,23 @@ class TestVpiBuildCheckpoints:
         return _bet_extract_resultado(_exact_canonical_json(catalog))
 
     def test_checkpoints_ok_when_catalog_matches_and_layers_close(self):
-        checkpoints = _vpi_build_checkpoints({"subtotal_sem_bdi_total": 25.0}, self._e6())
-        assert [c["status"] for c in checkpoints] == ["OK", "OK"]
-        assert checkpoints[0]["delta_exato"] == "0"
+        checkpoints = _vpi_build_checkpoints(self._e6())
+        assert [c["status"] for c in checkpoints] == ["OK"]
 
-    def test_catalog_divergence_is_reported_exactly(self):
-        checkpoints = _vpi_build_checkpoints({"subtotal_sem_bdi_total": 15.0}, self._e6())
-        assert checkpoints[0]["status"] == "DIVERGENTE" and checkpoints[0]["delta_exato"] == "10"
+    def test_float_planning_checkpoint_is_gone(self):
+        # P23 N53: o checkpoint 04 -> 06 comparava o subtotal em float do planejamento.
+        assert [c["checkpoint"] for c in _vpi_build_checkpoints(self._e6())] == ["06 (camadas fecham o preço)"]
 
     def test_layers_not_closing_the_price_diverge(self):
         e6 = self._e6()
         e6["layers"] = {**e6["layers"], "taxes": "1"}
-        assert _vpi_build_checkpoints({"subtotal_sem_bdi_total": 25.0}, e6)[1]["status"] == "DIVERGENTE"
-
-    def test_returns_two_checkpoints(self):
-        assert len(_vpi_build_checkpoints({}, self._e6())) == 2
+        assert _vpi_build_checkpoints(e6)[0]["status"] == "DIVERGENTE"
 
     def test_not_evaluated_or_pre_exact_consolidation_is_not_evaluated(self):
         legacy_e6 = {"venda": {"total_sem_bdi": 100.0}, "margem_pct": 5.0}
         for e6 in (legacy_e6, _bet_extract_resultado({})):
-            checkpoints = _vpi_build_checkpoints({"subtotal_sem_bdi_total": 100.0}, e6)
-            assert [c["status"] for c in checkpoints] == ["NAO_AVALIADO", "NAO_AVALIADO"]
+            checkpoints = _vpi_build_checkpoints(e6)
+            assert [c["status"] for c in checkpoints] == ["NAO_AVALIADO"]
             assert all(c["motivos"] for c in checkpoints)
 
 
@@ -433,7 +385,7 @@ class TestVpiBuildOutput:
         slug = "TST"
         ref_planej = [{"item_id": "A"}, {"item_id": "B"}]
         e3 = {"agregados": {"custo_direto_total_equipes": 1000.0}, "equipes": [{"item_id": "eq1"}]}
-        e4 = {"subtotal_sem_bdi_total": 500.0, "subtotal_com_bdi_total": 600.0, "itens_planejamento": 2}
+        e4 = {"subtotal_sem_bdi_total": 500.0, "itens_planejamento": 2}  # extração antiga com o float
         e6 = _bet_extract_resultado(_exact_canonical_json())
         checkpoints = [{"checkpoint": "04→06", "status": "OK"}]
         return ref, slug, ref_planej, e3, e4, e6, checkpoints
@@ -452,7 +404,7 @@ class TestVpiBuildOutput:
         pi = out["integridade_pipeline_concilium"]
         assert "custo_direto_total" not in pi["03_equipes"]  # P23 N49
         assert pi["03_equipes"]["equipes_count"] == 1
-        assert pi["04_planejamento"]["subtotal_sem_bdi_total"] == 500.0
+        assert pi["04_planejamento"] == {"itens_planejamento": 2}  # P23 N53: o float antigo não passa
         assert "05_indiretos" not in pi
         assert pi["06_consolidacao"]["financeiro_exato"] == "AVALIADO"
         assert pi["06_consolidacao"]["catalogo_exato"] == "25"
@@ -469,7 +421,7 @@ class TestVpiBuildOutput:
         slug = "RAW_SLUG"
         ref_planej = []
         e3 = {"agregados": {}, "equipes": []}
-        e4 = {"subtotal_sem_bdi_total": 0, "subtotal_com_bdi_total": 0, "itens_planejamento": 0}
+        e4 = {"itens_planejamento": 0}
         e6 = {"venda": {}, "custo": {}, "margem_pct": None}
         checkpoints = []
         out = _vpi_build_output(ref, slug, ref_planej, e3, e4, e6, checkpoints)
@@ -535,7 +487,7 @@ class TestValidatePipelineIntegrity:
         assert result["analise_base_referencia"]["total_atividades"] == 2
         assert "atividades_com_dados" not in result["analise_base_referencia"]  # P23 N51
         assert "validacoes_fechamento" in result
-        assert len(result["validacoes_fechamento"]) == 2
+        assert len(result["validacoes_fechamento"]) == 1  # P23 N53: só o checkpoint das camadas exatas
 
     def test_end_to_end_falling_back_to_canonical(self, tmp_path):
         slug = "CANONICAL"
@@ -607,15 +559,14 @@ class TestValidatePipelineIntegrity:
         result = validate_pipeline_integrity(slug, root=tmp_path)
         checkpoints = result["validacoes_fechamento"]
         # #221: an extraction recorded before the exact view has no exact consolidation.
-        assert [c["status"] for c in checkpoints] == ["NAO_AVALIADO", "NAO_AVALIADO"]
+        assert [c["status"] for c in checkpoints] == ["NAO_AVALIADO"]
 
     def test_checkpoints_ok_with_an_exact_extraction(self, tmp_path):
         slug = "EXACT"
         data_dir = tmp_path / "benchmarks" / "data" / slug
         self._write_json(data_dir / "referencia.json", self._make_referencia(projeto="EXACT", slug=slug))
         extracao = self._make_extracao()
-        extracao["etapas"]["04_planejamento_bdi"]["subtotal_sem_bdi_total"] = 25.0
         extracao["etapas"]["06_consolidacao"]["resultado"] = _bet_extract_resultado(_exact_canonical_json())
         self._write_json(data_dir / "extracao_intermediarios.json", extracao)
         checkpoints = validate_pipeline_integrity(slug, root=tmp_path)["validacoes_fechamento"]
-        assert [c["status"] for c in checkpoints] == ["OK", "OK"]
+        assert [c["status"] for c in checkpoints] == ["OK"]

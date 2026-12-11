@@ -103,8 +103,8 @@ class TestSkill07OutputFormat:
             assert "item_id" in first
             assert "cpu_id" in first
             assert "quantitativo" in first
-            assert "subtotal_sem_bdi" in first
-            assert "subtotal_com_bdi" not in first  # #222: c/BDI de catálogo é preço legado
+            assert "subtotal_sem_bdi" not in first  # P23 N53: linha física
+            assert "subtotal_com_bdi" not in first
 
         # Seção EQUIPE
         equipe = output["EQUIPE"]

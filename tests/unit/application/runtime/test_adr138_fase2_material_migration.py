@@ -31,33 +31,22 @@ Dois níveis de teste:
   1. `TestFormulaPriceLoserving` — prova algébrica/determinística da fórmula
      com um catálogo sintético mínimo (mesma forma do exemplo concreto do ADR:
      28 sacos de cimento por poço, producao_horaria=0.25 poço/h -> 7.0 sacos/h).
-  2. `TestMigracaoDados30Cpus` — roda o pipeline real (`run_precificacao_unitaria`)
-     sobre o catálogo `mendeslobo` de verdade e verifica, para as 30 CPUs, que o
+  2. `TestMigracaoDados30Cpus` — roda o calculador de PU do catálogo
+     (`derivar_precos_unitarios_sbdi`, ferramenta de autoria de catálogo; a Skill 06 não
+     precifica mais desde #234, P23 N53) sobre o catálogo `mendeslobo` de verdade e verifica, para as 30 CPUs, que o
      preço de MATERIAL bate com o valor pré-computado via Fonte 2
      (`_compute_preco_cat_from_cpu`) antes da migração (tolerância 1e-4
      relativa) — a garantia dura de "price-preserving" exigida pelo ADR.
      Antes da migração de dado, este teste falha (material fica 0.0); depois,
-     passa (material vem da Fonte 1, `VAL-PLAN-BOTTOM-UP`).
+     passa (material vem da Fonte 1, bottom-up).
 """
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-
 import pytest
 
+from concilium.application.catalog.pu_calculator import ParametrosCalculo, derivar_precos_unitarios_sbdi
 from concilium.application.runtime import Runtime
-from concilium.application.skills import load_skill_stage
-from concilium.domain.models.canonical import (
-    CanonicalModel,
-    Coordenadas,
-    EapItem,
-    Meta,
-    Projeto,
-    RegimeTrabalho,
-)
-
-run_precificacao_unitaria = load_skill_stage("06-resultado-financeiro", "_precificacao", "run_precificacao_unitaria")
 
 # Valores de MATERIAL pré-computados pela Fonte 2 (`_compute_preco_cat_from_cpu`)
 # diretamente a partir de `composicao_itens`, ANTES da migração de dado — usados
@@ -111,22 +100,17 @@ _MATERIAL_ESPERADO_30_CPUS: dict[str, float] = {
 _REL_TOL = 1e-4
 
 
-def _canonical(cpu_id: str, unidade: str = "un", quantitativo: float = 1.0) -> CanonicalModel:
-    meta = Meta(gerado_em=datetime.now(UTC), contexto_id="test")
-    projeto = Projeto(
-        id="p1",
-        nome="Projeto Teste",
-        tipo_obra="terraplenagem",
-        localizacao="BR",
-        coordenadas=Coordenadas(lat=0, lng=0),
-        regime_trabalho=RegimeTrabalho(dias_semana=6, horas_dia=8),
-        data_inicio="2026-01-01",
-        data_termino="2026-12-31",
-        snapshot_catalogo_id="cat",
-        snapshot_perfil_id="perf",
-    )
-    eap = [EapItem(item_id="i1", ordem=1, cpu_id=cpu_id, descricao="Item", unidade=unidade, quantitativo=quantitativo)]
-    return CanonicalModel(meta=meta, projeto=projeto, eap=eap)
+def _material_pu(catalogo: dict, cpu_id: str) -> float:
+    """PU de MATERIAL (Fonte 1, bottom-up) pelo calculador de PU do catálogo."""
+    cpu = next(c for c in catalogo["cpus"] if c["codigo"] == cpu_id)
+    prods = catalogo.get("produtividades") or catalogo.get("producoes") or []
+    producao = next(p for p in prods if p.get("id") == cpu["producao_id_ref"])
+    if producao.get("producao_horaria") is None and producao.get("valor_horario") is not None:
+        producao = {**producao, "producao_horaria": producao["valor_horario"]}
+    insumos = {i["codigo"]: i for i in catalogo.get("insumos", [])}
+    sbdi = derivar_precos_unitarios_sbdi(producao, insumos, ParametrosCalculo())
+    assert sbdi and float(sbdi.get("total", 0.0) or 0.0) > 0, f"{cpu_id}: Fonte 1 não resolveu"
+    return float(sbdi.get("material", 0.0) or 0.0)
 
 
 class TestFormulaPriceLoserving:
@@ -188,27 +172,18 @@ class TestFormulaPriceLoserving:
             ],
             composicao_itens=[],
         )
-        res = run_precificacao_unitaria(self._canonical(), {}, catalogo_migrado, {})
-        assert len(res.canonical.planejamento) == 1
-        item = res.canonical.planejamento[0]
-        codigos = {v.codigo for v in res.validacoes}
-        assert "VAL-PLAN-BOTTOM-UP" in codigos
-
-        preco_material_fonte1 = item.preco_unitario.material
+        preco_material_fonte1 = _material_pu(catalogo_migrado, "CPU-FORMULA")
         preco_material_esperado = coeficiente * preco_insumo  # o que a Fonte 2 calcularia direto do dado antigo
         assert preco_material_fonte1 == pytest.approx(preco_material_esperado, rel=_REL_TOL)
 
-    def _canonical(self) -> CanonicalModel:
-        return _canonical("CPU-FORMULA")
-
 
 class TestMigracaoDados30Cpus:
-    """Roda o pipeline real sobre `config/catalogos/mendeslobo` (dado de produção).
+    """Roda o calculador de PU sobre `config/catalogos/mendeslobo` (dado de produção).
 
     ANTES da migração de dado (Fase 2): material == 0.0 para as 30 CPUs (Fonte 1
     resolve MAO_OBRA/EQUIPAMENTO e nunca consulta composicao_itens para MATERIAL).
     DEPOIS: material bate com o valor pré-computado da Fonte 2 (tolerância 1e-4
-    relativa) e VAL-PLAN-BOTTOM-UP é emitida (preço integralmente Fonte 1).
+    relativa), resolvido integralmente pela Fonte 1.
     """
 
     @pytest.fixture(scope="class")
@@ -219,18 +194,8 @@ class TestMigracaoDados30Cpus:
 
     @pytest.mark.parametrize("cpu_id", sorted(_MATERIAL_ESPERADO_30_CPUS))
     def test_material_migrado_bate_com_fonte2_price_preserving(self, catalogo_mendeslobo, cpu_id):
-        canonical = _canonical(cpu_id)
-        res = run_precificacao_unitaria(canonical, {}, catalogo_mendeslobo, {})
-
-        assert len(res.canonical.planejamento) == 1, (
-            f"{cpu_id}: item não precificado — validacoes={[v.codigo for v in res.validacoes]}"
-        )
-        item = res.canonical.planejamento[0]
-        codigos = {v.codigo for v in res.validacoes}
-        assert "VAL-PLAN-BOTTOM-UP" in codigos, f"{cpu_id}: esperado Fonte 1 (bottom-up), validacoes={codigos}"
-
         esperado = _MATERIAL_ESPERADO_30_CPUS[cpu_id]
-        obtido = item.preco_unitario.material
+        obtido = _material_pu(catalogo_mendeslobo, cpu_id)
         assert obtido == pytest.approx(esperado, rel=_REL_TOL), (
             f"{cpu_id}: material={obtido} != esperado(Fonte 2 pré-migração)={esperado}"
         )

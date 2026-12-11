@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from ._text_helpers import _brl, _fmt_cpu_descricao, _fmt_tipo_id, _safe_text
+from ._text_helpers import _fmt_cpu_descricao, _fmt_tipo_id, _safe_text
 
 
 def _eap_row_values(item: dict) -> tuple[str, str, str]:
-    """Calcula (item_id, descrição, valor formatado) de uma linha da tabela EAP."""
+    """Calcula (item_id, descrição, quantitativo formatado) de uma linha da tabela EAP."""
     item_id = _safe_text(item.get("item_id", "-"))
     # Issue 1: if descricao is None/empty, format cpu_id humanely
     desc_raw = item.get("descricao")
@@ -14,13 +14,17 @@ def _eap_row_values(item: dict) -> tuple[str, str, str]:
         cpu_id = item.get("cpu_id") or ""
         desc_raw = _fmt_cpu_descricao(cpu_id) if cpu_id else "-"
     desc = _safe_text(str(desc_raw)[:80])
-    # #222: referência de catálogo s/BDI (o subtotal c/BDI de catálogo é preço legado).
-    valor = _brl(float(item.get("subtotal_sem_bdi", 0.0) or 0.0))
+    # #234 (P23 N53): o planejamento não carrega preço; a coluna é física.
+    quantidade = float(item.get("quantitativo", 0.0) or 0.0)
+    unidade = _safe_text(str(item.get("unidade") or "")).strip()
+    valor = f"{quantidade:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    if unidade:
+        valor = f"{valor} {unidade}"
     return item_id, desc, valor
 
 
 def _build_eap_flowables(planejamento: list, styles: dict, rl: dict, usable_w: float) -> list:
-    """Tabela 'Quantitativos e Composição de Custos (EAP)' — todos os itens (Issue 1+3)."""
+    """Tabela 'Quantitativos (EAP)' — todos os itens (Issue 1+3); sem preço (P23 N53)."""
     if not (isinstance(planejamento, list) and planejamento):
         return []
 
@@ -43,7 +47,7 @@ def _build_eap_flowables(planejamento: list, styles: dict, rl: dict, usable_w: f
         [
             Paragraph("<b>Item</b>", st_small),
             Paragraph("<b>Descrição</b>", st_small),
-            Paragraph("<b>Catálogo s/BDI (R$)</b>", st_small_right),
+            Paragraph("<b>Quantitativo</b>", st_small_right),
         ]
     ]
     # Issue 3: remove [:20] limit; show all items
@@ -76,7 +80,7 @@ def _build_eap_flowables(planejamento: list, styles: dict, rl: dict, usable_w: f
     return [
         KeepTogether(
             [
-                Paragraph("Quantitativos e Composição de Custos (EAP)", styles["h2"]),
+                Paragraph("Quantitativos (EAP)", styles["h2"]),
                 Spacer(1, 1 * mm),
                 plan_tbl,
             ]

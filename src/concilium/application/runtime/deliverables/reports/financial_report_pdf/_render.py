@@ -8,7 +8,6 @@ from io import BytesIO
 from ._fallback import _render_fallback_pdf
 from ._flowables_charts import _build_charts_flowables
 from ._flowables_summary import (
-    _build_distribuicao_flowables,
     _build_header_flowables,
     _build_recomendacoes_flowables,
     _build_resultado_financeiro_flowables,
@@ -60,7 +59,6 @@ def render_financial_report_pdf(
                 ponto_equilibrio, styles, rl, usable_w, relatorio.get("ponto_equilibrio_status")
             )
         )
-        story.extend(_build_distribuicao_flowables(planejamento, styles, rl, usable_w))
         story.extend(_build_recomendacoes_flowables(actionable_insights, styles, rl))
         story.extend(_build_eap_flowables(planejamento, styles, rl, usable_w))
         story.extend(_build_mob_flowables(instancias_recurso, styles, rl, usable_w))

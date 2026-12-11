@@ -389,9 +389,8 @@ class BenchmarkRunner:
         if spec.inputs_cronograma:
             skill_inputs["04-cronograma"] = spec.inputs_cronograma
         skill_inputs.update(spec.extra_inputs)
-        # #234 (P23 N49/N51): a referência não injeta mais indiretos em R$ na Skill 06 nem
-        # `benchmark_mode`/`planejamento_ref` na Skill 05 (a reconciliação ADR-107 saiu).
-        skill_inputs.setdefault("06-resultado-financeiro", {})["benchmark_mode"] = True
+        # #234 (P23 N49/N51/N53): a referência não injeta mais indiretos em R$ nem
+        # `benchmark_mode` na Skill 06, nem `benchmark_mode`/`planejamento_ref` na Skill 05.
 
         svc_cls = _load_inference_service()
         pack = inference_pack or svc_cls.derive(ref)

@@ -76,7 +76,8 @@ def consolidate_reference(slug: str, root: Path | None = None) -> dict[str, Any]
             "item_id": p.get("item_id"),
             "descricao": p.get("descricao"),
             "quantitativo": p.get("quantitativo"),
-            "subtotal_sem_bdi": p.get("subtotal", {}).get("sem_bdi"),
+            # #234 (P23 N53): o planejamento não carrega preço; um canônico antigo com
+            # `subtotal` não o repassa.
         }
         for p in (canonical.get("planejamento") or [])
     ]

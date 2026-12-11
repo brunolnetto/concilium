@@ -234,7 +234,7 @@ class TestSemResiduosLegados:
         from concilium.application.benchmarks.execution import runner as bench_runner
 
         src = inspect.getsource(bench_runner)
-        assert '"06-resultado-financeiro"' in src
+        # P23 N53: o runner não injeta mais nada na Skill 06 (nem `benchmark_mode`).
         assert 'skill_inputs["07-custos-indiretos"]' not in src
         assert 'skill_inputs.setdefault("08-consolidacao-financeira"' not in src
 

@@ -1,7 +1,7 @@
 """Skill 06 — Resultado Financeiro (Consolidado, NEP-041 Fase 4).
 
 Unifica o cluster financeiro em uma única skill gate:
-  1. Precificação unitária (antiga 06)     → seção `planejamento`
+  1. Registro físico do planejamento (antiga 06; sem preço desde P23 N53) → seção `planejamento`
   2. Consolidação financeira (antiga 08)   → seção `resultado`
 
 O antigo estágio de custos indiretos em float (antiga 07) foi removido em #234
@@ -132,7 +132,7 @@ def run_resultado_financeiro(
             mensagem="p18_consumption_preview_enabled must be an explicit boolean.",
         )])
 
-    # Estágio 1 — Precificação unitária (gate: sem planejamento não há receita)
+    # Estágio 1 — Registro físico do planejamento (gate: sem planejamento não há receita)
     res_pre = _run_precificacao(canonical_start, inputs, catalogo, perfil, catalog_session)
     validacoes.extend(res_pre.validacoes)
     if res_pre.has_errors:

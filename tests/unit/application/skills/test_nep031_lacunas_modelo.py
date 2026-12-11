@@ -5,7 +5,7 @@ Cobre:
     L2 — custo de equipamento ocioso dentro da janela de mobilização
     L3 — custo de mob/desmob por evento de transição
     L4 — relações de precedência SS/FF com lag no DAG
-    L5 — validação VAL-PLAN-ENCARGOS-DUPLA
+    L5 — (VAL-PLAN-ENCARGOS-DUPLA saiu com a precificação em float, #234 P23 N53)
     L6 — equivalência da fórmula de ramp-up (teste de sanidade)
 """
 
@@ -193,54 +193,6 @@ def test_l4_aresta_tem_tipo_e_lag():
     assert aresta is not None
     assert aresta.tipo == "SS"
     assert aresta.lag == 2
-
-
-# ── L5: VAL-PLAN-ENCARGOS-DUPLA ──────────────────────────────────────────────
-
-
-def test_l5_preco_alto_mo_dispara_aviso():
-    """Insumo MAO_OBRA com preco > R$100/h dispara VAL-PLAN-ENCARGOS-DUPLA."""
-    h = _h06()
-    cpu = {
-        "codigo": "CPU-TEST",
-        "composicao_itens": [{"insumo_id": "MO-CARO", "categoria_custo": "MAO_OBRA", "coeficiente": 1.0}],
-    }
-    insumo_lookup = {"MO-CARO": {"codigo": "MO-CARO", "preco_unitario": 150.0, "unidade": "h"}}
-    validacoes = []
-    h._validate_encargos_separacao("CPU-TEST", cpu, insumo_lookup, validacoes)
-    assert any(v.codigo == "VAL-PLAN-ENCARGOS-DUPLA" for v in validacoes)
-
-
-def test_l5_preco_normal_nao_dispara():
-    """Insumo MAO_OBRA com preco normal não dispara o aviso."""
-    h = _h06()
-    cpu = {
-        "codigo": "CPU-NORMAL",
-        "composicao_itens": [{"insumo_id": "MO-OK", "categoria_custo": "MAO_OBRA", "coeficiente": 1.0}],
-    }
-    insumo_lookup = {"MO-OK": {"codigo": "MO-OK", "preco_unitario": 20.0, "unidade": "h"}}
-    validacoes = []
-    h._validate_encargos_separacao("CPU-NORMAL", cpu, insumo_lookup, validacoes)
-    assert not any(v.codigo == "VAL-PLAN-ENCARGOS-DUPLA" for v in validacoes)
-
-
-def test_l5_diesel_e_material_nao_disparam():
-    """Categorias diferentes de MAO_OBRA não disparam o aviso mesmo com preco alto."""
-    h = _h06()
-    cpu = {
-        "codigo": "CPU-DIESEL",
-        "composicao_itens": [
-            {"insumo_id": "DIESEL", "categoria_custo": "DIESEL", "coeficiente": 1.0},
-            {"insumo_id": "MAT", "categoria_custo": "MATERIAL", "coeficiente": 1.0},
-        ],
-    }
-    insumo_lookup = {
-        "DIESEL": {"preco_unitario": 999.0, "unidade": "h"},
-        "MAT": {"preco_unitario": 999.0, "unidade": "h"},
-    }
-    validacoes = []
-    h._validate_encargos_separacao("CPU-DIESEL", cpu, insumo_lookup, validacoes)
-    assert not any(v.codigo == "VAL-PLAN-ENCARGOS-DUPLA" for v in validacoes)
 
 
 # ── L6: fórmula de ramp-up ───────────────────────────────────────────────────

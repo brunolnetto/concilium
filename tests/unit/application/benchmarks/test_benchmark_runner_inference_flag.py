@@ -58,11 +58,9 @@ def test_prepare_inputs_nep030_minimal_injection() -> None:
     assert skill_inputs["06-resultado-financeiro"]["foo06"] == "bar"
     assert skill_inputs["06-resultado-financeiro"]["foo08"] == "bar"
 
-    # NEP-041 F4: a skill unificada recebe benchmark_mode (consumido internamente
-    # pelo estágio de consolidação — bridge ADR-039 catalog-vs-reference); o estágio
-    # de precificação ignora o flag (modo produção). SEM override circular de
-    # bdi_indireto_efetivo (NEP-030 D2).
-    assert skill_inputs.get("06-resultado-financeiro", {}).get("benchmark_mode") is True
+    # P23 N53: a Skill 06 não recebe mais benchmark_mode (a precificação em float saiu).
+    # SEM override circular de bdi_indireto_efetivo (NEP-030 D2).
+    assert "benchmark_mode" not in skill_inputs.get("06-resultado-financeiro", {})
     assert "bdi_indireto_efetivo" not in skill_inputs.get("06-resultado-financeiro", {})
 
     # skill-09 COM benchmark_mode para relatório de comparação

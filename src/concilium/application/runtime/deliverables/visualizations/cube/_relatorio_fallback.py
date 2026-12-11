@@ -96,39 +96,6 @@ def _build_linha_recursos_tempo(relatorio: dict, plt, fig_to_bytes) -> tuple[str
         return None
 
 
-def _build_bar_categoria_componente(relatorio: dict, plt, fig_to_bytes) -> tuple[str, bytes] | None:
-    """3) Composicao por item -> bar_categoria_componente.png"""
-    plano = _dict_rows(relatorio.get("PLANEJAMENTO"))
-    if not plano:
-        return None
-    try:
-        items = [str(row.get("item_id", "?")) for row in plano]
-        mo = [_float0(row.get("subtotal_sem_bdi_mo", 0)) / 1e6 for row in plano]
-        eq = [_float0(row.get("subtotal_sem_bdi_eq", 0)) / 1e6 for row in plano]
-        diesel = [_float0(row.get("subtotal_sem_bdi_diesel", 0)) / 1e6 for row in plano]
-        material = [_float0(row.get("subtotal_sem_bdi_mat", 0)) / 1e6 for row in plano]
-        y = list(range(len(items)))
-        fig, ax = plt.subplots(figsize=(12, max(4, len(items) * 0.65 + 2)))
-        left_eq = mo
-        left_diesel = [m + e for m, e in zip(mo, eq, strict=False)]
-        left_material = [m + e + d for m, e, d in zip(mo, eq, diesel, strict=False)]
-        ax.barh(y, mo, color="#1a3a5c", alpha=0.9, label="MO")
-        ax.barh(y, eq, left=left_eq, color="#2e6da4", alpha=0.85, label="EQ")
-        ax.barh(y, diesel, left=left_diesel, color="#e8a030", alpha=0.85, label="Diesel")
-        ax.barh(y, material, left=left_material, color="#5aabdc", alpha=0.8, label="Material")
-        ax.set_yticks(y)
-        ax.set_yticklabels(items, fontsize=8)
-        ax.set_xlabel("R$ (Mi)", fontsize=9)
-        ax.set_title("Composicao de Custo por Item", fontsize=12, fontweight="bold")
-        ax.grid(axis="x", alpha=0.3)
-        ax.legend(fontsize=8)
-        fig.tight_layout()
-        return "bar_categoria_componente.png", fig_to_bytes(fig)
-    except Exception:
-        plt.close("all")
-        return None
-
-
 def _build_bar_atividade_componente(relatorio: dict, plt, fig_to_bytes) -> tuple[str, bytes] | None:
     """4) Ponto de equilíbrio exato (P23 N24, #257) -> bar_atividade_componente.png.
 
@@ -177,7 +144,6 @@ def build_relatorio_fallback(relatorio: dict) -> dict[str, bytes]:
     for builder in (
         _build_bar_tempo_natureza,
         _build_linha_recursos_tempo,
-        _build_bar_categoria_componente,
         _build_bar_atividade_componente,
     ):
         result = builder(relatorio, plt, fig_to_bytes)

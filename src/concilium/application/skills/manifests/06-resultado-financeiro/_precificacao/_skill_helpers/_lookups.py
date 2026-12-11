@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 
-def _build_lookups(catalogo: dict[str, Any]) -> tuple[dict[str, dict], dict[str, dict], dict[str, dict]]:
+def _build_lookups(catalogo: dict[str, Any]) -> tuple[dict[str, dict], dict[str, dict]]:
     """NEP-032: prod_lookup agora mapeia prod_id → full production dict (não mais float).
 
     O acesso ao valor_horario deve ser feito via prod.get("producao_horaria").
@@ -13,9 +13,8 @@ def _build_lookups(catalogo: dict[str, Any]) -> tuple[dict[str, dict], dict[str,
     verificar existência.
     """
     cpus = {c["codigo"]: c for c in catalogo.get("cpus", [])}
-    insumos = {i["codigo"]: i for i in catalogo.get("insumos", [])}
 
-    # Produtividades: dict completo por id (para precificação bottom-up, NEP-032)
+    # Produtividades: dict completo por id (ρ_i = producao_horaria, P23 N53)
     prods_raw = catalogo.get("produtividades", []) or catalogo.get("producoes", [])
     produtividades: dict[str, dict] = {}
     for p in prods_raw:
@@ -27,6 +26,6 @@ def _build_lookups(catalogo: dict[str, Any]) -> tuple[dict[str, dict], dict[str,
             p = {**p, "producao_horaria": p["valor_horario"]}
         produtividades[pid] = p
 
-    return cpus, insumos, produtividades
+    return cpus, produtividades
 
 

@@ -7,61 +7,26 @@ from pydantic import BaseModel, ConfigDict, Field
 from ._base import ValidacaoItem
 
 
-class PrecoUnitarioCategoria(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+class Planejamento(BaseModel):
+    """Registro físico do item planejado (P23 N53, #234).
 
-    material: float = 0.0
-    diesel: float = 0.0
-    mao_obra: float = 0.0
-    equipamentos: float = 0.0
-    total: float = 0.0
-
-
-class SubtotalCategorias(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    material: float = 0.0
-    diesel: float = 0.0
-    mao_obra: float = 0.0
-    equipamentos: float = 0.0
-    total: float = 0.0
-
-
-class SubtotalCatalogo(BaseModel):
-    """Subtotal de catálogo do item: só sem BDI (#223 fatia C).
-
-    Preços de catálogo são representados puros. O BDI é flexível e só entra no preço
-    exato do P21 (camadas de markup declaradas); não há subtotal "com BDI" de catálogo.
-    Canônicos persistidos com ``com_bdi`` são lidos sem ele.
+    O preço unitário de catálogo e o subtotal sem BDI em float saíram, com
+    `precificacao_via_fallback_composicao`: o custo de catálogo por item é só o
+    envelope exato do P21 (N22). Canônicos persistidos com esses campos (ou com os
+    antigos ``bdi``/``preco_unitario_com_bdi``) são lidos sem eles.
     """
 
-    model_config = ConfigDict(extra="ignore")
-
-    sem_bdi: SubtotalCategorias = Field(default_factory=SubtotalCategorias)
-
-
-class Planejamento(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     item_id: str = ""
     cpu_id: str = ""
     quantitativo: float = 0.0
-    preco_unitario: PrecoUnitarioCategoria = Field(default_factory=PrecoUnitarioCategoria)
-    # #223 fatia C: preço de catálogo só sem BDI — ``bdi`` e ``preco_unitario_com_bdi``
-    # saíram (persistidos, são descartados na leitura).
-    subtotal: SubtotalCatalogo | None = None
-    # Issue #132: preço veio da Fonte 2 (composicao_itens × preco_insumo), sem relação
-    # com produtividade — não há base bottom-up (NEP-032) para este item.
-    precificacao_via_fallback_composicao: bool = False
-    # ADR-162 D1: ρ_i — Producao.valor_horario resolvida na Fonte 1 (bottom-up, NEP-032).
-    # 0.0 quando não resolvível (Fonte 2/fallback de composição, ou override manual de PU)
-    # — γ_i^v/causa_dominante ficam INDETERMINADO nesses casos, nunca um valor inventado.
+    # ADR-162 D1 / P23 N53.2: ρ_i — `producao_horaria` da produção referenciada pela CPU;
+    # 0.0 quando não positiva, nunca um valor inventado.
     produtividade_catalogo: float = 0.0
     # ADR-172: β_i — média de η_p (praticabilidade: clima×calendário×jornada) ponderada por
-    # num_equipes sobre o cronograma já construído deste item. Aplicado como produtividade
-    # efetiva (ρ_i·β_i) na precificação — nunca sobrescreve produtividade_catalogo (ρ_i puro,
-    # referência estrutural do catálogo). 1.0 (sem correção) quando o item não tem cronograma
-    # associado ou não há semanas ativas — nunca um valor inventado.
+    # num_equipes sobre o cronograma já construído deste item; 1.0 (sem correção) sem
+    # cronograma, sem semanas ativas ou com ρ_i = 0.
     beta_praticabilidade: float = 1.0
 
 

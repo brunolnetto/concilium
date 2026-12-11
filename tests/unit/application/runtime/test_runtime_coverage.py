@@ -262,11 +262,11 @@ def test_md_planejamento_accepts_subtotal_sem_bdi_component_keys():
         }
     ]
 
-    # #222: a tabela de planejamento mostra a referência de catálogo s/BDI; o subtotal
-    # c/BDI de catálogo (preço legado) não é renderizado.
+    # P23 N53: a tabela é física (quantitativo); nenhum subtotal em R$ é renderizado,
+    # mesmo vindo de um relatório antigo.
     md = "\n".join(_md_planejamento(plan))
-    assert "| eap-1 | Servico teste | R$ 1,000.00 |" in md
-    assert "1,200.00" not in md
+    assert "| eap-1 | Servico teste | 10.00 | m3 |" in md
+    assert "R$" not in md and "1,000.00" not in md and "1,200.00" not in md
 
 
 def test_memorial_bdi_md_never_renders_a_legacy_memorial():

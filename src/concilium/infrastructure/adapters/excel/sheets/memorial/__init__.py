@@ -25,7 +25,6 @@ from ._mao_obra import (
     _xl_memorial_mao_obra_row,
     render_memorial_mao_obra,
 )
-from ._materiais import _xl_memorial_material_row, render_memorial_materiais
 
 __all__ = [
     "_xl_catalogo_fv",
@@ -44,9 +43,7 @@ __all__ = [
     "_xl_memorial_equip_row",
     "_xl_memorial_mao_obra_agg",
     "_xl_memorial_mao_obra_row",
-    "_xl_memorial_material_row",
     "render_memorial_catalogo",
     "render_memorial_equipamentos",
     "render_memorial_mao_obra",
-    "render_memorial_materiais",
 ]

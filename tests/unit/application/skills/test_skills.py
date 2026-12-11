@@ -20,11 +20,8 @@ from concilium.domain.models.canonical import (
     FuncaoEquipeDireta,
     Meta,
     Planejamento,
-    PrecoUnitarioCategoria,
     Projeto,
     RegimeTrabalho,
-    SubtotalCatalogo,
-    SubtotalCategorias,
 )
 
 
@@ -199,7 +196,6 @@ class TestSkillConsolidar:
             snapshot_perfil_id="x",
         )
         q = 100.0
-        preco_unit = custo_venda / q  # preco_unit tal que subtotal = custo_venda
         eap = [EapItem(item_id="i1", ordem=1, cpu_id="CPU-X", descricao="t", unidade="m3", quantitativo=q)]
         equipe = EquipeDireta(
             equipe_id="eq1",
@@ -237,22 +233,6 @@ class TestSkillConsolidar:
             item_id="i1",
             cpu_id="CPU-X",
             quantitativo=q,
-            preco_unitario=PrecoUnitarioCategoria(
-                material=0,
-                diesel=preco_unit * 0.1,
-                mao_obra=preco_unit * 0.4,
-                equipamentos=preco_unit * 0.5,
-                total=preco_unit,
-            ),
-            subtotal=SubtotalCatalogo(
-                sem_bdi=SubtotalCategorias(
-                    material=0,
-                    diesel=preco_unit * 0.1 * q,
-                    mao_obra=preco_unit * 0.4 * q,
-                    equipamentos=preco_unit * 0.5 * q,
-                    total=custo_venda,
-                ),
-            ),
         )
         return CanonicalModel(
             meta=meta,
@@ -529,16 +509,6 @@ def _planejamento_01() -> Planejamento:
         item_id="eap-01",
         cpu_id="ESCO-CARGA-1CAT-DMT2000",
         quantitativo=80_000,
-        preco_unitario=PrecoUnitarioCategoria(equipamentos=5.0, material=1.0, diesel=1.5, mao_obra=0.5, total=8.0),
-        subtotal=SubtotalCatalogo(
-            sem_bdi=SubtotalCategorias(
-                equipamentos=400_000,
-                material=80_000,
-                diesel=120_000,
-                mao_obra=40_000,
-                total=640_000,
-            ),
-        ),
     )
 
 
@@ -625,11 +595,12 @@ class TestSkillAdapterSaidaAgis:
     def test_resumo_contem_nome_projeto(self, _relatorio):
         assert _relatorio.relatorio["resumo"]["projeto"] == "Obra Teste"
 
-    def test_planejamento_row_tem_subtotais(self, _relatorio):
+    def test_planejamento_row_e_fisica(self, _relatorio):
         rows = _relatorio.relatorio["PLANEJAMENTO"]
         assert len(rows) == 1
         row = rows[0]
-        assert "subtotal_sem_bdi" in row and "subtotal_com_bdi" not in row  # #222
+        # P23 N53: a linha não carrega subtotal nem PU de catálogo em float.
+        assert set(row) == {"item_id", "cpu_id", "descricao", "unidade", "quantitativo"}
         assert row["quantitativo"] == 80_000
 
 
@@ -747,7 +718,6 @@ class TestConsolidarCoberturaBranches:
             snapshot_perfil_id="x",
         )
         q = 100.0
-        preco_unit = custo_venda / q
         eap = [EapItem(item_id="i1", ordem=1, cpu_id="CPU-X", descricao="t", unidade="m3", quantitativo=q)]
         equipe = EquipeDireta(
             equipe_id="eq1",
@@ -785,22 +755,6 @@ class TestConsolidarCoberturaBranches:
             item_id="i1",
             cpu_id="CPU-X",
             quantitativo=q,
-            preco_unitario=PrecoUnitarioCategoria(
-                material=0,
-                diesel=preco_unit * 0.1,
-                mao_obra=preco_unit * 0.4,
-                equipamentos=preco_unit * 0.5,
-                total=preco_unit,
-            ),
-            subtotal=SubtotalCatalogo(
-                sem_bdi=SubtotalCategorias(
-                    material=0,
-                    diesel=preco_unit * 0.1 * q,
-                    mao_obra=preco_unit * 0.4 * q,
-                    equipamentos=preco_unit * 0.5 * q,
-                    total=custo_venda,
-                ),
-            ),
         )
         return CanonicalModel(
             meta=meta,

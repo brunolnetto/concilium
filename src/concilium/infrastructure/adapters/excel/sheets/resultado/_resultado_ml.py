@@ -42,14 +42,12 @@ from ...styles import (
 def render_resultado_ml(
     wb: Workbook,
     canonical: CanonicalModel,
-    diretos_total_row: int | None = None,
-    planejamento_total_row: int | None = None,
 ) -> None:
     """RESULTADO — financeiro exato consolidado (#222).
 
-    Os parâmetros de referência cruzada são mantidos por compatibilidade de
-    assinatura; os valores vêm do ledger exato e não de fórmulas sobre as abas
-    de catálogo.
+    Os valores vêm do ledger exato, nunca de fórmulas sobre as abas de catálogo. As
+    referências cruzadas às linhas de total de DIRETOS.RES e PLANEJAMENTO saíram com
+    essas colunas em float (#234, P23 N53).
     """
     ws = wb.create_sheet("RESULTADO")
     _set_col_widths(ws, [44, 22, 40])

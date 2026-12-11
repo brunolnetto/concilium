@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ._text_helpers import _brl, _fmt_localizacao, _safe_text
+from ._text_helpers import _fmt_localizacao, _safe_text
 
 
 def _build_header_flowables(resumo: dict, meta: dict, title: str, styles: dict, rl: dict) -> list:
@@ -280,88 +280,6 @@ def _decomposicao_flowables(decomposicao: dict, styles: dict, rl: dict, usable_w
         ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#bcccdc")),
     ]))
     return [tbl, nota, tbl_blocos, Paragraph(_safe_text(NOTA_BLOCOS), styles["caption"])]
-
-
-def _distribuicao_totais(planejamento: list) -> tuple[float, float, float, float, float]:
-    """Soma os subtotais sem BDI por categoria (MO/EQ/Diesel/Mat) e o total geral."""
-    total_mo = sum(float(it.get("subtotal_sem_bdi_mo", 0.0) or 0.0) for it in planejamento)
-    total_eq = sum(float(it.get("subtotal_sem_bdi_eq", 0.0) or 0.0) for it in planejamento)
-    total_diesel = sum(float(it.get("subtotal_sem_bdi_diesel", 0.0) or 0.0) for it in planejamento)
-    total_mat = sum(float(it.get("subtotal_sem_bdi_mat", 0.0) or 0.0) for it in planejamento)
-    total_all = total_mo + total_eq + total_diesel + total_mat or 1.0
-    return total_mo, total_eq, total_diesel, total_mat, total_all
-
-
-def _build_distribuicao_flowables(planejamento: list, styles: dict, rl: dict, usable_w: float) -> list:
-    """Tabela 'Distribuição de Custos por Tipo de Serviço' (Issue 6b)."""
-    if not (isinstance(planejamento, list) and planejamento):
-        return []
-
-    Paragraph = rl["Paragraph"]
-    Table = rl["Table"]
-    TableStyle = rl["TableStyle"]
-    KeepTogether = rl["KeepTogether"]
-    Spacer = rl["Spacer"]
-    colors = rl["colors"]
-    ParagraphStyle = rl["ParagraphStyle"]
-    mm = rl["mm"]
-    base = styles["base"]
-
-    total_mo, total_eq, total_diesel, total_mat, total_all = _distribuicao_totais(planejamento)
-
-    st_small = ParagraphStyle("small2", parent=base["Normal"], fontName="Helvetica", fontSize=8, leading=10)
-    st_small_right = ParagraphStyle(
-        "small_right2", parent=base["Normal"], fontName="Helvetica", fontSize=8, leading=10, alignment=2
-    )
-
-    dist_data = [
-        [
-            Paragraph("<b>Categoria</b>", st_small),
-            Paragraph("<b>Subtotal (R$)</b>", st_small_right),
-            Paragraph("<b>Participação (%)</b>", st_small_right),
-        ]
-    ]
-    for label, value in [
-        ("Mão de Obra (MO)", total_mo),
-        ("Equipamentos (EQ)", total_eq),
-        ("Combustível (DIESEL)", total_diesel),
-        ("Materiais (MAT)", total_mat),
-    ]:
-        dist_data.append(
-            [
-                Paragraph(label, st_small),
-                Paragraph(_brl(value), st_small_right),
-                Paragraph(f"{100.0 * value / total_all:.1f}%", st_small_right),
-            ]
-        )
-
-    dist_tbl = Table(
-        dist_data,
-        colWidths=[usable_w * 0.45, usable_w * 0.30, usable_w * 0.25],
-    )
-    dist_tbl.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#d9e2ec")),
-                ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#bcccdc")),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f5f7fa")]),
-                ("TOPPADDING", (0, 0), (-1, -1), 3),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-                ("LEFTPADDING", (0, 0), (-1, -1), 2),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 2),
-                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ]
-        )
-    )
-    return [
-        KeepTogether(
-            [
-                Paragraph("Distribuição de Custos por Tipo de Serviço", styles["h2"]),
-                Spacer(1, 1 * mm),
-                dist_tbl,
-            ]
-        )
-    ]
 
 
 def _collect_recs_from_list(val: list) -> list[str]:

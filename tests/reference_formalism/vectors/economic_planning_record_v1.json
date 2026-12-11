@@ -1,0 +1,406 @@
+{
+  "protocol": "formalism-planning-record/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "36d18f4e487debbb1680e02f8f3b246cf7787789",
+    "clauses": [
+      "N53",
+      "N53.1",
+      "N53.2",
+      "N53.3",
+      "N53.4",
+      "N53.5",
+      "N53.6"
+    ],
+    "scope": "physical planning record: old-record reads, per-item presence/rho/beta/override warnings, Skill 09 rows",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "old_record_drops_price",
+      "hand_check": "an old record with PU, subtotal, fallback flag, bdi and PU c/BDI keeps only the five physical fields.",
+      "case": {
+        "kind": "read_record",
+        "persisted": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0,
+          "preco_unitario": {
+            "material": 1.0,
+            "total": 1.0
+          },
+          "subtotal": {
+            "sem_bdi": {
+              "total": 250.0
+            },
+            "com_bdi": {
+              "total": 300.0
+            }
+          },
+          "precificacao_via_fallback_composicao": true,
+          "bdi": 0.2,
+          "preco_unitario_com_bdi": {
+            "total": 1.2
+          },
+          "produtividade_catalogo": 4.0,
+          "beta_praticabilidade": 0.9
+        }
+      },
+      "expected": {
+        "item_id": "eap-01",
+        "cpu_id": "CPU-A",
+        "quantitativo": 250.0,
+        "produtividade_catalogo": 4.0,
+        "beta_praticabilidade": 0.9
+      }
+    },
+    {
+      "case_id": "rate_without_schedule",
+      "hand_check": "CPU with production 4 un/h and no schedule: rho=4, beta=1, no validation.",
+      "case": {
+        "kind": "plan_item",
+        "item": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0
+        },
+        "cpus": {
+          "CPU-A": {
+            "producao_id_ref": "P1"
+          }
+        },
+        "productions": {
+          "P1": {
+            "producao_horaria": 4.0
+          }
+        }
+      },
+      "expected": {
+        "entry": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0,
+          "produtividade_catalogo": 4.0,
+          "beta_praticabilidade": 1.0
+        },
+        "codes": []
+      }
+    },
+    {
+      "case_id": "weighted_beta",
+      "hand_check": "weeks (2 teams, eta 0.9), (1 team, eta 0.6), (0 teams, eta 0.1): beta=(1.8+0.6)/3=0.8; the idle week does not count.",
+      "case": {
+        "kind": "plan_item",
+        "item": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0
+        },
+        "cpus": {
+          "CPU-A": {
+            "producao_id_ref": "P1"
+          }
+        },
+        "productions": {
+          "P1": {
+            "producao_horaria": 4.0
+          }
+        },
+        "weeks": [
+          [
+            2,
+            0.9
+          ],
+          [
+            1,
+            0.6
+          ],
+          [
+            0,
+            0.1
+          ]
+        ]
+      },
+      "expected": {
+        "entry": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0,
+          "produtividade_catalogo": 4.0,
+          "beta_praticabilidade": 0.7999999999999999
+        },
+        "codes": []
+      }
+    },
+    {
+      "case_id": "zero_rate_enters_with_neutral_beta",
+      "hand_check": "production with rate 0: the item still enters (no price decides presence), rho=0 with a warning, beta=1 even with a schedule.",
+      "case": {
+        "kind": "plan_item",
+        "item": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0
+        },
+        "cpus": {
+          "CPU-A": {
+            "producao_id_ref": "P1"
+          }
+        },
+        "productions": {
+          "P1": {
+            "producao_horaria": 0
+          }
+        },
+        "weeks": [
+          [
+            1,
+            0.5
+          ]
+        ]
+      },
+      "expected": {
+        "entry": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0,
+          "produtividade_catalogo": 0.0,
+          "beta_praticabilidade": 1.0
+        },
+        "codes": [
+          "VAL-PLAN-PROD-HORARIO"
+        ]
+      }
+    },
+    {
+      "case_id": "legacy_valor_horario",
+      "hand_check": "production carrying only the legacy valor_horario=2.5: rho=2.5.",
+      "case": {
+        "kind": "plan_item",
+        "item": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0
+        },
+        "cpus": {
+          "CPU-A": {
+            "producao_id_ref": "P1"
+          }
+        },
+        "productions": {
+          "P1": {
+            "valor_horario": 2.5
+          }
+        }
+      },
+      "expected": {
+        "entry": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0,
+          "produtividade_catalogo": 2.5,
+          "beta_praticabilidade": 1.0
+        },
+        "codes": []
+      }
+    },
+    {
+      "case_id": "synthetic_cpu",
+      "hand_check": "unknown CPU-prefixed code: synthetic CPU on the generic production (rate 1.5), with VAL-CPU-SINTETICO.",
+      "case": {
+        "kind": "plan_item",
+        "item": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-NOVA",
+          "quantitativo": 250.0
+        },
+        "cpus": {},
+        "productions": {
+          "CPU-TERRA-ATI-003-PROD-001": {
+            "producao_horaria": 1.5
+          }
+        }
+      },
+      "expected": {
+        "entry": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-NOVA",
+          "quantitativo": 250.0,
+          "produtividade_catalogo": 1.5,
+          "beta_praticabilidade": 1.0
+        },
+        "codes": [
+          "VAL-CPU-SINTETICO"
+        ]
+      }
+    },
+    {
+      "case_id": "unknown_cpu_is_out",
+      "hand_check": "unknown code without the CPU- prefix: no entry, VAL-EAP-01.",
+      "case": {
+        "kind": "plan_item",
+        "item": {
+          "item_id": "eap-01",
+          "cpu_id": "ACT-X",
+          "quantitativo": 250.0
+        },
+        "cpus": {},
+        "productions": {}
+      },
+      "expected": {
+        "entry": null,
+        "codes": [
+          "VAL-EAP-01"
+        ]
+      }
+    },
+    {
+      "case_id": "missing_ref_is_out",
+      "hand_check": "CPU without producao_id_ref: no entry, VAL-PLAN-PROD-REF-01.",
+      "case": {
+        "kind": "plan_item",
+        "item": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0
+        },
+        "cpus": {
+          "CPU-A": {}
+        },
+        "productions": {}
+      },
+      "expected": {
+        "entry": null,
+        "codes": [
+          "VAL-PLAN-PROD-REF-01"
+        ]
+      }
+    },
+    {
+      "case_id": "unknown_ref_is_out",
+      "hand_check": "CPU pointing to a missing production: no entry, VAL-PLAN-PROD-REF-02.",
+      "case": {
+        "kind": "plan_item",
+        "item": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0
+        },
+        "cpus": {
+          "CPU-A": {
+            "producao_id_ref": "PX"
+          }
+        },
+        "productions": {}
+      },
+      "expected": {
+        "entry": null,
+        "codes": [
+          "VAL-PLAN-PROD-REF-02"
+        ]
+      }
+    },
+    {
+      "case_id": "price_override_ignored",
+      "hand_check": "override preco_unitario (material 99) on a valid item: entry unchanged, warning first.",
+      "case": {
+        "kind": "plan_item",
+        "item": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0
+        },
+        "cpus": {
+          "CPU-A": {
+            "producao_id_ref": "P1"
+          }
+        },
+        "productions": {
+          "P1": {
+            "producao_horaria": 4.0
+          }
+        },
+        "overrides": {
+          "eap-01": {
+            "preco_unitario": {
+              "material": 99.0
+            }
+          }
+        }
+      },
+      "expected": {
+        "entry": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0,
+          "produtividade_catalogo": 4.0,
+          "beta_praticabilidade": 1.0
+        },
+        "codes": [
+          "VAL-PLAN-OVR-IGNORADO"
+        ]
+      }
+    },
+    {
+      "case_id": "com_bdi_override_on_failing_item",
+      "hand_check": "override preco_unitario_com_bdi on an item that fails (unknown code): the warning still comes first, never silent.",
+      "case": {
+        "kind": "plan_item",
+        "item": {
+          "item_id": "eap-01",
+          "cpu_id": "ACT-X",
+          "quantitativo": 250.0
+        },
+        "cpus": {},
+        "productions": {},
+        "overrides": {
+          "eap-01": {
+            "preco_unitario_com_bdi": {
+              "diesel": 9.0
+            }
+          }
+        }
+      },
+      "expected": {
+        "entry": null,
+        "codes": [
+          "VAL-PLAN-OVR-IGNORADO",
+          "VAL-EAP-01"
+        ]
+      }
+    },
+    {
+      "case_id": "report_row_is_physical",
+      "hand_check": "Skill 09 row for the record and its EAP item (Escavação, m3).",
+      "case": {
+        "kind": "report_row",
+        "record": {
+          "item_id": "eap-01",
+          "cpu_id": "CPU-A",
+          "quantitativo": 250.0,
+          "produtividade_catalogo": 4.0,
+          "beta_praticabilidade": 1.0
+        },
+        "eap": {
+          "descricao": "Escavação",
+          "unidade": "m3"
+        }
+      },
+      "expected": {
+        "item_id": "eap-01",
+        "cpu_id": "CPU-A",
+        "descricao": "Escavação",
+        "unidade": "m3",
+        "quantitativo": 250.0
+      }
+    },
+    {
+      "case_id": "unknown_kind",
+      "hand_check": "a pricing case kind does not exist under N53.",
+      "case": {
+        "kind": "price_item"
+      },
+      "expected_error": "unknown case kind 'price_item'"
+    }
+  ]
+}

@@ -12,7 +12,7 @@ import pytest
 from tests.reference_formalism.bridge_reference import VERSION, evaluate
 
 PATH = Path(__file__).parent / "vectors" / "economic_bridge_v1.json"
-BLOB_PINNED = "6b89c4b52965837604da022606be131447d612e2"
+BLOB_PINNED = "36d18f4e487debbb1680e02f8f3b246cf7787789"
 
 
 def goldens() -> list[dict]:

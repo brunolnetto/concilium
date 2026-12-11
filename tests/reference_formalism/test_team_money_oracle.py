@@ -15,7 +15,7 @@ PATH = Path(__file__).parent / "vectors" / "economic_team_money_v1.json"
 def goldens() -> list[dict]:
     doc = json.loads(PATH.read_text(encoding="utf-8"))
     assert doc["protocol"] == VERSION
-    assert doc["formalism"]["baseline_blob"] == "6b89c4b52965837604da022606be131447d612e2"
+    assert doc["formalism"]["baseline_blob"] == "36d18f4e487debbb1680e02f8f3b246cf7787789"
     return doc["vectors"]
 
 
