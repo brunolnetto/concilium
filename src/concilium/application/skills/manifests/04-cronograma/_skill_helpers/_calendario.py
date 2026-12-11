@@ -506,10 +506,8 @@ def _resolve_productivity(
 ) -> tuple[float, bool]:
     """Resolve produtividade da CPU via producao_id_ref (ADR-053 Fase 3).
 
-    Usa 'valor_horario' do registro de producao para o scheduling. 'valor_horario_canonico'
-    (NEP-029 D2) é populado pelo _enrich_producao_canonico() como indicador de calibração
-    mas NÃO é usado para scheduling — seu uso é no PE builder para fe_nec ajustado.
-    A atualização do catalog é feita manualmente após validação humana.
+    Usa 'valor_horario' do registro de producao para o scheduling. O catálogo é
+    imutável (P23 N27); o diagnóstico P_canonico saiu (#234, P23 N50).
 
     Also checks for stored productivity data in cpu_meta (from enrichment).
 

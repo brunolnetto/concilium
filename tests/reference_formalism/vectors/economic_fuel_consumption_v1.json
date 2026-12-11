@@ -1,0 +1,198 @@
+{
+  "protocol": "formalism-fuel-consumption/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "bad2ad4b701a472a78dd3d2209aa43179f637314",
+    "clauses": [
+      "N50",
+      "N50.1",
+      "N50.2",
+      "N50.3"
+    ],
+    "scope": "fuel L/h chain without money derivation; production records without P_canonico",
+    "rounding": "none: values are passed through"
+  },
+  "vectors": [
+    {
+      "case_id": "project_override_wins",
+      "hand_check": "project override 3 beats CPU 4 and catalog 5 (N50.1 step 1).",
+      "case": {
+        "kind": "consumption",
+        "decomposicao_equip": {
+          "custo_mao_obra_h": 40.0,
+          "custo_diesel_h": 120.0,
+          "custo_material_h": 10.0,
+          "custo_capital_h": 30.0
+        },
+        "preco_diesel": 6.0,
+        "project_override": 3.0,
+        "cpu_override": 4.0,
+        "catalog_litros_hora": 5.0
+      },
+      "expected": {
+        "consumo_litros_hora": 3.0,
+        "codigo": "VAL-EQUIP-COMB-01",
+        "status": "OK"
+      }
+    },
+    {
+      "case_id": "project_override_zero_no_fuel",
+      "hand_check": "explicit project override 0: no fuel, stored null, COMB-01, catalog 5 ignored.",
+      "case": {
+        "kind": "consumption",
+        "decomposicao_equip": {
+          "custo_mao_obra_h": 40.0,
+          "custo_diesel_h": 120.0,
+          "custo_material_h": 10.0,
+          "custo_capital_h": 30.0
+        },
+        "preco_diesel": 6.0,
+        "project_override": 0.0,
+        "catalog_litros_hora": 5.0
+      },
+      "expected": {
+        "consumo_litros_hora": null,
+        "codigo": "VAL-EQUIP-COMB-01",
+        "status": "OK"
+      }
+    },
+    {
+      "case_id": "cpu_override_second",
+      "hand_check": "no project override; positive CPU override 4 wins over catalog 5.",
+      "case": {
+        "kind": "consumption",
+        "decomposicao_equip": {
+          "custo_mao_obra_h": 40.0,
+          "custo_diesel_h": 120.0,
+          "custo_material_h": 10.0,
+          "custo_capital_h": 30.0
+        },
+        "preco_diesel": 6.0,
+        "cpu_override": 4.0,
+        "catalog_litros_hora": 5.0
+      },
+      "expected": {
+        "consumo_litros_hora": 4.0,
+        "codigo": "VAL-EQUIP-COMB-01",
+        "status": "OK"
+      }
+    },
+    {
+      "case_id": "cpu_override_zero_skipped",
+      "hand_check": "CPU override 0 is not positive; catalog 2.5 is used (COMB-02).",
+      "case": {
+        "kind": "consumption",
+        "decomposicao_equip": {
+          "custo_mao_obra_h": 40.0,
+          "custo_diesel_h": 120.0,
+          "custo_material_h": 10.0,
+          "custo_capital_h": 30.0
+        },
+        "preco_diesel": 6.0,
+        "cpu_override": 0.0,
+        "catalog_litros_hora": 2.5
+      },
+      "expected": {
+        "consumo_litros_hora": 2.5,
+        "codigo": "VAL-EQUIP-COMB-02",
+        "status": "OK"
+      }
+    },
+    {
+      "case_id": "money_decomposition_not_used",
+      "hand_check": "only the R$ decomposition (diesel 120 R$/h at 6 R$/L would give 20 L/h): consumption not evaluated, null, COMB-03 AVISO (D2).",
+      "case": {
+        "kind": "consumption",
+        "decomposicao_equip": {
+          "custo_mao_obra_h": 40.0,
+          "custo_diesel_h": 120.0,
+          "custo_material_h": 10.0,
+          "custo_capital_h": 30.0
+        },
+        "preco_diesel": 6.0
+      },
+      "expected": {
+        "consumo_litros_hora": null,
+        "codigo": "VAL-EQUIP-COMB-03",
+        "status": "AVISO"
+      }
+    },
+    {
+      "case_id": "catalog_zero_not_evaluated",
+      "hand_check": "catalog L/h 0 with decomposition: still not evaluated.",
+      "case": {
+        "kind": "consumption",
+        "decomposicao_equip": {
+          "custo_mao_obra_h": 40.0,
+          "custo_diesel_h": 120.0,
+          "custo_material_h": 10.0,
+          "custo_capital_h": 30.0
+        },
+        "preco_diesel": 6.0,
+        "catalog_litros_hora": 0.0
+      },
+      "expected": {
+        "consumo_litros_hora": null,
+        "codigo": "VAL-EQUIP-COMB-03",
+        "status": "AVISO"
+      }
+    },
+    {
+      "case_id": "production_record_unchanged",
+      "hand_check": "a production record with a team composition and a CPU PU: kept as declared, no valor_horario_canonico, no VAL-PROD-* code (N50.2).",
+      "case": {
+        "kind": "production_record",
+        "record": {
+          "id": "PROD-1",
+          "valor_horario": 12.5,
+          "composicao_padrao_equipe": {
+            "funcoes": [
+              {
+                "funcao_id": "MO-OP",
+                "num_pessoas": 1
+              }
+            ],
+            "equipamentos": [
+              {
+                "equip_id": "EQ-ESC",
+                "num_unidades": 1,
+                "consumo_litros_hora": 18.0
+              }
+            ]
+          }
+        },
+        "pu_sbdi": 7.3
+      },
+      "expected": {
+        "record": {
+          "id": "PROD-1",
+          "valor_horario": 12.5,
+          "composicao_padrao_equipe": {
+            "funcoes": [
+              {
+                "funcao_id": "MO-OP",
+                "num_pessoas": 1
+              }
+            ],
+            "equipamentos": [
+              {
+                "equip_id": "EQ-ESC",
+                "num_unidades": 1,
+                "consumo_litros_hora": 18.0
+              }
+            ]
+          }
+        },
+        "codes": []
+      }
+    },
+    {
+      "case_id": "unknown_kind",
+      "hand_check": "no other derivation is in the contract.",
+      "case": {
+        "kind": "price_from_money"
+      },
+      "expected_error": "unknown case kind"
+    }
+  ]
+}

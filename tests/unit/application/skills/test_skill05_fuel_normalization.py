@@ -24,7 +24,7 @@ def test_resolve_consumo_sem_override_faz_fallback_insumo():
     atrib = {"consumo_litros_hora": 12.0}
 
     consumo, code = mod._resolve_consumo_equip(
-        atrib, consumo_override_proj=None, consumo_override_cpu=None, preco_diesel=7.0
+        atrib, consumo_override_proj=None, consumo_override_cpu=None
     )
 
     assert consumo == 12.0
@@ -40,7 +40,7 @@ def test_resolve_consumo_override_zero_forca_sem_combustivel():
     atrib = {"consumo_litros_hora": 12.0}
 
     consumo, code = mod._resolve_consumo_equip(
-        atrib, consumo_override_proj=0.0, consumo_override_cpu=None, preco_diesel=7.0
+        atrib, consumo_override_proj=0.0, consumo_override_cpu=None
     )
 
     assert consumo == 0.0

@@ -158,14 +158,8 @@ def _build_comb_validacao(equip_id: str, val_comb_code: str) -> ValidacaoItem:
         return ValidacaoItem(
             codigo=val_comb_code,
             status="AVISO",
-            mensagem=f"Equipamento '{equip_id}': consumo_litros_hora não encontrado em nenhuma fonte; "
-            f"consumo assumido 0",
-        )
-    if val_comb_code == "VAL-EQUIP-COMB-04":
-        return ValidacaoItem(
-            codigo=val_comb_code,
-            status="OK",
-            mensagem=f"Equipamento '{equip_id}': consumo derivado de decomposicao_equip.custo_diesel_h",
+            mensagem=f"Equipamento '{equip_id}': consumo_litros_hora não declarado em nenhuma fonte; "
+            f"consumo não avaliado (P23 N50: o L/h não é derivado de dinheiro)",
         )
     return ValidacaoItem(codigo=val_comb_code, status="OK", mensagem=None)
 
@@ -197,7 +191,7 @@ def _resolve_equip_attrs_and_tipo(ctx: _RepoCtx, e: dict, equip_custom: dict, in
 
 
 def _process_one_equipamento(
-    e: dict, item_id: str, item_custom: dict, preco_diesel: float, ctx: _RepoCtx
+    e: dict, item_id: str, item_custom: dict, ctx: _RepoCtx
 ) -> tuple[EquipamentoEquipeDireta | None, bool, list[ValidacaoItem]]:
     """Processa um equipamento da composição: (eq|None, refinado, validações) — P23 N49."""
     insumo = ctx.repo.obter_insumo(e["equip_id"])
@@ -214,7 +208,6 @@ def _process_one_equipamento(
     eq_mod, val_comb_code = _construir_equipamento(
         {**insumo, "atributos_especificos": _attrs},
         float(e.get("num_unidades", 1) or 1),
-        preco_diesel,
         consumo_proj,
         consumo_cpu,
         tipo_combustivel_override=tipo_combustivel,
@@ -223,13 +216,13 @@ def _process_one_equipamento(
 
 
 def _processar_equipamentos_item(
-    comp: dict, item_id: str, item_custom: dict, preco_diesel: float, ctx: _RepoCtx, validacoes: list
+    comp: dict, item_id: str, item_custom: dict, ctx: _RepoCtx, validacoes: list
 ) -> tuple[list[EquipamentoEquipeDireta], str]:
     """Equipamentos físicos da composição e o modo de estimativa (ADR-030 D4)."""
     equips: list[EquipamentoEquipeDireta] = []
     modo_est = "inicial"
     for e in comp.get("equipamentos", []):
-        eq_mod, refinado, novas_validacoes = _process_one_equipamento(e, item_id, item_custom, preco_diesel, ctx)
+        eq_mod, refinado, novas_validacoes = _process_one_equipamento(e, item_id, item_custom, ctx)
         validacoes.extend(novas_validacoes)
         if eq_mod is None:
             continue

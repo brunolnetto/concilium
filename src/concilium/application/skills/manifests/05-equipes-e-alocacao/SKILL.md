@@ -17,10 +17,8 @@ Após `04-cronograma` ter calculado o `distribuicao_semanal` de cada atividade �
 
 | Nome | Tipo | Obrigatório | Descrição |
 |------|------|-------------|-----------|
-| `percentual_encargos` | float | não | Encargos CLT horistas (default: `ENCARGOS_CLT = 1.777`) |
-| `percentual_encargos_mensalista` | float | não | Encargos CLT mensalistas (default: `ENCARGOS_MENSALISTA = 1.06`) |
-| `preco_diesel` | float | não | R$/litro do diesel (default catálogo) |
-| `composicao_customizada` | dict | não | Salários/consumo overrides por atividade |
+| `percentual_encargos`, `percentual_encargos_mensalista`, `preco_diesel` | float | não | Ainda declarados no contrato, mas **não lidos** (#234, P23 N49/N50) |
+| `composicao_customizada` | dict | não | Overrides físicos por atividade (consumo L/h, tipo de combustível) |
 
 ## Depende de
 
@@ -60,38 +58,32 @@ Após `04-cronograma` ter calculado o `distribuicao_semanal` de cada atividade �
 
 ## Lógica de cálculo
 
+A Skill 05 dimensiona a equipe física; não precifica (#234, P23 N49/N50).
+
 ```
 Para cada item da EAP:
     cpu = catalogo[item.cpu_id]
     prod = catalogo.produtividades[cpu.producao_id_ref]   # ADR-053
     comp = prod.composicao_padrao_equipe
 
-    # Custo MO: Σ funcoes { salario × (1 + encargos) × num_pessoas }
-    custo_mo = Σ f { ConversorUnidades(f.preco, f.unidade → "mes") × (1+enc) × f.num_pessoas }
-
-    # Custo EQ: Σ equipamentos { preco_mensal × num_unidades }  (excl. combustível)
-    # Custo Combustível: Σ equip { consumo_L/h × preco_diesel × horas_mes × num_unidades }
-    # Custo Material: Σ mat { consumo/h × preco × horas_mes }
-
-    # Permanência: semanas_ativas_no_schedule / SEMANAS_POR_MES
-    # Custo total: integra combustível × eficiencia_semanal semana a semana
+    funcoes      = Σ f { funcao_id, num_pessoas = max(1, round(coef)) }
+    equipamentos = Σ e { equip_id, num_unidades, consumo_litros_hora, tipo_combustivel }
+    permanencia  = semanas_ativas_no_schedule / SEMANAS_POR_MES
 ```
 
-## Custo de combustível e praticabilidade
+## Consumo de combustível
 
-O custo de combustível é o único componente **variável** por praticabilidade. Enquanto MO e equipamentos são pagos mensalmente mesmo em semanas de chuva (custo fixo), o diesel só é consumido em horas produtivas:
-
-```
-custo_comb_efetivo = Σ_semanas { comb_nominal/semana × eficiencia_j × num_equipes_j }
-```
-
-Isso é o coração do ADR-030 D3 — separar custo fixo de custo variável.
+O L/h vem só de declaração: override do projeto, override da CPU, ou
+`consumo_litros_hora` do insumo (VAL-EQUIP-COMB-01/02). Sem L/h declarado o consumo
+fica não avaliado e é emitido `VAL-EQUIP-COMB-03`; ele **não** é derivado de
+`custo_diesel_h / preco_diesel` (decisão D2). O diesel físico em litros é
+`L/h × unidades × horas × eficiência` por semana (`diesel_fisico`).
 
 ## Notas de implementação
 
 - A resolução de `composicao_padrao_equipe` segue a cadeia ADR-053: `cpu.producao_id_ref → produtividade.composicao_padrao_equipe`. Fallback para `cpu.composicao_padrao_equipe` emite `VAL-EQUIP-LEGADO-053`.
 - `HORAS_MES = HORAS_MES_REGIME_6x1 = 208.71 h/mês` (regime 6×8h, constante canônica ADR-056).
-- Sem `distribuicao_semanal` no cronograma para um item, o custo é calculado com duração de 1 semana e emite `VAL-EQUIP-SEM-CRON` — evita inflação de custo silenciosa (bug corrigido ADR-056 §T4).
+- Sem `distribuicao_semanal` no cronograma para um item, a permanência usa duração de 1 semana e emite `VAL-EQUIP-SEM-CRON` (ADR-056 §T4).
 
 ## Próximas skills no pipeline
 

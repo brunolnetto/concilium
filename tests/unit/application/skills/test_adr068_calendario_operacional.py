@@ -17,7 +17,6 @@ def _stub_p15_pass_for_precedence_test(monkeypatch) -> None:
     install_p15_pass_stub(monkeypatch, "ADR068 precedence test: P15 boundary isolated")
 
 
-
 def _build_minimal_canonical():
     canonical = run_escopo_e_eap(
         None,
@@ -329,7 +328,6 @@ def test_extract_edge_thresholds_ignora_tipo_desconhecido_no_meio_do_laco():
     assert extended == []
 
 
-
 from pathlib import Path  # noqa: E402
 from types import SimpleNamespace  # noqa: E402
 
@@ -361,7 +359,6 @@ class TestExtractDagUnknownPredecessorType:
         assert dag.precedence == []
         assert dag.thresholds == {}
         assert dag.extended_precedences == []
-
 
 
 import pytest  # noqa: E402
@@ -502,31 +499,6 @@ class TestComputeProductiveWeeks:
 # ---------------------------------------------------------------------------
 
 
-class TestEnrichProducaoCanonico:
-    def _make_canonical(self, eap_items):
-        regime = SimpleNamespace(horas_dia=8, dias_semana=5)
-        projeto = SimpleNamespace(
-            regime_trabalho=regime,
-            data_base_orcamento=None,
-        )
-        return SimpleNamespace(projeto=projeto, eap=eap_items)
-
-    def test_prod_not_found_continues(self):
-        """Line 215: producao_lookup has no entry for cpu.producao_id_ref → continue."""
-        cpu_lookup = {"CPU-A": {"codigo": "CPU-A", "producao_id_ref": "PROD-MISSING"}}
-        producao_lookup = {}  # PROD-MISSING not here
-
-        # Should run without error, skipping item via continue (line 215)
-        MOD._enrich_producao_canonico(
-            cpu_lookup,
-            producao_lookup,
-            insumos_lookup={},
-            horas_mes=168.0,
-            taxa_encargos=1.777,
-            validacoes=[],
-        )
-
-
 # ---------------------------------------------------------------------------
 
 
@@ -550,7 +522,6 @@ class TestExtractDag:
         assert dag is not None
         # Linear fallback: A→B
         assert ("A", "B") in dag.precedence or len(dag.precedence) >= 1
-
 
 
 from unittest.mock import MagicMock  # noqa: E402
@@ -599,6 +570,5 @@ class TestCronogramaSkillHelpers:
         ]
         with pytest.raises(ValueError, match=r"precedence\[0\]"):
             extract_dag_from_spec_or_eap(spec, activities)
-
 
 

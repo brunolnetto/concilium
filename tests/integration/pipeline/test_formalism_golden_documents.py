@@ -858,3 +858,27 @@ def test_teams_carry_no_float_money(golden: dict[str, Any]) -> None:
     derived = [t for t in canonical.tipos_recurso if t.proveniencia == "DERIVADO_SKILL05"]
     assert derived and all(t.custo_unitario_dia is None for t in derived)
 
+
+def test_fuel_consumption_is_declared_and_no_p_canonico(golden: dict[str, Any]) -> None:
+    """#234 (P23 N50): no L/h derived from money and no P_canonico diagnostic in the logged runs;
+    every persisted consumption is either declared (> 0) or not evaluated (null) with VAL-EQUIP-COMB-03."""
+    from tests.reference_formalism.fuel_consumption_reference import REMOVED_CODES
+
+    entries = [
+        json.loads(line)
+        for path in golden["root"].rglob("invocations.log")
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    by_skill = {e.get("skill") for e in entries}
+    assert {"04-cronograma", "05-equipes-e-alocacao"} <= by_skill, by_skill
+    codes = {v["codigo"] for e in entries for v in e.get("validacoes") or []}
+    assert not codes & REMOVED_CODES
+    assert codes & {"VAL-EQUIP-COMB-01", "VAL-EQUIP-COMB-02", "VAL-EQUIP-COMB-03"}, "no fuel check: vacuous"
+    persisted = json.loads(_one(golden["root"], "canonical.json").read_text(encoding="utf-8"))
+    equipamentos = [e for eq in persisted["equipes_diretas"] for e in eq["equipamentos"]]
+    assert equipamentos, "golden has no team equipment: check would be vacuous"
+    assert all(e.get("consumo_litros_hora") is None or e["consumo_litros_hora"] > 0 for e in equipamentos)
+    if any(e.get("consumo_litros_hora") is None for e in equipamentos):
+        assert "VAL-EQUIP-COMB-03" in codes
+

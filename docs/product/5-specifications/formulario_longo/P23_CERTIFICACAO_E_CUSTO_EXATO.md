@@ -991,3 +991,33 @@ A Skill ignora os overrides de salário, encargos e custo mensal da composição
 **N49.7 — alcance.** Nenhum número exato muda. O consumo L/h derivado da decomposição em R$ do equipamento fica até a sua própria remoção (plano W5, etapa 7).
 
 Evidência: oráculo `team_money_reference.py`, vetor `economic_team_money_v1.json`, paridade `test_team_money_parity.py`.
+
+## N50 — consumo físico sem derivação por dinheiro e sem P_canonico (#234)
+
+Dois caminhos ainda decidiam física a partir de dinheiro em float.
+
+- **Consumo da Skill 05.** Quando um equipamento não declarava o seu consumo em L/h, a Skill 05 o derivava de `decomposicao_equip.custo_diesel_h / preco_diesel` (`VAL-EQUIP-COMB-04`).
+- **Diagnóstico P_canonico da Skill 04 (NEP-029 D2).** A Skill 04 calculava uma produtividade "canônica" `custo_hora_equipe / PU_sbdi`, com salários, encargos, aluguel e diesel em R$. Emitia `VAL-PROD-CANONICO` e `VAL-PROD-INCONSISTENCIA` e gravava `valor_horario_canonico` no registro de produção em memória.
+
+Nenhum leitor do cronograma usava esse valor. Ele só servia de sugestão de ajuste do catálogo, o que N27 proíbe. Pela norma da W5, os dois caminhos saem (decisão D2).
+
+**N50.1 — cadeia do consumo.** O consumo em L/h de um equipamento da equipe direta é o primeiro destes, nesta ordem:
+
+1. **Override do projeto** (`composicao_customizada`), com qualquer valor, inclusive 0: `VAL-EQUIP-COMB-01`.
+2. **Override positivo da CPU:** `VAL-EQUIP-COMB-01`.
+3. **`consumo_litros_hora` positivo do insumo no catálogo:** `VAL-EQUIP-COMB-02`.
+4. **Nenhum dos anteriores:** o consumo fica **não avaliado**. `consumo_litros_hora` é gravado nulo, e a Skill emite `VAL-EQUIP-COMB-03` (AVISO). A mensagem diz que o L/h não é derivado de dinheiro.
+
+Um consumo 0 vindo do override do projeto é gravado nulo, como equipamento sem combustível, com `VAL-EQUIP-COMB-01`. A Skill 05 não lê `decomposicao_equip`, nem o input `preco_diesel`, nem o preço de insumo de diesel. `VAL-EQUIP-COMB-04` não é mais emitido.
+
+**N50.2 — sem P_canonico.**
+- A Skill 04 não calcula custo horário de equipe, não emite `VAL-PROD-CANONICO` nem `VAL-PROD-INCONSISTENCIA` e não lê `taxa_encargos_mo`.
+- Os registros de produção seguem como o catálogo os declara, sem `valor_horario_canonico`.
+- O cronograma, que já usava `valor_horario`, não muda.
+
+**N50.3 — alcance.**
+- O diesel físico em litros (`L/h × unidades × horas × eficiência`) é inalterado para equipamentos com consumo declarado. Um equipamento cujo consumo vinha da decomposição em R$ passa a ter consumo não avaliado e nenhum litro.
+- Nenhum número exato muda.
+- A decomposição do preço de catálogo (`DecomposicaoEquipamento`), usada pela calculadora de PU e pela precificação, é dado de catálogo e não decide física. Fica fora desta cláusula.
+
+Evidência: oráculo `fuel_consumption_reference.py`, vetor `economic_fuel_consumption_v1.json`, paridade `test_fuel_consumption_parity.py`.

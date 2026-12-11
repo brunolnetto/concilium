@@ -26,7 +26,6 @@ _mean_praticabilidade = _MOD._mean_praticabilidade
 _build_cpu_lookup = _MOD._build_cpu_lookup
 _build_producao_lookup = _MOD._build_producao_lookup
 _build_insumos_lookup = _MOD._build_insumos_lookup
-_custo_hora_equipe = _MOD._custo_hora_equipe
 _resolve_productivity = _MOD._resolve_productivity
 
 
@@ -790,71 +789,3 @@ class TestCatalogLookupBuilders:
 # ===========================================================================
 
 
-class TestCustoHoraEquipe:
-    def test_funcao_mes_converts_to_hourly(self):
-        composicao = {"funcoes": [{"funcao_id": "MO-01", "num_pessoas": 1}]}
-        insumos = {"MO-01": {"preco_unitario": 1600.0, "unidade": "mes"}}
-        # 1 * (1600/160) * (1+0) = 10.0
-        result = _custo_hora_equipe(composicao, insumos, 160.0, 0.0)
-        assert result == pytest.approx(10.0)
-
-    def test_funcao_hora_applies_encargos(self):
-        composicao = {"funcoes": [{"funcao_id": "MO-01", "num_pessoas": 1}]}
-        insumos = {"MO-01": {"preco_unitario": 10.0, "unidade": "h"}}
-        # 1 * 10.0 * (1 + 0.5) = 15.0
-        result = _custo_hora_equipe(composicao, insumos, 160.0, 0.5)
-        assert result == pytest.approx(15.0)
-
-    def test_funcao_not_in_insumos_skipped(self):
-        composicao = {"funcoes": [{"funcao_id": "MISSING", "num_pessoas": 1}]}
-        result = _custo_hora_equipe(composicao, {}, 160.0, 0.0)
-        assert result == pytest.approx(0.0)
-
-    def test_multiple_funcoes_summed(self):
-        composicao = {
-            "funcoes": [
-                {"funcao_id": "MO-01", "num_pessoas": 2},
-                {"funcao_id": "MO-02", "num_pessoas": 1},
-            ]
-        }
-        insumos = {
-            "MO-01": {"preco_unitario": 800.0, "unidade": "mes"},
-            "MO-02": {"preco_unitario": 1600.0, "unidade": "mes"},
-        }
-        # 2*(800/160) + 1*(1600/160) = 10 + 10 = 20
-        result = _custo_hora_equipe(composicao, insumos, 160.0, 0.0)
-        assert result == pytest.approx(20.0)
-
-    def test_empty_composicao_returns_zero(self):
-        result = _custo_hora_equipe({}, {}, 160.0, 0.0)
-        assert result == pytest.approx(0.0)
-
-    def test_funcao_hora_with_encargos_incluidos(self):
-        """ADR-182: metodo_custo_total (campo estruturado) substitui o texto
-        livre "inclui encargos" em nota."""
-        composicao = {"funcoes": [{"funcao_id": "FN-01", "num_pessoas": 1}]}
-        insumos = {
-            "FN-01": {
-                "preco_unitario": 10.0,
-                "unidade": "h",
-                "atributos_especificos": {"metodo_custo_total": "custo_total_ja_incluido"},
-            }
-        }
-        # encargos already included: 1 * 10.0 * (1 + 0) = 10.0 even with taxa=0.5
-        result = _custo_hora_equipe(composicao, insumos, 160.0, 0.5)
-        assert result == pytest.approx(10.0)
-
-    def test_funcao_mensal_com_metodo_custo_total_nao_aplica_encargos(self):
-        """ADR-182: metodo_custo_total agora vale também para unidade mensal
-        (antes só unidade h/hora era verificada)."""
-        composicao = {"funcoes": [{"funcao_id": "FN-02", "num_pessoas": 1}]}
-        insumos = {
-            "FN-02": {
-                "preco_unitario": 1600.0,
-                "unidade": "mes",
-                "atributos_especificos": {"metodo_custo_total": "custo_total_ja_incluido"},
-            }
-        }
-        # já all-in: (1600/160) * (1+0) = 10.0, mesmo com taxa=0.5
-        result = _custo_hora_equipe(composicao, insumos, 160.0, 0.5)
-        assert result == pytest.approx(10.0)

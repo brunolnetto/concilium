@@ -27,7 +27,6 @@ from ._custos import (  # ty: ignore[import-not-found]
     _build_cpu_lookup,
     _build_insumos_lookup,
     _build_producao_lookup,
-    _enrich_producao_canonico,
     _semanas_entre,
     _week_offset,
 )
@@ -454,32 +453,19 @@ def _expand_mobilizacao_policies(
 def _run_cronograma_build_context(
     canonical_in: CanonicalModel, inputs: dict[str, Any], catalogo: dict[str, Any], validacoes: list[ValidacaoItem]
 ) -> tuple[Any, list, dict, dict, dict, dict, list]:
-    """Monta lookups/regime/calendário e enriquece producao_lookup com P_canonico
-    (NEP-029 D2). Retorna (regime, semanas_obra, cpu_lookup, producao_lookup,
-    insumos_lookup, fator_calendario_semanal, calendario_operacional).
+    """Monta lookups/regime/calendário. Retorna (regime, semanas_obra, cpu_lookup,
+    producao_lookup, insumos_lookup, fator_calendario_semanal, calendario_operacional).
 
-    ADR-128 F5: insumos_lookup (já construído aqui para _enrich_producao_canonico)
-    passa a ser retornado também para uso em _build_replenishable_resources_if_any.
+    ADR-128 F5: insumos_lookup é usado por _build_replenishable_resources_if_any.
+    #234 (P23 N50): o diagnóstico P_canonico (NEP-029 D2, produtividade derivada de
+    custo/h ÷ PU) saiu.
     """
     regime = canonical_in.projeto.regime_trabalho
     semanas_obra = _semanas_entre(canonical_in.projeto.data_inicio, canonical_in.projeto.data_termino)
     cpu_lookup = _build_cpu_lookup(catalogo)
     producao_lookup = _build_producao_lookup(catalogo)
 
-    # NEP-029 D2: enriquece producao_lookup com P_canonico = custo_hora/PU_sbdi.
-    # IMPORTANTE: P_canonico fica em 'valor_horario_canonico' mas NÃO substitui
-    # 'valor_horario' para o scheduling (_resolve_productivity não o consome).
-    # Finalidade: indicador diagnóstico de calibração — fe_nec_ajustado via PE builder.
-    # Atualização de catálogo é passo manual explícito, não automático de runtime.
     insumos_lookup = _build_insumos_lookup(catalogo)
-    horas_mes = regime.horas_dia * regime.dias_semana * 4.345  # semanas/mês
-    taxa_encargos = float(inputs.get("taxa_encargos_mo", 1.0))  # default 100% encargos
-
-    # Restringir validação de P_canonico apenas às CPUs do EAP deste projeto,
-    # evitando avisos espúrios de CPUs do catálogo não usadas aqui.
-    eap_cpu_ids = {item.cpu_id for item in (canonical_in.eap or []) if getattr(item, "cpu_id", None)}
-    eap_cpu_lookup = {k: v for k, v in cpu_lookup.items() if k in eap_cpu_ids} if eap_cpu_ids else cpu_lookup
-    _enrich_producao_canonico(eap_cpu_lookup, producao_lookup, insumos_lookup, horas_mes, taxa_encargos, validacoes)
 
     calendario_config = (
         inputs.get("calendario_operacional") if isinstance(inputs.get("calendario_operacional"), dict) else {}

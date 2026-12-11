@@ -34,7 +34,6 @@ _getlist_d = _MOD._getlist_d
 _comp_is_empty = _MOD._comp_is_empty
 _cpu_comp_is_valid = _MOD._cpu_comp_is_valid
 _fallback_cpu_comp = _MOD._fallback_cpu_comp
-_consumo_from_decomposicao = _MOD._consumo_from_decomposicao
 _to_positive_float_or_none = _MOD._to_positive_float_or_none
 _normalize_text_key = _MOD._normalize_text_key
 _resolve_consumo_equip = _MOD._resolve_consumo_equip
@@ -262,32 +261,6 @@ class TestFallbackCpuComp:
 # ===========================================================================
 
 
-class TestConsumoFromDecomposicao:
-    def test_positive_diesel_and_price(self):
-        """Lines 218-220: derives consumo = custo_diesel_h / preco_diesel."""
-        decomp = {"custo_diesel_h": 30.0}
-        result = _consumo_from_decomposicao(decomp, 6.0)
-        assert result == pytest.approx(5.0)
-
-    def test_zero_diesel_cost(self):
-        """Line 221: custo_diesel_h == 0 → returns 0."""
-        result = _consumo_from_decomposicao({"custo_diesel_h": 0.0}, 6.0)
-        assert result == 0.0
-
-    def test_zero_preco_diesel(self):
-        """preco_diesel == 0 → no division, returns 0."""
-        result = _consumo_from_decomposicao({"custo_diesel_h": 30.0}, 0.0)
-        assert result == 0.0
-
-    def test_missing_custo_diesel(self):
-        result = _consumo_from_decomposicao({}, 6.0)
-        assert result == 0.0
-
-    def test_none_custo_diesel(self):
-        result = _consumo_from_decomposicao({"custo_diesel_h": None}, 6.0)
-        assert result == 0.0
-
-
 # ===========================================================================
 # 10. _to_positive_float_or_none
 # ===========================================================================
@@ -359,42 +332,36 @@ class TestResolveConsumoEquip:
     def test_proj_override_wins(self):
         """Lines 279-281: proj override → VAL-EQUIP-COMB-01."""
         atrib = {"consumo_litros_hora": 5.0}
-        consumo, code = _resolve_consumo_equip(atrib, 3.0, None, 6.0)
+        consumo, code = _resolve_consumo_equip(atrib, 3.0, None)
         assert consumo == pytest.approx(3.0)
         assert code == "VAL-EQUIP-COMB-01"
 
     def test_cpu_override_second(self):
         """Lines 282-283: cpu override (positive) → VAL-EQUIP-COMB-01."""
         atrib = {}
-        consumo, code = _resolve_consumo_equip(atrib, None, 4.0, 6.0)
+        consumo, code = _resolve_consumo_equip(atrib, None, 4.0)
         assert consumo == pytest.approx(4.0)
         assert code == "VAL-EQUIP-COMB-01"
 
     def test_insumo_consumo_used(self):
         """Lines 284-285: falls back to atrib.consumo_litros_hora → VAL-EQUIP-COMB-02."""
         atrib = {"consumo_litros_hora": 2.5}
-        consumo, code = _resolve_consumo_equip(atrib, None, None, 6.0)
+        consumo, code = _resolve_consumo_equip(atrib, None, None)
         assert consumo == pytest.approx(2.5)
         assert code == "VAL-EQUIP-COMB-02"
 
-    def test_decomposicao_fallback(self):
-        """Line 287: decomposicao → VAL-EQUIP-COMB-04."""
-        atrib = {"decomposicao_equip": {"custo_diesel_h": 12.0}}
-        consumo, code = _resolve_consumo_equip(atrib, None, None, 6.0)
-        assert consumo == pytest.approx(2.0)
-        assert code == "VAL-EQUIP-COMB-04"
 
     def test_no_combustivel_data(self):
         """Lines 288: no data → 0.0, VAL-EQUIP-COMB-03."""
         atrib = {}
-        consumo, code = _resolve_consumo_equip(atrib, None, None, 6.0)
+        consumo, code = _resolve_consumo_equip(atrib, None, None)
         assert consumo == 0.0
         assert code == "VAL-EQUIP-COMB-03"
 
     def test_proj_override_zero_explicit(self):
         """Zero is a valid explicit override (not treated as missing)."""
         atrib = {"consumo_litros_hora": 5.0}
-        consumo, code = _resolve_consumo_equip(atrib, 0.0, None, 6.0)
+        consumo, code = _resolve_consumo_equip(atrib, 0.0, None)
         assert consumo == 0.0
         assert code == "VAL-EQUIP-COMB-01"
 
@@ -499,10 +466,6 @@ class TestBuildCombValidacao:
         assert val.codigo == "VAL-EQUIP-COMB-03"
         assert val.status == "AVISO"
 
-    def test_comb_04_is_ok(self):
-        val = _build_comb_validacao("EQ-001", "VAL-EQUIP-COMB-04")
-        assert val.codigo == "VAL-EQUIP-COMB-04"
-        assert val.status == "OK"
 
     def test_comb_01_is_ok(self):
         val = _build_comb_validacao("EQ-001", "VAL-EQUIP-COMB-01")
@@ -1076,7 +1039,7 @@ class TestProcessarEquipamentosItemAliasEnrichment:
 
         comp = {"equipamentos": [{"equip_id": "E0027", "num_unidades": 1}]}
         validacoes: list = []
-        equips_mod, modo_est = _processar_equipamentos_item(comp, "1.1", {}, 6.20, ctx, validacoes)
+        equips_mod, modo_est = _processar_equipamentos_item(comp, "1.1", {}, ctx, validacoes)
 
         assert len(equips_mod) == 1
         assert equips_mod[0].consumo_litros_hora == 7.0

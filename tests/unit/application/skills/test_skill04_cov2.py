@@ -24,8 +24,6 @@ from concilium.application.skills import run_cronograma  # Trigger module loadin
 _MOD_NAME = "_concilium_skillpkg_04_cronograma.skill"
 _MOD = sys.modules[_MOD_NAME]
 
-_custo_hora_equipe = _MOD._custo_hora_equipe
-_enrich_producao_canonico = _MOD._enrich_producao_canonico
 _build_fator_calendario_semanal = _MOD._build_fator_calendario_semanal
 _extract_dag = _MOD._extract_dag
 _extract_activities = _MOD._extract_activities
@@ -90,62 +88,9 @@ def _make_canonical():
 # ---------------------------------------------------------------------------
 
 
-class TestCustoHoraEquipeNoIns:
-    def test_equip_without_insumo_skips_pu(self):
-        """Line 164: ins=None → skip the if block; custo_hora from equip is 0."""
-        composicao = {"equipamentos": [{"equip_id": "EQ-MISSING", "num_unidades": 1}]}
-        result = _custo_hora_equipe(composicao, {}, 160.0, 1.0)
-        assert result == pytest.approx(0.0)
-
-    def test_equip_without_insumo_but_with_consumo(self):
-        """Equip has consumo but no insumo match (ins=None) → custo from funcoes only.
-
-        Pricing always comes from insumos_lookup (there's no inline salario_mensal
-        fallback), so the funcao's insumo ("OP") must be present in the lookup —
-        only the equipamento's insumo ("EQ-X") is absent.
-        """
-        composicao = {
-            "funcoes": [{"funcao_id": "OP", "num_pessoas": 1}],
-            "equipamentos": [{"equip_id": "EQ-X", "num_unidades": 1, "consumo_litros_hora": 10.0}],
-        }
-        insumos_lookup = {"OP": {"preco_unitario": 3000.0, "unidade": "mes"}}
-        # EQ-X and diesel absent from lookup → equipamento/combustível contribute 0.
-        result = _custo_hora_equipe(composicao, insumos_lookup, 160.0, 1.0)
-        # custo_hora from funcao only (preco_unitario / horas_mes × (1 + taxa_encargos))
-        assert result > 0.0
-
-
 # ---------------------------------------------------------------------------
 # _enrich_producao_canonico — lines 215 (no prod) and 233 (custo_hora<=0)
 # ---------------------------------------------------------------------------
-
-
-class TestEnrichProducaoCanonicoNoProd:
-    def test_cpu_producao_id_ref_not_in_lookup_skips(self):
-        """Line 215: prod not found → continue (no enrichment)."""
-
-        cpu = {"codigo": "CPU-X", "producao_id_ref": "PROD-MISSING", "precos_unitarios_sbdi": {"total": 100.0}}
-        cpu_lookup = {"CPU-X": cpu}
-        producao_lookup = {}  # empty — prod not found
-        validacoes = []
-        _enrich_producao_canonico(cpu_lookup, producao_lookup, {}, 160.0, 1.0, validacoes)
-        # No VAL-PROD-CANONICO appended (prod not found → continue)
-        assert not any(v.codigo == "VAL-PROD-CANONICO" for v in validacoes)
-
-
-class TestEnrichProducaoCanonicoZeroCusto:
-    def test_custo_hora_zero_skips(self):
-        """Line 233: custo_hora <= 0 → continue (no enrichment)."""
-
-        cpu = {"codigo": "CPU-Y", "producao_id_ref": "P1", "precos_unitarios_sbdi": {"total": 100.0}}
-        prod = {
-            "composicao_padrao_equipe": {"funcoes": []},  # non-empty composicao but yields custo_hora=0
-            "custo_hora_total_referencia": None,
-            "producao_horaria": None,
-        }
-        validacoes = []
-        _enrich_producao_canonico({"CPU-Y": cpu}, {"P1": prod}, {}, 160.0, 1.0, validacoes)
-        assert not any(v.codigo == "VAL-PROD-CANONICO" for v in validacoes)
 
 
 # ---------------------------------------------------------------------------

@@ -4,6 +4,10 @@
 **Prioridade:** ~~🔴 Crítico~~ — fechado
 **Área:** Arquitetura e Skills  
 **Tipo:** Bug + Governança + Dados  
+
+> **#234 (W5, P23 N50, 2026-12-11):** o diagnóstico D2 (`P_canonico = custo_hora_equipe / PU_sbdi`,
+> `VAL-PROD-CANONICO`, `VAL-PROD-INCONSISTENCIA`, `valor_horario_canonico`) foi removido da Skill 04.
+> Ele calculava custo horário em float e só servia para sugerir ajuste do catálogo, que é imutável (P23 N27).
 **Esforço:** XL  
 **Identificado em:** 2026-05-24
 
