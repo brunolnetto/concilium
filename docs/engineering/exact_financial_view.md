@@ -581,3 +581,24 @@ exato (tolerância 1 centavo). Esquema `concilium.p17.skill06-reconciliation.v2`
 Removidos: `CanonicalModel.custos_atividades` (descartado na leitura de canônicos antigos),
 os modelos `AtividadeCustoCompleto`/`CustoDiretoSemanalAtividade` e afins, e os helpers
 legados da consolidação (`_venda_custo.py`, `_categorial.py`, `_resultado.py`).
+
+## W5 (#234), PR 2a — Skill05 sem a decomposição `custo_inst_*`
+
+Removida a decomposição instancial em float da equipe e da partição do pool:
+`EquipeDireta.custo_inst_{mo,eq,comb,mat,mob_demob}`, `CustoParticionadoItem.custo_inst_*`
+e `EquipamentoEquipeDireta.custo_mensal_total` (sem leitor). Também saíram os produtores e
+checagens:
+
+- o preenchimento F3 (`_fill_custo_inst_sem_pool`) e a cópia/reescala das partições
+  (`_enrich_equipe_decomposicao`);
+- `aplicar_custo_exato_p16`, que gravava o custo exato do P16 arredondado na equipe (a origem
+  da comparação circular do N33), e `exactly_covered_activities`;
+- os checkpoints ADR-104 (`VAL-ESTAG1/3/4-*`) e a reconciliação da decomposição sob o teto
+  de benchmark (o teto agora só limita `custo_total`).
+
+Leitores: a projeção de benchmark rateia `custo_total` pelas parcelas mensais; o vetor O da
+campanha publica `custo_mob_window_total = None` (sem testemunha exata). O custo exato por
+atividade continua sendo o N20, derivado das testemunhas P16.
+
+Ficam para o PR 2b os custos mensais e o `custo_total` da equipe, que ainda alimentam a
+montagem legada dos contratos de pool.

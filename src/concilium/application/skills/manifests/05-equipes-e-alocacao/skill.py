@@ -36,19 +36,16 @@ from ._skill_helpers import (  # ty: ignore[import-not-found]
     _build_pre_processamento_compartilhamento,
     _build_requisitos_e_tipos,
     _deve_processar_compartilhamento,
-    _preencher_custo_inst_estagio_f3,
     _processar_instancias_recurso,
     _processar_oportunidades_paralelo,
     _processar_pool_contratos,
     _RepoCtx,
     _resolve_planejamento_maps,
     _resolve_rcpsp_spec,
-    _validar_estagio1_inst_none,
     aplicar_roster_a_contratos,
     enriquecer_composicao_por_tipo,
 )
 from ._skill_helpers._custo_exato_p16 import (  # ty: ignore[import-not-found]
-    aplicar_custo_exato_p16,
     resumo_alinhado_a_testemunha_p16,  # noqa: F401  (re-exported for the instance builder and tests)
 )
 
@@ -85,9 +82,6 @@ def run_equipes_e_alocacao(
     # Se spec.planejamento[item_id] existe, use seu custo_sem_bdi como custo_total
     planejamento_map, planejamento_ref_map = _resolve_planejamento_maps(canonical_in, inputs, benchmark_mode)
     _aplicar_reconciliacao_planejamento(equipes, planejamento_map, planejamento_ref_map, validacoes)
-
-    # ADR-104 Checkpoint 1: Estágio 1 — custo_inst_* deve estar None (sem pool contracts ainda)
-    _validar_estagio1_inst_none(equipes, validacoes)
 
     cron_lookup, cpu_lookup, prod_lookup = _build_pool_setup(canonical_in, catalogo)
 
@@ -150,13 +144,6 @@ def run_equipes_e_alocacao(
                 status="AVISO",
                 mensagem="Contratos ou instâncias sem esquema canônico: custo não certificado.",
             ))
-
-    # ADR-106 F3: preenche custo_inst_* para equipes sem pool contract (NEP-040 Fase 4 completa)
-    _preencher_custo_inst_estagio_f3(equipes)
-
-    # P17/P23: com equipe integralmente coberta por testemunhas P16 exatas, o custo
-    # MO/EQ da atividade é o do ledger exato (não o legado reescalado).
-    aplicar_custo_exato_p16(equipes, contratos_recurso, validacoes)
 
     # ADR-078: pré-processamento estrutural de compartilhamento
     relatorio_oportunidades = None

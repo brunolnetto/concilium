@@ -36,7 +36,6 @@ class EquipamentoEquipeDireta(BaseModel):
     consumo_litros_hora: float | None = None
     tipo_combustivel: str | None = None
     custo_combustivel_mensal: float = 0.0
-    custo_mensal_total: float = 0.0
     # NEP-031 L1: modo de cobrança de aluguel (§8.2 da formalização — u_q)
     rental_unit: str = "hora_produtiva"  # "hora_produtiva" | "dia_calendario" | "mes"
     # NEP-031 L5: taxa de manutenção por hora produtiva (§8.2 da formalização — μ_q)
@@ -47,7 +46,6 @@ class EquipamentoEquipeDireta(BaseModel):
     custo_desmobilizacao: float = 0.0
     # ADR-088: sub-decomposição (aluguel | combustivel | manutencao) por equipamento.
     # custo_mensal = custo_locacao_mensal + custo_manutencao_mensal (sem combustivel)
-    # custo_mensal_total = custo_mensal + custo_combustivel_mensal
     custo_locacao_mensal: float = 0.0  # aluguel puro (BDI_servicos ≈ 30%)
     custo_manutencao_mensal: float = 0.0  # manutenção ativa (BDI_servicos)
     custo_locacao_idle_mensal: float = 0.0  # aluguel em standby (integral; = custo_locacao em geral)
@@ -120,14 +118,6 @@ class EquipeDireta(BaseModel):
     fracao_atribuicao: float = 0.0  # fração do custo_contrato atribuída a este item
 
     # ADR-104: Decomposição Instancial de Custos (Estágio 4 — preenchido após ADR-085)
-    # Invariante: se custo_inst_mo is not None, então
-    #   abs(custo_inst_mo + custo_inst_eq + custo_inst_comb + custo_inst_mat
-    #       + custo_inst_mob_demob - custo_total) < 0.05
-    custo_inst_mo: float | None = None  # Mão de obra instancial (Estágio 4). None = Estágio 1/3
-    custo_inst_eq: float | None = None  # Equipamentos instancial (Estágio 4). None = Estágio 1/3
-    custo_inst_comb: float | None = None  # Combustível/diesel instancial (Estágio 4). None = Estágio 1/3
-    custo_inst_mat: float | None = None  # Materiais instancial (Estágio 4). None = Estágio 1/3
-    custo_inst_mob_demob: float | None = None  # Mob + Demob instancial (Estágio 4). None = Estágio 1/3
 
 
 class CustomTeamComposition(BaseModel):

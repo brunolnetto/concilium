@@ -225,7 +225,6 @@ class TestSkillConsolidar:
                     num_unidades=1,
                     custo_mensal=5000,
                     custo_combustivel_mensal=1000,
-                    custo_mensal_total=6000,
                 )
             ],
             custo_mao_obra_mensal=1920,
@@ -947,7 +946,6 @@ class TestConsolidarCoberturaBranches:
                     num_unidades=1,
                     custo_mensal=5000,
                     custo_combustivel_mensal=1000,
-                    custo_mensal_total=6000,
                 )
             ],
             custo_mao_obra_mensal=1920,

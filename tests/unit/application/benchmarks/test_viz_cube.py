@@ -78,11 +78,10 @@ class TestCubeInit2:
     # ─── Extended BenchmarkProjection tests ──────────────────────────────────
 
     def test_accumulate_equipes_instancial_path(self):
-        """Cover lines 178-183: equipes without custo_inst_mo (fallback path)."""
+        """Team cost split by the monthly shares (heuristic benchmark path)."""
         from concilium.application.benchmarks.report.projection import _accumulate_equipes
 
         equipe = MagicMock()
-        equipe.custo_inst_mo = None  # triggers fallback PATH 2
         equipe.custo_fixo_mensal = 5000.0
         equipe.custo_total = 60000.0
         equipe.custo_mao_obra_mensal = 3000.0
@@ -147,13 +146,10 @@ class TestCubeInit2:
         assert proj.ferramenta == {}
 
     def test_accumulate_equipes_fallback_skipped_when_custo_fixo_zero(self):
-        """Covers the false branch of `if equipe.custo_fixo_mensal > 0` in the
-        PATH-2 fallback: with custo_inst_mo=None and custo_fixo_mensal=0, no
-        fallback totals are added (they stay at zero)."""
+        """With custo_fixo_mensal=0 the monthly-share split adds nothing (totals stay at zero)."""
         from concilium.application.benchmarks.report.projection import _accumulate_equipes
 
         equipe = MagicMock()
-        equipe.custo_inst_mo = None
         equipe.custo_fixo_mensal = 0.0
         equipe.custo_total = 60000.0
         equipe.custo_mao_obra_mensal = 3000.0
@@ -188,7 +184,6 @@ class TestCubeInit2:
         from concilium.application.benchmarks.report.projection import BenchmarkProjection
 
         equipe = MagicMock()
-        equipe.custo_inst_mo = None
         equipe.custo_fixo_mensal = 5000.0
         equipe.custo_total = 60000.0
         equipe.custo_mao_obra_mensal = 3000.0

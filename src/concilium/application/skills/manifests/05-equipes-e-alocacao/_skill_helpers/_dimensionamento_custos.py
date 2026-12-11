@@ -325,7 +325,6 @@ def _calcular_custo_equipamento(
             consumo_litros_hora=consumo if consumo > 0 else None,
             tipo_combustivel=_tipo_comb or None,
             custo_combustivel_mensal=round(custo_comb, 2),
-            custo_mensal_total=round(custo_base + custo_comb, 2),
             rental_unit=_rental_unit,
             custo_manutencao_hora=_custo_manut_hora,
             # ADR-088: sub-campos de aluguel | manutencao

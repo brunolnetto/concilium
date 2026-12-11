@@ -632,3 +632,27 @@ Não havia fonte independente, só arredondamento, que podia dar um NOGO falso n
 Qualquer falha dá `NOGO` com os motivos. Cada linha de `activity_costs` publica só `exact_p16_active_k` e `allocated_p16_standby_and_mobility`, que N20 lê. As colunas e os totais do diagnóstico, os invariantes `activity_diagnostics_match_p16_active_k` e `pool_covers_activity_k` e a `tolerance` saíram.
 
 **N33.3 — consequência.** O custo por atividade exato é o de N20. Nenhum custo de atividade em ponto flutuante é calculado ou persistido.
+
+## N34 — campos de custo em ponto flutuante removidos da equipe (#234)
+
+Decisão do owner (#234, W5). O custo por atividade exato é o de N20, derivado das testemunhas P16. Nenhuma decomposição de custo em ponto flutuante por equipe ou por partição é calculada ou persistida.
+
+**N34.1 — campos removidos.** São descartados na leitura de canônicos antigos, nunca convertidos:
+
+| modelo | campos |
+|---|---|
+| `EquipeDireta` | `custo_inst_mo`, `custo_inst_eq`, `custo_inst_comb`, `custo_inst_mat`, `custo_inst_mob_demob` |
+| `CustoParticionadoItem` | `custo_inst_mo`, `custo_inst_eq`, `custo_inst_comb`, `custo_inst_mat` |
+| `EquipamentoEquipeDireta` | `custo_mensal_total` |
+| `CanonicalModel` | `custos_atividades` (N33) |
+
+Os demais campos do registro são preservados sem alteração.
+
+**N34.2 — sem regravação do exato.** A Skill 05 não grava mais o custo exato do P16, arredondado, de volta na equipe. Essa regravação era a origem da comparação circular de N33. O custo MO/EQ exato por atividade só existe na forma racional de N20.
+
+**N34.3 — leitores.** Um leitor que dependia desses campos não recebe substituto em ponto flutuante:
+
+- o vetor O da campanha publica `custo_mob_window_total = None` (sem testemunha exata, nunca zero);
+- a projeção de benchmark rateia o `custo_total` legado pelas parcelas mensais da equipe. Esses custos mensais e o `custo_total` da equipe saem em etapa posterior do #234.
+
+Evidência: oráculo `team_cost_fields_reference.py` e vetor `economic_team_cost_fields_v1.json`; paridade com os modelos `EquipeDireta`, `CustoParticionadoItem`, `EquipamentoEquipeDireta` e `CanonicalModel` (`test_team_cost_fields_parity.py`).

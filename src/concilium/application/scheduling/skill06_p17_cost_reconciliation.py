@@ -258,42 +258,6 @@ def exact_activity_contractual_costs(
     return result
 
 
-def exactly_covered_activities(
-    equipes: Sequence[object],
-    contracts: Sequence[RecursoContrato],
-) -> tuple[set[str], dict[str, list[str]]]:
-    """Activities whose whole standard team has P16-witnessed contracts.
-
-    Returns ``(covered, missing_by_activity)``. A team is the activity's
-    ``equipamentos[].equip_id`` and ``funcoes[].funcao_id``; an empty team is
-    never covered. Only these activities may take their MO/EQ cost (and cost
-    ratios) from the exact ledgers.
-    """
-    covered_types: dict[str, set[str]] = {}
-    for contract in contracts:
-        if type(contract) is not RecursoContrato:
-            continue  # strict evidence: only canonical contracts can cover a team
-        witness = contract.p16_global_assignment or {}
-        demand = witness.get("demand_by_activity")
-        if isinstance(demand, Mapping):
-            for activity_id in demand:
-                covered_types.setdefault(str(activity_id), set()).add(contract.tipo_id)
-    covered: set[str] = set()
-    missing: dict[str, list[str]] = {}
-    for equipe in equipes:
-        activity_id = getattr(equipe, "item_id", "")
-        if not activity_id or activity_id not in covered_types:
-            continue
-        team = {e.equip_id for e in getattr(equipe, "equipamentos", []) if e.equip_id}
-        team |= {f.funcao_id for f in getattr(equipe, "funcoes", []) if f.funcao_id}
-        absent = sorted(team - covered_types[activity_id])
-        if team and not absent:
-            covered.add(activity_id)
-        else:
-            missing[activity_id] = absent or ["composição não declarada"]
-    return covered, missing
-
-
 def build_skill06_p17_reconciliation(canonical: CanonicalModel) -> dict[str, object]:
     """Reconcile exact pool K per activity (P16 witness + N4 lifecycle) and once-only physical V."""
     if not isinstance(canonical, CanonicalModel):
