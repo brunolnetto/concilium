@@ -1,0 +1,2048 @@
+{
+  "protocol": "formalism-counterfactual/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "d7f8a26fe853eb406ef1b12dc6b3ea61d1f6ba5b",
+    "clauses": [
+      "N29",
+      "N30"
+    ],
+    "scope": "exact counterfactual evaluator: lever validation and transform, state order, facts, deltas, target flags",
+    "rounding": "Fraction exact"
+  },
+  "vectors": [
+    {
+      "case_id": "identity_zero_deltas",
+      "hand_check": "Identity: scenario facts equal the base -> every delta is 0; gates PASS but no cost reduction, so the N29.2 target is not met.",
+      "case": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 8
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "AVALIADO",
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 8,
+            "dias_semana": 6
+          }
+        },
+        "projeto_cenario": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "declaracao_p21": "religada",
+        "base": {
+          "custo": {
+            "total": "160",
+            "direto": "150",
+            "indireto": "10"
+          },
+          "preco": "200",
+          "gates": "PASS",
+          "catalogo": "150",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "100",
+              "catalogo": "90"
+            },
+            {
+              "item": "I2",
+              "custo": "50",
+              "catalogo": "60"
+            }
+          ]
+        },
+        "cenario": {
+          "custo": {
+            "total": "160",
+            "direto": "150",
+            "indireto": "10"
+          },
+          "preco": "200",
+          "gates": "PASS",
+          "catalogo": "150",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "100",
+              "catalogo": "90"
+            },
+            {
+              "item": "I2",
+              "custo": "50",
+              "catalogo": "60"
+            }
+          ]
+        },
+        "deltas": {
+          "custo": "0",
+          "preco": "0",
+          "catalogo": "0",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "0",
+              "catalogo": "0"
+            },
+            {
+              "item": "I2",
+              "custo": "0",
+              "catalogo": "0"
+            }
+          ]
+        },
+        "meta": {
+          "gates_pass": true,
+          "reduz_custo": false,
+          "atende_alvo": false
+        }
+      }
+    },
+    {
+      "case_id": "journey_hand_checked",
+      "hand_check": "Base cost 160 (150 direct + 10 indirect), price 200; items I1 100/90, I2 50/60. Scenario 9 h/day: cost 145, price 181, I1 80/85, I2 55/58. Deltas: cost -15, price -19, catalog 143-150 = -7; I1 -20/-5, I2 +5/-2; sum of item cost deltas -15 = delta of N24 total (150 -> 135). Gates PASS and cost falls -> target met.",
+      "case": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "AVALIADO",
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9,
+            "dias_semana": 6
+          }
+        },
+        "projeto_cenario": {
+          "horas_dia": 9,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "declaracao_p21": "religada",
+        "base": {
+          "custo": {
+            "total": "160",
+            "direto": "150",
+            "indireto": "10"
+          },
+          "preco": "200",
+          "gates": "PASS",
+          "catalogo": "150",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "100",
+              "catalogo": "90"
+            },
+            {
+              "item": "I2",
+              "custo": "50",
+              "catalogo": "60"
+            }
+          ]
+        },
+        "cenario": {
+          "custo": {
+            "total": "145",
+            "direto": "135",
+            "indireto": "10"
+          },
+          "preco": "181",
+          "gates": "PASS",
+          "catalogo": "143",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "80",
+              "catalogo": "85"
+            },
+            {
+              "item": "I2",
+              "custo": "55",
+              "catalogo": "58"
+            }
+          ]
+        },
+        "deltas": {
+          "custo": "-15",
+          "preco": "-19",
+          "catalogo": "-7",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "-20",
+              "catalogo": "-5"
+            },
+            {
+              "item": "I2",
+              "custo": "5",
+              "catalogo": "-2"
+            }
+          ]
+        },
+        "meta": {
+          "gates_pass": true,
+          "reduz_custo": true,
+          "atende_alvo": true
+        }
+      }
+    },
+    {
+      "case_id": "journey_both_terms",
+      "hand_check": "Both journey terms replaced: regime 10 h x 5 d.",
+      "case": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 10,
+            "dias_semana": 5
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "AVALIADO",
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 10,
+            "dias_semana": 5
+          }
+        },
+        "projeto_cenario": {
+          "horas_dia": 10,
+          "dias_semana": 5,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "declaracao_p21": "religada",
+        "base": {
+          "custo": {
+            "total": "160",
+            "direto": "150",
+            "indireto": "10"
+          },
+          "preco": "200",
+          "gates": "PASS",
+          "catalogo": "150",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "100",
+              "catalogo": "90"
+            },
+            {
+              "item": "I2",
+              "custo": "50",
+              "catalogo": "60"
+            }
+          ]
+        },
+        "cenario": {
+          "custo": {
+            "total": "145",
+            "direto": "135",
+            "indireto": "10"
+          },
+          "preco": "181",
+          "gates": "PASS",
+          "catalogo": "143",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "80",
+              "catalogo": "85"
+            },
+            {
+              "item": "I2",
+              "custo": "55",
+              "catalogo": "58"
+            }
+          ]
+        },
+        "deltas": {
+          "custo": "-15",
+          "preco": "-19",
+          "catalogo": "-7",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "-20",
+              "catalogo": "-5"
+            },
+            {
+              "item": "I2",
+              "custo": "5",
+              "catalogo": "-2"
+            }
+          ]
+        },
+        "meta": {
+          "gates_pass": true,
+          "reduz_custo": true,
+          "atende_alvo": true
+        }
+      }
+    },
+    {
+      "case_id": "start_shift_gates_fail",
+      "hand_check": "Start shifted 91 days (2026-08-03 .. 2027-05-02); cost falls but gates FAIL -> target not met.",
+      "case": {
+        "alavanca": {
+          "tipo": "inicio",
+          "parametros": {
+            "deslocamento_dias": 91
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "FAIL"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "AVALIADO",
+        "alavanca": {
+          "tipo": "inicio",
+          "parametros": {
+            "deslocamento_dias": 91
+          }
+        },
+        "projeto_cenario": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-08-03",
+          "data_termino": "2027-05-02"
+        },
+        "declaracao_p21": "religada",
+        "base": {
+          "custo": {
+            "total": "160",
+            "direto": "150",
+            "indireto": "10"
+          },
+          "preco": "200",
+          "gates": "PASS",
+          "catalogo": "150",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "100",
+              "catalogo": "90"
+            },
+            {
+              "item": "I2",
+              "custo": "50",
+              "catalogo": "60"
+            }
+          ]
+        },
+        "cenario": {
+          "custo": {
+            "total": "145",
+            "direto": "135",
+            "indireto": "10"
+          },
+          "preco": "181",
+          "gates": "FAIL",
+          "catalogo": "143",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "80",
+              "catalogo": "85"
+            },
+            {
+              "item": "I2",
+              "custo": "55",
+              "catalogo": "58"
+            }
+          ]
+        },
+        "deltas": {
+          "custo": "-15",
+          "preco": "-19",
+          "catalogo": "-7",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "-20",
+              "catalogo": "-5"
+            },
+            {
+              "item": "I2",
+              "custo": "5",
+              "catalogo": "-2"
+            }
+          ]
+        },
+        "meta": {
+          "gates_pass": false,
+          "reduz_custo": true,
+          "atende_alvo": false
+        }
+      }
+    },
+    {
+      "case_id": "start_shift_back",
+      "hand_check": "Negative shift of 3 days: 2026-05-01 .. 2027-01-28.",
+      "case": {
+        "alavanca": {
+          "tipo": "inicio",
+          "parametros": {
+            "deslocamento_dias": -3
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "AVALIADO",
+        "alavanca": {
+          "tipo": "inicio",
+          "parametros": {
+            "deslocamento_dias": -3
+          }
+        },
+        "projeto_cenario": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-01",
+          "data_termino": "2027-01-28"
+        },
+        "declaracao_p21": "religada",
+        "base": {
+          "custo": {
+            "total": "160",
+            "direto": "150",
+            "indireto": "10"
+          },
+          "preco": "200",
+          "gates": "PASS",
+          "catalogo": "150",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "100",
+              "catalogo": "90"
+            },
+            {
+              "item": "I2",
+              "custo": "50",
+              "catalogo": "60"
+            }
+          ]
+        },
+        "cenario": {
+          "custo": {
+            "total": "145",
+            "direto": "135",
+            "indireto": "10"
+          },
+          "preco": "181",
+          "gates": "PASS",
+          "catalogo": "143",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "80",
+              "catalogo": "85"
+            },
+            {
+              "item": "I2",
+              "custo": "55",
+              "catalogo": "58"
+            }
+          ]
+        },
+        "deltas": {
+          "custo": "-15",
+          "preco": "-19",
+          "catalogo": "-7",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "-20",
+              "catalogo": "-5"
+            },
+            {
+              "item": "I2",
+              "custo": "5",
+              "catalogo": "-2"
+            }
+          ]
+        },
+        "meta": {
+          "gates_pass": true,
+          "reduz_custo": true,
+          "atende_alvo": true
+        }
+      }
+    },
+    {
+      "case_id": "lever_without_transform",
+      "hand_check": "tarifa is an N29 lever without an exact transform yet (#263).",
+      "case": {
+        "alavanca": {
+          "tipo": "tarifa",
+          "parametros": {
+            "fator": "9/10"
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "NOT_EVALUATED",
+        "alavanca": {
+          "tipo": "tarifa",
+          "parametros": {
+            "fator": "9/10"
+          }
+        },
+        "motivos": [
+          {
+            "code": "ALAVANCA_SEM_TRANSFORMACAO",
+            "message": "Esta alavanca de N29 ainda não tem transformação exata (#263).",
+            "detail": "tarifa"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "catalog_is_not_a_lever",
+      "hand_check": "catalogo is outside N29.1 (N27).",
+      "case": {
+        "alavanca": {
+          "tipo": "catalogo",
+          "parametros": {}
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "NOT_EVALUATED",
+        "alavanca": {
+          "tipo": "catalogo",
+          "parametros": {}
+        },
+        "motivos": [
+          {
+            "code": "PARAMETRO_INVALIDO",
+            "message": "A alavanca ou os seus parâmetros não são válidos (N30.3).",
+            "detail": "tipo: 'catalogo' fora de N29.1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "hours_out_of_range",
+      "hand_check": "horas_dia 25 is outside 1..24.",
+      "case": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 25
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "NOT_EVALUATED",
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 25
+          }
+        },
+        "motivos": [
+          {
+            "code": "PARAMETRO_INVALIDO",
+            "message": "A alavanca ou os seus parâmetros não são válidos (N30.3).",
+            "detail": "horas_dia: inteiro em 1..24"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "bool_is_not_an_integer",
+      "hand_check": "True is not an integer parameter.",
+      "case": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "dias_semana": true
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "NOT_EVALUATED",
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "dias_semana": true
+          }
+        },
+        "motivos": [
+          {
+            "code": "PARAMETRO_INVALIDO",
+            "message": "A alavanca ou os seus parâmetros não são válidos (N30.3).",
+            "detail": "dias_semana: inteiro em 1..7"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "journey_unknown_term",
+      "hand_check": "Unknown journey term.",
+      "case": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "turnos": 2
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "NOT_EVALUATED",
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "turnos": 2
+          }
+        },
+        "motivos": [
+          {
+            "code": "PARAMETRO_INVALIDO",
+            "message": "A alavanca ou os seus parâmetros não são válidos (N30.3).",
+            "detail": "jornada: horas_dia e/ou dias_semana"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "start_shift_not_integer",
+      "hand_check": "Fractional shift.",
+      "case": {
+        "alavanca": {
+          "tipo": "inicio",
+          "parametros": {
+            "deslocamento_dias": "7"
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "NOT_EVALUATED",
+        "alavanca": {
+          "tipo": "inicio",
+          "parametros": {
+            "deslocamento_dias": "7"
+          }
+        },
+        "motivos": [
+          {
+            "code": "PARAMETRO_INVALIDO",
+            "message": "A alavanca ou os seus parâmetros não são válidos (N30.3).",
+            "detail": "inicio: deslocamento_dias inteiro"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "not_reproducible",
+      "hand_check": "The identity re-run differs from the persisted version (N30.2).",
+      "case": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": false,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "NOT_EVALUATED",
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9
+          }
+        },
+        "motivos": [
+          {
+            "code": "REEXECUCAO_DIVERGENTE",
+            "message": "A identidade reexecutada difere da versão persistida (N30.2).",
+            "detail": null
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "base_not_evaluated",
+      "hand_check": "The identity financial view is NOT_EVALUATED: its reasons, no number.",
+      "case": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "NAO_AVALIADO",
+            "reasons": [
+              {
+                "code": "P21_NAO_AVALIADO",
+                "message": "recusada",
+                "action": "x",
+                "detail": "catalog benchmark differs"
+              }
+            ]
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "NOT_EVALUATED",
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9
+          }
+        },
+        "motivos": [
+          {
+            "code": "BASE_NAO_AVALIADA",
+            "message": "A visão exata da identidade reexecutada não está avaliada (N30.5).",
+            "detail": "financeiro P21_NAO_AVALIADO: catalog benchmark differs"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "scenario_with_errors",
+      "hand_check": "The scenario re-run failed validation.",
+      "case": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [
+            "04-cronograma: prazo excedido"
+          ],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I2",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "NOT_EVALUATED",
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9
+          }
+        },
+        "motivos": [
+          {
+            "code": "CENARIO_COM_ERRO",
+            "message": "A reexecução terminou com erro de validação (N30.5).",
+            "detail": "cenario: 04-cronograma: prazo excedido"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "scenario_break_even_not_evaluated",
+      "hand_check": "Scenario N24 NOT_EVALUATED.",
+      "case": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "NOT_EVALUATED",
+            "motivos": [
+              {
+                "code": "PE_INCOERENTE",
+                "message": "m",
+                "detail": null
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "NOT_EVALUATED",
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9
+          }
+        },
+        "motivos": [
+          {
+            "code": "CENARIO_NAO_AVALIADO",
+            "message": "A visão exata do cenário não está avaliada (N30.5).",
+            "detail": "pe PE_INCOERENTE: m"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "scenario_items_differ",
+      "hand_check": "Envelope items differ between the two sides.",
+      "case": {
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9
+          }
+        },
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6,
+          "data_inicio": "2026-05-04",
+          "data_termino": "2027-01-31"
+        },
+        "reproduz": true,
+        "declaracao_p21": "religada",
+        "identidade": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "160",
+              "direct": "150",
+              "indirect": "10"
+            },
+            "price": "200",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "100",
+                "catalogo": "90"
+              },
+              {
+                "item": "I2",
+                "custo": "50",
+                "catalogo": "60"
+              }
+            ],
+            "totais": {
+              "custo": "150",
+              "catalogo": "150"
+            }
+          }
+        },
+        "cenario": {
+          "erros": [],
+          "financeiro": {
+            "status": "AVALIADO",
+            "reasons": [],
+            "cost": {
+              "total": "145",
+              "direct": "135",
+              "indirect": "10"
+            },
+            "price": "181",
+            "gates": {
+              "status": "PASS"
+            }
+          },
+          "pe": {
+            "status": "AVALIADO",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "80",
+                "catalogo": "85"
+              },
+              {
+                "item": "I3",
+                "custo": "55",
+                "catalogo": "58"
+              }
+            ],
+            "totais": {
+              "custo": "135",
+              "catalogo": "143"
+            }
+          }
+        }
+      },
+      "expected": {
+        "schema": "concilium.p23.counterfactual.v1",
+        "status": "NOT_EVALUATED",
+        "alavanca": {
+          "tipo": "jornada",
+          "parametros": {
+            "horas_dia": 9
+          }
+        },
+        "motivos": [
+          {
+            "code": "CENARIO_NAO_AVALIADO",
+            "message": "A visão exata do cenário não está avaliada (N30.5).",
+            "detail": "itens do envelope divergem entre identidade e cenário"
+          }
+        ]
+      }
+    }
+  ]
+}

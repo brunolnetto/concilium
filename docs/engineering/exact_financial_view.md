@@ -508,3 +508,30 @@ Consumidores:
 - **Aba REFERÊNCIA:** níveis e degraus, cada um com o valor aproximado e o racional exato.
 - **Seção de viabilidade do markdown e do PDF.**
 - **`relatorio.json`:** `ponto_equilibrio_status.ponte`.
+
+## Alavancas exatas e avaliador contrafactual (#261, #262, W4)
+
+**P23 N29 (decisão #261).** São alavancas só os parâmetros do plano: frentes, jornada, janela de início, equipe/alocação e renegociação de tarifa. Catálogo, BDI e camadas de markup não são alavancas. O alvo é gates P21 `PASS` ao menor custo exato. Cada alavanca é avaliada por item e somada no projeto.
+
+**P23 N30 (#262).** `PipelineService.evaluate_counterfactual(project_id, version, alavanca)` faz a avaliação:
+
+1. Lê os inputs do último run concluído da versão.
+2. Reexecuta em memória as skills 04 → 05 → 06 (`exact_counterfactual.pipeline_rerunner`) sobre o canônico persistido, para a identidade e para o cenário.
+3. Compara as visões exatas (financeira e N24) dos dois lados.
+
+Regras da reexecução:
+- **Só leitura:** o projeto é visto só para leitura e fixado na versão; uma escrita é erro.
+- **Testemunha de reprodutibilidade:** a identidade tem de reproduzir a versão persistida (senão `REEXECUCAO_DIVERGENTE`), e por isso dá deltas exatamente zero.
+- **Declaração P21 religada:** se a evidência P21 é declarada por input, o benchmark de catálogo e a base regulatória são religados ao `C^cat` do cenário, porque o envelope depende da jornada.
+
+Alavancas avaliáveis:
+- `jornada` (`horas_dia`, `dias_semana`);
+- `inicio` (`deslocamento_dias`).
+
+`frentes`, `equipe` e `tarifa` saem `NOT_EVALUATED` (`ALAVANCA_SEM_TRANSFORMACAO`) até o #263.
+
+A parte pura (`counterfactual_from`) é conferida pelo oráculo `counterfactual_reference.py`, com o vetor `economic_counterfactual_v1.json`. O E2E ouro fixa estes deltas:
+- **single:** +1 h/dia dá −433.126,32; +91 dias dá +512.078,00.
+- **sharing:** zero nas duas alavancas, porque as atividades de 2 semanas não mudam de semana inteira.
+
+O E2E também confere o `C^cat` do cenário pelo oráculo do envelope.
