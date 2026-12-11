@@ -1,7 +1,8 @@
 """Skill 09 — lookup de criticidade por atividade.
 
 #222: o diagnóstico de ponto de equilíbrio por item (margens atribuídas, gaps) lia os
-campos financeiros legados; saiu do relatório até a reconstrução exata (#227).
+campos financeiros legados e saiu do relatório; a versão exata (P23 N24–N26) é a seção de
+viabilidade e a `analise_composicional` (#257–#259).
 """
 
 from concilium.domain.models.canonical import CanonicalModel

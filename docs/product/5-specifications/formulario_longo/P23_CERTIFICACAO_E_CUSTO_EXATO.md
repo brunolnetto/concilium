@@ -201,8 +201,8 @@ Evidência: oráculo `missing_contract_terms` (`not_evaluated_reason_reference.p
 |---|---|---|---|
 | `ponto_equilibrio` | `[]` | ponto de equilíbrio por item | #257 — reconstruído (N24), derivado sob demanda e nunca persistido |
 | `bridge_analysis` | nulo | ponte N1→N4 | #226 |
-| `diagnostico_pe` | nulo | diagnóstico e backtracking de PE | #227 |
-| `backtracking_pe` | nulo | diagnóstico e backtracking de PE | #227 |
+| `diagnostico_pe` | nulo | diagnóstico de PE | #258 — reconstruído (N25), derivado sob demanda e nunca persistido; campo removido do canônico (#260) |
+| `backtracking_pe` | nulo | backtracking de PE | #259 — reconstruído (N26), derivado sob demanda e nunca persistido; campo removido do canônico (#260) |
 | `curva_abc_insumo` | nulo | curva ABC | #230 — reconstruída (N15), derivada sob demanda e nunca persistida |
 | `s_curve` | nulo | curva S de custo e fluxo de caixa | #231 — reconstruídos (N16, N17), derivados sob demanda e nunca persistidos |
 | `cubo_analitico` | nulo | cubo analítico (custos e camadas de preço) | #232 — reconstruído (N18), derivado sob demanda e nunca persistido |

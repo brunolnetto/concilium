@@ -13,7 +13,6 @@ Invariantes:
   - CelulaOcupacaoPool.utilizacao ∈ [0.0, 1.0]
   - custo_total_ativo() + custo_total_idle() == soma de todas as células
   - CuboCombustivelFace.custo_por_tipo() retorna breakdown por tipo
-  - _build_cubo_pool_face retorna CuboPoolFace válido (stub)
 """
 
 from __future__ import annotations
@@ -276,62 +275,3 @@ class TestCuboCombustivelFace:
         face = CuboCombustivelFace(projeto_id="P", gerado_em="2026-01-01")
         assert face.custo_por_tipo() == {}
         assert face.tipos_presentes() == []
-
-
-# ---------------------------------------------------------------------------
-# _build_cubo_pool_face — stub builder (ADR-106 F8)
-# ---------------------------------------------------------------------------
-
-
-class TestBuildCuboPoolFaceStub:
-    def _import_builder(self):
-        import importlib.util
-        import sys
-        from pathlib import Path
-
-        here = Path(__file__).resolve().parent.parent.parent.parent.parent
-        p = (
-            here
-            / "src"
-            / "concilium"
-            / "application"
-            / "skills"
-            / "manifests"
-            / "06-resultado-financeiro"
-            / "_consolidacao"
-            / "_skill_helpers"
-            / "__init__.py"
-        )
-        spec = importlib.util.spec_from_file_location("skill_helpers_a_consolidacao", p)
-        mod = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
-        sys.modules["skill_helpers_a_consolidacao"] = mod
-        spec.loader.exec_module(mod)  # type: ignore[union-attr]
-        return mod._build_cubo_pool_face
-
-    def test_builder_existe(self):
-        fn = self._import_builder()
-        assert callable(fn)
-
-    def test_retorna_cubo_pool_face(self):
-        from concilium.domain.models.analytics.cubo_pool import CuboPoolFace
-
-        fn = self._import_builder()
-        result = fn(equipes_diretas=[], cronograma=[], projeto_id="PROJ-TEST")
-        assert isinstance(result, CuboPoolFace)
-
-    def test_retorna_face_com_projeto_id(self):
-        fn = self._import_builder()
-        result = fn(equipes_diretas=[], cronograma=[], projeto_id="MINHA-OBRA")
-        assert result.projeto_id == "MINHA-OBRA"
-
-    def test_retorna_gerado_em_nao_vazio(self):
-        fn = self._import_builder()
-        result = fn(equipes_diretas=[], cronograma=[])
-        assert result.gerado_em != ""
-
-    def test_stub_retorna_face_vazia(self):
-        """Stub ainda retorna células vazias — aguarda ADR-086 extensão."""
-        fn = self._import_builder()
-        result = fn(equipes_diretas=[], cronograma=[])
-        # Stub retorna face vazia (implementação futura)
-        assert isinstance(result.celulas, tuple)

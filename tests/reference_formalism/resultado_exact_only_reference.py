@@ -32,8 +32,6 @@ RESULTADO_KEYS = frozenset({
 # N12.3: field -> (empty value, rebuild issue).
 LEGACY_ANALYTICS: dict[str, tuple[Any, str]] = {
     "bridge_analysis": (None, "#226"),
-    "diagnostico_pe": (None, "#227"),
-    "backtracking_pe": (None, "#227"),
 }
 
 # N12.3 rows whose rebuild has landed: the persisted legacy field is still dropped on
@@ -44,6 +42,8 @@ REBUILT_ANALYTICS: dict[str, str] = {
     "s_curve": "N16",
     "cubo_analitico": "N18",
     "ponto_equilibrio": "N24",
+    "diagnostico_pe": "N25",
+    "backtracking_pe": "N26",
 }
 
 # N12.4: cube faces.

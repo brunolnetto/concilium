@@ -1163,35 +1163,11 @@ class TestAdapterSaidaAgisBranches:
         """run_relatorio_e_artefatos sem ponto_equilibrio — uma vez por classe."""
         return run_relatorio_e_artefatos(_canonical_com_resultado(), {})
 
-    @pytest.fixture(scope="class")
-    @classmethod
-    def _result_com_pe(cls):
-        """run_relatorio_e_artefatos com ponto_equilibrio — uma vez por classe."""
-        from concilium.domain.models.canonical import PontoEquilibrio as PE
-
-        can = _canonical_com_resultado()
-        pe = PE(
-            item_id="eap-01",
-            custo_fixo_equipe=210_000,
-            custo_venda_cpu=640_000,
-            delta=430_000,
-            delta_pct=0.05,
-            status_validacao="OK",
-        )
-        return run_relatorio_e_artefatos(can.model_copy(update={"ponto_equilibrio": [pe]}), {})
-
     def test_adapter_sem_ponto_equilibrio(self, _result_sem_pe):
         """Cobre path quando pe (PontoEquilibrio) não existe para equipe."""
         assert not _result_sem_pe.has_errors
         equipe_rows = _result_sem_pe.relatorio["EQUIPE"]
         assert "custo_venda_cpu" not in equipe_rows[0]  # #223
-
-    def test_adapter_com_ponto_equilibrio(self, _result_com_pe):
-        """#223: mesmo com PE em memória, a linha EQUIPE não expõe o custo de venda legado."""
-        assert not _result_com_pe.has_errors
-        equipe_rows = _result_com_pe.relatorio["EQUIPE"]
-        assert "custo_venda_cpu" not in equipe_rows[0]
-        assert _result_com_pe.relatorio["analise_composicional"] == []
 
 
 class TestPraticabilidadeBranches:

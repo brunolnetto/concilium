@@ -122,7 +122,7 @@ def get_diagnostico_pe(
     project_id: str,
     service: ConciliumService = Depends(get_concilium_service),
 ) -> dict[str, Any]:
-    """Returns DiagnosticoPE and BacktrackingPE for the active version (ADR-060/061)."""
+    """Exact break-even gap decomposition and backtracking of the active version (P23 N25/N26)."""
     try:
         return service.get_diagnostico_pe(project_id)
     except FileNotFoundError as exc:

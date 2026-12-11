@@ -40,11 +40,15 @@ def test_persisted_legacy_analytics_are_dropped_on_load() -> None:
     }
     assert set(stale) >= LEGACY_FINANCIAL_ANALYTICS
     loaded = CanonicalModel.model_validate(stale)
-    derivados = {"memorial_calculo_bdi", "curva_abc_insumo", "s_curve", "cubo_analitico", "ponto_equilibrio"}
+    derivados = {
+        "memorial_calculo_bdi", "curva_abc_insumo", "s_curve", "cubo_analitico", "ponto_equilibrio",
+        "diagnostico_pe", "backtracking_pe",
+    }
     for campo in LEGACY_FINANCIAL_ANALYTICS - derivados:
         assert getattr(loaded, campo) is None, campo
-    # N14 (#233), N15 (#230), N16 (#231), N18 (#232) e N24 (#257): memorial, curva ABC, curva S,
-    # cubo e ponto de equilíbrio são derivados sob demanda e não são mais campos do canônico.
+    # N14 (#233), N15 (#230), N16 (#231), N18 (#232) e N24–N26 (#257–#260): memorial, curva ABC,
+    # curva S, cubo, ponto de equilíbrio, seu diagnóstico e backtracking são derivados sob demanda
+    # e não são mais campos do canônico.
     assert not derivados & set(loaded.model_dump())
 
 

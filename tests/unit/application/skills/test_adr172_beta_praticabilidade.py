@@ -9,8 +9,9 @@ Cobre `_resolve_beta_praticabilidade` (_preco_cpu.py) e sua integração em
   - aplicado só na Fonte 1 (bottom-up, produtividade); Fonte 2 sempre beta=1.0
   - produtividade_catalogo (ADR-162 D1) permanece intocado — beta é campo separado
 
-Cobre também `EquipeDireta.custo_operacional_agregado` (skill 05) e seu uso em
-`_build_pe_for_equipe` (skill 06 `_consolidacao`) para corrigir um mismatch de escala
+Cobre também `EquipeDireta.custo_operacional_agregado` (skill 05). Seu uso histórico no
+PE legado (`_build_pe_for_equipe`, removido no #260 em favor do PE exato P23 N24) servia
+para corrigir um mismatch de escala
 descoberto ao verificar β_i contra o benchmark AGIS: `custo_venda_total` é agregado (todas
 as frentes), mas `custo_fixo_total` (usado antes para `delta`) é referência de 1 frente —
 comparar os dois diretamente subestimava o lado do custo para itens com >1 frente. A
@@ -42,15 +43,6 @@ def _load_precif():
     return mod
 
 
-def _load_consolidacao():
-    p = _MANIFESTS / "06-resultado-financeiro" / "_consolidacao" / "_skill_helpers" / "__init__.py"
-    spec = importlib.util.spec_from_file_location("_adr172_consolidacao_helpers", p)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules["_adr172_consolidacao_helpers"] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def _load_skill05():
     p = _MANIFESTS / "05-equipes-e-alocacao" / "_skill_helpers" / "__init__.py"
     spec = importlib.util.spec_from_file_location("_adr172_skill05_helpers", p)
@@ -61,7 +53,6 @@ def _load_skill05():
 
 
 MOD = _load_precif()
-CONSOLID = _load_consolidacao()
 SKILL05 = _load_skill05()
 
 
@@ -298,86 +289,3 @@ class TestEquipeDiretaCustoOperacionalAgregadoField:
 
         eq = EquipeDireta(item_id="eap-01", cpu_id="CPU-01", custo_fixo_mensal=1000.0)
         assert eq.custo_operacional_agregado == 0.0
-
-
-class TestBuildPeForEquipeCustoOperacionalAgregado:
-    """ADR-172: `delta` usa `custo_operacional_agregado` (integral semana a semana, robusto a
-    rampa) em vez de `custo_fixo_total` puro ou de uma multiplicação nominal por n_frentes —
-    achado ao verificar β_i contra o benchmark AGIS (custo_venda_total agregado vs
-    custo_fixo_total de 1 frente subestimava o lado do custo para itens com >1 frente)."""
-
-    def _equipe(self, **overrides):
-        base = dict(
-            item_id="eap-01",
-            cpu_id="CPU-01",
-            custo_fixo_mensal=100_000.0,
-            permanencia_meses=5.0,
-            permanencia_efetiva_meses=6.0,
-            custo_total=700_000.0,
-            custo_total_autonomo=600_000.0,
-            num_equipes_base=4,
-            custo_operacional_agregado=0.0,
-        )
-        base.update(overrides)
-        return SimpleNamespace(**base)
-
-    def test_campo_novo_populado_e_usado_diretamente(self):
-        """custo_operacional_agregado=3_000_000 (ex: integral real de 4 frentes) é usado
-        como está — não recalculado, não multiplicado de novo por n_frentes."""
-        eq = self._equipe(custo_operacional_agregado=3_000_000.0)
-        pe = CONSOLID._build_pe_for_equipe(eq, {"eap-01": 3_500_000.0})
-        assert pe is not None
-        assert pe.custo_fixo_equipe == pytest.approx(3_000_000.0)
-        assert pe.delta == pytest.approx(500_000.0)
-
-    def test_campo_novo_ausente_cai_para_custo_operacional_real_x_n_frentes(self):
-        """Sem custo_operacional_agregado (0.0, fixture legada): fallback nominal
-        custo_operacional_real(700_000) × num_equipes_base(4) = 2_800_000."""
-        eq = self._equipe(custo_operacional_agregado=0.0, num_equipes_base=4, custo_total=700_000.0)
-        pe = CONSOLID._build_pe_for_equipe(eq, {"eap-01": 3_000_000.0})
-        assert pe is not None
-        assert pe.custo_fixo_equipe == pytest.approx(2_800_000.0)
-        assert pe.delta == pytest.approx(200_000.0)
-
-    def test_ambos_ausentes_cai_para_custo_fixo_total_sem_dividir_por_zero(self):
-        """custo_operacional_agregado=0 e custo_total=0 (equipe sem custo real resolvido):
-        último fallback é custo_fixo_total (100_000×6=600_000) — nunca ZeroDivisionError
-        em delta_pct."""
-        eq = self._equipe(custo_operacional_agregado=0.0, custo_total=0.0)
-        pe = CONSOLID._build_pe_for_equipe(eq, {"eap-01": 500_000.0})
-        assert pe is not None
-        assert pe.custo_fixo_equipe == pytest.approx(600_000.0)
-        assert pe.delta == pytest.approx(-100_000.0)
-        assert pe.delta_pct == pytest.approx(-100_000.0 / 600_000.0, abs=1e-5)
-
-    def test_delta_reconcilia_com_custo_fixo_equipe_reportado(self):
-        """Invariante: delta == custo_venda_cpu - custo_fixo_equipe, sempre, para o campo
-        efetivamente reportado (não um valor interno diferente do exposto)."""
-        eq = self._equipe(custo_operacional_agregado=1_234_567.0)
-        pe = CONSOLID._build_pe_for_equipe(eq, {"eap-01": 2_000_000.0})
-        assert pe is not None
-        assert pe.delta == pytest.approx(pe.custo_venda_cpu - pe.custo_fixo_equipe, abs=0.02)
-
-    def test_frentes_equivalentes_nao_afetado_pela_correcao(self):
-        """frentes_equivalentes continua na base de 1 frente (custo_operacional_real /
-        custo_fixo_total) — propósito diferente (produtividade real vs referência),
-        não deve mudar com a correção de escala do delta."""
-        eq = self._equipe(custo_operacional_agregado=3_000_000.0, custo_total=700_000.0)
-        pe = CONSOLID._build_pe_for_equipe(eq, {"eap-01": 3_500_000.0})
-        assert pe is not None
-        assert pe.frentes_equivalentes == pytest.approx(700_000.0 / 600_000.0, abs=0.01)
-
-    def test_coberta_por_pool_usa_custo_total_direto_nao_agregado_autonomo(self):
-        """Issue #139 parte 2: com contrato_tipo_id preenchido, custo_total já é o custo
-        real agregado ajustado pelo contrato (issue #139 parte 1) — delta deve usar esse
-        valor diretamente, não custo_operacional_agregado (autônomo, pode divergir por
-        economia de escala compartilhada ou ociosidade imputada)."""
-        eq = self._equipe(
-            custo_total=6_000_000.0,  # já agregado, pós-pool
-            custo_operacional_agregado=9_000_000.0,  # autônomo, deliberadamente diferente
-            contrato_tipo_id="ESC",
-        )
-        pe = CONSOLID._build_pe_for_equipe(eq, {"eap-01": 6_500_000.0})
-        assert pe is not None
-        assert pe.custo_fixo_equipe == pytest.approx(6_000_000.0)
-        assert pe.delta == pytest.approx(500_000.0)

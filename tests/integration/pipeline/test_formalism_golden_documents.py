@@ -128,8 +128,11 @@ def test_canonical_resultado_is_exact_only_and_legacy_analytics_are_not_evaluate
     dumped = resultado.model_dump()
     for legado in ("venda", "custo", "margem_pct", "status_margem", "balanco_ponto_equilibrio"):
         assert legado not in dumped
-    # N14-N18, N24: derived on demand
-    derived = {"memorial_calculo_bdi", "curva_abc_insumo", "s_curve", "cubo_analitico", "ponto_equilibrio"}
+    # N14-N18, N24-N26: derived on demand
+    derived = {
+        "memorial_calculo_bdi", "curva_abc_insumo", "s_curve", "cubo_analitico", "ponto_equilibrio",
+        "diagnostico_pe", "backtracking_pe",
+    }
     for campo in LEGACY_FINANCIAL_ANALYTICS - derived:
         assert getattr(canonical, campo) is None, campo
     assert not derived & set(canonical.model_dump())
