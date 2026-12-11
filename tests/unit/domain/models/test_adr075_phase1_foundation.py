@@ -1,6 +1,6 @@
 """ADR-075 Phase 1 — Foundation: TDD test suite.
 
-Tests for RampProfile, ActivityPlan, PerpetuationSolution.
+Tests for RampProfile (ActivityPlan and PerpetuationSolution left with the matching oracle, #314 P23 N55).
 Written before implementation (red phase).
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from concilium.domain.models.analytics.optimization import ActivityPlan, PerpetuationSolution, RampProfile
+from concilium.domain.models.analytics.optimization import RampProfile
 
 # ── RampProfile.build() ───────────────────────────────────────────────────────
 
@@ -143,47 +143,8 @@ class TestRampProfileValidation:
             rp.K_max = 99  # type: ignore[misc]
 
 
-# ── ActivityPlan ──────────────────────────────────────────────────────────────
 
 
-class TestActivityPlan:
-    def test_creation(self):
-        ap = ActivityPlan(activity_id="A", window=(5, 10), n_i=5)
-        assert ap.activity_id == "A"
-        assert ap.window == (5, 10)
-        assert ap.n_i == 5
-
-    def test_duration_matches_window(self):
-        ap = ActivityPlan(activity_id="B", window=(0, 8), n_i=8)
-        assert ap.window[1] - ap.window[0] == ap.n_i
-
-
-# ── PerpetuationSolution ──────────────────────────────────────────────────────
-
-
-class TestPerpetuationSolution:
-    def test_creation(self):
-        ps = PerpetuationSolution(
-            edges=[("A", "B", "E", 2)],
-            mob_cost_actual=500.0,
-            mob_events_by_resource={"E": 1},
-            concurrent_pairs_lost=[("A", "C", "E")],
-        )
-        assert len(ps.edges) == 1
-        assert ps.mob_cost_actual == 500.0
-        assert ps.mob_events_by_resource["E"] == 1
-        assert len(ps.concurrent_pairs_lost) == 1
-
-    def test_empty_perpetuation(self):
-        """Zero perpetuation: all mob costs are baseline, no edges."""
-        ps = PerpetuationSolution(
-            edges=[],
-            mob_cost_actual=1000.0,
-            mob_events_by_resource={"E": 5},
-            concurrent_pairs_lost=[],
-        )
-        assert ps.edges == []
-        assert ps.mob_cost_actual == 1000.0
 
 
 def test_ramp_profile_model_validator_lines():

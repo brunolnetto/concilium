@@ -270,10 +270,8 @@ class TestExploreLnsPaths:
         sched = MagicMock(feasible=True, makespan=10)
         sched.metrics.quality_score.return_value = 0.8
         lns_mock = MagicMock(schedule=MagicMock(return_value=sched))
-        oracle_mock = MagicMock()
         with (
             patch("concilium.application.scheduling.lns_scheduler.LnsScheduler", return_value=lns_mock),
-            patch("concilium.domain.services.planning.matching_oracle.MatchingOracle", return_value=oracle_mock),
         ):
             results = explore_schedules([], dag, pool, deadline_weeks=10, strategy=self._make_strategy("LNS"))
         assert len(results) == 1
@@ -285,10 +283,8 @@ class TestExploreLnsPaths:
         dag, pool = self._make_dag_pool()
         sched = MagicMock(feasible=False)
         lns_mock = MagicMock(schedule=MagicMock(return_value=sched))
-        oracle_mock = MagicMock()
         with (
             patch("concilium.application.scheduling.lns_scheduler.LnsScheduler", return_value=lns_mock),
-            patch("concilium.domain.services.planning.matching_oracle.MatchingOracle", return_value=oracle_mock),
             pytest.raises(ScheduleError),
         ):
             explore_schedules([], dag, pool, deadline_weeks=10, strategy=self._make_strategy("LNS"))
@@ -299,7 +295,6 @@ class TestExploreLnsPaths:
         dag, pool = self._make_dag_pool()
         with (
             patch("concilium.application.scheduling.lns_scheduler.LnsScheduler", side_effect=RuntimeError("lns fail")),
-            patch("concilium.domain.services.planning.matching_oracle.MatchingOracle", return_value=MagicMock()),
             pytest.raises(ScheduleError),
         ):
             explore_schedules([], dag, pool, deadline_weeks=10, strategy=self._make_strategy("LNS"))
@@ -312,7 +307,6 @@ class TestExploreLnsPaths:
         lns_mock = MagicMock(schedule=MagicMock(return_value=sched))
         with (
             patch("concilium.application.scheduling.lns_scheduler.LnsScheduler", return_value=lns_mock),
-            patch("concilium.domain.services.planning.matching_oracle.MatchingOracle", return_value=MagicMock()),
         ):
             results = compare_all_algorithms([], dag, pool, deadline_weeks=10, algorithms=["LNS"])
         assert len(results) == 1
@@ -348,7 +342,6 @@ class TestExploreLnsPaths:
         lns_mock = MagicMock(schedule=MagicMock(side_effect=RuntimeError("lns crashed")))
         with (
             patch("concilium.application.scheduling.lns_scheduler.LnsScheduler", return_value=lns_mock),
-            patch("concilium.domain.services.planning.matching_oracle.MatchingOracle", return_value=MagicMock()),
         ):
             results = compare_all_algorithms([], dag, pool, deadline_weeks=10, algorithms=["LNS"])
         assert len(results) == 1

@@ -1,0 +1,348 @@
+{
+  "protocol": "formalism-lns-schedule/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "497a5020ab68be63678f48eceb9ae78ae95a945f",
+    "clauses": [
+      "N55",
+      "N55.1",
+      "N55.2",
+      "N55.3"
+    ],
+    "scope": "LNS as one λ0-prioritised SSGS pass; no matching oracle, no R$ mobilisation cost",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "chain",
+      "hand_check": "A(4)->B(4)->C(4), 2 of 10 E each: starts 0,4,8; makespan 12.",
+      "case": {
+        "kind": "lns_schedule",
+        "activities": [
+          {
+            "id": "A",
+            "duration": 4,
+            "demand": {
+              "E": 2
+            }
+          },
+          {
+            "id": "B",
+            "duration": 4,
+            "demand": {
+              "E": 2
+            }
+          },
+          {
+            "id": "C",
+            "duration": 4,
+            "demand": {
+              "E": 2
+            }
+          }
+        ],
+        "precedence": [
+          {
+            "from": "A",
+            "to": "B"
+          },
+          {
+            "from": "B",
+            "to": "C"
+          }
+        ],
+        "capacity": {
+          "E": 10
+        }
+      },
+      "expected": {
+        "feasible": true,
+        "makespan": 12,
+        "starts": {
+          "A": 0,
+          "B": 4,
+          "C": 8
+        }
+      }
+    },
+    {
+      "case_id": "competition",
+      "hand_check": "A(2) and B(2) each need all 10 E: A first by declaration, B waits to week 2; makespan 4.",
+      "case": {
+        "kind": "lns_schedule",
+        "activities": [
+          {
+            "id": "A",
+            "duration": 2,
+            "demand": {
+              "E": 10
+            }
+          },
+          {
+            "id": "B",
+            "duration": 2,
+            "demand": {
+              "E": 10
+            }
+          }
+        ],
+        "capacity": {
+          "E": 10
+        }
+      },
+      "expected": {
+        "feasible": true,
+        "makespan": 4,
+        "starts": {
+          "A": 0,
+          "B": 2
+        }
+      }
+    },
+    {
+      "case_id": "lambda_reorders",
+      "hand_check": "same pair, λ0[(X,A,E)]=5 penalises A: B goes first at 0, A at 2.",
+      "case": {
+        "kind": "lns_schedule",
+        "activities": [
+          {
+            "id": "A",
+            "duration": 2,
+            "demand": {
+              "E": 10
+            }
+          },
+          {
+            "id": "B",
+            "duration": 2,
+            "demand": {
+              "E": 10
+            }
+          }
+        ],
+        "capacity": {
+          "E": 10
+        },
+        "lambdas": [
+          [
+            [
+              "X",
+              "A",
+              "E"
+            ],
+            "5"
+          ]
+        ]
+      },
+      "expected": {
+        "feasible": true,
+        "makespan": 4,
+        "starts": {
+          "B": 0,
+          "A": 2
+        }
+      }
+    },
+    {
+      "case_id": "lambda_on_predecessor",
+      "hand_check": "A->B (A 3 weeks), λ0 on A: B is placed first at ES=3, then A at 0; makespan 5.",
+      "case": {
+        "kind": "lns_schedule",
+        "activities": [
+          {
+            "id": "A",
+            "duration": 3,
+            "demand": {
+              "E": 1
+            }
+          },
+          {
+            "id": "B",
+            "duration": 2,
+            "demand": {
+              "E": 1
+            }
+          }
+        ],
+        "precedence": [
+          {
+            "from": "A",
+            "to": "B"
+          }
+        ],
+        "capacity": {
+          "E": 5
+        },
+        "lambdas": [
+          [
+            [
+              "Z",
+              "A",
+              "E"
+            ],
+            "1"
+          ]
+        ]
+      },
+      "expected": {
+        "feasible": true,
+        "makespan": 5,
+        "starts": {
+          "B": 3,
+          "A": 0
+        }
+      }
+    },
+    {
+      "case_id": "threshold_half",
+      "hand_check": "A(4)->B(2) with θ=0.5: B may start at ceil(0.5·4)=2; makespan 4.",
+      "case": {
+        "kind": "lns_schedule",
+        "activities": [
+          {
+            "id": "A",
+            "duration": 4,
+            "demand": {
+              "E": 1
+            }
+          },
+          {
+            "id": "B",
+            "duration": 2,
+            "demand": {
+              "E": 1
+            }
+          }
+        ],
+        "precedence": [
+          {
+            "from": "A",
+            "to": "B",
+            "threshold": "0.5"
+          }
+        ],
+        "capacity": {
+          "E": 5
+        }
+      },
+      "expected": {
+        "feasible": true,
+        "makespan": 4,
+        "starts": {
+          "A": 0,
+          "B": 2
+        }
+      }
+    },
+    {
+      "case_id": "ramp_lets_overlap",
+      "hand_check": "A(3) ramps 0.5/1/0.4 of 10 E (5,10,4); B(1) needs 6: weeks 0-1 do not fit, week 2 does (4+6=10); B starts at 2.",
+      "case": {
+        "kind": "lns_schedule",
+        "activities": [
+          {
+            "id": "A",
+            "duration": 3,
+            "demand": {
+              "E": 10
+            },
+            "ramp": [
+              0.5,
+              1.0,
+              0.4
+            ]
+          },
+          {
+            "id": "B",
+            "duration": 1,
+            "demand": {
+              "E": 6
+            }
+          }
+        ],
+        "capacity": {
+          "E": 10
+        }
+      },
+      "expected": {
+        "feasible": true,
+        "makespan": 3,
+        "starts": {
+          "A": 0,
+          "B": 2
+        }
+      }
+    },
+    {
+      "case_id": "missing_capacity_infeasible",
+      "hand_check": "an activity demanding a resource with no capacity never fits: infeasible, empty.",
+      "case": {
+        "kind": "lns_schedule",
+        "activities": [
+          {
+            "id": "A",
+            "duration": 2,
+            "demand": {
+              "F": 1
+            }
+          }
+        ],
+        "capacity": {
+          "E": 5
+        }
+      },
+      "expected": {
+        "feasible": false,
+        "makespan": 0,
+        "starts": {}
+      }
+    },
+    {
+      "case_id": "tight_deadline_infeasible",
+      "hand_check": "duration 100 with multiplier 0.001: D=floor(0.1)+1=1 < 100, infeasible.",
+      "case": {
+        "kind": "lns_schedule",
+        "activities": [
+          {
+            "id": "X",
+            "duration": 100,
+            "demand": {
+              "E": 1
+            }
+          }
+        ],
+        "capacity": {
+          "E": 1
+        },
+        "deadline_multiplier": "0.001"
+      },
+      "expected": {
+        "feasible": false,
+        "makespan": 0,
+        "starts": {}
+      }
+    },
+    {
+      "case_id": "empty",
+      "hand_check": "no activity: infeasible, makespan 0.",
+      "case": {
+        "kind": "lns_schedule",
+        "activities": [],
+        "capacity": {}
+      },
+      "expected": {
+        "feasible": false,
+        "makespan": 0,
+        "starts": {}
+      }
+    },
+    {
+      "case_id": "no_matching_oracle",
+      "hand_check": "a perpetuation-matching case does not exist under N55.",
+      "case": {
+        "kind": "matching_oracle"
+      },
+      "expected_error": "unknown case kind 'matching_oracle'"
+    }
+  ]
+}

@@ -14,11 +14,8 @@ Implements CpSatScheduler using OR-Tools CP-SAT:
     SS: start(j) >= start(i) + lag
     FF: finish(j) >= finish(i) + lag
 
-  Solution callback (MatchingOracleCallback):
-    Called each time CP-SAT finds a better feasible solution.
-    Invokes the MatchingOracle on the current schedule, records
-    C_mob estimate alongside C_op (makespan proxy).
-    Best composite schedule is retained and returned.
+  #314 (P23 N55): there is no perpetuation-matching callback and no float R$
+  mobilisation cost; the objective is the makespan only.
 """
 
 from __future__ import annotations

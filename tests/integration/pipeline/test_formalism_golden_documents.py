@@ -905,3 +905,43 @@ def test_fuel_consumption_is_declared_and_no_p_canonico(golden: dict[str, Any]) 
     if any(e.get("consumo_litros_hora") is None for e in equipamentos):
         assert "VAL-EQUIP-COMB-03" in codes
 
+
+
+def test_lns_on_golden_activities_matches_the_oracle(golden: dict[str, Any]) -> None:
+    """#314 (P23 N55): the LNS over the golden schedule's activities is the λ0-prioritised SSGS pass
+    of the oracle, and nothing persisted carries a mobilisation cost."""
+    from concilium.application.scheduling.lns_scheduler import LnsScheduler
+    from concilium.application.scheduling.models import Activity, ActivityDAG, ResourcePool
+    from tests.reference_formalism.lns_schedule_reference import evaluate
+
+    raw = _one(golden["root"], "canonical.json").read_text(encoding="utf-8")
+    assert "mob_cost" not in raw and "C_mob" not in raw
+    persisted = json.loads(raw)
+    sched = persisted["cronograma"]["scheduled_activities"]
+    assert len(sched) >= 2, "golden schedule too small: check would be vacuous"
+    eap_of = {a["atividade_id"]: a["eap_item_id"] for a in persisted["atividades"]}
+    edges = [
+        (eap_of[e["de"]], eap_of[e["para"]], str(e["completion_threshold_pct"]))
+        for e in persisted["activity_dag"]["arestas"]
+    ]
+    assert edges, "golden DAG has no edge: check would be vacuous"
+    demand = {s["activity_id"]: {r: int(q) for r, q in s["assigned_resources"].items()} for s in sched}
+    capacity = {r: max(d.get(r, 0) for d in demand.values()) for r in {r for d in demand.values() for r in d}}
+    first = sched[0]["activity_id"]
+    case = {
+        "kind": "lns_schedule",
+        "activities": [{"id": s["activity_id"], "duration": s["duration_weeks"], "demand": demand[s["activity_id"]]}
+                       for s in sched],
+        "precedence": [{"from": a, "to": b, "threshold": t} for a, b, t in edges],
+        "lambdas": [[["X", first, "R"], "1"]],
+        "capacity": capacity,
+    }
+    acts = [Activity(activity_id=a["id"], description="", duration_weeks=a["duration"],
+                     required_resources=a["demand"]) for a in case["activities"]]
+    dag = ActivityDAG(activities=acts, precedence=[(a, b) for a, b, _ in edges],
+                      thresholds={(a, b): float(t) for a, b, t in edges})
+    out = LnsScheduler(initial_lambdas={("X", first, "R"): 1.0}).schedule(dag, ResourcePool(resources=capacity))
+    expected = evaluate(case)
+    assert expected["feasible"] and out.feasible
+    assert out.makespan == expected["makespan"]
+    assert {s.activity_id: s.start_week for s in out.scheduled_activities} == expected["starts"]
