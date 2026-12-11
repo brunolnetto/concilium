@@ -1,0 +1,563 @@
+{
+  "protocol": "formalism-break-even-backtracking/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "2124424c830233bfe6ff4bb236bbb0d231c0fb3a",
+    "clauses": [
+      "N26"
+    ],
+    "scope": "exact break-even backtracking: rho* (catalog calibration) and W* (front-weeks) closing the deficit gap, exact roundtrip",
+    "rounding": "Fraction exact"
+  },
+  "vectors": [
+    {
+      "case_id": "hand_checked_deficit",
+      "hand_check": "C = 840 + 30 + 100 = 970; C^cat = 550 + 90 = 640; gap 330. rho* = Q gamma/(C - V^cat) = 110*10/880 = 5/4 (fator 5/8 of rho=2). W = 2 front-weeks, S^K = 840 -> t = 420; W* = (640 - 30 - 100)/420 = 17/14. Roundtrips: 110*10/(5/4) + 90 = 970; 30 + 420*17/14 + 100 = 640.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "30",
+              "consumiveis": {
+                "MAT": "100"
+              },
+              "total": "970"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "90",
+            "total": "640",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1
+              },
+              {
+                "semana": "2026-W02",
+                "m": 1
+              }
+            ]
+          }
+        ],
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "itens": [
+          {
+            "item": "I1",
+            "gap": "330",
+            "rho": "2",
+            "rho_estrela": "5/4",
+            "fator_rho": "5/8",
+            "frente_semanas": "2",
+            "frente_semanas_estrela": "17/14",
+            "tarifa_efetiva": "420",
+            "viavel": true
+          }
+        ],
+        "sem_deficit": []
+      }
+    },
+    {
+      "case_id": "no_deficit_listed",
+      "hand_check": "I2: C = 500 < C^cat = 640: not in deficit, listed in sem_deficit; I1 as the first case.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "30",
+              "consumiveis": {
+                "MAT": "100"
+              },
+              "total": "970"
+            },
+            {
+              "atividade": "I2",
+              "contratual_ativo": "500",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "500"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "90",
+            "total": "640",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          },
+          {
+            "item": "I2",
+            "contratual": "550",
+            "consumivel": "90",
+            "total": "640",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1
+              },
+              {
+                "semana": "2026-W02",
+                "m": 1
+              }
+            ]
+          },
+          {
+            "atividade": "I2",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1
+              }
+            ]
+          }
+        ],
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          },
+          {
+            "item": "I2",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "itens": [
+          {
+            "item": "I1",
+            "gap": "330",
+            "rho": "2",
+            "rho_estrela": "5/4",
+            "fator_rho": "5/8",
+            "frente_semanas": "2",
+            "frente_semanas_estrela": "17/14",
+            "tarifa_efetiva": "420",
+            "viavel": true
+          }
+        ],
+        "sem_deficit": [
+          "I2"
+        ]
+      }
+    },
+    {
+      "case_id": "infeasible_front_weeks",
+      "hand_check": "Allocation 700 alone exceeds C^cat = 640: W* = (640 - 700 - 0)/t < 0 -> viavel false, W* null. C = 400 + 700 = 1100, rho* = 110*10/(1100 - 90) = 1100/1010 = 110/101.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "400",
+              "standby_mobilizacao": "700",
+              "consumiveis": {},
+              "total": "1100"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "90",
+            "total": "640",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1
+              }
+            ]
+          }
+        ],
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "itens": [
+          {
+            "item": "I1",
+            "gap": "460",
+            "rho": "2",
+            "rho_estrela": "110/101",
+            "fator_rho": "55/101",
+            "frente_semanas": "1",
+            "frente_semanas_estrela": null,
+            "tarifa_efetiva": "400",
+            "viavel": false
+          }
+        ],
+        "sem_deficit": []
+      }
+    },
+    {
+      "case_id": "activities_aggregate",
+      "hand_check": "a1 (ativo 300, weeks m=2,1) and a2 (ativo 300, m=1) of I1: W = 4, S^K = 600, t = 150. C = 600, C^cat = 400 (K 400, V 0), gap 200. rho* = 50*4/600 = 1/3 (gamma 4, rho 1/2, Q 50 -> K^cat 400); W* = 400/150 = 8/3.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "a1",
+              "contratual_ativo": "300",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "300"
+            },
+            {
+              "atividade": "a2",
+              "contratual_ativo": "300",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "300"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "400",
+            "consumivel": "0",
+            "total": "400",
+            "taxa_contratual_horaria": "4",
+            "produtividade_horaria": "0.5",
+            "horas_semana": "40"
+          }
+        ],
+        "cronograma": [
+          {
+            "atividade": "a1",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 2
+              },
+              {
+                "semana": "2026-W02",
+                "m": 1
+              }
+            ]
+          },
+          {
+            "atividade": "a2",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1
+              }
+            ]
+          }
+        ],
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "50"
+          }
+        ],
+        "atividades": [
+          {
+            "atividade": "a1",
+            "eap_item_id": "I1"
+          },
+          {
+            "atividade": "a2",
+            "eap_item_id": "I1"
+          }
+        ]
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "itens": [
+          {
+            "item": "I1",
+            "gap": "200",
+            "rho": "1/2",
+            "rho_estrela": "1/3",
+            "fator_rho": "2/3",
+            "frente_semanas": "4",
+            "frente_semanas_estrela": "8/3",
+            "tarifa_efetiva": "150",
+            "viavel": true
+          }
+        ],
+        "sem_deficit": []
+      }
+    },
+    {
+      "case_id": "rates_missing",
+      "hand_check": "Deficit item without persisted gamma/rho: TAXAS_AUSENTES.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "840"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "90",
+            "total": "640"
+          }
+        ],
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1
+              }
+            ]
+          }
+        ],
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "TAXAS_AUSENTES",
+            "message": "O envelope de catálogo do item deficitário não persiste γ^K e ρ (N22.1).",
+            "detail": "I1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "activity_not_scheduled",
+      "hand_check": "Deficit item whose activity is not in the cronograma: FRENTES_AUSENTES.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "840"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "90",
+            "total": "640",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "cronograma": [],
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "FRENTES_AUSENTES",
+            "message": "O item deficitário não tem frente-semanas ou custo contratual ativo no cronograma (N26.1).",
+            "detail": "I1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "zero_front_weeks",
+      "hand_check": "Scheduled with m = 0 in every week: FRENTES_AUSENTES.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "840"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "90",
+            "total": "640",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 0
+              },
+              {
+                "semana": "2026-W02",
+                "m": 0
+              }
+            ]
+          }
+        ],
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "FRENTES_AUSENTES",
+            "message": "O item deficitário não tem frente-semanas ou custo contratual ativo no cronograma (N26.1).",
+            "detail": "I1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "cost_view_not_evaluated",
+      "hand_check": "N20 NOT_EVALUATED: its reasons.",
+      "case": {
+        "custo": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "PRECO_AUSENTE",
+              "message": "sem preço",
+              "detail": null
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "90",
+            "total": "640",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1
+              },
+              {
+                "semana": "2026-W02",
+                "m": 1
+              }
+            ]
+          }
+        ],
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PRECO_AUSENTE",
+            "message": "sem preço",
+            "detail": null
+          }
+        ]
+      }
+    }
+  ]
+}

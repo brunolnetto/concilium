@@ -135,4 +135,9 @@ def build_exact_break_even(canonical: Any) -> dict[str, Any]:
         )
 
         pe["decomposicao"] = build_exact_break_even_decomposition(canonical, pe, custo)  # N25 (#258)
+        from concilium.application.scheduling.exact_break_even_backtracking import (
+            build_exact_break_even_backtracking,
+        )
+
+        pe["backtracking"] = build_exact_break_even_backtracking(canonical, pe, custo)  # N26 (#259)
     return pe

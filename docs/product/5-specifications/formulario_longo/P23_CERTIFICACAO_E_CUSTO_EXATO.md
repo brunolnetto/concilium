@@ -441,3 +441,15 @@ Como a testemunha por frente só existe sem grafo de fluxo, `F` é linear sempre
 **N25.4 — diagnóstico.** `dominante` é a coluna de maior valor positivo do total (empate pela ordem fixa alocação, tarifa, jornada, calendário, clima, fechamento, consumíveis); nula se nenhuma é positiva. O texto do diagnóstico nomeia só colunas de N25.3 (N23.5).
 
 Evidência: oráculo `break_even_decomposition_reference.py` e vetor `economic_break_even_decomposition_v1.json`; paridade com `build_exact_break_even_decomposition` e E2E ouro.
+
+## N26 — backtracking exato do ponto de equilíbrio (#259)
+
+Decisão do owner (#259): o backtracking inverte o gap de N24 (custo exato × catálogo; o preço de venda não entra) dos itens deficitários, com duas inversas fechadas, cada uma ajustando um único parâmetro até `gap_i = 0`, com roundtrip exato (o gap recalculado com o parâmetro invertido é 0, sem tolerância). As inversas do legado sobre o preço (L do BDI, `n_max`, timing) não existem.
+
+**N26.1 — escopo e estado.** Derivado sob demanda da visão N24 quando ela está `AVALIADO` (senão, os motivos dela) e anexado como `backtracking`. Itens com `gap_i > 0`, na ordem do envelope; os demais são listados em `sem_deficit`. O backtracking é `AVALIADO` somente se, para todo item deficitário, o envelope traz `γ_i^K` e `ρ_i` positivos (N22.1; senão `TAXAS_AUSENTES`) e as atividades do item estão no cronograma com `W_i = Σ m_j > 0` frente-semanas e custo contratual ativo `S^K_i > 0` (N20; senão `FRENTES_AUSENTES`); qualquer falha deixa o backtracking inteiro `NOT_EVALUATED` com os motivos (o detalhe nomeia o item), sem número.
+
+**N26.2 — ρ\* (calibração do catálogo).** A produtividade que o catálogo precisaria declarar para pagar o custo real: `ρ*_i = Q_i γ_i^K / (C_i − C_i^{cat,V})` (o denominador é positivo porque `gap_i > 0` e `C_i^{cat,K} > 0`). Roundtrip: `C_i − (Q_i γ_i^K / ρ*_i + C_i^{cat,V}) = 0`. Publica-se `rho`, `rho_estrela` e `fator_rho = ρ*_i / ρ_i` (< 1: o catálogo superestima a produtividade).
+
+**N26.3 — W\* (frente-semanas).** Com a tarifa efetiva do item `t_i = S^K_i / W_i`, o máximo de frente-semanas ativas com que o item caberia no catálogo: `W*_i = (C^cat_i − alocacao_i − C^V_i) / t_i`, com `alocacao_i` e `C^V_i` de N20. Roundtrip: `alocacao_i + t_i W*_i + C^V_i − C^cat_i = 0`. Se `W*_i < 0`, alocação e consumíveis sozinhos já excedem o catálogo: `viavel = false` e `frente_semanas_estrela` é nulo; senão `viavel = true`. `W*` é um limite contínuo (as frente-semanas reais são inteiras). Publica-se `frente_semanas` (`W_i`), `frente_semanas_estrela`, `tarifa_efetiva` e `viavel`.
+
+Evidência: oráculo `break_even_backtracking_reference.py` e vetor `economic_break_even_backtracking_v1.json`; paridade com `backtracking_from` e E2E ouro.

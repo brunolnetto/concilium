@@ -514,9 +514,42 @@ def render_equilibrio(wb, canonical) -> None:
                 cell.alignment = _align("center")
         row += 1
     row = _render_decomposicao(ws, row + 1, pe["decomposicao"], fills)
+    row = _render_backtracking(ws, row + 1, pe.get("backtracking") or {})
     ws.cell(row=row + 1, column=1, value="Valores aproximados para exibição dos racionais exatos.").font = _font(
         italic=True, size=9
     )
+
+
+def _render_backtracking(ws, row: int, backtracking: dict) -> int:
+    """Backtracking exato dos itens deficitários (P23 N26, #259); devolve a próxima linha livre."""
+    from fractions import Fraction
+
+    from concilium.application.scheduling.exact_break_even_backtracking import CABECALHO
+
+    ws.cell(row=row, column=1, value="BACKTRACKING (P23 N26) — ITENS DEFICITÁRIOS").font = _font(bold=True)
+    row += 1
+    if backtracking.get("status") != "AVALIADO":
+        for motivo in backtracking.get("motivos") or [{"message": "Motivo não registrado."}]:
+            detalhe = f" ({motivo['detail']})" if motivo.get("detail") else ""
+            ws.cell(row=row, column=1, value=f"Não avaliado: {motivo.get('message') or motivo.get('code')}{detalhe}")
+            row += 1
+        return row
+    _header_row(ws, row, [*CABECALHO, "ρ* exato", "W* exato"])
+    row += 1
+    for item in backtracking.get("itens") or []:
+        valores = [
+            item["item"], *(
+                float(Fraction(item[k])) if item[k] is not None else "inviável"
+                for k in ("rho", "rho_estrela", "fator_rho", "frente_semanas", "frente_semanas_estrela")
+            ), item["rho_estrela"], item["frente_semanas_estrela"] or "inviável",
+        ]
+        for j, v in enumerate(valores, 1):
+            cell = ws.cell(row=row, column=j, value=v)
+            cell.border = _border()
+            if 1 < j <= 6 and isinstance(v, float):
+                cell.number_format = "0.0000"
+        row += 1
+    return row
 
 
 def _render_decomposicao(ws, row: int, decomposicao: dict, fills: list) -> int:

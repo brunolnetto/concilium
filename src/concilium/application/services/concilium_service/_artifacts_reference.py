@@ -25,20 +25,27 @@ class _ArtifactsReferenceMixin(_Base):
         return self._dependencies.project_service.get_benchmark_reference(project_id)
 
     def get_diagnostico_pe(self, project_id: str) -> dict:
-        """ADR-060/061: diagnóstico e backtracking de PE — NOT_EVALUATED (#223).
+        """Diagnóstico e backtracking exatos do ponto de equilíbrio (P23 N25/N26, #258/#259).
 
-        Os dois relatórios eram calculados sobre o ponto de equilíbrio legado; não há
-        números até a reconstrução exata (#227). As chaves seguem presentes e nulas.
+        ``diagnostico_pe`` é a decomposição exata do gap por causa e ``backtracking_pe`` as
+        inversas exatas (ρ*, W*), derivadas sob demanda do canônico atual; fora do estado
+        ``AVALIADO`` ficam os blocos com os motivos, nunca um número legado.
         """
-        from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
+        from concilium.application.scheduling.exact_break_even import build_exact_break_even
 
-        bloco = analise_nao_avaliada("diagnostico_pe")
+        canonical, version = self._load_canonical_for_version(project_id)
+        if canonical is None:
+            motivo = {"code": "SEM_CANONICO", "message": "O projeto não tem canônico executado.", "detail": None}
+            return {"version": version, "status": "NOT_EVALUATED", "motivos": [motivo],
+                    "diagnostico_pe": None, "backtracking_pe": None}
+        pe = build_exact_break_even(canonical)
         return {
-            "diagnostico_pe": None,
-            "backtracking_pe": None,
-            "status": bloco["status"],
-            "motivo": bloco["motivo"],
-            "rebuild_issue": bloco["rebuild_issue"],
+            "version": version,
+            "status": pe["status"],
+            "motivos": pe.get("motivos", []),
+            "totais": pe.get("totais"),
+            "diagnostico_pe": pe.get("decomposicao"),
+            "backtracking_pe": pe.get("backtracking"),
         }
 
     def get_calendario_operacional(self, project_id: str, version: str | None = None) -> dict[str, Any]:

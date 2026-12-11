@@ -427,8 +427,9 @@ def test_break_even_per_item_is_exact(golden: dict[str, Any]) -> None:
         "eap": [{"item": e.item_id, "Q": str(e.quantitativo)} for e in canonical.eap],
         "atividades": [{"atividade": a.atividade_id, "eap_item_id": a.eap_item_id} for a in canonical.atividades],
     })
-    # A decomposição (N25, #258) é anexada pelo construtor; o oráculo N24 a deixa pendente.
-    assert {**pe, "decomposicao": expected["decomposicao"]} == expected
+    # A decomposição (N25, #258) e o backtracking (N26, #259) são anexados pelo construtor.
+    sem_anexos = {k: v for k, v in pe.items() if k != "backtracking"}
+    assert {**sem_anexos, "decomposicao": expected["decomposicao"]} == expected
 
 
 def test_break_even_documents_print_the_exact_view(golden: dict[str, Any]) -> None:
@@ -554,3 +555,50 @@ def test_break_even_gap_decomposition_is_exact(golden: dict[str, Any]) -> None:
     total = next(r for r in linhas[inicio:] if r[0] == "TOTAL")
     # colunas de exibição (o xlsx guarda o float com menos dígitos): aproximação dos racionais
     assert total[1 : len(ORDEM) + 1] == pytest.approx([float(Fraction(decomposicao["totais"][c])) for c in ORDEM])
+
+
+def test_break_even_backtracking_is_exact(golden: dict[str, Any]) -> None:
+    """#259 (P23 N26): every deficit item gets rho* and W* that close its exact gap alone,
+    reproduced by the independent oracle over the run's data, with exact roundtrips."""
+    from concilium.application.scheduling.exact_activity_cost import build_exact_activity_costs
+    from tests.reference_formalism.break_even_backtracking_reference import evaluate
+
+    canonical = golden["canonical"]
+    pe = build_exact_break_even(canonical)
+    backtracking = pe["backtracking"]
+    assert backtracking["status"] == "AVALIADO", backtracking.get("motivos")
+    deficit = {r["item"] for r in pe["itens"] if Fraction(r["gap"]) > 0}
+    assert {r["item"] for r in backtracking["itens"]} == deficit and deficit
+    expected = evaluate({
+        "custo": json.loads(json.dumps(build_exact_activity_costs(canonical))),
+        "envelope_itens": canonical.resultado.catalog_envelope["itens"],
+        "cronograma": [
+            {"atividade": sa.activity_id,
+             "semanas": [{"semana": wk, "m": c.num_equipes} for wk, c in sa.distribuicao_semanal.items()]}
+            for sa in canonical.cronograma.scheduled_activities
+        ],
+        "eap": [{"item": e.item_id, "Q": str(e.quantitativo)} for e in canonical.eap],
+        "atividades": [{"atividade": a.atividade_id, "eap_item_id": a.eap_item_id} for a in canonical.atividades],
+    })
+    assert backtracking == expected
+    for row in backtracking["itens"]:
+        assert Fraction(row["fator_rho"]) < 1  # o catálogo superestima a produtividade de quem custa mais
+
+    from openpyxl import load_workbook
+
+    from concilium.application.runtime.deliverables.reports.financial_report_markdown import (
+        render_financial_report_markdown,
+    )
+    from concilium.application.scheduling.exact_break_even_backtracking import linhas_exibicao
+
+    relatorio = json.loads(_one(golden["root"], "relatorio.json").read_text(encoding="utf-8"))
+    assert relatorio["ponto_equilibrio_status"]["backtracking"] == backtracking
+    text = render_financial_report_markdown(relatorio, canonical)
+    secao = text.split("### Backtracking — o que fecharia o gap de cada item deficitário")[1].split("\n---\n")[0]
+    for linha in linhas_exibicao(backtracking):
+        assert "| " + " | ".join(linha) + " |" in secao
+    wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
+    linhas = [[c.value for c in r] for r in wb["EQUILIBRIO"].iter_rows()]
+    inicio = next(i for i, r in enumerate(linhas) if r[0] == "BACKTRACKING (P23 N26) — ITENS DEFICITÁRIOS")
+    exatos = {r[0]: r[6] for r in linhas[inicio + 2 : inicio + 2 + len(backtracking["itens"])]}
+    assert exatos == {r["item"]: r["rho_estrela"] for r in backtracking["itens"]}

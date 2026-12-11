@@ -451,3 +451,16 @@ a decomposição `NOT_EVALUATED` com os motivos; o gap continua exato. Servem a 
 `relatorio.json` (`analise_composicional`, `analise_composicional_status` e
 `ponto_equilibrio_status.decomposicao`), a aba `EQUILIBRIO`, a seção de viabilidade do
 markdown e do PDF.
+
+## Backtracking exato do ponto de equilíbrio (#259, W4)
+
+`application/scheduling/exact_break_even_backtracking.build_exact_break_even_backtracking`
+(P23 N26) inverte o gap exato de cada item deficitário com duas inversas fechadas (decisão do
+owner no #259), cada uma com roundtrip exato: `ρ*` — a produtividade que o catálogo precisaria
+declarar para pagar o custo real (meta de calibração; `fator_rho = ρ*/ρ`) — e `W*` — o máximo
+de frente-semanas ativas, à tarifa efetiva do item, com que ele caberia no catálogo (`viavel =
+false` quando alocação e consumíveis sozinhos já excedem o catálogo). `build_exact_break_even`
+o anexa como `backtracking`. As inversas legadas sobre o preço (L do BDI, `n_max`, timing) não
+existem. Servem o backtracking: `relatorio.json` (`ponto_equilibrio_status.backtracking`), a API
+`GET /api/projects/{id}/diagnostico-pe` (`backtracking_pe`, com `diagnostico_pe` = decomposição N25),
+a aba `EQUILIBRIO` e a seção de viabilidade do markdown e do PDF.

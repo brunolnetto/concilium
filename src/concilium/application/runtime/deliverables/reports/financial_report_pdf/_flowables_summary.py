@@ -154,7 +154,41 @@ def _build_viabilidade_flowables(
         ),
         styles["caption"],
     )
-    return [titulo, tbl, nota, *_decomposicao_flowables(status.get("decomposicao") or {}, styles, rl, usable_w)]
+    return [
+        titulo, tbl, nota,
+        *_decomposicao_flowables(status.get("decomposicao") or {}, styles, rl, usable_w),
+        *_backtracking_flowables(status.get("backtracking") or {}, styles, rl, usable_w),
+    ]
+
+
+def _backtracking_flowables(backtracking: dict, styles: dict, rl: dict, usable_w: float) -> list:
+    """Backtracking exato dos itens deficitários (P23 N26, #259)."""
+    from concilium.application.scheduling.exact_break_even_backtracking import CABECALHO, linhas_exibicao
+
+    Paragraph, Table, TableStyle, colors = rl["Paragraph"], rl["Table"], rl["TableStyle"], rl["colors"]
+    if backtracking.get("status") != "AVALIADO":
+        motivos = [
+            str(m.get("message") or m.get("code")) for m in backtracking.get("motivos") or [] if isinstance(m, dict)
+        ] or ["motivo não registrado."]
+        return [Paragraph(f"<i>Backtracking não avaliado</i> (P23 N26): {_safe_text('; '.join(motivos))}",
+                          styles["body"])]
+    linhas = linhas_exibicao(backtracking)
+    if not linhas:
+        return [Paragraph("Nenhum item deficitário: não há gap a fechar (P23 N26).", styles["body"])]
+    st_body = styles["body"]
+    data = [[Paragraph(f"<b>{_safe_text(c)}</b>", st_body) for c in CABECALHO]]
+    data += [[Paragraph(_safe_text(v), st_body) for v in linha] for linha in linhas]
+    tbl = Table(data, colWidths=[usable_w / len(CABECALHO)] * len(CABECALHO))
+    tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#d9e2ec")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#bcccdc")),
+    ]))
+    nota = Paragraph(
+        _safe_text("ρ*: produtividade que o catálogo precisaria declarar; W*: máximo de frente-semanas com que o "
+                   "item caberia no catálogo (P23 N26)."),
+        styles["caption"],
+    )
+    return [tbl, nota]
 
 
 def _decomposicao_flowables(decomposicao: dict, styles: dict, rl: dict, usable_w: float) -> list:
