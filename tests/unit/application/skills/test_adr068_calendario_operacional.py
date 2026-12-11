@@ -6,13 +6,8 @@ from datetime import UTC, datetime
 from concilium.application.runtime import Runtime
 from concilium.application.skills import run_cronograma, run_escopo_e_eap
 from concilium.domain.models.canonical import (
-    Cronograma,
-    DistribuicaoSemanal,
     Praticabilidade,
-    ScheduledActivityCanonical,
 )
-from concilium.domain.services.analytics.backtracking_pe_builder import BacktrackingPEBuilder
-from concilium.domain.services.analytics.diagnostico_pe_builder import DiagnosticoPEBuilder
 from concilium.infrastructure.adapters.excel_adapter import ExcelRenderer
 from tests.support.p15_stubs import install_p15_pass_stub
 
@@ -130,100 +125,6 @@ def test_f2_f3_cronograma_aplica_fator_calendario_e_total():
     assert 0.0 < dist.eficiencia <= 1.0
     # fator_total = eta_s × eta_p × eta_w ≤ fator_clima × fator_calendario
     assert dist.fator_total <= dist.fator_clima * dist.fator_calendario + 1e-6
-
-
-def test_f4_f5_diagnostico_e_backtracking_com_calendario():
-    canonical = _build_minimal_canonical()
-    dist = {
-        "2026-W23": DistribuicaoSemanal(
-            num_equipes=3,
-            qtd_executada=50.0,
-            qtd_acumulada=50.0,
-            pct=0.25,
-            eficiencia=0.4,
-            fator_clima=0.8,
-            fator_calendario=0.5,
-            fator_total=0.4,
-        ),
-        "2026-W24": DistribuicaoSemanal(
-            num_equipes=3,
-            qtd_executada=50.0,
-            qtd_acumulada=100.0,
-            pct=0.5,
-            eficiencia=0.9,
-            fator_clima=0.9,
-            fator_calendario=1.0,
-            fator_total=0.9,
-        ),
-    }
-
-    canonical = canonical.model_copy(
-        update={
-            "cronograma": Cronograma(
-                algorithm="manual_allocation",
-                quality_score=1.0,
-                makespan_weeks=2,
-                is_feasible=True,
-                scheduled_activities=[
-                    ScheduledActivityCanonical(
-                        activity_id="eap-01",
-                        start_week=0,
-                        end_week=1,
-                        duration_weeks=2,
-                        distribuicao_semanal=dist,
-                    )
-                ],
-            )
-        }
-    )
-
-    from concilium.domain.models.canonical import (
-        EquipamentoEquipeDireta,
-        EquipeDireta,
-        FuncaoEquipeDireta,
-        PontoEquilibrio,
-    )
-
-    canonical = canonical.model_copy(
-        update={
-            "equipes_diretas": [
-                EquipeDireta(
-                    equipe_id="eq1",
-                    item_id="eap-01",
-                    cpu_id="CPU-01",
-                    funcoes=[FuncaoEquipeDireta(funcao_id="f1", num_pessoas=1, custo_mensal_unitario=10000)],
-                    equipamentos=[EquipamentoEquipeDireta(equip_id="eqp1", num_unidades=1, custo_mensal=20000)],
-                    custo_mao_obra_mensal=10000,
-                    custo_equipamentos_mensal=20000,
-                    custo_total=60000,
-                )
-            ],
-            "ponto_equilibrio": [
-                PontoEquilibrio(
-                    item_id="eap-01",
-                    custo_fixo_equipe=60000,
-                    custo_venda_cpu=50000,
-                    delta=-10000,
-                    delta_pct=-0.2,
-                    status_validacao="AVISO",
-                    custo_operacional_real=60000,
-                )
-            ],
-        }
-    )
-
-    diag = DiagnosticoPEBuilder().build(canonical)
-    assert diag.itens_deficit
-    item = diag.itens_deficit[0]
-    codigos = {f.codigo for f in item.fatores}
-    assert any(c.startswith("F_CALENDARIO") for c in codigos)
-
-    back = BacktrackingPEBuilder().build(diag, canonical)
-    assert back.itens
-    params = {s.parametro for s in back.itens[0].solucoes}
-    # F_CALENDARIO_ESTRUTURAL = structural deficit; backtracking offers P/N/L solutions
-    # T0_CALENDARIO only appears when timing-avoidable F_CALENDARIO is present
-    assert params, "Backtracking deve produzir pelo menos uma solucao"
 
 
 def test_f7_excel_renderiza_aba_calendario_operacional():

@@ -4,9 +4,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from concilium.domain.models.analytics.diagnostico_pe import DiagnosticoPERelatorio
 from concilium.domain.models.campaign.campanha_equipamento import AnaliseFrequenciaCampanhas
-from concilium.domain.models.financial.backtracking_pe import BacktrackingPERelatorio
 from concilium.domain.models.financial.bdi import TabelaBdi
 from concilium.domain.models.planning.calendario_operacional import CalendarioOperacionalSemanal
 from concilium.domain.models.planning.mobilizacao import CurvaForca
@@ -169,9 +167,9 @@ class CanonicalModel(BaseModel):
     # Benchmark-only traceability: preserves raw inputs, calibrated outputs and errors.
     benchmark_alignment: dict | None = None
 
-    # ADR-060/061: Diagnóstico causal do PE e backtracking de soluções inversas.
-    diagnostico_pe: "DiagnosticoPERelatorio | None" = None
-    backtracking_pe: "BacktrackingPERelatorio | None" = None
+    # ADR-060/061 → #258/#259 (P23 N25/N26): diagnóstico (decomposição do gap) e backtracking
+    # do PE são derivados sob demanda (`build_exact_break_even`); os campos legados saíram e
+    # são descartados na leitura (LEGACY_FINANCIAL_ANALYTICS).
 
     # ADR-058: Artefatos analíticos do espaço ontológico.
     # #230 (P23 N15): curva ABC derivada sob demanda (`exact_abc_curve`), não persistida.

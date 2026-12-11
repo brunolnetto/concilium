@@ -99,7 +99,7 @@ _ENUM_CLASS_NAMES = frozenset({
 _INFRA_CLASS_NAMES = frozenset({
     "PlanoStore", "ProjectStore", "EscopoStore", "FileSystemArtifactStore",
     "_Lconst", "OpenMeteoClient", "FuelPriceClient", "WorkforcePolicySimulator",
-    "DiagnosticoPEBuilder", "CalibrationAnalyzer", "ResolutionContext",
+    "CalibrationAnalyzer", "ResolutionContext",
     "ValidadorCPUInsumo",
 })
 

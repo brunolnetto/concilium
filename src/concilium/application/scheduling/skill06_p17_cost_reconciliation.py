@@ -310,44 +310,6 @@ def exactly_covered_activities(
     return covered, missing
 
 
-def exact_operational_to_catalog_ratio(
-    canonical: CanonicalModel,
-    catalog_costs: Mapping[str, Fraction],
-) -> dict[str, Fraction]:
-    """[D2] R_i = C_i^op / C_i^cat from exact ledgers, for fully covered activities.
-
-    C_i^op = exact P16 MO+EQ (active + allocated lifecycle) + exact P18
-    consumption cost of the activity; ``catalog_costs`` maps activity → C_i^cat.
-    Activities without full P16 coverage, P18 evidence or a positive C_i^cat are
-    omitted (their legacy diagnostic stays in force).
-    """
-    preview = canonical.p18_consumption_preview
-    if not isinstance(preview, Mapping) or not canonical.contratos_recurso:
-        return {}
-    covered, _missing = exactly_covered_activities(canonical.equipes_diretas, canonical.contratos_recurso)
-    witnessed = [c for c in canonical.contratos_recurso if type(c) is RecursoContrato and c.p16_global_assignment]
-    contractual = exact_activity_contractual_costs(witnessed)
-    consumption: dict[str, Fraction] = {}
-    evidence = preview.get("evidence")
-    for row in evidence if isinstance(evidence, list) else []:
-        if isinstance(row, Mapping) and isinstance(row.get("activity_id"), str):
-            consumption[row["activity_id"]] = consumption.get(row["activity_id"], Fraction(0)) + _rational(
-                row.get("exact_cost"), f"{row['activity_id']}: P18 exact cost"
-            )
-    declared_none = preview.get("declared_no_consumables")
-    for activity_id in declared_none if isinstance(declared_none, list) else []:
-        if isinstance(activity_id, str) and activity_id not in consumption:
-            consumption[activity_id] = Fraction(0)  # V = 0 by explicit catalog declaration
-    ratios: dict[str, Fraction] = {}
-    for activity_id in covered:
-        catalog = catalog_costs.get(activity_id)
-        if catalog is None or catalog <= 0 or activity_id not in consumption or activity_id not in contractual:
-            continue
-        k = contractual[activity_id]["MO"] + contractual[activity_id]["EQ"]
-        ratios[activity_id] = (k + consumption[activity_id]) / catalog
-    return ratios
-
-
 def _activity_diagnostic_costs(canonical: CanonicalModel) -> dict[str, Fraction]:
     """Sum weekly pre-BDI MO+EQ diagnostics; lifecycle costs may still be folded in."""
     if not canonical.custos_atividades:

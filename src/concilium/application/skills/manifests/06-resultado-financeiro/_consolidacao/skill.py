@@ -33,11 +33,10 @@ from ._skill_helpers import _bdi_resolucao as _mod_b  # ty: ignore[import-not-fo
 from ._skill_helpers import _build_custos_atividades  # ty: ignore[import-not-found]
 
 # Análises legadas não avaliadas até a reconstrução exata (campo → chave em ANALISES_W4).
-# O ponto de equilíbrio por item foi reconstruído (P23 N24, #257): derivado sob demanda.
+# O ponto de equilíbrio por item, seu diagnóstico e backtracking foram reconstruídos
+# (P23 N24–N26, #257–#259): derivados sob demanda.
 _ANALISES_LEGADAS: dict[str, str] = {
     "bridge_analysis": "ponte_n1_n4",
-    "diagnostico_pe": "diagnostico_pe",
-    "backtracking_pe": "diagnostico_pe",
 }
 
 

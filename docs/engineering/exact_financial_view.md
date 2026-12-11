@@ -464,3 +464,20 @@ o anexa como `backtracking`. As inversas legadas sobre o preço (L do BDI, `n_ma
 existem. Servem o backtracking: `relatorio.json` (`ponto_equilibrio_status.backtracking`), a API
 `GET /api/projects/{id}/diagnostico-pe` (`backtracking_pe`, com `diagnostico_pe` = decomposição N25),
 a aba `EQUILIBRIO` e a seção de viabilidade do markdown e do PDF.
+
+## Remoção das calculadoras legadas do ponto de equilíbrio (#260, W4)
+
+Com o PE exato por item (N24), a decomposição do gap (N25) e o backtracking (N26), as
+calculadoras legadas em ponto flutuante saíram do código:
+
+- **Skill06:** `_ponto_equilibrio.py`, `_balanco_pe.py` e `_bridge.py`;
+- **builders:** `DiagnosticoPEBuilder` e `BacktrackingPEBuilder`;
+- **modelos:** `PontoEquilibrio`, `LeverEquilibrio`, `LimitacaoClimaN4`, `DiagnosticoPERelatorio` e `BacktrackingPERelatorio`;
+- **validação:** a razão `R_i` do validador legado de frentes (`exact_operational_to_catalog_ratio`);
+- **UI:** os renderizadores e o wizard da UI, que nenhuma página chamava.
+
+`CanonicalModel` perdeu os campos `diagnostico_pe` e `backtracking_pe`. Um canônico persistido
+com eles os descarta na leitura (N12.3: derivados sob demanda, N25/N26), e `ANALISES_W4` não
+tem mais a entrada `diagnostico_pe`.
+
+A ponte N1→N4 (`bridge_analysis`) continua `NOT_EVALUATED` até o #226.

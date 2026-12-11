@@ -179,73 +179,6 @@ def test_utilization_summary_standby_follows_the_p16_witness() -> None:
     assert (with_idle.machine_weeks_standby, with_idle.custo_standby_total) == (1, 1469.76)
 
 
-def _pe(*, frentes: float):
-    from concilium.domain.models.canonical import PontoEquilibrio
-
-    return PontoEquilibrio(
-        item_id="A",
-        custo_fixo_equipe=1.0,
-        custo_venda_cpu=1.0,
-        delta=0.0,
-        delta_pct=0.0,
-        status_validacao="OK",
-        frentes_equivalentes_necessarias=frentes,
-    )
-
-
-def _frentes_validator():
-    from concilium.application.skills import _load
-
-    _load("06-resultado-financeiro", "run_resultado_financeiro")
-    for name, module in sys.modules.items():
-        if name.endswith("_consolidacao._skill_helpers._ponto_equilibrio"):
-            return module._validate_frentes_necessarias
-    raise AssertionError("PE helper module not loaded")
-
-
-@pytest.mark.parametrize(
-    ("exact", "expected"),
-    [(Fraction(11, 10), None), (Fraction(14, 10), "AVISO"), (Fraction(16, 10), "ERRO")],
-)
-def test_frentes_check_uses_exact_ratio_when_available(exact, expected) -> None:
-    """The legacy estimate says 4.72x (would be ERRO); the exact R_i governs."""
-    validate = _frentes_validator()
-    pe = _pe(frentes=4.72)
-    validations: list = []
-    validate(pe, validations, exact)
-    statuses = [v.status for v in validations if v.codigo == "VAL-FRENTES-NECESSARIAS-ALTA"]
-    assert statuses == ([] if expected is None else [expected])
-    if expected:
-        assert "R_i" in validations[0].mensagem
-
-
-def test_frentes_check_without_exact_ratio_keeps_legacy_estimate() -> None:
-    validate = _frentes_validator()
-    pe = _pe(frentes=4.72)
-    validations: list = []
-    validate(pe, validations, None)
-    assert [v.status for v in validations] == ["ERRO"]
-
-
-def test_exact_ratio_only_for_fully_covered_activities_with_p18_evidence() -> None:
-    from concilium.application.scheduling.skill06_p17_cost_reconciliation import exact_operational_to_catalog_ratio
-    from concilium.domain.models.canonical import CanonicalModel
-
-    canonical = CanonicalModel.model_construct(
-        contratos_recurso=[_shared_crane(), _operator()],
-        equipes_diretas=[_team("A", ["CRANE"], ["OPER"]), _team("B", ["CRANE"], ["HELPER"])],
-        p18_consumption_preview={
-            "evidence": [
-                {"activity_id": "A", "exact_cost": "57"},
-                {"activity_id": "B", "exact_cost": "10"},
-            ]
-        },
-    )
-    ratios = exact_operational_to_catalog_ratio(canonical, {"A": Fraction(100), "B": Fraction(50)})
-    # A: (EQ 36 + MO 7 + V 57) / 100 = 1; B lacks HELPER coverage -> legacy.
-    assert ratios == {"A": Fraction(1)}
-
-
 def _contract_from_vector(spec: dict) -> RecursoContrato:
     weeks = ["2026-W01", "2026-W02", "2026-W03", "2026-W04"]
     activities = sorted({a for chain in spec["chains"] for a in chain["active_week_owner"].values()})
@@ -318,22 +251,3 @@ def test_chains_that_do_not_reproduce_the_witness_fail_closed() -> None:
     spec = dict(_vector_cases()[0]["inputs"]["contracts"][0], standby="3")
     with pytest.raises(ValueError, match="reproduce"):
         exact_activity_contractual_costs([_contract_from_vector(spec)])
-
-
-def test_exact_ratio_uses_zero_v_only_for_declared_no_consumables() -> None:
-    from concilium.application.scheduling.skill06_p17_cost_reconciliation import exact_operational_to_catalog_ratio
-    from concilium.domain.models.canonical import CanonicalModel
-
-    def ratios(preview: dict) -> dict:
-        canonical = CanonicalModel.model_construct(
-            contratos_recurso=[_shared_crane(), _operator()],
-            equipes_diretas=[_team("A", ["CRANE"], ["OPER"]), _team("B", ["CRANE"], [])],
-            p18_consumption_preview=preview,
-        )
-        return exact_operational_to_catalog_ratio(canonical, {"A": Fraction(100), "B": Fraction(72)})
-
-    evidence = [{"activity_id": "A", "exact_cost": "57"}]
-    # B has no evidence rows: without a declaration its R_i is unknown (legacy stays).
-    assert ratios({"evidence": evidence}) == {"A": Fraction(1)}
-    # With the explicit declaration, V_B = 0 and R_B = K_B / C_B^cat = 36 / 72.
-    assert ratios({"evidence": evidence, "declared_no_consumables": ["B"]}) == {"A": Fraction(1), "B": Fraction(1, 2)}

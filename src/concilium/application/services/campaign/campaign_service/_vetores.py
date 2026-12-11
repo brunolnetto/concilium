@@ -50,7 +50,7 @@ def extrair_vetor_O(canonical: dict, prazo_contratual: int | None) -> VetorEspac
     folga = (prazo_contratual - prazo) if (prazo is not None and prazo_contratual) else None
 
     # #223: frentes equivalentes (razão de custo sobre o catálogo) e gap de pool vinham
-    # do ponto de equilíbrio legado — não avaliados até #227 (None, nunca zero).
+    # do ponto de equilíbrio legado, removido no #260; não têm testemunha exata (None, nunca zero).
     fe_med, itens_crit_pct, gap_pool = None, None, None
 
     eqs = canonical.get("equipes_diretas") or []
@@ -138,7 +138,7 @@ def extrair_vetor_EF(canonical: dict, report: dict) -> VetorEspacoEF:
 
     Nada vem de ``resultado.margem_pct``/``custo``/``venda``. Sem visão avaliada, o vetor
     sai NAO_AVALIADO com os motivos e sem números. A composição do cubo (ADR-108) e as
-    métricas do ponto de equilíbrio no vetor O ficam ``None`` até #232/#227 (#223).
+    métricas do ponto de equilíbrio legado no vetor O ficam ``None`` (#223, #260).
     """
     from concilium.application.scheduling.exact_financial_view import (
         AVALIADO,

@@ -483,9 +483,3 @@ class TestPoolInference:
 
         result = tipo_recurso_de_equip("ESC-HIDRA", {})
         assert isinstance(result, str)
-
-
-# ─── domain/services/analytics/backtracking_pe_builder.py ─────────────────────
-
-
-

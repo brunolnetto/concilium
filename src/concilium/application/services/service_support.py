@@ -23,7 +23,8 @@ def build_summary(canonical: Any) -> dict[str, Any]:
     float keys (``preco_venda_total``, ``custo_total``, ``resultado_bruto``,
     ``margem_pct``, ``status_margem``) no longer exist. The break-even counters
     (``pe_deficit_items``/``pe_alerta_items``) came from the legacy break-even
-    analytic and are replaced by its NOT_EVALUATED block (#227). The run's
+    analytic; ``ponto_equilibrio`` is now the exact per-item break-even (P23 N24,
+    #257) with its gap decomposition and backtracking (N25/N26). The run's
     certificate is not copied here: it is re-fingerprinted on every read and
     lives at ``run["formalism_certificate"]``.
     """

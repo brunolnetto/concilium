@@ -130,8 +130,12 @@ def _render_hot_overview_tab(base_url: str, actor: str, project: dict, project_i
 
             with sub_detail:
                 render_pipeline_monitor(base_url, project_id, actor, context="overview")
-                # #223: diagnóstico/backtracking de PE não avaliados até a reconstrução exata (#227).
-                st.caption("Diagnóstico e backtracking de ponto de equilíbrio: não avaliado (#227).")
+                # #258/#259: diagnóstico e backtracking exatos do PE (P23 N25/N26) estão no
+                # relatório, na aba EQUILIBRIO e em GET /api/projects/{id}/diagnostico-pe.
+                st.caption(
+                    "Diagnóstico e backtracking do ponto de equilíbrio (exatos): relatório, aba EQUILIBRIO "
+                    "e API diagnostico-pe."
+                )
 
     with sub_audit:
         render_audit(base_url, project_id, actor)
