@@ -521,7 +521,7 @@ def render_equilibrio(wb, canonical) -> None:
 
 
 def _render_backtracking(ws, row: int, backtracking: dict) -> int:
-    """Backtracking exato dos itens deficitários (P23 N26, #259); devolve a próxima linha livre."""
+    """Backtracking exato dos itens deficitários (P23 N26, #259, #281); devolve a próxima linha livre."""
     from fractions import Fraction
 
     from concilium.application.scheduling.exact_break_even_backtracking import CABECALHO
@@ -534,27 +534,35 @@ def _render_backtracking(ws, row: int, backtracking: dict) -> int:
             ws.cell(row=row, column=1, value=f"Não avaliado: {motivo.get('message') or motivo.get('code')}{detalhe}")
             row += 1
         return row
-    _header_row(ws, row, [*CABECALHO, "ρ* exato", "W* exato"])
+    _header_row(ws, row, [*CABECALHO, "W* exato"])
     row += 1
+    formatos = {2: "R$ #,##0.00", 3: "R$ #,##0.00", 4: "0.0000", 5: "0.0000"}
     for item in backtracking.get("itens") or []:
         valores = [
             item["item"], *(
                 float(Fraction(item[k])) if item[k] is not None else "inviável"
-                for k in ("rho", "rho_estrela", "fator_rho", "frente_semanas", "frente_semanas_estrela")
-            ), item["rho_estrela"], item["frente_semanas_estrela"] or "inviável",
+                for k in ("gap", "tarifa_efetiva", "frente_semanas", "frente_semanas_estrela")
+            ), item["frente_semanas_estrela"] or "inviável",
         ]
         for j, v in enumerate(valores, 1):
             cell = ws.cell(row=row, column=j, value=v)
             cell.border = _border()
-            if 1 < j <= 6 and isinstance(v, float):
-                cell.number_format = "0.0000"
+            if j in formatos and isinstance(v, float):
+                cell.number_format = formatos[j]
         row += 1
-    return row
+    ws.cell(row=row, column=1, value="O catálogo não é ajustado por um plano (P23 N27).").font = _font(
+        italic=True, size=9
+    )
+    return row + 1
 
 
 def _render_decomposicao(ws, row: int, decomposicao: dict, fills: list) -> int:
     """Decomposição exata do gap por causa (P23 N25, #258); devolve a próxima linha livre."""
-    from concilium.application.scheduling.exact_break_even_decomposition import ROTULOS
+    from concilium.application.scheduling.exact_break_even_decomposition import (
+        NOTA_BLOCOS,
+        ROTULOS,
+        ROTULOS_BLOCOS,
+    )
     from concilium.application.scheduling.exact_financial_view import display_float
 
     ws.cell(row=row, column=1, value="DECOMPOSIÇÃO DO GAP (P23 N25) — R$").font = _font(bold=True)
@@ -583,4 +591,19 @@ def _render_decomposicao(ws, row: int, decomposicao: dict, fills: list) -> int:
         row=row, column=1,
         value=f"Causa dominante: {ROTULOS[dominante] if dominante else 'nenhuma (gap não positivo)'}.",
     ).font = _font(italic=True, size=9)
+    row += 2
+    _header_row(ws, row, ["Item", *ROTULOS_BLOCOS.values()])
+    row += 1
+    linhas: list[tuple[str, dict[str, str]]] = [(r["item"], r["blocos"]) for r in decomposicao["itens"]]
+    for i, (nome, valores) in enumerate([*linhas, ("TOTAL", decomposicao["totais_blocos"])]):
+        for j, v in enumerate([nome, *(display_float(valores[b]) for b in ROTULOS_BLOCOS)], 1):
+            cell = ws.cell(row=row, column=j, value=v)
+            cell.fill = fills[i % 2]
+            cell.border = _border()
+            if j > 1:
+                cell.number_format = "R$ #,##0.00"
+            if nome == "TOTAL":
+                cell.font = _font(bold=True)
+        row += 1
+    ws.cell(row=row, column=1, value=NOTA_BLOCOS).font = _font(italic=True, size=9)
     return row + 1

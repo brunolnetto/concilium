@@ -1,11 +1,12 @@
 {
-  "protocol": "formalism-break-even-decomposition/1",
+  "protocol": "formalism-break-even-decomposition/2",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "eb162b6bc8ba1fef1bb95e2e271c678e957705e6",
+    "baseline_blob": "e02e19762327e6bc0be3a5c12968c61bd40952a3",
     "clauses": [
       "N23.3",
-      "N25"
+      "N25",
+      "N25.5"
     ],
     "scope": "exact decomposition of the per-item break-even gap: allocation, tariff, journey, calendar, weather, closure, consumables",
     "rounding": "Fraction exact"
@@ -13,7 +14,7 @@
   "vectors": [
     {
       "case_id": "hand_checked_all_columns",
-      "hand_check": "gamma=10/h, rho=2, H=40 -> T^cat=400/week. Q=110 -> K^cat=110*10/2=550; V^cat=90. Weeks: W01 m=1 clima 0.5, W02 m=1 all 1 -> effective 1.5 front-weeks, T^cat*1.5=600, closure 600-550=50 (<= last week 400). clima=400*0.5=200. Active 840 (T^K=420) -> tariff 840-800=40. allocation 30, consumables 100-90=10. C=970, C^cat=640, gap 330 = 30+40+0+0+200+50+10. Dominant: clima.",
+      "hand_check": "gamma=10/h, rho=2, H=40 -> T^cat=400/week. Q=110 -> K^cat=110*10/2=550; V^cat=90. Weeks: W01 m=1 clima 0.5, W02 m=1 all 1 -> effective 1.5 front-weeks, T^cat*1.5=600, closure 600-550=50 (<= last week 400). clima=400*0.5=200. Active 840 (T^K=420) -> tariff 840-800=40. allocation 30, consumables 100-90=10. C=970, C^cat=640, gap 330 = 30+40+0+0+200+50+10. Dominant: clima. Blocks (N25.5): structural 40+10=50, circumstantial 0+0+200+50=250 (= T^cat*2 - K^cat = 800-550), allocation 30; 50+250+30=330.",
       "case": {
         "custo": {
           "status": "AVALIADO",
@@ -102,7 +103,12 @@
             "calendario": "0",
             "clima": "200",
             "fechamento": "50",
-            "consumiveis": "10"
+            "consumiveis": "10",
+            "blocos": {
+              "estrutural": "50",
+              "circunstancial": "250",
+              "alocacao": "30"
+            }
           }
         ],
         "totais": {
@@ -113,6 +119,11 @@
           "clima": "200",
           "fechamento": "50",
           "consumiveis": "10"
+        },
+        "totais_blocos": {
+          "estrutural": "50",
+          "circunstancial": "250",
+          "alocacao": "30"
         },
         "dominante": "clima"
       }
@@ -206,7 +217,12 @@
             "calendario": "75",
             "clima": "0",
             "fechamento": "25",
-            "consumiveis": "0"
+            "consumiveis": "0",
+            "blocos": {
+              "estrutural": "0",
+              "circunstancial": "150",
+              "alocacao": "0"
+            }
           }
         ],
         "totais": {
@@ -217,6 +233,11 @@
           "clima": "0",
           "fechamento": "25",
           "consumiveis": "0"
+        },
+        "totais_blocos": {
+          "estrutural": "0",
+          "circunstancial": "150",
+          "alocacao": "0"
         },
         "dominante": "calendario"
       }
@@ -342,7 +363,12 @@
             "calendario": "0",
             "clima": "100",
             "fechamento": "50",
-            "consumiveis": "0"
+            "consumiveis": "0",
+            "blocos": {
+              "estrutural": "100",
+              "circunstancial": "150",
+              "alocacao": "0"
+            }
           }
         ],
         "totais": {
@@ -353,6 +379,11 @@
           "clima": "100",
           "fechamento": "50",
           "consumiveis": "0"
+        },
+        "totais_blocos": {
+          "estrutural": "100",
+          "circunstancial": "150",
+          "alocacao": "0"
         },
         "dominante": "tarifa"
       }
@@ -446,7 +477,12 @@
             "calendario": "0",
             "clima": "200",
             "fechamento": "50",
-            "consumiveis": "0"
+            "consumiveis": "0",
+            "blocos": {
+              "estrutural": "-40",
+              "circunstancial": "250",
+              "alocacao": "0"
+            }
           }
         ],
         "totais": {
@@ -457,6 +493,11 @@
           "clima": "200",
           "fechamento": "50",
           "consumiveis": "0"
+        },
+        "totais_blocos": {
+          "estrutural": "-40",
+          "circunstancial": "250",
+          "alocacao": "0"
         },
         "dominante": "clima"
       }

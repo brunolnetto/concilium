@@ -27,6 +27,24 @@ ROTULOS = {
     "fechamento": "Fechamento",
     "consumiveis": "Consumíveis",
 }
+# N25.5 (#281): structural (contracts and inputs vs the catalog), circumstantial (this project's
+# window, site and regime — never evidence about the catalog, N27) and allocation (pool).
+BLOCOS: dict[str, tuple[str, ...]] = {
+    "estrutural": ("tarifa", "consumiveis"),
+    "circunstancial": ("jornada", "calendario", "clima", "fechamento"),
+    "alocacao": ("alocacao",),
+}
+ROTULOS_BLOCOS = {"estrutural": "Estrutural", "circunstancial": "Circunstancial", "alocacao": "Alocação"}
+NOTA_BLOCOS = (
+    "Estrutural = tarifa + consumíveis (contratos e insumos contra o catálogo); circunstancial = jornada + "
+    "calendário + clima + fechamento (janela, local e regime desta obra — não indica erro de catálogo); "
+    "alocação = standby + mob/desmob. O catálogo não é ajustado por um plano (P23 N27)."
+)
+
+
+def blocos_de(cols: Mapping[str, Any]) -> dict[str, Fraction]:
+    """N25.5: the three exact block subtotals of a column row."""
+    return {b: sum((Fraction(str(cols[c])) for c in membros), Fraction(0)) for b, membros in BLOCOS.items()}
 
 _MENSAGENS = {
     "TAXAS_AUSENTES": "O envelope de catálogo do item não persiste γ^K, ρ e d·h (N22.1).",
@@ -192,7 +210,12 @@ def decomposition_from(
             continue
         if sum(cols.values(), Fraction(0)) != _q(item["gap"]):  # telescoping identity, N25.3
             raise AssertionError(f"{ident}: decomposition does not close the gap")
-        linhas.append({"item": ident, **{c: str(cols[c]) for c in COLUNAS}})
+        blocos = blocos_de(cols)
+        if sum(blocos.values(), Fraction(0)) != _q(item["gap"]):  # N25.5
+            raise AssertionError(f"{ident}: blocks do not close the gap")
+        linhas.append({
+            "item": ident, **{c: str(cols[c]) for c in COLUNAS}, "blocos": {b: str(v) for b, v in blocos.items()},
+        })
     if motivos:
         return {"status": NOT_EVALUATED, "motivos": motivos}
     totais = {c: sum((Fraction(r[c]) for r in linhas), Fraction(0)) for c in COLUNAS}
@@ -201,6 +224,7 @@ def decomposition_from(
         "colunas": list(COLUNAS),
         "itens": linhas,
         "totais": {c: str(v) for c, v in totais.items()},
+        "totais_blocos": {b: str(v) for b, v in blocos_de(totais).items()},
         "dominante": dominante(totais),
     }
 

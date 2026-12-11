@@ -162,7 +162,7 @@ def _build_viabilidade_flowables(
 
 
 def _backtracking_flowables(backtracking: dict, styles: dict, rl: dict, usable_w: float) -> list:
-    """Backtracking exato dos itens deficitários (P23 N26, #259)."""
+    """Backtracking exato dos itens deficitários (P23 N26, #259, #281)."""
     from concilium.application.scheduling.exact_break_even_backtracking import CABECALHO, linhas_exibicao
 
     Paragraph, Table, TableStyle, colors = rl["Paragraph"], rl["Table"], rl["TableStyle"], rl["colors"]
@@ -184,8 +184,8 @@ def _backtracking_flowables(backtracking: dict, styles: dict, rl: dict, usable_w
         ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#bcccdc")),
     ]))
     nota = Paragraph(
-        _safe_text("ρ*: produtividade que o catálogo precisaria declarar; W*: máximo de frente-semanas com que o "
-                   "item caberia no catálogo (P23 N26)."),
+        _safe_text("W*: máximo de frente-semanas, à tarifa efetiva, com que o item caberia no catálogo "
+                   "(alavanca de plano, P23 N26). O catálogo não é ajustado (P23 N27)."),
         styles["caption"],
     )
     return [tbl, nota]
@@ -193,7 +193,11 @@ def _backtracking_flowables(backtracking: dict, styles: dict, rl: dict, usable_w
 
 def _decomposicao_flowables(decomposicao: dict, styles: dict, rl: dict, usable_w: float) -> list:
     """Decomposição exata do gap por causa (P23 N25, #258)."""
-    from concilium.application.scheduling.exact_break_even_decomposition import ROTULOS
+    from concilium.application.scheduling.exact_break_even_decomposition import (
+        NOTA_BLOCOS,
+        ROTULOS,
+        ROTULOS_BLOCOS,
+    )
     from concilium.application.scheduling.exact_financial_view import format_money
 
     Paragraph, Table, TableStyle, colors = rl["Paragraph"], rl["Table"], rl["TableStyle"], rl["colors"]
@@ -227,7 +231,19 @@ def _decomposicao_flowables(decomposicao: dict, styles: dict, rl: dict, usable_w
         ),
         styles["caption"],
     )
-    return [tbl, nota]
+    dados_blocos = [[Paragraph(f"<b>{_safe_text(c)}</b>", st_body) for c in ["Item", *ROTULOS_BLOCOS.values()]]]
+    linhas_blocos: list[tuple[str, dict[str, str]]] = [(r["item"], r["blocos"]) for r in decomposicao["itens"]]
+    for item, valores in [*linhas_blocos, ("Total", decomposicao["totais_blocos"])]:
+        dados_blocos.append([
+            Paragraph(_safe_text(str(item)), st_body),
+            *(Paragraph(format_money(valores[b]), st_money) for b in ROTULOS_BLOCOS),
+        ])
+    tbl_blocos = Table(dados_blocos, colWidths=[usable_w / 4] * 4)
+    tbl_blocos.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#d9e2ec")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#bcccdc")),
+    ]))
+    return [tbl, nota, tbl_blocos, Paragraph(_safe_text(NOTA_BLOCOS), styles["caption"])]
 
 
 def _distribuicao_totais(planejamento: list) -> tuple[float, float, float, float, float]:

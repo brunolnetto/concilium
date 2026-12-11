@@ -75,7 +75,7 @@ def render_equilibrium_section(
 
 
 def _backtracking_lines(backtracking: dict[str, Any]) -> list[str]:
-    """Backtracking exato dos itens deficitários (P23 N26, #259)."""
+    """Backtracking exato dos itens deficitários (P23 N26, #259, #281)."""
     from concilium.application.scheduling.exact_break_even_backtracking import CABECALHO, linhas_exibicao
 
     if backtracking.get("status") != "AVALIADO":
@@ -92,8 +92,8 @@ def _backtracking_lines(backtracking: dict[str, Any]) -> list[str]:
         "",
         "### Backtracking — o que fecharia o gap de cada item deficitário",
         "",
-        "ρ* é a produtividade que o catálogo precisaria declarar para pagar o custo real; W* é o máximo de "
-        "frente-semanas, à tarifa efetiva do item, com que ele caberia no catálogo.",
+        "W* é o máximo de frente-semanas, à tarifa efetiva do item, com que ele caberia no catálogo "
+        "(alavanca de plano). O catálogo não é ajustado (P23 N27).",
         "",
         "| " + " | ".join(CABECALHO) + " |",
         "|---|" + "---:|" * (len(CABECALHO) - 1),
@@ -103,7 +103,11 @@ def _backtracking_lines(backtracking: dict[str, Any]) -> list[str]:
 
 def _decomposicao_lines(decomposicao: dict[str, Any]) -> list[str]:
     """Decomposição exata do gap por causa (P23 N25, #258)."""
-    from concilium.application.scheduling.exact_break_even_decomposition import ROTULOS
+    from concilium.application.scheduling.exact_break_even_decomposition import (
+        NOTA_BLOCOS,
+        ROTULOS,
+        ROTULOS_BLOCOS,
+    )
     from concilium.application.scheduling.exact_financial_view import format_money
 
     if decomposicao.get("status") != "AVALIADO":
@@ -125,7 +129,16 @@ def _decomposicao_lines(decomposicao: dict[str, Any]) -> list[str]:
         lines.append(f"| {row['item']} | " + " | ".join(format_money(row[c]) for c in colunas) + " |")
     dominante = decomposicao.get("dominante")
     lines += ["", f"Causa dominante: {ROTULOS[dominante] if dominante else 'nenhuma (gap não positivo)'}."]
-    return lines
+    blocos = list(ROTULOS_BLOCOS)
+    lines += [
+        "",
+        "| Item | " + " | ".join(ROTULOS_BLOCOS[b] for b in blocos) + " |",
+        "|---|" + "---:|" * len(blocos),
+    ]
+    linhas_blocos: list[tuple[str, dict[str, str]]] = [(r["item"], r["blocos"]) for r in decomposicao["itens"]]
+    for item, valores in [*linhas_blocos, ("**Total**", decomposicao["totais_blocos"])]:
+        lines.append(f"| {item} | " + " | ".join(format_money(valores[b]) for b in blocos) + " |")
+    return [*lines, "", NOTA_BLOCOS]
 
 
 def render_insights_section(insights: Any) -> list[str]:

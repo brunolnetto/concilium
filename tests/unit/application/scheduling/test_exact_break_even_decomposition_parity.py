@@ -11,7 +11,7 @@ import pytest
 from concilium.application.scheduling.exact_break_even import break_even_from
 from concilium.application.scheduling.exact_break_even_decomposition import decomposition_from
 
-VECTOR = Path(__file__).parents[4] / "tests/reference_formalism/vectors/economic_break_even_decomposition_v1.json"
+VECTOR = Path(__file__).parents[4] / "tests/reference_formalism/vectors/economic_break_even_decomposition_v2.json"
 
 
 def _cases() -> list[dict]:

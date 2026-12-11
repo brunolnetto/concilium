@@ -1,4 +1,4 @@
-"""Independent goldens for N26 (#259): exact break-even backtracking."""
+"""Independent goldens for N26 (#259, #281): exact break-even backtracking."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import pytest
 
 from tests.reference_formalism.break_even_backtracking_reference import VERSION, evaluate
 
-PATH = Path(__file__).parent / "vectors" / "economic_break_even_backtracking_v1.json"
-BLOB_PINNED = "eb162b6bc8ba1fef1bb95e2e271c678e957705e6"
+PATH = Path(__file__).parent / "vectors" / "economic_break_even_backtracking_v2.json"
+BLOB_PINNED = "e02e19762327e6bc0be3a5c12968c61bd40952a3"
 
 
 def goldens() -> list[dict]:
@@ -29,16 +29,20 @@ def test_break_even_backtracking_goldens(case: dict) -> None:
 
 @pytest.mark.parametrize("case", [c for c in goldens() if c["expected"]["status"] == "AVALIADO"],
                          ids=lambda c: c["case_id"])
-def test_inverses_close_the_gap_exactly(case: dict) -> None:
-    """Roundtrip of N26.2/N26.3 by substitution, independent of the oracle's own check."""
+def test_front_weeks_inverse_closes_the_gap_exactly(case: dict) -> None:
+    """Roundtrip of N26.3 by substitution, independent of the oracle's own check; no rho* (N26.2)."""
     envs = {e["item"]: e for e in case["case"]["envelope_itens"]}
-    q = {e["item"]: F(e["Q"]) for e in case["case"]["eap"]}
     for row in case["expected"]["itens"]:
-        env = envs[row["item"]]
-        gamma, cat_v = F(env["taxa_contratual_horaria"]), F(env["consumivel"])
-        cat = F(env["total"])
+        assert not {"rho", "rho_estrela", "fator_rho"} & set(row)
+        cat = F(envs[row["item"]]["total"])
         c_i = cat + F(row["gap"])
-        assert q[row["item"]] * gamma / F(row["rho_estrela"]) + cat_v == c_i
-        assert F(row["fator_rho"]) < 1
+        t = F(row["tarifa_efetiva"])
+        w = F(row["frente_semanas"])
+        fixo = c_i - t * w  # allocation + consumables of the item
         if row["viavel"]:
-            assert F(row["frente_semanas_estrela"]) < F(row["frente_semanas"])
+            ws = F(row["frente_semanas_estrela"])
+            assert fixo + t * ws == cat
+            assert ws < w
+        else:
+            assert row["frente_semanas_estrela"] is None
+            assert fixo > cat

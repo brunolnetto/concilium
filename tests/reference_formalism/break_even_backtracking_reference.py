@@ -1,17 +1,16 @@
-"""Independent stdlib oracle for P23 N26 (#259): exact break-even backtracking.
+"""Independent stdlib oracle for P23 N26 (#259, #281): exact break-even backtracking.
 
-Rebuilds C_i and C^cat_i per item from the raw cost and envelope rows, and solves each
-closed-form inverse by isolating its parameter in gap_i(theta) = 0; the roundtrip is
-re-evaluated by substitution.
+Rebuilds C_i and C^cat_i per item from the raw cost and envelope rows, and solves the
+front-weeks inverse W* by isolating it in gap_i(W) = 0; the roundtrip is re-evaluated by
+substitution. There is no productivity inverse: the catalog is immutable (N26.2, N27).
 """
 
 from __future__ import annotations
 
 from fractions import Fraction as F
 
-VERSION = "formalism-break-even-backtracking/1"
+VERSION = "formalism-break-even-backtracking/2"
 TEXTO = {
-    "TAXAS_AUSENTES": "O envelope de catálogo do item deficitário não persiste γ^K e ρ (N22.1).",
     "FRENTES_AUSENTES": "O item deficitário não tem frente-semanas ou custo contratual ativo no cronograma (N26.1).",
 }
 
@@ -20,7 +19,7 @@ def evaluate(case: dict) -> dict:
     custo = case["custo"]
     if custo["status"] != "AVALIADO":
         return {"status": "NOT_EVALUATED", "motivos": custo["motivos"]}
-    eap = {e["item"]: F(e["Q"]) for e in case["eap"]}
+    eap = {e["item"] for e in case["eap"]}
     pai = {a["atividade"]: a["eap_item_id"] for a in case["atividades"]}
     semanas = {c["atividade"]: [s["m"] for s in c["semanas"]] for c in case["cronograma"]}
     linhas: dict = {}
@@ -35,13 +34,6 @@ def evaluate(case: dict) -> dict:
         if c - cat <= 0:
             sem.append(i)
             continue
-        if env.get("taxa_contratual_horaria") is None or env.get("produtividade_horaria") is None:
-            motivos.append({"code": "TAXAS_AUSENTES", "message": TEXTO["TAXAS_AUSENTES"], "detail": i})
-            continue
-        g, r = F(env["taxa_contratual_horaria"]), F(env["produtividade_horaria"])
-        if g <= 0 or r <= 0:
-            motivos.append({"code": "TAXAS_AUSENTES", "message": TEXTO["TAXAS_AUSENTES"], "detail": i})
-            continue
         if not all(x["atividade"] in semanas for x in xs):
             motivos.append({"code": "FRENTES_AUSENTES", "message": TEXTO["FRENTES_AUSENTES"], "detail": i})
             continue
@@ -52,15 +44,11 @@ def evaluate(case: dict) -> dict:
             continue
         a = sum((F(x["standby_mobilizacao"]) for x in xs), F(0))
         v = sum((F(y) for x in xs for y in x["consumiveis"].values()), F(0))
-        q, vcat = eap[i], F(env["consumivel"])
-        # gap(rho) = c - (q g / rho + vcat) = 0  ->  rho = q g / (c - vcat)
-        rs = q * g / (c - vcat)
-        assert c - (q * g / rs + vcat) == 0
         # gap(W) = a + (sk / w) W + v - cat = 0  ->  W = (cat - a - v) w / sk
         ws = (cat - a - v) * w / sk
         assert a + sk / w * ws + v - cat == 0
-        out.append({"item": i, "gap": str(c - cat), "rho": str(r), "rho_estrela": str(rs), "fator_rho": str(rs / r),
-                    "frente_semanas": str(w), "frente_semanas_estrela": str(ws) if ws >= 0 else None,
+        out.append({"item": i, "gap": str(c - cat), "frente_semanas": str(w),
+                    "frente_semanas_estrela": str(ws) if ws >= 0 else None,
                     "tarifa_efetiva": str(sk / w), "viavel": ws >= 0})
     if motivos:
         return {"status": "NOT_EVALUATED", "motivos": motivos}
