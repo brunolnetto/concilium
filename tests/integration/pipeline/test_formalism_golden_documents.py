@@ -412,7 +412,6 @@ def test_break_even_per_item_is_exact(golden: dict[str, Any]) -> None:
     canonical = golden["canonical"]
     pe = build_exact_break_even(canonical)
     assert pe["status"] == "AVALIADO", pe.get("motivos")
-    assert pe["decomposicao"]["status"] == "NOT_EVALUATED"
 
     oracle_cat = oracle_c_cat_envelope(scenario(golden["scenario"]))["activities"]
     custo = build_exact_activity_costs(canonical)
@@ -428,7 +427,8 @@ def test_break_even_per_item_is_exact(golden: dict[str, Any]) -> None:
         "eap": [{"item": e.item_id, "Q": str(e.quantitativo)} for e in canonical.eap],
         "atividades": [{"atividade": a.atividade_id, "eap_item_id": a.eap_item_id} for a in canonical.atividades],
     })
-    assert pe == expected
+    # A decomposição (N25, #258) é anexada pelo construtor; o oráculo N24 a deixa pendente.
+    assert {**pe, "decomposicao": expected["decomposicao"]} == expected
 
 
 def test_break_even_documents_print_the_exact_view(golden: dict[str, Any]) -> None:
@@ -450,7 +450,8 @@ def test_break_even_documents_print_the_exact_view(golden: dict[str, Any]) -> No
         {k: r[k] for k in ("item", "quantidade", "pu_catalogo", "pu_operacional")} for r in pe["itens"]
     ]
     assert relatorio["PRECO_UNITARIO_TRES_CAMADAS_status"]["status"] == "AVALIADO"
-    assert relatorio["analise_composicional_status"]["rebuild_issue"] == "#258"
+    assert relatorio["analise_composicional"] == pe["decomposicao"]["itens"]  # N25 (#258)
+    assert relatorio["analise_composicional_status"]["status"] == "AVALIADO"
 
     wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
     rows = [[c.value for c in row] for row in wb["EQUILIBRIO"].iter_rows()]
@@ -472,3 +473,84 @@ def test_break_even_documents_print_the_exact_view(golden: dict[str, Any]) -> No
 
     pdf = render_financial_report_pdf(relatorio, "golden")
     assert pdf is not None and pdf.startswith(b"%PDF")
+
+
+def test_break_even_gap_decomposition_is_exact(golden: dict[str, Any]) -> None:
+    """#258 (P23 N25): the gap of every item splits exactly into allocation, tariff, journey,
+    calendar, weather, closure and consumables. The schedule's per-front rate witness is the
+    scenario's catalog rho, and the independent oracle over the run's witnesses reproduces
+    the decomposition."""
+    from concilium.application.scheduling.exact_activity_cost import build_exact_activity_costs
+    from tests.reference_formalism.break_even_decomposition_reference import ORDEM, evaluate
+    from tests.support.golden_pipeline import catalog
+
+    canonical = golden["canonical"]
+    pe = build_exact_break_even(canonical)
+    decomposicao = pe["decomposicao"]
+    assert decomposicao["status"] == "AVALIADO", decomposicao.get("motivos")
+
+    spec = scenario(golden["scenario"])
+    records = catalog(spec)
+    rho = {
+        item["item_id"]: Fraction(str(next(
+            p["producao_horaria"] for p in records["producoes"]
+            if p["id"] == next(c for c in records["cpus"] if c["codigo"] == item["cpu_id"])["producao_id_ref"]
+        )))
+        for item in spec["eap"]
+    }
+    for sa in canonical.cronograma.scheduled_activities:
+        assert Fraction(sa.produtividade_por_frente_exata) == rho[sa.activity_id]
+
+    gaps = {r["item"]: Fraction(r["gap"]) for r in pe["itens"]}
+    for row in decomposicao["itens"]:
+        assert sum(Fraction(row[k]) for k in ORDEM) == gaps[row["item"]]
+
+    regime = canonical.projeto.regime_trabalho
+    prat = canonical.praticabilidade
+    expected = evaluate({
+        "custo": json.loads(json.dumps(build_exact_activity_costs(canonical))),
+        "envelope_itens": canonical.resultado.catalog_envelope["itens"],
+        "regime": {"dias_semana": regime.dias_semana, "horas_dia": regime.horas_dia,
+                   "horas_improdutivas_dia": str(regime.horas_improdutivas_dia)},
+        "cronograma": [
+            {"atividade": sa.activity_id, "taxa": sa.produtividade_por_frente_exata, "semanas": [
+                {"semana": wk, "m": c.num_equipes, "calendario": str(c.fator_calendario), "clima": str(c.fator_clima),
+                 "jornada": str(c.fator_jornada)}
+                for wk, c in sa.distribuicao_semanal.items()
+            ]}
+            for sa in canonical.cronograma.scheduled_activities
+        ],
+        "fontes": {
+            "calendario": {k: str(v) for k, v in canonical.fator_calendario_semanal.items()},
+            "clima_semanal": {k: str(v) for k, v in (prat.percentual_produtivo_semanal if prat else {}).items()},
+            "clima_mensal": {k: str(v) for k, v in (prat.percentual_produtivo_mensal if prat else {}).items()},
+        },
+        "eap": [{"item": e.item_id, "Q": str(e.quantitativo)} for e in canonical.eap],
+        "atividades": [{"atividade": a.atividade_id, "eap_item_id": a.eap_item_id} for a in canonical.atividades],
+    })
+    assert decomposicao == expected
+
+    # Documentos: a tabela da decomposição sai no relatório markdown e na aba EQUILIBRIO.
+    from openpyxl import load_workbook
+
+    from concilium.application.runtime.deliverables.reports.financial_report_markdown import (
+        render_financial_report_markdown,
+    )
+    from concilium.application.scheduling.exact_break_even_decomposition import ROTULOS
+    from concilium.application.scheduling.exact_financial_view import format_money
+
+    relatorio = json.loads(_one(golden["root"], "relatorio.json").read_text(encoding="utf-8"))
+    text = render_financial_report_markdown(relatorio, canonical)
+    tabela = text.split("### Decomposição do gap por causa (R$)")[1].split("\n---\n")[0]
+    for row in decomposicao["itens"]:
+        assert f"| {row['item']} | " + " | ".join(format_money(row[c]) for c in ORDEM) + " |" in tabela
+    dominante = decomposicao["dominante"]
+    assert f"Causa dominante: {ROTULOS[dominante] if dominante else 'nenhuma (gap não positivo)'}." in tabela
+
+    wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
+    linhas = [[c.value for c in r] for r in wb["EQUILIBRIO"].iter_rows()]
+    inicio = next(i for i, r in enumerate(linhas) if r[0] == "DECOMPOSIÇÃO DO GAP (P23 N25) — R$")
+    assert linhas[inicio + 1][: len(ORDEM) + 1] == ["Item", *(ROTULOS[c] for c in ORDEM)]
+    total = next(r for r in linhas[inicio:] if r[0] == "TOTAL")
+    # colunas de exibição (o xlsx guarda o float com menos dígitos): aproximação dos racionais
+    assert total[1 : len(ORDEM) + 1] == pytest.approx([float(Fraction(decomposicao["totais"][c])) for c in ORDEM])

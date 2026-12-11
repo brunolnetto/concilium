@@ -9,7 +9,7 @@ def _build_equipe_row(eq: Any) -> dict:
     """Linha EQUIPE: dados físicos e de custo próprio da equipe (#223).
 
     ``delta_pct``, ``status_pe`` e ``custo_venda_cpu`` vinham do ponto de equilíbrio legado
-    e saíram; a análise composicional (gap custo de venda × operacional) é NOT_EVALUATED (#227).
+    e saíram; a composição do gap por causa é a decomposição exata do PE (P23 N25, #258).
     """
     return {
         "equipe_id": eq.equipe_id,
@@ -21,10 +21,9 @@ def _build_equipe_row(eq: Any) -> dict:
     }
 
 
-def _build_equipe_rows(canonical_in: CanonicalModel) -> tuple[list[dict], list[dict]]:
-    """(linhas EQUIPE, análise composicional). A análise composicional comparava o custo de
-    venda do PE legado com o custo operacional — vazia até #227 (ver ``analise_composicional_status``)."""
-    return [_build_equipe_row(eq) for eq in canonical_in.equipes_diretas], []
+def _build_equipe_rows(canonical_in: CanonicalModel) -> list[dict]:
+    """Linhas EQUIPE. A análise composicional é a decomposição exata do PE (N25), no relatório."""
+    return [_build_equipe_row(eq) for eq in canonical_in.equipes_diretas]
 
 
 def _build_indireto_rows(canonical_in: CanonicalModel, inputs: dict[str, Any]) -> list[dict]:

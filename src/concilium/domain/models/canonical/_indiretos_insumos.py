@@ -269,6 +269,11 @@ class ScheduledActivityCanonical(BaseModel):
     # custo operacional desta atividade não reflete produtividade real.
     produtividade_fallback_aplicada: bool = False
 
+    # P23 N25.1 (#258): testemunha exata da taxa física horária POR FRENTE, F(1), que o
+    # cronograma usou (racional em texto). Nula quando o cronograma não tem testemunha
+    # exata dessa taxa (grafo de fluxo, produtividade de fallback): nunca uma estimativa.
+    produtividade_por_frente_exata: str | None = None
+
 
 class EstoqueDelayCanonical(BaseModel):
     """ADR-128 F5: causa de atraso por recurso consumível (diesel/material) — espelho

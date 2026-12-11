@@ -2,7 +2,7 @@
 
 gap_i = C_i - C^cat_i over the exact per-activity cost (N20, summed per EAP item) and
 the persisted per-item catalog envelope (N22); R_i = C_i / C^cat_i with the N5
-thresholds. The gap decomposition (N23.3) is #258 and stays NOT_EVALUATED here. Never
+thresholds. The gap decomposition (N23.3) is N25 (#258), attached by the builder. Never
 persisted; no number unless both exact views are evaluated and link coherently.
 """
 
@@ -127,4 +127,12 @@ def build_exact_break_even(canonical: Any) -> dict[str, Any]:
         {"atividade": str(_read(a, "atividade_id")), "eap_item_id": str(_read(a, "eap_item_id"))}
         for a in _read(canonical, "atividades") or []
     ]
-    return break_even_from(build_exact_activity_costs(canonical), read_catalog_envelope(canonical), eap, atividades)
+    custo = build_exact_activity_costs(canonical)
+    pe = break_even_from(custo, read_catalog_envelope(canonical), eap, atividades)
+    if pe.get("status") == AVALIADO:
+        from concilium.application.scheduling.exact_break_even_decomposition import (
+            build_exact_break_even_decomposition,
+        )
+
+        pe["decomposicao"] = build_exact_break_even_decomposition(canonical, pe, custo)  # N25 (#258)
+    return pe

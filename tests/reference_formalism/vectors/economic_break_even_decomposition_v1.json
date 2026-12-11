@@ -1,0 +1,984 @@
+{
+  "protocol": "formalism-break-even-decomposition/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "5b65e38638e04b71c7b2c28cd03a4272df2f6957",
+    "clauses": [
+      "N23.3",
+      "N25"
+    ],
+    "scope": "exact decomposition of the per-item break-even gap: allocation, tariff, journey, calendar, weather, closure, consumables",
+    "rounding": "Fraction exact"
+  },
+  "vectors": [
+    {
+      "case_id": "hand_checked_all_columns",
+      "hand_check": "gamma=10/h, rho=2, H=40 -> T^cat=400/week. Q=110 -> K^cat=110*10/2=550; V^cat=90. Weeks: W01 m=1 clima 0.5, W02 m=1 all 1 -> effective 1.5 front-weeks, T^cat*1.5=600, closure 600-550=50 (<= last week 400). clima=400*0.5=200. Active 840 (T^K=420) -> tariff 840-800=40. allocation 30, consumables 100-90=10. C=970, C^cat=640, gap 330 = 30+40+0+0+200+50+10. Dominant: clima.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "30",
+              "consumiveis": {
+                "MAT": "100"
+              },
+              "total": "970"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "90",
+            "total": "640",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "regime": {
+          "dias_semana": 5,
+          "horas_dia": 8,
+          "horas_improdutivas_dia": "0.0"
+        },
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "taxa": "2",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "0.5",
+                "jornada": "1.0"
+              },
+              {
+                "semana": "2026-W02",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "1.0"
+              }
+            ]
+          }
+        ],
+        "fontes": {
+          "calendario": {},
+          "clima_semanal": {
+            "2026-W01": "0.5"
+          },
+          "clima_mensal": {}
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "colunas": [
+          "alocacao",
+          "tarifa",
+          "jornada",
+          "calendario",
+          "clima",
+          "fechamento",
+          "consumiveis"
+        ],
+        "itens": [
+          {
+            "item": "I1",
+            "alocacao": "30",
+            "tarifa": "40",
+            "jornada": "0",
+            "calendario": "0",
+            "clima": "200",
+            "fechamento": "50",
+            "consumiveis": "10"
+          }
+        ],
+        "totais": {
+          "alocacao": "30",
+          "tarifa": "40",
+          "jornada": "0",
+          "calendario": "0",
+          "clima": "200",
+          "fechamento": "50",
+          "consumiveis": "10"
+        },
+        "dominante": "clima"
+      }
+    },
+    {
+      "case_id": "journey_and_calendar",
+      "hand_check": "d=5,h=8,h_imp=0.5 -> f^J=15/16 (cell 0.9375). W01 calendar 0.8 (source 0.8), W02 1. T^cat=400. jornada=400*2*(1/16)=50; calendario=400*(15/16)*0.2=75; Sum m p = 15/16*0.8+15/16 = 27/16 -> 675; Q=130 -> K^cat=650, closure 25. Active 800 -> tariff 0. gap = 800-650 = 150 = 50+75+25. Dominant: calendario.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "800",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "800"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "650",
+            "consumivel": "0",
+            "total": "650",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "regime": {
+          "dias_semana": 5,
+          "horas_dia": 8,
+          "horas_improdutivas_dia": "0.5"
+        },
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "taxa": "2",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1,
+                "calendario": "0.8",
+                "clima": "1.0",
+                "jornada": "0.9375"
+              },
+              {
+                "semana": "2026-W02",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "0.9375"
+              }
+            ]
+          }
+        ],
+        "fontes": {
+          "calendario": {
+            "2026-W01": "0.8"
+          },
+          "clima_semanal": {},
+          "clima_mensal": {}
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "130"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "colunas": [
+          "alocacao",
+          "tarifa",
+          "jornada",
+          "calendario",
+          "clima",
+          "fechamento",
+          "consumiveis"
+        ],
+        "itens": [
+          {
+            "item": "I1",
+            "alocacao": "0",
+            "tarifa": "0",
+            "jornada": "50",
+            "calendario": "75",
+            "clima": "0",
+            "fechamento": "25",
+            "consumiveis": "0"
+          }
+        ],
+        "totais": {
+          "alocacao": "0",
+          "tarifa": "0",
+          "jornada": "50",
+          "calendario": "75",
+          "clima": "0",
+          "fechamento": "25",
+          "consumiveis": "0"
+        },
+        "dominante": "calendario"
+      }
+    },
+    {
+      "case_id": "two_activities_one_item_monthly_weather",
+      "hand_check": "Activities a1 (W01..W02, m=2 then 1) and a2 (W03, m=1) of I1 via eap_item_id. Weather from the monthly source '01' = 0.75 for W03 (Monday 2026-01-12); W01,W02 weekly 1. T^cat=400. Effective = 2+1+0.75 = 3.75 -> 1500; Q=290 -> K^cat=1450, closure 50 <= last weeks 400 (a1 W02) + 300 (a2 W03). clima = 400*0.25 = 100. Active 1700 -> tariff 1700-1600 = 100. gap = 1700-1450 = 250. Dominant: tie clima/tarifa 100 -> tarifa (fixed order).",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "a1",
+              "contratual_ativo": "1300",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "1300"
+            },
+            {
+              "atividade": "a2",
+              "contratual_ativo": "400",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "400"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "1450",
+            "consumivel": "0",
+            "total": "1450",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "regime": {
+          "dias_semana": 5,
+          "horas_dia": 8,
+          "horas_improdutivas_dia": "0.0"
+        },
+        "cronograma": [
+          {
+            "atividade": "a1",
+            "taxa": "2",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 2,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "1.0"
+              },
+              {
+                "semana": "2026-W02",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "1.0"
+              }
+            ]
+          },
+          {
+            "atividade": "a2",
+            "taxa": "2",
+            "semanas": [
+              {
+                "semana": "2026-W03",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "0.75",
+                "jornada": "1.0"
+              }
+            ]
+          }
+        ],
+        "fontes": {
+          "calendario": {},
+          "clima_semanal": {
+            "2026-W01": "1.0",
+            "2026-W02": "1.0"
+          },
+          "clima_mensal": {
+            "01": "0.75"
+          }
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "290"
+          }
+        ],
+        "atividades": [
+          {
+            "atividade": "a1",
+            "eap_item_id": "I1"
+          },
+          {
+            "atividade": "a2",
+            "eap_item_id": "I1"
+          }
+        ]
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "colunas": [
+          "alocacao",
+          "tarifa",
+          "jornada",
+          "calendario",
+          "clima",
+          "fechamento",
+          "consumiveis"
+        ],
+        "itens": [
+          {
+            "item": "I1",
+            "alocacao": "0",
+            "tarifa": "100",
+            "jornada": "0",
+            "calendario": "0",
+            "clima": "100",
+            "fechamento": "50",
+            "consumiveis": "0"
+          }
+        ],
+        "totais": {
+          "alocacao": "0",
+          "tarifa": "100",
+          "jornada": "0",
+          "calendario": "0",
+          "clima": "100",
+          "fechamento": "50",
+          "consumiveis": "0"
+        },
+        "dominante": "tarifa"
+      }
+    },
+    {
+      "case_id": "negative_gap_cheaper_tariff",
+      "hand_check": "Active 760 (T^K=380 < T^cat=400): tariff -40; one week clima 0.5 -> 200; closure 50 as in the first case; consumables 0, allocation 0. gap = 760-550 = 210 = -40+200+50. Dominant clima.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "760",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "760"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "0",
+            "total": "550",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "regime": {
+          "dias_semana": 5,
+          "horas_dia": 8,
+          "horas_improdutivas_dia": "0.0"
+        },
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "taxa": "2",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "0.5",
+                "jornada": "1.0"
+              },
+              {
+                "semana": "2026-W02",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "1.0"
+              }
+            ]
+          }
+        ],
+        "fontes": {
+          "calendario": {},
+          "clima_semanal": {
+            "2026-W01": "0.5"
+          },
+          "clima_mensal": {}
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "colunas": [
+          "alocacao",
+          "tarifa",
+          "jornada",
+          "calendario",
+          "clima",
+          "fechamento",
+          "consumiveis"
+        ],
+        "itens": [
+          {
+            "item": "I1",
+            "alocacao": "0",
+            "tarifa": "-40",
+            "jornada": "0",
+            "calendario": "0",
+            "clima": "200",
+            "fechamento": "50",
+            "consumiveis": "0"
+          }
+        ],
+        "totais": {
+          "alocacao": "0",
+          "tarifa": "-40",
+          "jornada": "0",
+          "calendario": "0",
+          "clima": "200",
+          "fechamento": "50",
+          "consumiveis": "0"
+        },
+        "dominante": "clima"
+      }
+    },
+    {
+      "case_id": "rates_missing",
+      "hand_check": "Envelope item without gamma/rho/H (older envelope): TAXAS_AUSENTES.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "840"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "0",
+            "total": "550"
+          }
+        ],
+        "regime": {
+          "dias_semana": 5,
+          "horas_dia": 8,
+          "horas_improdutivas_dia": "0.0"
+        },
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "taxa": "2",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "1.0"
+              }
+            ]
+          }
+        ],
+        "fontes": {
+          "calendario": {},
+          "clima_semanal": {},
+          "clima_mensal": {}
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "TAXAS_AUSENTES",
+            "message": "O envelope de catálogo do item não persiste γ^K, ρ e d·h (N22.1).",
+            "detail": "I1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "rates_incoherent",
+      "hand_check": "Q*gamma/rho = 550 but contratual 560: TAXAS_INCOERENTES.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "840"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "560",
+            "consumivel": "0",
+            "total": "560",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "regime": {
+          "dias_semana": 5,
+          "horas_dia": 8,
+          "horas_improdutivas_dia": "0.0"
+        },
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "taxa": "2",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "1.0"
+              }
+            ]
+          }
+        ],
+        "fontes": {
+          "calendario": {},
+          "clima_semanal": {},
+          "clima_mensal": {}
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "TAXAS_INCOERENTES",
+            "message": "As taxas de catálogo do item não reproduzem o seu custo contratual (N25.2).",
+            "detail": "I1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "no_rate_witness",
+      "hand_check": "Schedule activity with null per-front rate (flow graph): TAXA_SEM_TESTEMUNHA.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "840"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "0",
+            "total": "550",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "regime": {
+          "dias_semana": 5,
+          "horas_dia": 8,
+          "horas_improdutivas_dia": "0.0"
+        },
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "taxa": null,
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "1.0"
+              }
+            ]
+          }
+        ],
+        "fontes": {
+          "calendario": {},
+          "clima_semanal": {},
+          "clima_mensal": {}
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "TAXA_SEM_TESTEMUNHA",
+            "message": "O cronograma não tem testemunha exata da taxa por frente da atividade (N25.1).",
+            "detail": "I1/I1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "rate_divergent",
+      "hand_check": "Schedule per-front rate 2.1 != rho 2: PRODUTIVIDADE_DIVERGENTE.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "840"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "0",
+            "total": "550",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "regime": {
+          "dias_semana": 5,
+          "horas_dia": 8,
+          "horas_improdutivas_dia": "0.0"
+        },
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "taxa": "2.1",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "1.0"
+              }
+            ]
+          }
+        ],
+        "fontes": {
+          "calendario": {},
+          "clima_semanal": {},
+          "clima_mensal": {}
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PRODUTIVIDADE_DIVERGENTE",
+            "message": "A taxa por frente do cronograma difere da produtividade de catálogo ρ_i (N25.2).",
+            "detail": "I1/I1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "weather_rounded_from_source",
+      "hand_check": "Cell weather 0.9677 but the source is 0.96774: FATOR_SEM_TESTEMUNHA.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "840"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "0",
+            "total": "550",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "regime": {
+          "dias_semana": 5,
+          "horas_dia": 8,
+          "horas_improdutivas_dia": "0.0"
+        },
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "taxa": "2",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "0.9677",
+                "jornada": "1.0"
+              },
+              {
+                "semana": "2026-W02",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "1.0"
+              }
+            ]
+          }
+        ],
+        "fontes": {
+          "calendario": {},
+          "clima_semanal": {
+            "2026-W01": "0.96774"
+          },
+          "clima_mensal": {}
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "FATOR_SEM_TESTEMUNHA",
+            "message": "Um fator semanal do cronograma não é o valor exato da sua origem (N25.2).",
+            "detail": "I1/I1/2026-W01"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "closure_outside_final_week",
+      "hand_check": "Capacity T^cat*1.5 = 600; Q=30 -> K^cat=150, closure 450 > last-week capacity 400 (the schedule ran a week more than the catalog pays): FECHAMENTO_FORA_DA_SEMANA_FINAL.",
+      "case": {
+        "custo": {
+          "status": "AVALIADO",
+          "atividades": [
+            {
+              "atividade": "I1",
+              "contratual_ativo": "840",
+              "standby_mobilizacao": "0",
+              "consumiveis": {},
+              "total": "840"
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "150",
+            "consumivel": "0",
+            "total": "150",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "regime": {
+          "dias_semana": 5,
+          "horas_dia": 8,
+          "horas_improdutivas_dia": "0.0"
+        },
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "taxa": "2",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "0.5",
+                "jornada": "1.0"
+              },
+              {
+                "semana": "2026-W02",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "1.0"
+              }
+            ]
+          }
+        ],
+        "fontes": {
+          "calendario": {},
+          "clima_semanal": {
+            "2026-W01": "0.5"
+          },
+          "clima_mensal": {}
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "30"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "FECHAMENTO_FORA_DA_SEMANA_FINAL",
+            "message": "O fechamento não cabe na última semana das atividades do item (N25.2).",
+            "detail": "I1"
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "cost_view_not_evaluated",
+      "hand_check": "N20 NOT_EVALUATED: its reasons.",
+      "case": {
+        "custo": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "PRECO_AUSENTE",
+              "message": "sem preço",
+              "detail": null
+            }
+          ]
+        },
+        "envelope_itens": [
+          {
+            "item": "I1",
+            "contratual": "550",
+            "consumivel": "90",
+            "total": "640",
+            "taxa_contratual_horaria": "10",
+            "produtividade_horaria": "2",
+            "horas_semana": "40"
+          }
+        ],
+        "regime": {
+          "dias_semana": 5,
+          "horas_dia": 8,
+          "horas_improdutivas_dia": "0.0"
+        },
+        "cronograma": [
+          {
+            "atividade": "I1",
+            "taxa": "2",
+            "semanas": [
+              {
+                "semana": "2026-W01",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "0.5",
+                "jornada": "1.0"
+              },
+              {
+                "semana": "2026-W02",
+                "m": 1,
+                "calendario": "1.0",
+                "clima": "1.0",
+                "jornada": "1.0"
+              }
+            ]
+          }
+        ],
+        "fontes": {
+          "calendario": {},
+          "clima_semanal": {
+            "2026-W01": "0.5"
+          },
+          "clima_mensal": {}
+        },
+        "eap": [
+          {
+            "item": "I1",
+            "Q": "110"
+          }
+        ],
+        "atividades": []
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "PRECO_AUSENTE",
+            "message": "sem preço",
+            "detail": null
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -194,7 +194,6 @@ Análises ainda calculadas sobre os campos legados ficam **não avaliado** (bloc
 
 | Análise | Onde | Reconstrução |
 |---|---|---|
-| Decomposição do gap do PE por item (N23.3) | `analise_composicional_status`, `ponto_equilibrio_status.decomposicao` | #258 |
 | Simulação de cenário sobre o PE | MCP `simular_cenario_replan` (`ponto_equilibrio`) | #267 |
 | Alavancas de equilíbrio | `GRAFICOS.nao_avaliados.painel_equilibrio`, resumo executivo, aba `RESULTADO` | #225 |
 | Ponte N1→N3 | aba `REFERÊNCIA` | #226 |
@@ -434,3 +433,21 @@ também a seção de viabilidade dos relatórios markdown e PDF, a aba `EQUILIBR
 ao lado da exibição), o gráfico `bar_atividade_componente.png` (catálogo × custo exato, só com a
 visão avaliada) e `PRECO_UNITARIO_TRES_CAMADAS` — agora com duas camadas exatas (`pu_catalogo`,
 `pu_operacional`); a camada "operacional autônoma" foi removida (N23.2).
+
+## Decomposição exata do gap do ponto de equilíbrio (#258, W4)
+
+`application/scheduling/exact_break_even_decomposition.build_exact_break_even_decomposition`
+(P23 N25) divide o gap de cada item em colunas que somam exatamente `gap_i`: alocação
+(standby + mob/desmob), tarifa contratual (`S^K − T^cat Σ m_j`), jornada, calendário, clima
+(ordem fixa), fechamento (resíduo exato da última semana cobrada inteira) e consumíveis.
+`build_exact_break_even` a anexa como `decomposicao`, com `colunas`, `itens`, `totais` e
+`dominante`. Lê só testemunhas exatas: γ^K, ρ e d·h persistidos com o envelope N22; a taxa
+por frente `produtividade_por_frente_exata` que o Skill04 grava em cada atividade (decimal do
+catálogo ou da derivação do grafo de elementos; nula com grafo de fluxo ou fallback); `m_j`
+inteiros; os fatores de calendário e clima, que são decimais de 4 casas na origem e são
+conferidos contra ela; e `f^J` exato do regime. A escala é identicamente nula quando avaliada
+(sem grafo de fluxo, F é linear) e não aparece. Qualquer testemunha ausente ou divergente deixa
+a decomposição `NOT_EVALUATED` com os motivos; o gap continua exato. Servem a decomposição:
+`relatorio.json` (`analise_composicional`, `analise_composicional_status` e
+`ponto_equilibrio_status.decomposicao`), a aba `EQUILIBRIO`, a seção de viabilidade do
+markdown e do PDF.
