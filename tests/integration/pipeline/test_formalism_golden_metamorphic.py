@@ -37,8 +37,6 @@ from tests.support.golden_pipeline import (
 
 pytestmark = pytest.mark.slow
 
-# P24-A documented absolute tolerance on weekly physical quantities.
-Q_TOL = Fraction(1, 10**6)
 PLANT = "EQ-USINA-SOLOS-300TH"
 
 
@@ -134,12 +132,12 @@ def test_halving_q_halves_every_baseline_consumable(runs) -> None:
         if cpu["codigo"] == item["cpu_id"]
         for row in cpu["composicao_itens"]
     }
+    scope = {item["item_id"]: Fraction(str(item["quantitativo"])) for item in spec["eap"]}
     for key, quantity in base_q.items():
-        # Both runs may differ from Q by the physical tolerance (Σq = Q ± Q_TOL).
-        bound = coefficients[key] * 2 * Q_TOL
-        assert abs(half_q[key] - quantity / 2) <= bound, key
-        unit_cost = base_v[key] / quantity
-        assert abs(half_v[key] - base_v[key] / 2) <= unit_cost * bound, key
+        # #288 (P23 N57): consumables follow the exact scope Q, so halving Q halves them exactly.
+        assert quantity == coefficients[key] * scope[key[0]], key
+        assert half_q[key] == quantity / 2, key
+        assert half_v[key] == base_v[key] / 2, key
 
 
 def _plant(canonical):

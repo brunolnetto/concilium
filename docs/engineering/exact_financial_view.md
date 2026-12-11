@@ -828,3 +828,9 @@ O calculador de PU em float (`pu_calculator`) saiu, junto com:
 - a re-conclusão de preço dos scripts de usinagem.
 
 Fica a integridade física das composições, em `application/catalog/composition_integrity.py`. Ela checa as referências de funções, equipamentos e materiais, a presença de equipe e a produção horária positiva. O `merge --verify-pu` do CLI e o modo `integridade` do MCP a usam. Ela é idêntica à parte física do cálculo antigo, com paridade contra o oráculo `composition_integrity_reference.py`. O catálogo não muda: `decomposicao_equip` continua no dado e o modelo o ignora.
+
+## Consumíveis pelo escopo exato Q (P23 N57, #288)
+
+O preview P18C não soma mais o `qtd_executada` float semanal. O custo de cada consumível `PER_DELIVERED_UNIT` é `Q·coef·preço` sobre o quantitativo exato do item. O rateio semanal, que dá o tempo para a curva S e o caixa, entrega `Q·q_w/Σq` em racionais e soma `Q` por construção. A tolerância de fechamento continua apenas validando a saída do Skill04 e nunca chega ao ledger.
+
+Efeito: uma alavanca sem mudança física dá delta exatamente 0. Nos RFPs golden, os resíduos ~10⁻⁹ do ranking N31 sumiram. No single, "+1 h/dia" e "7 dias/semana" empatam em −433126,32, e a ordem da N31.1 mantém "+1 h/dia" como recomendada. Os fingerprints P18/P20 mudam, e os certificados golden são reemitidos e seguem GO.
