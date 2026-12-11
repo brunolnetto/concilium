@@ -314,7 +314,7 @@ _GROUP_LOADERS = {
     "schedule": _load_schedule,
     "health": _load_health,
     "configuration": _load_configuration,
-    "devops": _load_devops,
+    "ops": _load_devops,
 }
 
 
@@ -361,8 +361,6 @@ def _dispatch() -> None:
     group = non_flags[0] if non_flags else None
 
     loader = _GROUP_LOADERS.get(group)  # type: ignore[arg-type]
-    if loader is None and group in {"auth", "observability", "blob"}:
-        loader = _load_devops
     if loader is not None:
         loader()
     elif group is not None:

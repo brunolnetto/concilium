@@ -495,15 +495,28 @@ def test_is_in_test_context_detects_collect_flag(monkeypatch):
     assert main_mod._is_in_test_context() is True
 
 
-def test_dispatch_devops_alias_group_uses_load_devops(monkeypatch):
-    """group in {'auth','observability','blob'} maps to _load_devops (line 351)."""
+def test_dispatch_ops_group_loads_only_devops(monkeypatch):
+    """`concilium ops ...` loads the ops commands without importing the whole CLI."""
     import concilium.presentation.main as main_mod
 
     monkeypatch.setattr(main_mod, "_is_in_test_context", lambda: False)
-    monkeypatch.setattr(sys, "argv", ["concilium", "auth", "list-users"])
-    with patch.object(main_mod, "_load_devops") as mock_loader:
+    monkeypatch.setattr(sys, "argv", ["concilium", "ops", "auth", "list-users"])
+    with patch.object(main_mod, "_load_all") as mock_load_all:
+        mock_loader = MagicMock()
+        monkeypatch.setitem(main_mod._GROUP_LOADERS, "ops", mock_loader)
         main_mod._dispatch()
     mock_loader.assert_called_once()
+    mock_load_all.assert_not_called()
+
+
+def test_group_loaders_name_real_top_level_groups():
+    """Every lazy-dispatch key is a group or command the CLI actually exposes."""
+    import concilium.presentation.main as main_mod
+
+    main_mod._load_all()
+    names = {g.name or g.typer_instance.info.name for g in main_mod.app.registered_groups}
+    names |= {c.name for c in main_mod.app.registered_commands}
+    assert set(main_mod._GROUP_LOADERS) <= names, set(main_mod._GROUP_LOADERS) - names
 
 
 def test_dispatch_unknown_group_loads_all(monkeypatch):
