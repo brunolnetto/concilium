@@ -731,3 +731,7 @@ Também saem o `custo_standby` das cadeias, o `custo_standby_total` do resumo de
 ### W5 #234 — N47: sem análise de campanhas por dinheiro na Skill 04
 
 O construtor de campanhas ADR-059 saiu: ele agrupava os usos de cada equipamento com um limite de gap derivado do `custo_mensal` em float da equipe. Saíram também `analise_campanhas` e `VAL-CAMP-01`. Esse era o único ponto em que o dinheiro legado da equipe decidia física. A aba `CAMPANHA.FROTA` agora lista as instâncias do contrato de pool da Skill 05 (entrada, saída, semanas ativas e ociosas, atividades), que seguem a tarifa P16 exata (N35) ou nenhuma ociosidade (N40). A campanha ADR-070 (exploração de configurações) não muda.
+
+### W5 #234 — N48: cubo de roster real sem custo em float
+
+O cubo de roster real (ADR-174) calculava em float o custo semanal de cada indivíduo e ativo real: salário, encargos, benefícios, insumos de RH do catálogo e aluguel. Não há livro exato para isso. Toda face da projeção (API `GET /cubo-roster-real/projecao`, MCP `explorar_roster_real`) responde agora `NOT_EVALUATED` com o motivo `ROSTER_SEM_LIVRO_EXATO`, sem linhas e com `totais` nulo. Saíram o construtor, o modelo do cubo e os cálculos `roster_custo_mo`, `roster_custo_equipamento` e `rh_custo_catalogo`. O roster continua no escopo como dado de entrada.

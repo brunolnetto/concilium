@@ -15,11 +15,8 @@ else:
 class _CuboRosterRealMixin(_Base):
     """Métodos de cubo de roster real de ConciliumService (ADR-174).
 
-    Desvio deliberado frente aos outros mixins de cubo (`_CuboAnaliticoMixin`,
-    `_CuboEstoqueConsumivelMixin`): aqueles só precisam do canonical, porque seu
-    dado de entrada já foi "baked-in" por uma skill. Roster (`Escopo.roster_mo`/
-    `roster_eq`, ADR-173/174) nunca é baked-in no canonical por design (ADR-160
-    D1) — este mixin busca o `Escopo` à parte, via `repository.get_project`.
+    #234 (P23 N48): o custo em float do roster real saiu; toda face responde
+    ``NOT_EVALUATED`` com motivo, sem ler o roster nem o catálogo.
     """
 
     @staticmethod
@@ -44,30 +41,15 @@ class _CuboRosterRealMixin(_Base):
         grupo_id: str | None = None,
         instancia_id: str | None = None,
     ) -> dict[str, Any]:
-        """ADR-174: projeção do custo por instância real de roster (MO+EQ)."""
+        """ADR-174: projeção do cubo de roster real — sempre NOT_EVALUATED (P23 N48)."""
         from concilium.application.services.analytics.cubo_roster_real_projection import (
             resolve_cubo_roster_real_projection,
         )
 
+        del escopo_id
         canonical, resolved_version = self._load_canonical_for_version(project_id, version)
-        if canonical is None:
-            return {
-                "version": resolved_version,
-                "face": face,
-                "rows": [],
-                "narrativa": [],
-                "filtros_aplicados": {},
-                "invariantes_ok": True,
-            }
-
-        roster_mo, roster_eq = self._load_roster_real(project_id, escopo_id)
-        catalogo = self._load_catalogo_best_effort(project_id)
-
         proj = resolve_cubo_roster_real_projection(
             canonical,
-            roster_mo,
-            roster_eq,
-            catalogo,
             face=face,
             granularidade=granularidade,
             top_n=top_n,
@@ -77,38 +59,3 @@ class _CuboRosterRealMixin(_Base):
         )
         proj["version"] = resolved_version
         return proj
-
-    def _load_roster_real(self, project_id: str, escopo_id: str) -> tuple[list[Any], list[Any]]:
-        """Roster nunca é baked-in no canonical — busca à parte no Escopo (ADR-174 D6)."""
-        repository = getattr(self._dependencies, "repository", None)
-        if repository is None:
-            return [], []
-        try:
-            project = repository.get_project(project_id)
-            escopo = project.escopo(escopo_id).to_escopo()
-        except Exception:
-            return [], []
-        if escopo is None:
-            return [], []
-        return list(escopo.roster_mo), list(escopo.roster_eq)
-
-    def _load_catalogo_best_effort(self, project_id: str) -> dict[str, Any] | None:
-        """Sem catálogo, custo_indireto de MO degrada para 0.0 (mesmo padrão de
-        toda a cadeia ADR-165/166/173) — nunca lança erro."""
-        from concilium.application.runtime import Runtime
-
-        repository = getattr(self._dependencies, "repository", None)
-        if repository is None:
-            return None
-        try:
-            project = repository.get_project(project_id)
-        except Exception:
-            return None
-        candidate_ids = self._candidate_catalog_ids(project)
-        rt = Runtime(self.config_root)
-        for catalog_id in candidate_ids:
-            try:
-                return rt.load_catalogo(catalog_id)
-            except Exception:
-                continue
-        return None

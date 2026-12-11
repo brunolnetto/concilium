@@ -1,6 +1,6 @@
 # ADR-174 — Cubo de Roster Real: Custo por Instância (Categoria/Grupo/Instância)
 
-**Status:** ✅ Implementado
+**Status:** Custo removido (2026-12-11, #234, P23 N48): o construtor, o modelo do cubo e os cálculos de custo do roster em float foram apagados; toda face da projeção responde NOT_EVALUATED (`ROSTER_SEM_LIVRO_EXATO`). API e MCP mantêm a assinatura.
 **Data:** 2026-08-02
 **Contexto:** MendesLobo Construtora — Concilium
 **Dependências:** ADR-086 (Cubo Pool Instancial), ADR-128 F6 (Cubo de Estoque Consumível — precedente de cubo-irmão), ADR-154/155 (Roster Real MO/EQ), ADR-173 (Roster Real Persistido por Escopo + `custo_semanal_individual_mo`/`_eq`, D13)

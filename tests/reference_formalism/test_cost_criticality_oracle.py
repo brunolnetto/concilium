@@ -11,7 +11,7 @@ import pytest
 from tests.reference_formalism.cost_criticality_reference import VERSION, WEIGHTS, evaluate
 
 PATH = Path(__file__).parent / "vectors" / "economic_cost_criticality_v1.json"
-BLOB_PINNED = "afc956b3e8f97834e5bfb8265c790db619aea3a5"
+BLOB_PINNED = "e8d0872006fb2adaeb5770b853f468648709159d"
 
 
 def goldens() -> list[dict]:

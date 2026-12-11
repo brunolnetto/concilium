@@ -816,3 +816,18 @@ def test_no_skill04_campaign_analysis(golden: dict[str, Any]) -> None:
         (header,) = [r for r in rows if r and r[0] == "Instancia"]
         assert [v for v in header if v not in (None, "")] == HEADER
         assert sorted(r[0] for r in rows[rows.index(header) + 1 :] if r and r[0]) == ids
+
+
+def test_roster_cube_not_evaluated(golden: dict[str, Any]) -> None:
+    """#234 (P23 N48): on the golden canonical every real-roster cube face is NOT_EVALUATED."""
+    from concilium.application.services.analytics.cubo_roster_real_projection import (
+        resolve_cubo_roster_real_projection,
+    )
+    from tests.reference_formalism.roster_cube_reference import FACES, REASON_CODE, evaluate
+
+    for face in FACES:
+        proj = resolve_cubo_roster_real_projection(golden["canonical"], face=face)
+        expected = evaluate({"face": face})
+        assert proj["status"] == expected["status"] == "NOT_EVALUATED"
+        assert [m["code"] for m in proj["motivos"]] == [REASON_CODE]
+        assert proj["rows"] == [] and proj["totais"] is None
