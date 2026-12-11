@@ -99,7 +99,7 @@ def run_relatorio_e_artefatos(
 
     eap_by_item_id = {e.item_id: e for e in canonical_in.eap}
     planejamento_rows = _build_planejamento_rows(canonical_in, criticidade_lookup, has_criticidade)
-    equipe_rows, analise_composicional = _build_equipe_rows(canonical_in)
+    equipe_rows = _build_equipe_rows(canonical_in)
     indireto_rows = _build_indireto_rows(canonical_in, inputs)
 
     if not canonical_in.planejamento:
@@ -123,7 +123,6 @@ def run_relatorio_e_artefatos(
         res,
         planejamento_rows,
         equipe_rows,
-        analise_composicional,
         indireto_rows,
         graficos,
         eap_by_item_id,

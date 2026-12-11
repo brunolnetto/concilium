@@ -39,6 +39,11 @@ class ActivityCatalogCost:
     activity_id: str
     contractual: Fraction
     consumable: Fraction
+    # P23 N22.1 (#258): the exact rates behind contractual = Q gamma_K / rho (optional so the
+    # fingerprint, which covers only K and V, and older envelopes are unchanged).
+    gamma_k: Fraction | None = None
+    rho: Fraction | None = None
+    hours_per_week: Fraction | None = None
 
     @property
     def total(self) -> Fraction:
@@ -65,6 +70,15 @@ class CatalogCostEnvelope:
                     "contratual": str(a.contractual),
                     "consumivel": str(a.consumable),
                     "total": str(a.total),
+                    **(
+                        {
+                            "taxa_contratual_horaria": str(a.gamma_k),
+                            "produtividade_horaria": str(a.rho),
+                            "horas_semana": str(a.hours_per_week),
+                        }
+                        if a.gamma_k is not None and a.rho is not None and a.hours_per_week is not None
+                        else {}
+                    ),
                 }
                 for a in self.activities
             ],
@@ -208,6 +222,9 @@ def derive_catalog_cost_envelope(canonical: CanonicalModel, catalogo: Mapping[st
                 activity_id=label,
                 contractual=quantity * gamma_k / rho,
                 consumable=quantity * consumable_per_unit,
+                gamma_k=gamma_k,
+                rho=rho,
+                hours_per_week=hours_per_week,
             )
         )
     return CatalogCostEnvelope(tuple(activities))

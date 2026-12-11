@@ -69,11 +69,35 @@ def render_equilibrium_section(
             f"| {row['item']} | {format_money(row['custo'])} | {format_money(row['catalogo'])} | "
             f"{format_money(row['gap'])} | {razao(row['razao'])} | {row['estado']} | {format_money(row['alocacao'])} |"
         )
-    decomposicao = status.get("decomposicao") or {}
-    if decomposicao.get("status") != "AVALIADO":
-        motivo = (decomposicao.get("motivos") or [{}])[0].get("message") or "motivo não registrado."
-        lines += ["", f"_Decomposição do gap não avaliada_: {motivo}"]
+    lines += _decomposicao_lines(status.get("decomposicao") or {})
     return [*lines, "", "---", ""]
+
+
+def _decomposicao_lines(decomposicao: dict[str, Any]) -> list[str]:
+    """Decomposição exata do gap por causa (P23 N25, #258)."""
+    from concilium.application.scheduling.exact_break_even_decomposition import ROTULOS
+    from concilium.application.scheduling.exact_financial_view import format_money
+
+    if decomposicao.get("status") != "AVALIADO":
+        motivos = [
+            f"{m.get('message') or m.get('code')}" + (f" ({m['detail']})" if m.get("detail") else "")
+            for m in decomposicao.get("motivos") or []
+            if isinstance(m, dict)
+        ] or ["motivo não registrado."]
+        return ["", f"_Decomposição do gap não avaliada_ (P23 N25): {'; '.join(motivos)}"]
+    colunas = decomposicao["colunas"]
+    lines = [
+        "",
+        "### Decomposição do gap por causa (R$)",
+        "",
+        "| Item | " + " | ".join(ROTULOS[c] for c in colunas) + " |",
+        "|---|" + "---:|" * len(colunas),
+    ]
+    for row in [*decomposicao["itens"], {"item": "**Total**", **decomposicao["totais"]}]:
+        lines.append(f"| {row['item']} | " + " | ".join(format_money(row[c]) for c in colunas) + " |")
+    dominante = decomposicao.get("dominante")
+    lines += ["", f"Causa dominante: {ROTULOS[dominante] if dominante else 'nenhuma (gap não positivo)'}."]
+    return lines
 
 
 def render_insights_section(insights: Any) -> list[str]:

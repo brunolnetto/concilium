@@ -150,11 +150,50 @@ def _build_viabilidade_flowables(
         _safe_text(
             "gap = custo − catálogo (positivo = mais caro que o catálogo); R = custo / catálogo "
             "(OK ≤ 1,25 < AVISO ≤ 1,5 < ERRO); alocação = standby + mob/desmob. "
-            "Decomposição do gap não avaliada (#258). Valores aproximados dos racionais exatos."
+            "Valores aproximados dos racionais exatos."
         ),
         styles["caption"],
     )
-    return [titulo, tbl, nota]
+    return [titulo, tbl, nota, *_decomposicao_flowables(status.get("decomposicao") or {}, styles, rl, usable_w)]
+
+
+def _decomposicao_flowables(decomposicao: dict, styles: dict, rl: dict, usable_w: float) -> list:
+    """Decomposição exata do gap por causa (P23 N25, #258)."""
+    from concilium.application.scheduling.exact_break_even_decomposition import ROTULOS
+    from concilium.application.scheduling.exact_financial_view import format_money
+
+    Paragraph, Table, TableStyle, colors = rl["Paragraph"], rl["Table"], rl["TableStyle"], rl["colors"]
+    if decomposicao.get("status") != "AVALIADO":
+        motivos = [
+            str(m.get("message") or m.get("code")) for m in decomposicao.get("motivos") or [] if isinstance(m, dict)
+        ] or ["motivo não registrado."]
+        return [Paragraph(
+            f"<i>Decomposição do gap não avaliada</i> (P23 N25): {_safe_text('; '.join(motivos))}", styles["body"]
+        )]
+    colunas = decomposicao["colunas"]
+    st_body, st_money = styles["body"], styles["money"]
+    data = [[Paragraph(f"<b>{_safe_text(c)}</b>", st_body) for c in ["Item", *(ROTULOS[c] for c in colunas)]]]
+    for row in [*decomposicao["itens"], {"item": "Total", **decomposicao["totais"]}]:
+        data.append([
+            Paragraph(_safe_text(str(row["item"])), st_body),
+            *(Paragraph(format_money(row[c]), st_money) for c in colunas),
+        ])
+    largura = usable_w / (len(colunas) + 1)
+    tbl = Table(data, colWidths=[largura] * (len(colunas) + 1))
+    tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#d9e2ec")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#bcccdc")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ]))
+    dominante = decomposicao.get("dominante")
+    nota = Paragraph(
+        _safe_text(
+            "Decomposição do gap por causa (R$, P23 N25). Causa dominante: "
+            f"{ROTULOS[dominante] if dominante else 'nenhuma (gap não positivo)'}."
+        ),
+        styles["caption"],
+    )
+    return [tbl, nota]
 
 
 def _distribuicao_totais(planejamento: list) -> tuple[float, float, float, float, float]:

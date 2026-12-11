@@ -513,11 +513,41 @@ def render_equilibrio(wb, canonical) -> None:
                 cell.font = _font(bold=True, color=cores.get(str(v), _C["preto"]))
                 cell.alignment = _align("center")
         row += 1
-    decomposicao = pe["decomposicao"]
-    motivo = (decomposicao.get("motivos") or [{}])[0].get("message", "")
-    ws.cell(row=row + 1, column=1, value=f"Decomposição do gap: {decomposicao['status']} — {motivo}").font = _font(
+    row = _render_decomposicao(ws, row + 1, pe["decomposicao"], fills)
+    ws.cell(row=row + 1, column=1, value="Valores aproximados para exibição dos racionais exatos.").font = _font(
         italic=True, size=9
     )
-    ws.cell(row=row + 2, column=1, value="Valores aproximados para exibição dos racionais exatos.").font = _font(
-        italic=True, size=9
-    )
+
+
+def _render_decomposicao(ws, row: int, decomposicao: dict, fills: list) -> int:
+    """Decomposição exata do gap por causa (P23 N25, #258); devolve a próxima linha livre."""
+    from concilium.application.scheduling.exact_break_even_decomposition import ROTULOS
+    from concilium.application.scheduling.exact_financial_view import display_float
+
+    ws.cell(row=row, column=1, value="DECOMPOSIÇÃO DO GAP (P23 N25) — R$").font = _font(bold=True)
+    row += 1
+    if decomposicao.get("status") != "AVALIADO":
+        for motivo in decomposicao.get("motivos") or [{"message": "Motivo não registrado."}]:
+            detalhe = f" ({motivo['detail']})" if motivo.get("detail") else ""
+            ws.cell(row=row, column=1, value=f"Não avaliada: {motivo.get('message') or motivo.get('code')}{detalhe}")
+            row += 1
+        return row
+    colunas = decomposicao["colunas"]
+    _header_row(ws, row, ["Item", *(ROTULOS[c] for c in colunas)])
+    row += 1
+    for i, item in enumerate([*decomposicao["itens"], {"item": "TOTAL", **decomposicao["totais"]}]):
+        for j, v in enumerate([item["item"], *(display_float(item[c]) for c in colunas)], 1):
+            cell = ws.cell(row=row, column=j, value=v)
+            cell.fill = fills[i % 2]
+            cell.border = _border()
+            if j > 1:
+                cell.number_format = "R$ #,##0.00"
+            if item["item"] == "TOTAL":
+                cell.font = _font(bold=True)
+        row += 1
+    dominante = decomposicao.get("dominante")
+    ws.cell(
+        row=row, column=1,
+        value=f"Causa dominante: {ROTULOS[dominante] if dominante else 'nenhuma (gap não positivo)'}.",
+    ).font = _font(italic=True, size=9)
+    return row + 1

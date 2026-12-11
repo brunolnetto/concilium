@@ -66,7 +66,6 @@ def _rra_build_relatorio(
     res: Any,
     planejamento_rows: list,
     equipe_rows: list,
-    analise_composicional: list,
     indireto_rows: list,
     graficos: Any,
     eap_by_item_id: dict,
@@ -76,10 +75,13 @@ def _rra_build_relatorio(
 ) -> dict:
     """Assembles the full relatorio dict."""
     from concilium.application.scheduling.exact_break_even import build_exact_break_even
-    from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
-
     resultado_section = _rra_build_resultado_section(canonical_in, benchmark_reference_projection)
     ponto_equilibrio = build_exact_break_even(canonical_in)
+    # P23 N25 (#258): decomposição exata do gap; sem a visão N24, os motivos dela.
+    decomposicao = ponto_equilibrio.get("decomposicao") or {
+        "status": ponto_equilibrio["status"],
+        "motivos": ponto_equilibrio.get("motivos", []),
+    }
     validacoes_pipeline = [{"codigo": v.codigo, "status": v.status, "mensagem": v.mensagem} for v in res.validacoes]
     return {
         "meta": {
@@ -101,9 +103,8 @@ def _rra_build_relatorio(
         },
         "PLANEJAMENTO": planejamento_rows,
         "EQUIPE": equipe_rows,
-        "analise_composicional": analise_composicional,
-        # Composição do gap do PE por causa: decomposição N23.3, não avaliada até #258.
-        "analise_composicional_status": analise_nao_avaliada("decomposicao_pe"),
+        "analise_composicional": decomposicao.get("itens", []),
+        "analise_composicional_status": {k: v for k, v in decomposicao.items() if k != "itens"},
         "INDIRETOS": indireto_rows,
         "RESULTADO": resultado_section,
         "GRAFICOS": graficos,

@@ -44,6 +44,7 @@ from ._skill_helpers._assembly import (  # ty: ignore[import-not-found]
 from ._skill_helpers._estoque_consumivel import (  # ty: ignore[import-not-found]
     build_estoque_consumivel_canonical,
 )
+from ._skill_helpers._exact_witness import attach_per_front_rate_witness  # ty: ignore[import-not-found]
 from ._skill_helpers._p14_productivity import (  # ty: ignore[import-not-found]
     _invalidate_derived_costs,
     _invalidate_rejected_schedule,
@@ -412,6 +413,10 @@ def run_cronograma(
 
     scheduled_activities_out = _build_scheduled_activities(
         canonical_in, distribuicao_por_item, semanas_obra, schedule_selected, fallback_item_ids
+    )
+    # P23 N25.1 (#258): testemunha exata da taxa por frente que o cronograma usou.
+    scheduled_activities_out = attach_per_front_rate_witness(
+        canonical_in, scheduled_activities_out, cpu_lookup, producao_lookup
     )
     distribuicao_mensal = _aggregate_to_monthly(distribuicao_por_item)
     cronograma_out = _build_cronograma_out(
