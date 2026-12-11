@@ -1199,3 +1199,17 @@ O resultado é `ok = (nenhuma referência faltante e nenhuma produção sem prod
 **N56.3 — alcance.** O pipeline, os certificados e todo número exato ficam inalterados. O `merge --verify-pu` do CLI e o modo `integridade` do MCP passam a relatar a N56.1.
 
 Evidência: oráculo `composition_integrity_reference.py`, vetor `economic_composition_integrity_v1.json`, paridade `test_composition_integrity_parity.py` (vetor, 200 catálogos aleatórios contra o oráculo e superfícies sem dinheiro) e teste golden sobre o catálogo do cenário golden.
+
+## N57 — consumíveis pelo escopo exato Q (#288)
+
+O preview P18C convertia o `qtd_executada` semanal do Skill04, um float, em racional (`Fraction(str(q))`), e consumia `Σ_w q_w·coef`. Essa soma só fechava o escopo `Q` dentro de uma tolerância, e o resíduo dependia de como `Q` se dividia entre as semanas. Por isso, uma alavanca que não muda a física (deslocar o início sem mudar o cronograma) movia o custo de consumíveis em ~10⁻⁹ R$. Pela decisão do owner (opção 2), o custo vai pelo escopo exato e o rateio semanal serve só para o tempo.
+
+**N57.1 — entrega semanal.** Para cada atividade do cronograma, sejam `Q` o quantitativo exato do item EAP (a decimal exata do valor declarado) e `q_w = Fraction(str(qtd_executada_w))` a quantidade de cada semana da distribuição, com `S = Σ_w q_w`.
+1. **Validação.** O Skill04 continua validado: se `|S − Q| > min(10⁻⁶, 10⁻⁹·Q)`, falha fechada, como antes.
+2. **Entrega.** A semana `w` entrega `Q·q_w/S` (racional exato). Semanas com `q_w = 0` não entregam. Por construção, `Σ_w Q·q_w/S = Q`, sem tolerância.
+3. **Consumo e custo.** Cada bem `PER_DELIVERED_UNIT` com coeficiente `c` e preço `p` consome `c·Q·q_w/S` na semana `w`. O custo total da atividade é exatamente `Q·c·p`, independente do rateio.
+4. **Fora do escopo.** Os bens `PER_OPERATING_HOUR` e as suas observações de horas não mudam.
+
+**N57.2 — efeitos.** Uma alavanca que não muda `Q` nem o conjunto de semanas produtivas dá delta de consumíveis exatamente 0. Nos RFPs golden (N31), os resíduos `−31786153129/5·10¹⁸` (single, início −28 dias) e `2911613/15625·10¹²` (sharing, 7 dias/semana) passam a 0, e todos os deltas do ranking ficam racionais decimais curtos. No single, "+1 h/dia" e "7 dias/semana" empatam exatamente em −433126,32. A N31.3 desempata pela ordem da N31.1 e mantém "+1 h/dia" como recomendada; antes o resíduo decidia. Os fingerprints P18/P20 mudam, e os certificados golden são reemitidos e continuam GO.
+
+Evidência: oráculo `exact_scope_consumption_reference.py`, vetor `economic_exact_scope_consumption_v1.json`, paridade `test_exact_scope_consumption_parity.py` (vetor e divisões semanais aleatórias de float contra o oráculo, pelo P18C de produção) e E2E golden com o ranking re-fixado e o delta 0.

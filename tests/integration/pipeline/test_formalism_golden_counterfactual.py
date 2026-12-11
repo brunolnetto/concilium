@@ -26,9 +26,10 @@ GOLDEN = ("single_plant_sequence", "sharing_theta_standby_remob")
 # single: 9 h/day takes each 13-week activity to 11 weeks (−433,126.32); the 91-day shift moves
 # both activities into a later climate window (+512,078.00). sharing: its 2-week activities stay at 2
 # weeks under both levers (the schedule is in whole weeks), so the exact effect is zero.
+# #288 (P23 N57): exact decimal deltas; the float residue of the weekly split is gone.
 PINNED = {
-    ("single_plant_sequence", "jornada"): ("-2165631600000041630295717/5000000000000000000", "PASS"),
-    ("single_plant_sequence", "inicio"): ("512077999999997186663373/1000000000000000000", "PASS"),
+    ("single_plant_sequence", "jornada"): ("-10828158/25", "PASS"),
+    ("single_plant_sequence", "inicio"): ("512078", "PASS"),
     ("sharing_theta_standby_remob", "jornada"): ("0", "PASS"),
     ("sharing_theta_standby_remob", "inicio"): ("0", "PASS"),
 }
@@ -108,39 +109,41 @@ def test_start_shift_leaves_the_catalog_envelope_unchanged(golden: dict[str, Any
 JOR = "jornada"
 INI = "inicio"
 # N31 ranking pinned from the golden runs: (lever, parameters, exact cost delta, scenario gates).
-# The tiny deltas (single -28 days: -6.4e-9; sharing 7 days/week: +1.9e-10) are float residue the
-# upstream skills carry into the exact ledgers; they are pinned as computed, not rounded (see #263).
+# #288 (P23 N57): consumables are priced on the exact scope Q, so the former float residues are gone:
+# single -28 days and sharing 7 days/week are exactly 0, and every delta is a short decimal rational.
+# On single, +1 h/day and 7 days/week now tie exactly (-433126.32); N31.3 breaks the tie by the N31.1
+# order, so +1 h/day stays the recommendation (before #288 a float residue decided it).
 RANKING = {
     "single_plant_sequence": (0, None, [
-        (JOR, {"horas_dia": 9, "dias_semana": 6}, "-2165631600000041630295717/5000000000000000000"),
-        (JOR, {"horas_dia": 8, "dias_semana": 7}, "-541407900000009310762467/1250000000000000000"),
-        (INI, {"deslocamento_dias": -56}, "-394758400000053095033967/5000000000000000000"),
-        (INI, {"deslocamento_dias": -91}, "-50729700000062936705207/5000000000000000000"),
-        (INI, {"deslocamento_dias": -28}, "-31786153129/5000000000000000000"),
-        (INI, {"deslocamento_dias": 28}, "1133545499999995087428137/5000000000000000000"),
-        (INI, {"deslocamento_dias": 56}, "2216361299999996803834483/5000000000000000000"),
-        (JOR, {"horas_dia": 7, "dias_semana": 6}, "2560389999999985251538193/5000000000000000000"),
-        (INI, {"deslocamento_dias": 91}, "512077999999997186663373/1000000000000000000"),
-        (JOR, {"horas_dia": 8, "dias_semana": 5}, "43819929000000213088355741/50000000000000000000"),
+        (JOR, {"horas_dia": 9, "dias_semana": 6}, "-10828158/25"),
+        (JOR, {"horas_dia": 8, "dias_semana": 7}, "-10828158/25"),
+        (INI, {"deslocamento_dias": -56}, "-1973792/25"),
+        (INI, {"deslocamento_dias": -91}, "-507297/50"),
+        (INI, {"deslocamento_dias": -28}, "0"),
+        (INI, {"deslocamento_dias": 28}, "2267091/10"),
+        (INI, {"deslocamento_dias": 56}, "22163613/50"),
+        (JOR, {"horas_dia": 7, "dias_semana": 6}, "512078"),
+        (INI, {"deslocamento_dias": 91}, "512078"),
+        (JOR, {"horas_dia": 8, "dias_semana": 5}, "43819929/50"),
     ]),
     "sharing_theta_standby_remob": (None, "SEM_REDUCAO_COM_GATES", [
         (JOR, {"horas_dia": 9, "dias_semana": 6}, "0"),
+        (JOR, {"horas_dia": 8, "dias_semana": 7}, "0"),
         (INI, {"deslocamento_dias": 28}, "0"),
         (INI, {"deslocamento_dias": 56}, "0"),
         (INI, {"deslocamento_dias": 91}, "0"),
-        (JOR, {"horas_dia": 8, "dias_semana": 7}, "2911613/15625000000000000"),
-        (INI, {"deslocamento_dias": -28}, "1172744600000000364674287/5000000000000000000"),
-        (JOR, {"horas_dia": 7, "dias_semana": 6}, "1516773299999999200029087/5000000000000000000"),
-        (JOR, {"horas_dia": 8, "dias_semana": 5}, "1516773300000000015280727/5000000000000000000"),
-        (INI, {"deslocamento_dias": -91}, "758386650000000070622339/2500000000000000000"),
-        (INI, {"deslocamento_dias": -56}, "379193325000000130299923/1250000000000000000"),
+        (INI, {"deslocamento_dias": -28}, "5863723/25"),
+        (JOR, {"horas_dia": 7, "dias_semana": 6}, "15167733/50"),
+        (JOR, {"horas_dia": 8, "dias_semana": 5}, "15167733/50"),
+        (INI, {"deslocamento_dias": -56}, "15167733/50"),
+        (INI, {"deslocamento_dias": -91}, "15167733/50"),
     ]),
 }
 
 
 def test_ranked_levers_are_pinned(golden: dict[str, Any]) -> None:
     """N31 on the golden runs: every candidate is evaluated with gates PASS; single recommends
-    +1 h/day (the largest exact cut), sharing has no cost cut at all."""
+    +1 h/day (tied largest exact cut, first in N31.1 order), sharing has no cost cut at all."""
     out = golden["out"]["alavancas"]
     assert out["status"] == "AVALIADO", out.get("motivos")
     recomendada, motivo, ranking = RANKING[golden["name"]]

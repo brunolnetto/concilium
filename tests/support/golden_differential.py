@@ -10,8 +10,8 @@ import the production module that produced it:
   cost is declared (never bridging is optimal: presence = demand, K = tariff *
   Σ demand), the exhaustive P22-C pool oracle inside its bounds (tariffs passed
   as exact rationals, never rounded), else UNVERIFIED;
-* CONSUMPTION — P18 V per activity = Σ_j q_ij * coef * price (consumption
-  oracle form) and the N6 declaration;
+* CONSUMPTION — P18 V per activity = Q * coef * price on the exact scope Q
+  (P23 N57, #288: the float weekly split only times it) and the N6 declaration;
 * CATALOG — C^cat by the catalog-envelope oracle;
 * PRICE — P = Σ_category cost * (1 + β), profit, margin and BDI = P / C^cat - 1;
 * CERTIFICATE — the P23 record (decision, status, fingerprints) is reported,
@@ -258,7 +258,7 @@ def consumption_checks(canonical: Any, catalog: dict) -> list[Check]:
     eap = {item.item_id: item for item in canonical.eap}
     for activity in canonical.cronograma.scheduled_activities:
         aid = activity.activity_id
-        delivered = sum((q(c.qtd_executada) for c in activity.distribuicao_semanal.values()), Fraction(0))
+        delivered = q(eap[aid].quantitativo)  # N57: exact scope, not the float weekly sum
         rows = [
             r
             for r in cpus[eap[aid].cpu_id].get("composicao_itens", [])
@@ -275,7 +275,7 @@ def consumption_checks(canonical: Any, catalog: dict) -> list[Check]:
                 f"{aid} V",
                 observed.get(aid, Fraction(0)),
                 oracle,
-                "consumption oracle: sum_j q_ij * coef * price (N6)",
+                "consumption oracle: Q * coef * price (N6, N57)",
             )
         )
     return checks

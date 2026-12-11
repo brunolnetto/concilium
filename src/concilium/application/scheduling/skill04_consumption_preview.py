@@ -452,7 +452,6 @@ def book_skill04_planned_consumption_preview(
             shared_good_prices[good_id] = price_identity
             goods[(activity_id, good_id)] = declaration
 
-        weekly_q = Fraction(0)
         if not activity.distribuicao_semanal:
             raise ValueError("Skill04 requires a nonempty physical weekly distribution")
         productive_weeks = _scheduled_week_keys(
@@ -490,28 +489,34 @@ def book_skill04_planned_consumption_preview(
             or max(week_offsets[w] for w in positive_weeks) != activity.end_week
         ):
             raise ValueError("Skill04 productive bounds disagree with weekly physical Q")
-        for week, row in sorted(activity.distribuicao_semanal.items()):
+        weeks = sorted(activity.distribuicao_semanal.items())
+        weekly = [(week, _exact_q(row.qtd_executada)) for week, row in weeks]
+        weekly_q = sum((q for _, q in weekly), Fraction(0))
+        # A fixed absolute epsilon alone could certify an entirely missing
+        # micro-activity. Require both bounded absolute and relative error.
+        # This only validates Skill04's float split; it never reaches the ledger.
+        tolerance = _scope_tolerance(expected_q)
+        if abs(weekly_q - expected_q) > tolerance:
+            raise ValueError("Skill04 weekly physical Q does not close activity scope")
+        for week, q in weekly:
             scheduled_weeks.add((activity_id, week))
-            q = _exact_q(row.qtd_executada)
-            weekly_q += q
+            # #288 (P23 N57): consumables are priced on the exact scope Q. The
+            # float weekly split only times it: week w delivers Q·q_w/Σq, an
+            # exact rational, so the weeks sum to Q by construction.
+            delivered = expected_q * q / weekly_q if q else Fraction(0)
             for good_id, (priced, _) in activity_goods.items():
                 if priced.rate.basis == ConsumptionBasis.PER_DELIVERED_UNIT:
-                    if q:
+                    if delivered:
                         evidenced.append(WeeklyConsumptionEvidence(
                             evidence_id=f"P18C:Q:{activity_id}:{good_id}:{week}",
                             activity_id=activity_id, good_id=good_id, week=week,
                             basis=ConsumptionBasis.PER_DELIVERED_UNIT,
                             kind="PLANNED_CLOSED_SCOPE",
-                            delivered_quantity=q, delivered_unit=unit,
+                            delivered_quantity=delivered, delivered_unit=unit,
                         ))
                 else:
                     # Hours remain a separate observation, even on a zero-Q week.
                     hourly_requirements.add((activity_id, good_id, week))
-        # A fixed absolute epsilon alone could certify an entirely missing
-        # micro-activity. Require both bounded absolute and relative error.
-        tolerance = _scope_tolerance(expected_q)
-        if abs(weekly_q - expected_q) > tolerance:
-            raise ValueError("Skill04 weekly physical Q does not close activity scope")
 
     observed_keys: set[tuple[str, str, str]] = set()
     for observation in observed_hours:

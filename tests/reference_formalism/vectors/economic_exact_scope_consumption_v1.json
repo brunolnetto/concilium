@@ -1,0 +1,239 @@
+{
+  "protocol": "formalism-exact-scope-consumption/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "a87e9d078d5b48fef565e557f03c3892057e7ddf",
+    "clauses": [
+      "N57",
+      "N57.1",
+      "N57.2"
+    ],
+    "scope": "PER_DELIVERED_UNIT consumables priced on the exact scope Q; weekly delivery Q·q_w/Σq",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "exact_split",
+      "hand_check": "Q=500 split 200/300 with no residue: delivered as given, cost 500·0.5·100 = 25000.",
+      "case": {
+        "kind": "exact_scope_consumption",
+        "scope": "500",
+        "weeks": [
+          [
+            "2026-W19",
+            "200"
+          ],
+          [
+            "2026-W20",
+            "300"
+          ]
+        ],
+        "coef": "1/2",
+        "price": "100"
+      },
+      "expected": {
+        "delivered": {
+          "2026-W19": "200",
+          "2026-W20": "300"
+        },
+        "delivered_total": "500",
+        "consumed": {
+          "2026-W19": "100",
+          "2026-W20": "150"
+        },
+        "cost": "25000"
+      }
+    },
+    {
+      "case_id": "float_residue_closes_exactly",
+      "hand_check": "Q=1 split 0.1/0.2/0.7000000000000001 (S=1.0000000000000001): each week gets q_w/S, the weeks sum to exactly 1, cost 1·0.5·100 = 50.",
+      "case": {
+        "kind": "exact_scope_consumption",
+        "scope": "1",
+        "weeks": [
+          [
+            "2026-W19",
+            "0.1"
+          ],
+          [
+            "2026-W20",
+            "0.2"
+          ],
+          [
+            "2026-W21",
+            "0.7000000000000001"
+          ]
+        ],
+        "coef": "1/2",
+        "price": "100"
+      },
+      "expected": {
+        "delivered": {
+          "2026-W19": "1000000000000000/10000000000000001",
+          "2026-W20": "2000000000000000/10000000000000001",
+          "2026-W21": "7000000000000001/10000000000000001"
+        },
+        "delivered_total": "1",
+        "consumed": {
+          "2026-W19": "500000000000000/10000000000000001",
+          "2026-W20": "1000000000000000/10000000000000001",
+          "2026-W21": "7000000000000001/20000000000000002"
+        },
+        "cost": "50"
+      }
+    },
+    {
+      "case_id": "shift_invariance_a",
+      "hand_check": "Q=65000 over 2 weeks, one float split; cost 65000·1/2·100 = 3250000.",
+      "case": {
+        "kind": "exact_scope_consumption",
+        "scope": "65000",
+        "weeks": [
+          [
+            "2026-W19",
+            "32499.999999999996"
+          ],
+          [
+            "2026-W20",
+            "32500.000000000004"
+          ]
+        ],
+        "coef": "1/2",
+        "price": "100"
+      },
+      "expected": {
+        "delivered": {
+          "2026-W19": "8124999999999999/250000000000",
+          "2026-W20": "8125000000000001/250000000000"
+        },
+        "delivered_total": "65000",
+        "consumed": {
+          "2026-W19": "8124999999999999/500000000000",
+          "2026-W20": "8125000000000001/500000000000"
+        },
+        "cost": "3250000"
+      }
+    },
+    {
+      "case_id": "shift_invariance_b",
+      "hand_check": "same Q over 3 different weeks with another float split: same cost 3250000 (a start shift moves nothing).",
+      "case": {
+        "kind": "exact_scope_consumption",
+        "scope": "65000",
+        "weeks": [
+          [
+            "2026-W23",
+            "21666.666666666668"
+          ],
+          [
+            "2026-W24",
+            "21666.666666666664"
+          ],
+          [
+            "2026-W25",
+            "21666.666666666668"
+          ]
+        ],
+        "coef": "1/2",
+        "price": "100"
+      },
+      "expected": {
+        "delivered": {
+          "2026-W23": "5416666666666667/250000000000",
+          "2026-W24": "2708333333333333/125000000000",
+          "2026-W25": "5416666666666667/250000000000"
+        },
+        "delivered_total": "65000",
+        "consumed": {
+          "2026-W23": "5416666666666667/500000000000",
+          "2026-W24": "2708333333333333/250000000000",
+          "2026-W25": "5416666666666667/500000000000"
+        },
+        "cost": "3250000"
+      }
+    },
+    {
+      "case_id": "zero_week_skipped",
+      "hand_check": "a zero-output interior week delivers nothing; Q=10 still closes.",
+      "case": {
+        "kind": "exact_scope_consumption",
+        "scope": "10",
+        "weeks": [
+          [
+            "2026-W19",
+            "4"
+          ],
+          [
+            "2026-W20",
+            "0"
+          ],
+          [
+            "2026-W21",
+            "6"
+          ]
+        ],
+        "coef": "3",
+        "price": "1/5"
+      },
+      "expected": {
+        "delivered": {
+          "2026-W19": "4",
+          "2026-W21": "6"
+        },
+        "delivered_total": "10",
+        "consumed": {
+          "2026-W19": "12",
+          "2026-W21": "18"
+        },
+        "cost": "6"
+      }
+    },
+    {
+      "case_id": "zero_scope",
+      "hand_check": "Q=0 with zero weeks: nothing delivered, cost 0.",
+      "case": {
+        "kind": "exact_scope_consumption",
+        "scope": "0",
+        "weeks": [
+          [
+            "2026-W19",
+            "0"
+          ]
+        ],
+        "coef": "1/2",
+        "price": "100"
+      },
+      "expected": {
+        "delivered": {},
+        "delivered_total": "0",
+        "consumed": {},
+        "cost": "0"
+      }
+    },
+    {
+      "case_id": "split_does_not_close",
+      "hand_check": "S = 1.00001 against Q = 1 exceeds min(1e-6, 1e-9): fail closed.",
+      "case": {
+        "kind": "exact_scope_consumption",
+        "scope": "1",
+        "weeks": [
+          [
+            "2026-W19",
+            "1.00001"
+          ]
+        ],
+        "coef": "1/2",
+        "price": "100"
+      },
+      "expected_error": "weekly split does not close the scope"
+    },
+    {
+      "case_id": "unknown_kind",
+      "hand_check": "a summed-float consumption case does not exist under N57.",
+      "case": {
+        "kind": "weekly_float_sum"
+      },
+      "expected_error": "unknown case kind 'weekly_float_sum'"
+    }
+  ]
+}

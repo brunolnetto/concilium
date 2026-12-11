@@ -963,3 +963,46 @@ def test_golden_catalog_compositions_are_physically_intact(golden: dict[str, Any
     result = verificar_composicao(producoes, cat["insumos"])
     assert result == evaluate({"kind": "composition_integrity", "producoes": producoes, "insumos": cat["insumos"]})
     assert result["ok"] and result["com_composicao"] >= 1
+
+
+def test_p18_consumables_close_the_exact_scope(golden: dict[str, Any]) -> None:
+    """#288 (P23 N57): on the golden run, every PER_DELIVERED_UNIT good of every activity consumes
+    exactly coef·Q in total, week by week equal to the oracle's Q·q_w/Σq split."""
+    from fractions import Fraction
+
+    from concilium.application.scheduling.physical_consumption_rates import ConsumptionBasis
+    from concilium.application.scheduling.skill04_consumption_preview import (
+        book_skill04_planned_consumption_preview,
+        build_activity_goods_from_catalog,
+    )
+    from concilium.application.scheduling.skill06_p18c_consumption_preview import build_skill05_exact_pool_ledger
+    from tests.reference_formalism.exact_scope_consumption_reference import evaluate
+    from tests.support.golden_pipeline import catalog, scenario
+
+    canonical = golden["canonical"]
+    goods = build_activity_goods_from_catalog(canonical, catalog(scenario(golden["scenario"])))
+    p18 = book_skill04_planned_consumption_preview(canonical, build_skill05_exact_pool_ledger(canonical), goods)
+    scope = {item.item_id: item.quantitativo for item in canonical.eap}
+    checked = 0
+    for activity in canonical.cronograma.scheduled_activities:
+        for good_id, (priced, _) in goods[activity.activity_id].items():
+            if priced.rate.basis != ConsumptionBasis.PER_DELIVERED_UNIT:
+                continue
+            case = {
+                "kind": "exact_scope_consumption",
+                "scope": str(scope[activity.activity_id]),
+                "weeks": [[w, str(r.qtd_executada)] for w, r in sorted(activity.distribuicao_semanal.items())],
+                "coef": str(priced.rate.physical_rate),
+                "price": "1",
+            }
+            expected = evaluate(case)["consumed"]
+            got = {
+                e.week: str(e.measure.physical_quantity)
+                for e in p18.consumption.evidence
+                if e.activity_id == activity.activity_id and e.measure.good_id == good_id
+            }
+            assert got == expected
+            total = sum((Fraction(v) for v in got.values()), Fraction(0))
+            assert total == Fraction(case["coef"]) * Fraction(case["scope"])
+            checked += 1
+    assert checked, "golden has no delivered-unit consumable: check would be vacuous"
