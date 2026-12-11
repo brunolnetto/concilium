@@ -481,3 +481,11 @@ com eles os descarta na leitura (N12.3: derivados sob demanda, N25/N26), e `ANAL
 tem mais a entrada `diagnostico_pe`.
 
 A ponte N1→N4 (`bridge_analysis`) continua `NOT_EVALUATED` até o #226.
+
+## Catálogo imutável: N26 sem ρ* e blocos do N25 (#281, W4)
+
+Decisão do owner (#281, #261). Num plano, o cronograma usa o próprio `ρ` do catálogo, e o gap mistura causas estruturais com causas circunstanciais da obra. Levar esse gap ao catálogo enviesaria todos os projetos seguintes.
+
+- **P23 N27:** o catálogo é imutável em toda análise derivada de um plano. Nenhuma análise emite ajuste, meta de calibração ou fator de correção de catálogo. Calibração só sai de produção realizada, normalizada pelas circunstâncias registradas.
+- **N26 (backtracking):** perdeu `rho`, `rho_estrela`, `fator_rho` e o motivo `TAXAS_AUSENTES`. Ficou só `W*`, uma alavanca de plano, que dispensa γ^K e ρ do envelope. Oráculo `/2`, vetor `economic_break_even_backtracking_v2.json`.
+- **N25.5 (decomposição):** os blocos `estrutural` (tarifa + consumíveis), `circunstancial` (jornada + calendário + clima + fechamento) e `alocacao` saem por item (`blocos`) e no total (`totais_blocos`), e somam exatamente o gap. O markdown, a aba EQUILIBRIO e o PDF mostram a tabela dos blocos, com a nota de que o bloco circunstancial não indica erro de catálogo. Oráculo `/2`, vetor `economic_break_even_decomposition_v2.json`. Um teste confere o bloco circunstancial pela forma fechada `T^cat·Σm − C^{cat,K}`.

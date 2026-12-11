@@ -28,7 +28,7 @@ class _ArtifactsReferenceMixin(_Base):
         """Diagnóstico e backtracking exatos do ponto de equilíbrio (P23 N25/N26, #258/#259).
 
         ``diagnostico_pe`` é a decomposição exata do gap por causa e ``backtracking_pe`` as
-        inversas exatas (ρ*, W*), derivadas sob demanda do canônico atual; fora do estado
+        inversas exatas (W*; sem inversa de catálogo, N27), derivadas sob demanda do canônico atual; fora do estado
         ``AVALIADO`` ficam os blocos com os motivos, nunca um número legado.
         """
         from concilium.application.scheduling.exact_break_even import build_exact_break_even

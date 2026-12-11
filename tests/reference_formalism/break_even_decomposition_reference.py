@@ -3,7 +3,8 @@
 Written apart from production: per item it rebuilds C_i and C^cat_i, the catalog weekly
 rate T^cat = gamma_K * d * h, and walks the activities' weeks with the factor product
 p_j = f^J f^C_j f^P_j. The columns are taken one by one from the N25.3 formulas; the gap
-is checked to equal their sum.
+is checked to equal their sum. N25.5 (#281): the columns are grouped into the structural,
+circumstantial and allocation blocks, which also sum to the gap.
 """
 
 from __future__ import annotations
@@ -11,8 +12,17 @@ from __future__ import annotations
 import datetime
 from fractions import Fraction as F
 
-VERSION = "formalism-break-even-decomposition/1"
+VERSION = "formalism-break-even-decomposition/2"
 ORDEM = ("alocacao", "tarifa", "jornada", "calendario", "clima", "fechamento", "consumiveis")
+BLOCOS = {
+    "estrutural": ("tarifa", "consumiveis"),
+    "circunstancial": ("jornada", "calendario", "clima", "fechamento"),
+    "alocacao": ("alocacao",),
+}
+
+
+def _blocos(col: dict) -> dict:
+    return {b: str(sum((F(col[k]) for k in ks), F(0))) for b, ks in BLOCOS.items()}
 TEXTO = {
     "TAXAS_AUSENTES": "O envelope de catálogo do item não persiste γ^K, ρ e d·h (N22.1).",
     "TAXAS_INCOERENTES": "As taxas de catálogo do item não reproduzem o seu custo contratual (N25.2).",
@@ -119,7 +129,7 @@ def evaluate(case: dict) -> dict:
         except Recusa as r:
             motivos.append(r.args[0])
             continue
-        itens.append({"item": ident, **{k: str(col[k]) for k in ORDEM}})
+        itens.append({"item": ident, **{k: str(col[k]) for k in ORDEM}, "blocos": _blocos(col)})
     if motivos:
         return {"status": "NOT_EVALUATED", "motivos": motivos}
     tot = {k: sum((F(i[k]) for i in itens), F(0)) for k in ORDEM}
@@ -129,4 +139,4 @@ def evaluate(case: dict) -> dict:
         maior = max(tot[k] for k in positivos)
         dom = next(k for k in ORDEM if tot[k] == maior)
     return {"status": "AVALIADO", "colunas": list(ORDEM), "itens": itens,
-            "totais": {k: str(v) for k, v in tot.items()}, "dominante": dom}
+            "totais": {k: str(v) for k, v in tot.items()}, "totais_blocos": _blocos(tot), "dominante": dom}
