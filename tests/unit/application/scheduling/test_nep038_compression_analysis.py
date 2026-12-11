@@ -14,6 +14,8 @@ de makespan reflete o comportamento do solver de produção.
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 import pytest
 
 from concilium.application.scheduling import (
@@ -236,8 +238,13 @@ class TestClassify:
 pytestmark_cpsat = pytest.mark.skipif(False, reason="requer ortools instalado")
 
 
+def _tarifa(mob, demob, idle) -> dict:
+    """Tarifa P16 declarada em decimal exato (P23 N37.1)."""
+    return {"mobilize": str(Fraction(mob)), "demobilize": str(Fraction(demob)), "idle_week": str(Fraction(idle))}
+
+
 def _contratos_dummy(tipo: str, mob: float = 10_000, demob: float = 5_000, idle: float = 1_000) -> dict:
-    return {tipo: {"custo_mob_unit": mob, "custo_demob_unit": demob, "custo_idle_semanal_unit": idle}}
+    return {tipo: _tarifa(mob, demob, idle)}
 
 
 class TestComputeCompressionSensitivities:
@@ -256,7 +263,7 @@ class TestComputeCompressionSensitivities:
             dag=dag,
             pool=pool,
             contratos=ct,
-            custo_semana=1_000_000.0,
+            custo_semana=Fraction(1_000_000.0),
             k_values=(2,),
         )
 
@@ -295,7 +302,7 @@ class TestComputeCompressionSensitivities:
             dag=dag,
             pool=pool,
             contratos=ct,
-            custo_semana=500_000.0,
+            custo_semana=Fraction(500_000.0),
             k_values=(2,),
         )
 
@@ -337,7 +344,7 @@ class TestComputeCompressionSensitivities:
             dag=dag,
             pool=pool,
             contratos=ct,
-            custo_semana=500_000.0,
+            custo_semana=Fraction(500_000.0),
             k_values=(2,),
         )
 
@@ -375,7 +382,7 @@ class TestComputeCompressionSensitivities:
             dag=dag,
             pool=pool,
             contratos=ct,
-            custo_semana=1_000_000.0,
+            custo_semana=Fraction(1_000_000.0),
             k_values=(2,),
         )
 
@@ -397,27 +404,27 @@ class TestComputeCompressionSensitivities:
         DEMOB = 25_000.0
         IDLE = 5_000.0
 
-        ct = {"M": {"custo_mob_unit": MOB, "custo_demob_unit": DEMOB, "custo_idle_semanal_unit": IDLE}}
+        ct = {"M": _tarifa(MOB, DEMOB, IDLE)}
 
         results = compute_compression_sensitivities(
             sched_output=sched,
             dag=dag,
             pool=pool,
             contratos=ct,
-            custo_semana=C_SEMANA,
+            custo_semana=Fraction(C_SEMANA),
             k_values=(2,),
-            idle_fraction=0.20,
         )
 
         r = results[0]
         kr = r.by_k[2]
         # d_new = 5, delta_ms = 5
         # cost_extra = (2-1) * 2 * (50k + 25k + 5k×5×0.20) = 2 × (75k + 5k) = 160k
-        expected_cost = 1 * 2 * (MOB + DEMOB + IDLE * 5 * 0.20)
-        expected_poup = kr.delta_makespan * C_SEMANA
-        assert kr.cost_extra == pytest.approx(expected_cost, rel=0.01)
-        assert kr.poupanca == pytest.approx(expected_poup, rel=0.01)
-        assert kr.roi == pytest.approx(expected_poup / expected_cost, rel=0.01)
+        expected_cost = 1 * 2 * (Fraction(MOB) + Fraction(DEMOB) + Fraction(IDLE) * 5 * Fraction(1, 5))
+        expected_poup = kr.delta_makespan * Fraction(C_SEMANA)
+        assert expected_cost == 160_000  # exato, sem arredondamento
+        assert kr.cost_extra == expected_cost
+        assert kr.poupanca == expected_poup
+        assert kr.roi == expected_poup / expected_cost
 
     def test_sorted_by_best_roi(self):
         """Resultados ordenados por best_roi decrescente."""
@@ -438,7 +445,7 @@ class TestComputeCompressionSensitivities:
             dag=dag,
             pool=pool,
             contratos=ct,
-            custo_semana=1_000_000.0,
+            custo_semana=Fraction(1_000_000.0),
             k_values=(2,),
         )
 
@@ -470,7 +477,7 @@ class TestComputeCompressionSensitivities:
                 dag=dag,
                 pool=pool,
                 contratos=ct,
-                custo_semana=1_000_000.0,
+                custo_semana=Fraction(1_000_000.0),
                 k_values=(2,),
             )
 
@@ -493,7 +500,7 @@ class TestFormatCompressionTable:
             dag=dag,
             pool=pool,
             contratos=_contratos_dummy("R"),
-            custo_semana=100_000.0,
+            custo_semana=Fraction(100_000.0),
             k_values=(2,),
         )
         table = format_compression_table(results)
@@ -813,13 +820,13 @@ class TestCompressionAnalysisHelpers:
         )
         pool = ResourcePool(resources={"ESCAV": 2})
         # Non-zero contract costs → cost_extra > 0 → line 293
-        contratos = {"ESCAV": {"custo_mob_unit": 5000.0, "custo_demob_unit": 2000.0, "custo_idle_semanal_unit": 500.0}}
+        contratos = {"ESCAV": _tarifa(5000.0, 2000.0, 500.0)}
         results = compute_compression_sensitivities(
             sched,
             dag,
             pool,
             contratos=contratos,
-            custo_semana=50_000.0,
+            custo_semana=Fraction(50_000.0),
             k_values=(2,),
             scheduler_timeout=30.0,
         )
@@ -862,7 +869,7 @@ class TestComputeCompressionSensitivitiesGuards:
             dag=dag,
             pool=pool,
             contratos={},
-            custo_semana=10_000.0,
+            custo_semana=Fraction(10_000.0),
             k_values=(2,),
             scheduler_timeout=10.0,
         )
@@ -894,7 +901,7 @@ class TestComputeCompressionSensitivitiesGuards:
             dag,
             pool,
             contratos={},
-            custo_semana=5000.0,
+            custo_semana=Fraction(5000.0),
             k_values=(2,),
             scheduler_timeout=5.0,
         )
@@ -925,13 +932,13 @@ class TestComputeCompressionSensitivitiesGuards:
             metrics=_make_schedule_metrics(2),
         )
         pool = ResourcePool(resources={"ESCAV": 2})  # enough capacity for k=2
-        # contratos={} → cost_extra=0 (no hire cost) → line 295: roi = inf
+        # Tarifa declarada nula → cost_extra=0 → ROI infinito (N37.2).
         results = compute_compression_sensitivities(
             sched,
             dag,
             pool,
-            contratos={},
-            custo_semana=50_000.0,
+            contratos={"ESCAV": _tarifa(0, 0, 0)},
+            custo_semana=Fraction(50_000.0),
             k_values=(2,),
             scheduler_timeout=30.0,
         )
@@ -939,7 +946,8 @@ class TestComputeCompressionSensitivitiesGuards:
         if a_results and a_results[0].by_k:
             best_kr = a_results[0].by_k.get(a_results[0].best_k)
             if best_kr is not None:
-                assert best_kr.roi == math.inf or best_kr.roi >= 0
+                assert best_kr.roi_infinito and best_kr.roi is None
+                assert a_results[0].best_roi == math.inf
 
 
 # ===========================================================================

@@ -2,7 +2,7 @@
   "protocol": "formalism-cost-criticality/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "b1f9e87f803b25ef2909b6c8dd2048cec00df433",
+    "baseline_blob": "08fdca5cfd6b381d4289b60b6d1ebd9b3dcf9387",
     "clauses": [
       "N21",
       "N21.1",

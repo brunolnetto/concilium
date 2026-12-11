@@ -1,5 +1,6 @@
 """Skill 10 — Adapter de Saída (gera JSON + Excel .xlsm) — compressão de cronograma e decomposição de pool."""
 
+from fractions import Fraction
 from typing import Any
 
 from concilium.domain.models.canonical import CanonicalModel
@@ -110,34 +111,42 @@ def _rcc_build_pool(sched_acts_sched: list, contratos_raw: list) -> Any:
 
 
 def _rcc_build_contratos_dict(contratos_raw: list) -> dict[str, dict]:
-    """Monta o dict de custos de instância por tipo de contrato de recurso."""
+    """Tarifa P16 declarada por tipo de recurso, da testemunha P16 (P23 N37.1).
+
+    Tipos sem testemunha (ou sem tarifa) ficam de fora: o dinheiro das atividades que os têm
+    como gargalo é NOT_EVALUATED. O dinheiro legado em float do contrato nunca é lido.
+    """
     contratos_dict: dict[str, dict] = {}
     for ct in contratos_raw:
         tid = getattr(ct, "tipo_id", None)
-        if not tid:
-            continue
-        contratos_dict[tid] = {
-            "custo_mob_unit": float(getattr(ct, "custo_mob_unit", 0) or 0),
-            "custo_demob_unit": float(getattr(ct, "custo_demob_unit", 0) or 0),
-            "custo_idle_semanal_unit": float(
-                getattr(ct, "custo_idle_semanal_unit", None) or getattr(ct, "custo_standby_unit", 0) or 0
-            ),
-        }
+        tariff = (getattr(ct, "p16_global_assignment", None) or {}).get("tariff")
+        if tid and isinstance(tariff, dict):
+            contratos_dict[tid] = {k: tariff.get(k) for k in ("mobilize", "demobilize", "idle_week")}
     return contratos_dict
 
 
-def _rcc_compute_preco_venda(canonical_in: CanonicalModel) -> float:
-    """Preço de venda exato do ledger (#222); 0.0 quando o financeiro exato não foi avaliado."""
-    from concilium.application.scheduling.exact_financial_view import (
-        AVALIADO,
-        build_exact_financial_view,
-        display_float,
-    )
+def _rcc_compute_preco_venda(canonical_in: CanonicalModel) -> Fraction | None:
+    """Preço de venda exato do ledger (#222); None quando o financeiro exato não foi avaliado."""
+    from concilium.application.scheduling.exact_financial_view import AVALIADO, build_exact_financial_view
 
     view = build_exact_financial_view(canonical_in)
-    if view.get("status") != AVALIADO:
-        return 0.0
-    return display_float(view.get("price")) or 0.0
+    price = view.get("price")
+    if view.get("status") != AVALIADO or not isinstance(price, str):
+        return None
+    return Fraction(price)
+
+
+def _exato(value: Fraction | None) -> str | None:
+    return None if value is None else str(value)
+
+
+def _aprox(value: Fraction | None, digits: int = 0) -> float | None:
+    return None if value is None else round(float(value), digits)
+
+
+def _roi_aprox(kr: Any) -> float | None:
+    """ROI para exibição: None quando infinito ou não avaliado."""
+    return None if kr.roi_infinito or kr.roi is None else round(float(kr.roi), 1)
 
 
 def _rcc_serialize_itens(results: list) -> list[dict]:
@@ -152,20 +161,30 @@ def _rcc_serialize_itens(results: list) -> list[dict]:
             "float_rcpsp": round(r.float_rcpsp, 1),
             "float_cpm": round(r.float_cpm, 1),
             "criticality_class": r.criticality_class,
+            # P23 N37: dinheiro exato pela tarifa P16 declarada; sem ela, NOT_EVALUATED.
+            "status_monetario": r.status_monetario,
+            "motivos": list(r.motivos),
             "k_otimo": r.best_k,
             "gamma_otimo": round(r.max_gamma, 3) if r.best_k else None,
             "delta_makespan": r.by_k[r.best_k].delta_makespan if r.best_k else 0,
-            "poupanca": round(r.by_k[r.best_k].poupanca) if r.best_k else 0,
-            "roi": round(r.by_k[r.best_k].roi, 1) if r.best_k and r.by_k[r.best_k].roi < 1e9 else None,
+            "poupanca": _aprox(r.by_k[r.best_k].poupanca) if r.best_k else None,
+            "poupanca_exata": _exato(r.by_k[r.best_k].poupanca) if r.best_k else None,
+            "roi": _roi_aprox(r.by_k[r.best_k]) if r.best_k else None,
+            "roi_exato": _exato(r.by_k[r.best_k].roi) if r.best_k else None,
+            "roi_infinito": r.by_k[r.best_k].roi_infinito if r.best_k else False,
             "by_k": {
                 str(k): {
                     "duration_new": kr.duration_new,
                     "makespan_new": kr.makespan_new,
                     "delta_makespan": kr.delta_makespan,
                     "gamma": round(kr.gamma, 3),
-                    "cost_extra": round(kr.cost_extra),
-                    "poupanca": round(kr.poupanca),
-                    "roi": round(kr.roi, 1) if kr.roi < 1e9 else None,
+                    "cost_extra": _aprox(kr.cost_extra),
+                    "cost_extra_exato": _exato(kr.cost_extra),
+                    "poupanca": _aprox(kr.poupanca),
+                    "poupanca_exata": _exato(kr.poupanca),
+                    "roi": _roi_aprox(kr),
+                    "roi_exato": _exato(kr.roi),
+                    "roi_infinito": kr.roi_infinito,
                     "viable": kr.viable,
                 }
                 for k, kr in r.by_k.items()
@@ -219,10 +238,11 @@ def _rcc_prepare_context(canonical_in: CanonicalModel) -> tuple | None:
     contratos_dict = _rcc_build_contratos_dict(contratos_raw)
 
     # ── custo_semana ────────────────────────────────────────────────────────
-    preco_venda = _rcc_compute_preco_venda(canonical_in)
-    if preco_venda <= 0:
+    from concilium.application.scheduling.compression_analysis import custo_semanal
+
+    custo_semana = custo_semanal(_rcc_compute_preco_venda(canonical_in), makespan)
+    if custo_semana is None:
         return None
-    custo_semana = preco_venda / makespan
 
     return (
         makespan,
@@ -236,7 +256,9 @@ def _rcc_prepare_context(canonical_in: CanonicalModel) -> tuple | None:
     )
 
 
-def _rcc_serialize_relatorio(results: list, makespan: int, custo_semana: float, format_compression_table: Any) -> dict:
+def _rcc_serialize_relatorio(
+    results: list, makespan: int, custo_semana: Fraction, format_compression_table: Any
+) -> dict:
     """Serializa a lista de results de compute_compression_sensitivities no dict do relatório."""
     viáveis = [r for r in results if r.best_k is not None]
     makespan_otimo = (
@@ -249,8 +271,11 @@ def _rcc_serialize_relatorio(results: list, makespan: int, custo_semana: float, 
         "makespan_base": makespan,
         "makespan_otimo": makespan_otimo,
         "delta_makespan_max": makespan - makespan_otimo,
-        "custo_semana": round(custo_semana),
-        "poupanca_total_max": round((makespan - makespan_otimo) * custo_semana),
+        "custo_semana": _aprox(custo_semana),
+        "custo_semana_exato": _exato(custo_semana),
+        "poupanca_total_max": _aprox((makespan - makespan_otimo) * custo_semana),
+        "poupanca_total_max_exata": _exato((makespan - makespan_otimo) * custo_semana),
+        "n_nao_avaliados": sum(1 for r in results if r.status_monetario != "AVALIADO"),
         "n_viáveis": len(viáveis),
         "itens": itens,
         "tabela_texto": format_compression_table(results),

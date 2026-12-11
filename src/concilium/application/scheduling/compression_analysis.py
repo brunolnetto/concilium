@@ -8,6 +8,10 @@ Invariante fundamental:
 Apenas o custo de instâncias de pool (mob/demob/idle) aumenta com k.
 O benefício vem da redução de overhead do projeto × semanas ganhas.
 
+P23 N37 (#234): o dinheiro (custo extra, poupança, ROI, k ótimo) é exato e vem da tarifa P16
+declarada do tipo de recurso gargalo. Sem tarifa declarada, só a física (γ, makespan, classe)
+é avaliada; o dinheiro da atividade fica NOT_EVALUATED.
+
 Três categorias de criticidade:
     PC  — Precedência-Crítica: TF_CPM = 0, γ ≈ 1
     RC  — Recurso-Crítica: TF_CPM > 0, TF_RCPSP ≈ 0, γ > 0
@@ -21,10 +25,15 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import dataclass, field
+from fractions import Fraction
 
 from .models import Activity, ActivityDAG, ResourcePool, ScheduleOutput
 
 _log = logging.getLogger(__name__)
+
+# Fração da duração nova em que as unidades extras ficam ociosas (NEP-038, N37.2).
+IDLE_FRACTION = Fraction(1, 5)
+MOTIVO_SEM_TARIFA = "Tipo de recurso gargalo sem tarifa P16 declarada (P23 N37.3)."
 
 # ── Dataclasses de resultado ──────────────────────────────────────────────────
 
@@ -39,13 +48,27 @@ class KScaleResult:
     delta_makespan: int  # C_max^* - C_max(k)  (>0 = melhora)
     delta_duration: int  # d_i - d_i(k)
     gamma: float  # ΔC_max / Δd  ∈ [-∞, 1]
-    cost_extra: float  # R$ mob+demob+idle de instâncias extras
-    poupanca: float  # C_semana × delta_makespan
-    roi: float  # poupanca / cost_extra
+    # N37: dinheiro exato; None quando não avaliado (sem tarifa P16 declarada).
+    cost_extra: Fraction | None = None  # R$ mob+demob+idle das instâncias extras
+    poupanca: Fraction | None = None  # C_semana × delta_makespan
+    roi: Fraction | None = None  # poupanca / cost_extra (None: infinito ou não avaliado)
+    roi_infinito: bool = False  # custo extra nulo com ganho positivo
+
+    @property
+    def avaliado(self) -> bool:
+        return self.cost_extra is not None
 
     @property
     def viable(self) -> bool:
-        return self.roi > 1.0 and self.delta_makespan > 0
+        if not self.avaliado or self.delta_makespan <= 0:
+            return False
+        return self.roi_infinito or (self.roi is not None and self.roi > 1)
+
+    def roi_ordem(self) -> float:
+        """Chave de ordenação do ROI (infinito > qualquer valor; não avaliado = 0)."""
+        if self.roi_infinito:
+            return math.inf
+        return float(self.roi) if self.roi is not None else 0.0
 
 
 @dataclass
@@ -63,18 +86,22 @@ class CompressionResult:
     resource_delay: float  # start^RCPSP - ES^CPM (atraso por recurso)
     criticality_class: str  # "PC" | "RC" | "GW" | "Bloqueada" | "Livre"
     by_k: dict[int, KScaleResult] = field(default_factory=dict)
+    status_monetario: str = "AVALIADO"  # "AVALIADO" | "NOT_EVALUATED" (N37.3)
+    motivos: list[str] = field(default_factory=list)
 
     @property
     def best_roi(self) -> float:
-        viable = [r for r in self.by_k.values() if r.delta_makespan > 0]
-        return max((r.roi for r in viable), default=0.0)
+        viable = [r for r in self.by_k.values() if r.delta_makespan > 0 and r.avaliado]
+        return max((r.roi_ordem() for r in viable), default=0.0)
 
     @property
     def best_k(self) -> int | None:
-        viable = [r for r in self.by_k.values() if r.viable]
+        """N37.4: maior ROI entre os k viáveis; no empate, o menor k."""
+        viable = sorted((r for r in self.by_k.values() if r.viable), key=lambda r: r.k)
         if not viable:
             return None
-        return max(viable, key=lambda r: r.roi).k
+        # max() devolve o primeiro máximo: com a lista em k crescente, o empate fica com o menor k.
+        return max(viable, key=lambda r: (r.roi_infinito, r.roi if r.roi is not None else Fraction(0))).k
 
     @property
     def max_gamma(self) -> float:
@@ -209,12 +236,45 @@ def _classify(
     return "Livre"
 
 
-def _resolve_contrato_custos(ct: dict) -> tuple[float, float, float]:
-    """Resolve (mob, demob, idle_w) a partir do contrato do tipo de recurso."""
-    mob = float(ct.get("custo_mob_unit", 0))
-    demob = float(ct.get("custo_demob_unit", 0))
-    idle_w = float(ct.get("custo_idle_semanal_unit", ct.get("custo_standby_unit", 0)))
-    return mob, demob, idle_w
+def _exact_rate(tariff: dict, name: str) -> Fraction:
+    raw = tariff.get(name)
+    if not isinstance(raw, str):
+        raise ValueError(f"{name} must be an exact decimal string")
+    value = Fraction(raw)
+    if value < 0:
+        raise ValueError(f"{name} must be nonnegative")
+    return value
+
+
+def tarifa_compressao(tariff: dict | None) -> tuple[Fraction, Fraction, Fraction] | None:
+    """(mobilize, demobilize, idle_week) exatos da tarifa P16 declarada, ou None (N37.1)."""
+    if not tariff:
+        return None
+    return (_exact_rate(tariff, "mobilize"), _exact_rate(tariff, "demobilize"), _exact_rate(tariff, "idle_week"))
+
+
+def custo_semanal(preco: Fraction | None, makespan: int) -> Fraction | None:
+    """N37.1: C = preço exato / makespan; None quando a análise não é produzida."""
+    if preco is None or preco <= 0 or makespan <= 0:
+        return None
+    return preco / makespan
+
+
+def dinheiro_kscale(
+    tarifa: tuple[Fraction, Fraction, Fraction],
+    n_base: int,
+    k: int,
+    d_new: int,
+    delta_ms: int,
+    custo_semana: Fraction,
+) -> tuple[Fraction, Fraction, Fraction | None, bool]:
+    """N37.2: (custo_extra, poupanca, roi, roi_infinito) exatos de um fator k."""
+    mob, demob, idle_w = tarifa
+    cost_extra = n_base * (k - 1) * (mob + demob + idle_w * d_new * IDLE_FRACTION)
+    poupanca = delta_ms * custo_semana
+    if cost_extra > 0:
+        return cost_extra, poupanca, (poupanca / cost_extra if delta_ms > 0 else Fraction(0)), False
+    return cost_extra, poupanca, None, delta_ms > 0
 
 
 def _schedule_k_makespan(
@@ -248,12 +308,9 @@ def _compute_kscale_result(
     pool: ResourcePool,
     scheduler,
     makespan_base: int,
-    custo_semana: float,
+    custo_semana: Fraction,
     n_base: int,
-    mob: float,
-    demob: float,
-    idle_w: float,
-    idle_fraction: float,
+    tarifa: tuple[Fraction, Fraction, Fraction] | None,
 ) -> KScaleResult | None:
     """Calcula o KScaleResult para um único fator k, ou None se não aplicável."""
     d_new = max(1, math.ceil(act.duration_weeks / k))
@@ -276,25 +333,19 @@ def _compute_kscale_result(
     delta_ms = makespan_base - mksp_new
     gamma = delta_ms / delta_d if delta_d else 0.0
 
-    n_extra = n_base * (k - 1)
-    cost_extra = n_extra * (mob + demob + idle_w * d_new * idle_fraction)
-    poupanca = delta_ms * custo_semana
-    if cost_extra > 0:
-        roi = poupanca / cost_extra if delta_ms > 0 else 0.0
-    else:
-        roi = math.inf if delta_ms > 0 else 0.0
-
-    return KScaleResult(
+    fisico = KScaleResult(
         k=k,
         duration_new=d_new,
         makespan_new=mksp_new,
         delta_makespan=delta_ms,
         delta_duration=delta_d,
         gamma=gamma,
-        cost_extra=cost_extra,
-        poupanca=poupanca,
-        roi=roi,
     )
+    if tarifa is None:
+        return fisico
+    cost_extra, poupanca, roi, infinito = dinheiro_kscale(tarifa, n_base, k, d_new, delta_ms, custo_semana)
+    fisico.cost_extra, fisico.poupanca, fisico.roi, fisico.roi_infinito = cost_extra, poupanca, roi, infinito
+    return fisico
 
 
 def _build_by_k(
@@ -304,18 +355,13 @@ def _build_by_k(
     pool: ResourcePool,
     scheduler,
     makespan_base: int,
-    custo_semana: float,
+    custo_semana: Fraction,
     n_base: int,
-    mob: float,
-    demob: float,
-    idle_w: float,
-    idle_fraction: float,
+    tarifa: tuple[Fraction, Fraction, Fraction] | None,
 ) -> dict[int, KScaleResult]:
     by_k: dict[int, KScaleResult] = {}
     for k in k_values:
-        r = _compute_kscale_result(
-            dag, act, k, pool, scheduler, makespan_base, custo_semana, n_base, mob, demob, idle_w, idle_fraction
-        )
+        r = _compute_kscale_result(dag, act, k, pool, scheduler, makespan_base, custo_semana, n_base, tarifa)
         if r is not None:
             by_k[k] = r
     return by_k
@@ -327,9 +373,8 @@ def _build_compression_result_for_activity(
     dag: ActivityDAG,
     pool: ResourcePool,
     contratos: dict[str, dict],
-    custo_semana: float,
+    custo_semana: Fraction,
     k_values: tuple[int, ...],
-    idle_fraction: float,
     scheduler,
     makespan_base: int,
     cpm_es: dict[str, float],
@@ -339,16 +384,13 @@ def _build_compression_result_for_activity(
     """Monta o CompressionResult de uma atividade, testando todos os k_values."""
     tipo_bot = max(act.required_resources, key=lambda t: act.required_resources[t])
     n_base = act.required_resources[tipo_bot]
-    ct = contratos.get(tipo_bot, {})
-    mob, demob, idle_w = _resolve_contrato_custos(ct)
+    tarifa = tarifa_compressao(contratos.get(tipo_bot))
 
     tf_cpm = float(cpm_tf.get(act.activity_id, 99.0))
     tf_rcpsp = float(rcpsp_tf.get(act.activity_id, 99.0))
     rd = max(0.0, sa.start_week - cpm_es.get(act.activity_id, 0.0))
 
-    by_k = _build_by_k(
-        dag, act, k_values, pool, scheduler, makespan_base, custo_semana, n_base, mob, demob, idle_w, idle_fraction
-    )
+    by_k = _build_by_k(dag, act, k_values, pool, scheduler, makespan_base, custo_semana, n_base, tarifa)
 
     max_gamma = max((r.gamma for r in by_k.values()), default=0.0)
     cls = _classify(tf_cpm, tf_rcpsp, max_gamma)
@@ -365,6 +407,8 @@ def _build_compression_result_for_activity(
         resource_delay=rd,
         criticality_class=cls,
         by_k=by_k,
+        status_monetario="AVALIADO" if tarifa is not None else "NOT_EVALUATED",
+        motivos=[] if tarifa is not None else [MOTIVO_SEM_TARIFA],
     )
 
 
@@ -376,10 +420,9 @@ def compute_compression_sensitivities(
     dag: ActivityDAG,
     pool: ResourcePool,
     contratos: dict[str, dict],
-    custo_semana: float,
+    custo_semana: Fraction,
     k_values: tuple[int, ...] = (2, 3, 4),
     scheduler_timeout: float = 45.0,
-    idle_fraction: float = 0.20,
 ) -> list[CompressionResult]:
     """Calcula γ_i(k), ROI e classe de criticidade para cada atividade.
 
@@ -387,12 +430,11 @@ def compute_compression_sensitivities(
         sched_output:     Solução RCPSP base (makespan, start times).
         dag:              DAG com atividades e precedências.
         pool:             Pool de recursos do baseline.
-        contratos:        {tipo_id: {"custo_mob_unit": x, "custo_demob_unit": y,
-                          "custo_idle_semanal_unit": z}}.
-        custo_semana:     Custo semanal do projeto (preco_venda / makespan).
+        contratos:        {tipo_id: tarifa P16 declarada} com "mobilize", "demobilize" e
+                          "idle_week" em decimal exato (P23 N37.1); tipo ausente = sem tarifa.
+        custo_semana:     Custo semanal exato do projeto (preço exato / makespan).
         k_values:         Fatores de escala a testar (default: 2, 3, 4).
         scheduler_timeout: Timeout do CP-SAT por chamada (segundos).
-        idle_fraction:    Fração de idle estimado durante atividade (≈0.20).
 
     Returns:
         Lista de CompressionResult ordenada por best_roi decrescente.
@@ -427,7 +469,6 @@ def compute_compression_sensitivities(
                 contratos,
                 custo_semana,
                 k_values,
-                idle_fraction,
                 scheduler,
                 makespan_base,
                 cpm_es,
@@ -459,7 +500,7 @@ def format_compression_table(results: list[CompressionResult]) -> str:
             mksp_s = str(kr.makespan_new)
             dw_s = f"-{kr.delta_makespan}w" if kr.delta_makespan > 0 else "0w"
             gamma_s = f"{kr.gamma:.2f}"
-            roi_s = f"{kr.roi:.1f}x" if kr.roi < 1000 else "∞"
+            roi_s = "∞" if kr.roi_infinito or kr.roi is None or kr.roi >= 1000 else f"{float(kr.roi):.1f}x"
         lines.append(
             f"{r.activity_id:12s} {r.tipo_recurso_bottleneck:>10s} {r.duration_base:>4d} "
             f"{r.float_rcpsp:>6.1f} {r.criticality_class:>10s} "

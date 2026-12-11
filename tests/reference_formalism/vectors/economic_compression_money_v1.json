@@ -1,0 +1,305 @@
+{
+  "protocol": "formalism-compression-money/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "08fdca5cfd6b381d4289b60b6d1ebd9b3dcf9387",
+    "clauses": [
+      "N37",
+      "N37.1",
+      "N37.2",
+      "N37.3",
+      "N37.4"
+    ],
+    "scope": "Skill09 schedule-compression money (extra cost, saving, ROI, best k) on the declared exact P16 tariff",
+    "rounding": "none (exact rationals)"
+  },
+  "vectors": [
+    {
+      "case_id": "weekly_cost_exact",
+      "hand_check": "C = 1000/3 exact, no rounding (N37.1).",
+      "case": {
+        "kind": "weekly_cost",
+        "price": "1000",
+        "makespan": 3
+      },
+      "expected": "1000/3"
+    },
+    {
+      "case_id": "weekly_cost_zero_price_not_produced",
+      "hand_check": "price 0 -> analysis not produced (N37.1).",
+      "case": {
+        "kind": "weekly_cost",
+        "price": "0",
+        "makespan": 3
+      },
+      "expected": null
+    },
+    {
+      "case_id": "hand_vector_160k",
+      "hand_check": "n=2,k=2,d'=5: 2·(50000+25000+5000·5·1/5)=160000; Δ=5, C=1e6 -> poupanca 5e6, roi 125/4 (N37.2).",
+      "case": {
+        "kind": "k_money",
+        "tariff": {
+          "mobilize": "50000",
+          "demobilize": "25000",
+          "idle_week": "5000"
+        },
+        "n": 2,
+        "k": 2,
+        "d_new": 5,
+        "delta": 5,
+        "weekly": "1000000"
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "custo_extra": "160000",
+        "poupanca": "5000000",
+        "roi": "125/4",
+        "roi_infinito": false,
+        "viable": true
+      }
+    },
+    {
+      "case_id": "roi_below_one_not_viable",
+      "hand_check": "extra 2·(100+100+0)=400 > saving 1·300 -> roi 3/4, not viable (N37.4).",
+      "case": {
+        "kind": "k_money",
+        "tariff": {
+          "mobilize": "100",
+          "demobilize": "100",
+          "idle_week": "0"
+        },
+        "n": 1,
+        "k": 3,
+        "d_new": 2,
+        "delta": 1,
+        "weekly": "300"
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "custo_extra": "400",
+        "poupanca": "300",
+        "roi": "3/4",
+        "roi_infinito": false,
+        "viable": false
+      }
+    },
+    {
+      "case_id": "no_gain_roi_zero",
+      "hand_check": "Δ=0 with positive extra -> roi 0, not viable (N37.2).",
+      "case": {
+        "kind": "k_money",
+        "tariff": {
+          "mobilize": "10",
+          "demobilize": "10",
+          "idle_week": "10"
+        },
+        "n": 1,
+        "k": 2,
+        "d_new": 3,
+        "delta": 0,
+        "weekly": "500"
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "custo_extra": "26",
+        "poupanca": "0",
+        "roi": "0",
+        "roi_infinito": false,
+        "viable": false
+      }
+    },
+    {
+      "case_id": "free_tariff_infinite_roi",
+      "hand_check": "zero tariff, Δ>0 -> roi infinite, viable (N37.2, N37.4).",
+      "case": {
+        "kind": "k_money",
+        "tariff": {
+          "mobilize": "0",
+          "demobilize": "0",
+          "idle_week": "0"
+        },
+        "n": 1,
+        "k": 2,
+        "d_new": 1,
+        "delta": 1,
+        "weekly": "50000"
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "custo_extra": "0",
+        "poupanca": "50000",
+        "roi": null,
+        "roi_infinito": true,
+        "viable": true
+      }
+    },
+    {
+      "case_id": "free_tariff_no_gain_undefined",
+      "hand_check": "zero tariff, Δ=0 -> roi undefined, not viable (N37.2).",
+      "case": {
+        "kind": "k_money",
+        "tariff": {
+          "mobilize": "0",
+          "demobilize": "0",
+          "idle_week": "0"
+        },
+        "n": 1,
+        "k": 2,
+        "d_new": 1,
+        "delta": 0,
+        "weekly": "50000"
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "custo_extra": "0",
+        "poupanca": "0",
+        "roi": null,
+        "roi_infinito": false,
+        "viable": false
+      }
+    },
+    {
+      "case_id": "rational_rates_exact",
+      "hand_check": "idle 1/3 per week: 1·1·(1/2+1/2+1/3·3·1/5)=6/5; saving 2·(1/3)=2/3 -> roi 5/9 (N37.2).",
+      "case": {
+        "kind": "k_money",
+        "tariff": {
+          "mobilize": "1/2",
+          "demobilize": "1/2",
+          "idle_week": "1/3"
+        },
+        "n": 1,
+        "k": 2,
+        "d_new": 3,
+        "delta": 2,
+        "weekly": "1/3"
+      },
+      "expected": {
+        "status": "AVALIADO",
+        "custo_extra": "6/5",
+        "poupanca": "2/3",
+        "roi": "5/9",
+        "roi_infinito": false,
+        "viable": false
+      }
+    },
+    {
+      "case_id": "no_tariff_not_evaluated",
+      "hand_check": "bottleneck without declared tariff -> money NOT_EVALUATED, no k (N37.3).",
+      "case": {
+        "kind": "k_money",
+        "tariff": null,
+        "n": 2,
+        "k": 2,
+        "d_new": 5,
+        "delta": 5,
+        "weekly": "1000000"
+      },
+      "expected": {
+        "status": "NOT_EVALUATED",
+        "viable": false
+      }
+    },
+    {
+      "case_id": "best_k_highest_roi",
+      "hand_check": "k=3 has roi 4 > k=2 roi 3 (N37.4).",
+      "case": {
+        "kind": "best_k",
+        "options": [
+          {
+            "k": 2,
+            "viable": true,
+            "roi": "3",
+            "roi_infinito": false
+          },
+          {
+            "k": 3,
+            "viable": true,
+            "roi": "4",
+            "roi_infinito": false
+          }
+        ]
+      },
+      "expected": 3
+    },
+    {
+      "case_id": "best_k_tie_smallest",
+      "hand_check": "equal roi 5/2 -> smallest k (N37.4).",
+      "case": {
+        "kind": "best_k",
+        "options": [
+          {
+            "k": 3,
+            "viable": true,
+            "roi": "5/2",
+            "roi_infinito": false
+          },
+          {
+            "k": 2,
+            "viable": true,
+            "roi": "5/2",
+            "roi_infinito": false
+          }
+        ]
+      },
+      "expected": 2
+    },
+    {
+      "case_id": "best_k_infinite_wins",
+      "hand_check": "infinite roi beats any finite roi (N37.4).",
+      "case": {
+        "kind": "best_k",
+        "options": [
+          {
+            "k": 2,
+            "viable": true,
+            "roi": "1000",
+            "roi_infinito": false
+          },
+          {
+            "k": 3,
+            "viable": true,
+            "roi": null,
+            "roi_infinito": true
+          }
+        ]
+      },
+      "expected": 3
+    },
+    {
+      "case_id": "best_k_none_viable",
+      "hand_check": "no viable factor -> no k (N37.4).",
+      "case": {
+        "kind": "best_k",
+        "options": [
+          {
+            "k": 2,
+            "viable": false,
+            "roi": "1/2",
+            "roi_infinito": false
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "case_id": "float_rate_rejected",
+      "hand_check": "rates are exact decimal strings (N37.1).",
+      "case": {
+        "kind": "k_money",
+        "tariff": {
+          "mobilize": 50000.0,
+          "demobilize": "0",
+          "idle_week": "0"
+        },
+        "n": 1,
+        "k": 2,
+        "d_new": 1,
+        "delta": 1,
+        "weekly": "1"
+      },
+      "expected_error": "mobilize must be an exact decimal string"
+    }
+  ]
+}

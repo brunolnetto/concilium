@@ -647,3 +647,12 @@ foram apagados.
 - PDF, tabela "Ciclo de Vida dos Recursos": sem a coluna "Custo Mob+Desmob".
 - Skill 06, `VAL-POL-INDIRETO`: a razão indireto/direto comparava com o custo em float da
   equipe; agora é `INFO` com `NOT_EVALUATED`.
+
+## W5 (#234), PR 2b-5 — compressão de cronograma pela tarifa P16 declarada (P23 N37)
+
+Decisão do owner (opção A). A análise NEP-038 da Skill 09 calcula custo extra, poupança, ROI e
+`k` ótimo em racionais, com a tarifa P16 declarada da testemunha
+(`p16_global_assignment.tariff`) e o custo semanal `preço exato / makespan`. Sem tarifa declarada
+para o recurso gargalo, a física é avaliada e o dinheiro da atividade fica `NOT_EVALUATED`. O
+documento traz os valores exatos (`*_exato`) ao lado das aproximações de exibição. No golden,
+os resultados não mudam, porque desde N35 o contrato já registrava as taxas da tarifa.
