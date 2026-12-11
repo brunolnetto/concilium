@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import date
 from types import SimpleNamespace
 
+import pytest
+
 from concilium.application.services.analytics.cubo_roster_real_projection._dispatch import (
     _FACES,
     cubo_roster_real_projection_contract,
@@ -49,33 +51,31 @@ def _roster_eq():
 class TestCuboRosterRealProjectionContract:
     def test_contrato_lista_todas_as_faces(self):
         contract = cubo_roster_real_projection_contract()
+        assert contract["status"] == "NOT_EVALUATED"
         assert set(contract["faces"]) == set(_FACES)
         assert contract["default_face"] == "resumo_por_instancia"
 
 
 class TestCuboRosterRealProjectionDispatch:
-    def test_default_face_e_resumo_por_instancia(self):
-        result = resolve_cubo_roster_real_projection(_canonical(), _roster_mo(), _roster_eq())
-        assert result["face"] == "resumo_por_instancia"
-        instancias = {r["instancia_id"] for r in result["rows"]}
-        assert instancias == {"mo-001", "mo-002", "eq-001"}
+    """P23 N48 (#234): every face is NOT_EVALUATED, whatever roster is given."""
 
-    def test_face_resumo_por_grupo(self):
-        result = resolve_cubo_roster_real_projection(_canonical(), _roster_mo(), _roster_eq(), face="resumo_por_grupo")
-        grupos = {r["grupo_id"] for r in result["rows"]}
-        assert grupos == {"MO-ARMADOR", "MO-CARPINTEIRO", "EQ-ESCAVADEIRA"}
+    @pytest.mark.parametrize("face", sorted(_FACES))
+    def test_toda_face_e_not_evaluated(self, face):
+        result = resolve_cubo_roster_real_projection(_canonical(), _roster_mo(), _roster_eq(), face=face)
+        assert result["face"] == face
+        assert result["status"] == "NOT_EVALUATED"
+        assert [m["code"] for m in result["motivos"]] == ["ROSTER_SEM_LIVRO_EXATO"]
+        assert result["rows"] == [] and result["columns"] == [] and result["totais"] is None
+        assert result["operator_meta"]["status"] == "NOT_EVALUATED"
 
-    def test_face_resumo_por_categoria(self):
+    def test_filtros_sao_ecoados_sem_linhas(self):
         result = resolve_cubo_roster_real_projection(
-            _canonical(), _roster_mo(), _roster_eq(), face="resumo_por_categoria"
+            _canonical(), _roster_mo(), _roster_eq(), categoria="EQUIPAMENTO", instancia_id="mo-001", top_n=1
         )
-        categorias = {r["categoria"] for r in result["rows"]}
-        assert categorias == {"MAO_OBRA", "EQUIPAMENTO"}
-
-    def test_face_custo_temporal(self):
-        result = resolve_cubo_roster_real_projection(_canonical(), _roster_mo(), _roster_eq(), face="custo_temporal")
-        assert len(result["rows"]) > 0
-        assert all("periodo" in r for r in result["rows"])
+        assert result["rows"] == []
+        assert result["filtros_aplicados"] == {
+            "categoria": "EQUIPAMENTO", "grupo_id": None, "instancia_id": "mo-001", "top_n": 1
+        }
 
     def test_face_invalida_cai_no_default(self):
         result = resolve_cubo_roster_real_projection(_canonical(), _roster_mo(), face="nao_existe")
@@ -84,31 +84,6 @@ class TestCuboRosterRealProjectionDispatch:
     def test_granularidade_invalida_cai_em_mes(self):
         result = resolve_cubo_roster_real_projection(_canonical(), _roster_mo(), granularidade="decada")
         assert result["granularidade"] == "mes"
-
-    def test_filtro_por_categoria(self):
-        result = resolve_cubo_roster_real_projection(
-            _canonical(), _roster_mo(), _roster_eq(), face="resumo_por_instancia", categoria="EQUIPAMENTO"
-        )
-        assert {r["categoria"] for r in result["rows"]} == {"EQUIPAMENTO"}
-        assert result["filtros_aplicados"]["categoria"] == "EQUIPAMENTO"
-
-    def test_filtro_por_instancia_id(self):
-        result = resolve_cubo_roster_real_projection(
-            _canonical(), _roster_mo(), _roster_eq(), face="resumo_por_instancia", instancia_id="mo-001"
-        )
-        assert {r["instancia_id"] for r in result["rows"]} == {"mo-001"}
-
-    def test_truncamento_top_n(self):
-        result = resolve_cubo_roster_real_projection(
-            _canonical(), _roster_mo(), _roster_eq(), face="resumo_por_instancia", top_n=1
-        )
-        assert len(result["rows"]) == 1
-        assert result["operator_meta"]["truncado"] is True
-
-    def test_totais_presentes(self):
-        result = resolve_cubo_roster_real_projection(_canonical(), _roster_mo(), _roster_eq())
-        assert result["totais"]["custo_total_geral"] > 0
-        assert set(result["totais"]["custo_por_categoria"]) == {"MAO_OBRA", "EQUIPAMENTO"}
 
     def test_sem_roster_retorna_rows_vazias_sem_erro(self):
         result = resolve_cubo_roster_real_projection(_canonical(), [], [])

@@ -8,21 +8,7 @@ from mcp.server.fastmcp import FastMCP
 
 from concilium.application.scheduling.exact_financial_view import build_exact_financial_view, exact_deltas
 from concilium.infrastructure.auth.permission_guard import permission
-from concilium.presentation.mcp._context import _project, _runtime, _wrap_response
-
-
-def _load_catalogo_best_effort(store: Any) -> dict[str, Any] | None:
-    """ADR-174: sem catálogo, custo_indireto de MO degrada para 0.0 (mesmo padrão
-    de toda a cadeia ADR-165/166/173) — nunca lança erro."""
-    meta = store.meta if isinstance(store.meta, dict) else {}
-    for catalog_id in (meta.get("catalogo_base"), meta.get("contexto_id")):
-        if not catalog_id:
-            continue
-        try:
-            return _runtime().load_catalogo(catalog_id)
-        except Exception:
-            continue
-    return None
+from concilium.presentation.mcp._context import _project, _wrap_response
 
 
 def register(server: FastMCP) -> None:
@@ -249,6 +235,9 @@ def register(server: FastMCP) -> None:
         """ADR-174: Explora o custo real por instância de roster (MO+EQ), em
         paridade com `explorar_pool_recursos`/`explorar_estoque_consumiveis`.
 
+        P23 N48 (#234): não há livro exato para o roster real; toda face responde
+        status NOT_EVALUATED com motivo (o custo em float saiu).
+
         Hierarquia: categoria (MAO_OBRA/EQUIPAMENTO) > grupo_id (função/tipo de
         equipamento) > instancia_id (indivíduo/ativo real). Custo direto/indireto/
         total são medidas, não dimensões — equipamento nunca tem custo_indireto
@@ -290,12 +279,9 @@ def register(server: FastMCP) -> None:
                 )
             }
 
-        catalogo = _load_catalogo_best_effort(store)
+        # P23 N48 (#234): the float roster cost is gone; every face is NOT_EVALUATED.
         proj = resolve_cubo_roster_real_projection(
             canonical,
-            roster_mo,
-            roster_eq,
-            catalogo,
             face=face,
             granularidade=granularidade,
             categoria=categoria,
@@ -309,6 +295,8 @@ def register(server: FastMCP) -> None:
                 "plano_id": pid,
                 "face": proj["face"],
                 "natureza": proj["natureza"],
+                "status": proj["status"],
+                "motivos": proj["motivos"],
                 "narrativa": proj["narrativa"],
                 "rows": proj["rows"],
                 "totais": proj["totais"],

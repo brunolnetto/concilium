@@ -934,3 +934,15 @@ Sem instâncias, a aba diz que não há instâncias de recurso. A aba não exibe
 **N47.4 — alcance.** Nenhum número exato muda. A campanha ADR-070 (exploração de configurações GO) é outro conceito e não é afetada.
 
 Evidência: oráculo `skill04_campaign_reference.py`, vetor `economic_skill04_campaign_v1.json`, paridade `test_skill04_campaign_parity.py`.
+
+## N48 — sem custo em float no cubo de roster real (#234)
+
+O cubo de roster real (ADR-174) calculava, em ponto flutuante, o custo direto, indireto e total de cada indivíduo e ativo real do roster do escopo, por semana. Ele multiplicava salário, encargos, benefícios e insumos de RH do catálogo (ADR-154/155/158/160/173) e o aluguel dos ativos por frações de semana. Nada desse custo tem livro exato, e nenhum leitor do caminho exato o consome. Pela norma da W5, uma análise sem testemunha exata responde `NOT_EVALUATED` com motivo, e nada é estimado no lugar.
+
+**N48.1 — projeção.** Toda face do cubo (`resumo_por_instancia`, `resumo_por_grupo`, `resumo_por_categoria`, `custo_temporal`) responde `status = NOT_EVALUATED` com um único motivo `ROSTER_SEM_LIVRO_EXATO`. A resposta não traz linhas nem colunas, e `totais` é nulo. A face inválida cai em `resumo_por_instancia` e a granularidade inválida cai em `mes`, como antes. Os filtros pedidos (`categoria`, `grupo_id`, `instancia_id`, `top_n`) são ecoados sem efeito.
+
+**N48.2 — o que sai.** Saem o construtor e o modelo do cubo (`CuboRosterRealBuilder`, `CuboRosterReal`, `CelulaRosterReal`) e os cálculos de custo do roster (`roster_custo_mo`, `roster_custo_equipamento`, `rh_custo_catalogo`). O serviço, a rota REST e a ferramenta MCP `explorar_roster_real` mantêm a assinatura e não carregam mais o roster nem o catálogo para a projeção. A ferramenta MCP repassa `status` e `motivos`.
+
+**N48.3 — alcance.** Os dados do roster (indivíduos, ativos e seus valores declarados) continuam no escopo como entrada do usuário. Nenhum número exato muda.
+
+Evidência: oráculo `roster_cube_reference.py`, vetor `economic_roster_cube_v1.json`, paridade `test_roster_cube_parity.py`.

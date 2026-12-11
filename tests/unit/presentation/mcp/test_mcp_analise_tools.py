@@ -865,6 +865,8 @@ class TestExplorarRosterReal:
         return {
             "face": "resumo_por_instancia",
             "natureza": "causal",
+            "status": "NOT_EVALUATED",
+            "motivos": [{"code": "ROSTER_SEM_LIVRO_EXATO"}],
             "narrativa": "Narrativa de teste",
             "rows": [{"instancia_id": "mo-001"}],
             "totais": {"custo_total_geral": 1000.0},
@@ -896,6 +898,7 @@ class TestExplorarRosterReal:
         assert "schema_version" in result
         assert result["face"] == "resumo_por_instancia"
         assert result["rows"] == [{"instancia_id": "mo-001"}]
+        assert result["status"] == "NOT_EVALUATED"
         assert result["invariantes_ok"] is True
         assert result["escopo_id"] == "ESC-01"
         assert result["plano_id"] == "PL-01"

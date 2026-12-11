@@ -13,7 +13,6 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from concilium.application.services.concilium_service import ConciliumService
-from concilium.domain.models.canonical import AtivoEquipamentoReal, MembroEquipeReal
 from concilium.domain.models.project.escopo import Escopo
 
 
@@ -85,21 +84,11 @@ class TestGetCuboRosterRealProjectionWithCanonical:
             result = svc.get_cubo_roster_real_projection("p1", face="resumo_por_instancia")
         assert result["face"] == "resumo_por_instancia"
 
-    def test_carrega_roster_do_escopo_e_repassa_para_resolve(self):
+    def test_nao_le_roster_nem_catalogo(self):
+        """P23 N48 (#234): the projection is NOT_EVALUATED; no roster/catalog is loaded or passed."""
         svc, deps = _make_svc()
-        canonical = MagicMock()
         project = _make_project_mock()
-        project.load_canonical.return_value = canonical
-        membro = MembroEquipeReal(
-            individuo_id="mo-001", funcao_id="MO-ARMADOR", salario_base_mensal=3000.0, data_admissao=date(2026, 1, 1)
-        )
-        ativo = AtivoEquipamentoReal(
-            ativo_id="eq-001",
-            equip_id="EQ-ESCAVADEIRA",
-            custo_locacao_mensal_real=12000.0,
-            data_contrato_inicio=date(2026, 1, 1),
-        )
-        project.escopo.return_value.to_escopo.return_value = _make_escopo(roster_mo=[membro], roster_eq=[ativo])
+        project.load_canonical.return_value = MagicMock()
         deps.repository.get_project.return_value = project
 
         with patch(
@@ -108,35 +97,18 @@ class TestGetCuboRosterRealProjectionWithCanonical:
         ) as mock_resolve:
             svc.get_cubo_roster_real_projection("p1", escopo_id="esc-1")
 
-        args, kwargs = mock_resolve.call_args
-        assert args[1] == [membro]
-        assert args[2] == [ativo]
-        project.escopo.assert_called_with("esc-1")
+        args, _ = mock_resolve.call_args
+        assert len(args) == 1
+        project.escopo.assert_not_called()
+        assert not hasattr(svc, "_load_roster_real")
 
-    def test_escopo_ausente_nao_lanca_erro_roster_vazio(self):
+    def test_projecao_real_e_not_evaluated(self):
         svc, deps = _make_svc()
-        canonical = MagicMock()
         project = _make_project_mock()
-        project.load_canonical.return_value = canonical
-        project.escopo.return_value.to_escopo.return_value = None
+        project.load_canonical.return_value = MagicMock()
         deps.repository.get_project.return_value = project
 
-        with patch(
-            "concilium.application.services.analytics.cubo_roster_real_projection.resolve_cubo_roster_real_projection",
-            return_value={"rows": []},
-        ) as mock_resolve:
-            svc.get_cubo_roster_real_projection("p1")
-
-        args, kwargs = mock_resolve.call_args
-        assert args[1] == []
-        assert args[2] == []
-
-    def test_repository_indisponivel_nao_lanca_erro(self):
-        """_load_roster_real/_load_catalogo_best_effort degradam para
-        vazio/None quando repository não está disponível — nunca lançam."""
-        svc, deps = _make_svc()
-        deps.repository = None
-        svc._dependencies = deps
-
-        assert svc._load_roster_real("p1", "default") == ([], [])
-        assert svc._load_catalogo_best_effort("p1") is None
+        result = svc.get_cubo_roster_real_projection("p1", face="custo_temporal")
+        assert result["status"] == "NOT_EVALUATED"
+        assert result["rows"] == []
+        assert result["motivos"][0]["code"] == "ROSTER_SEM_LIVRO_EXATO"

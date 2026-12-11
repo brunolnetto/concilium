@@ -1,0 +1,125 @@
+{
+  "protocol": "formalism-roster-cube/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "e8d0872006fb2adaeb5770b853f468648709159d",
+    "clauses": [
+      "N48",
+      "N48.1",
+      "N48.2",
+      "N48.3"
+    ],
+    "scope": "real-roster cube projection without float money",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "default_face",
+      "hand_check": "no face asked: resumo_por_instancia, NOT_EVALUATED, no rows, null totals (N48.1).",
+      "case": {},
+      "expected": {
+        "face": "resumo_por_instancia",
+        "granularidade": "mes",
+        "status": "NOT_EVALUATED",
+        "reason_codes": [
+          "ROSTER_SEM_LIVRO_EXATO"
+        ],
+        "rows": [],
+        "columns": [],
+        "totais": null,
+        "filtros_aplicados": {
+          "categoria": null,
+          "grupo_id": null,
+          "instancia_id": null,
+          "top_n": 300
+        }
+      }
+    },
+    {
+      "case_id": "each_face_temporal",
+      "hand_check": "custo_temporal by quarter: still NOT_EVALUATED, granularity kept (N48.1).",
+      "case": {
+        "face": "custo_temporal",
+        "granularidade": "trimestre"
+      },
+      "expected": {
+        "face": "custo_temporal",
+        "granularidade": "trimestre",
+        "status": "NOT_EVALUATED",
+        "reason_codes": [
+          "ROSTER_SEM_LIVRO_EXATO"
+        ],
+        "rows": [],
+        "columns": [],
+        "totais": null,
+        "filtros_aplicados": {
+          "categoria": null,
+          "grupo_id": null,
+          "instancia_id": null,
+          "top_n": 300
+        }
+      }
+    },
+    {
+      "case_id": "invalid_face_and_granularity",
+      "hand_check": "unknown face falls back to resumo_por_instancia, unknown granularity to mes (N48.1).",
+      "case": {
+        "face": "nao_existe",
+        "granularidade": "decada"
+      },
+      "expected": {
+        "face": "resumo_por_instancia",
+        "granularidade": "mes",
+        "status": "NOT_EVALUATED",
+        "reason_codes": [
+          "ROSTER_SEM_LIVRO_EXATO"
+        ],
+        "rows": [],
+        "columns": [],
+        "totais": null,
+        "filtros_aplicados": {
+          "categoria": null,
+          "grupo_id": null,
+          "instancia_id": null,
+          "top_n": 300
+        }
+      }
+    },
+    {
+      "case_id": "filters_echoed",
+      "hand_check": "filters are echoed and select nothing (N48.1).",
+      "case": {
+        "face": "resumo_por_grupo",
+        "categoria": "EQUIPAMENTO",
+        "grupo_id": "EQ-ESCAVADEIRA",
+        "instancia_id": "eq-001",
+        "top_n": 1
+      },
+      "expected": {
+        "face": "resumo_por_grupo",
+        "granularidade": "mes",
+        "status": "NOT_EVALUATED",
+        "reason_codes": [
+          "ROSTER_SEM_LIVRO_EXATO"
+        ],
+        "rows": [],
+        "columns": [],
+        "totais": null,
+        "filtros_aplicados": {
+          "categoria": "EQUIPAMENTO",
+          "grupo_id": "EQ-ESCAVADEIRA",
+          "instancia_id": "eq-001",
+          "top_n": 1
+        }
+      }
+    },
+    {
+      "case_id": "top_n_not_integer",
+      "hand_check": "top_n is an integer count.",
+      "case": {
+        "top_n": "10"
+      },
+      "expected_error": "top_n must be an integer"
+    }
+  ]
+}
