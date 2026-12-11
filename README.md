@@ -4,7 +4,7 @@ Este repositório contém o **Agente Gerente de Engenharia**, um assistente de I
 
 O agente atua como um especialista sênior, realizando análises de viabilidade, estimativas de custo, planejamento de cronograma e otimização de recursos com base em dados técnicos e financeiros.
 
----
+----
 
 ## 📋 Visão Geral do Projeto
 
