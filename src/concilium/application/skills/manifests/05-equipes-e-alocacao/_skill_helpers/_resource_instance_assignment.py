@@ -139,7 +139,7 @@ def _compute_instancia_lifecycle(
     # Demobilização é "efetiva" (custo à parte) apenas quando a desmob antecipada foi
     # aplicada (ADR-085 D3 / ADR-080 §C); caso contrário, fica embutida no contrato.
     # ADR-136 F5: fórmula de custo delegada ao LifecycleEngine (ADR-106), consolidando
-    # com o mesmo motor usado por DirectTeamCostStrategy/IndirectTeamCostStrategy —
+    # —
     # c_demob_efetivo do skill-05 mapeia para o parâmetro homônimo do engine (é sempre
     # condicional, nunca o "c_demob normal" que o engine trata como evento incondicional).
     c_mob_efetivo = c_mob_unit

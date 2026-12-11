@@ -25,7 +25,6 @@ def _eq(item_id, custo_total=1000.0):
     e.custo_total = custo_total
     e.custo_total_autonomo = None
     e.contrato_tipo_id = None
-    e.fracao_atribuicao = None
     return e
 
 
@@ -285,7 +284,7 @@ class TestPoolContractPath:
         assert eq.custo_total == 300.0
 
     def test_atribuicao_update_sets_fields(self):
-        """Lines 354-360: the for loop that sets eq.custo_total, contrato_tipo_id, fracao_atribuicao."""
+        """The loop that sets eq.custo_total and contrato_tipo_id from the pool assignment."""
         eq = _eq("E1", custo_total=500.0)
         can = _canonical()
         ct = _contrato("R1", ["E1"])
@@ -300,7 +299,6 @@ class TestPoolContractPath:
             run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
         assert eq.custo_total == 2000.0
         assert eq.contrato_tipo_id == "R1"
-        assert eq.fracao_atribuicao == 0.5
 
     def test_instancias_generates_recurso_ok(self):
         """Lines 391-395: VAL-INSTANCIA-RECURSO-OK when resumo_utilizacao_contratos non-empty."""

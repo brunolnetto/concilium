@@ -2,7 +2,7 @@
   "protocol": "formalism-team-cost-fields/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "fbaed39a772d66586cbff3608bea80e70c14fdf2",
+    "baseline_blob": "857ffffc6d38052f23a68bcc4757dbd70fe1afea",
     "clauses": [
       "N33",
       "N34",
@@ -107,6 +107,50 @@
         }
       },
       "expected": {}
+    },
+    {
+      "case_id": "team_write_only_fields_dropped",
+      "hand_check": "write-only team fields (catalog gammas, idle/operation/autonomous costs, attribution fraction, planning provenance) dropped; item_id, contrato_tipo_id and custo_total kept (N34.1).",
+      "case": {
+        "kind": "read_record",
+        "model": "EquipeDireta",
+        "persisted": {
+          "item_id": "A",
+          "contrato_tipo_id": "ESC",
+          "custo_total": 500.0,
+          "gamma_mao_obra_catalogo": 1.5,
+          "gamma_equipamentos_catalogo": 2.5,
+          "gamma_material_catalogo": 0.5,
+          "gamma_combustivel_catalogo": 0.25,
+          "custo_ocioso_equipamentos": 10.0,
+          "custo_operacao_mensal": 20.0,
+          "custo_total_autonomo": 600.0,
+          "fracao_atribuicao": 0.5,
+          "custo_reconciliado_planejamento": true
+        }
+      },
+      "expected": {
+        "item_id": "A",
+        "contrato_tipo_id": "ESC",
+        "custo_total": 500.0
+      }
+    },
+    {
+      "case_id": "function_unread_charges_dropped",
+      "hand_check": "custo_encargos_mensal_unitario dropped; the catalog rate custo_mensal_unitario stays (N34.1).",
+      "case": {
+        "kind": "read_record",
+        "model": "FuncaoEquipeDireta",
+        "persisted": {
+          "funcao_id": "OP",
+          "custo_mensal_unitario": 5000.0,
+          "custo_encargos_mensal_unitario": 1500.0
+        }
+      },
+      "expected": {
+        "funcao_id": "OP",
+        "custo_mensal_unitario": 5000.0
+      }
     },
     {
       "case_id": "unknown_model_is_rejected",

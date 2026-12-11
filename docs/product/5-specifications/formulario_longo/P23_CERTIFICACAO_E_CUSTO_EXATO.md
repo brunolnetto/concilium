@@ -641,7 +641,8 @@ Decisão do owner (#234, W5). O custo por atividade exato é o de N20, derivado 
 
 | modelo | campos |
 |---|---|
-| `EquipeDireta` | `custo_inst_mo`, `custo_inst_eq`, `custo_inst_comb`, `custo_inst_mat`, `custo_inst_mob_demob` |
+| `EquipeDireta` | `custo_inst_mo`, `custo_inst_eq`, `custo_inst_comb`, `custo_inst_mat`, `custo_inst_mob_demob`; `gamma_mao_obra_catalogo`, `gamma_equipamentos_catalogo`, `gamma_material_catalogo`, `gamma_combustivel_catalogo`, `custo_ocioso_equipamentos`, `custo_operacao_mensal`, `custo_total_autonomo`, `fracao_atribuicao`, `custo_reconciliado_planejamento` (só gravados, sem leitor) |
+| `FuncaoEquipeDireta` | `custo_encargos_mensal_unitario` (só gravado, sem leitor) |
 | `CustoParticionadoItem` | `custo_inst_mo`, `custo_inst_eq`, `custo_inst_comb`, `custo_inst_mat` |
 | `EquipamentoEquipeDireta` | `custo_mensal_total` |
 | `CanonicalModel` | `custos_atividades` (N33) |

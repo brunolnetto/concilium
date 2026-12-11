@@ -602,3 +602,16 @@ atividade continua sendo o N20, derivado das testemunhas P16.
 
 Ficam para o PR 2b os custos mensais e o `custo_total` da equipe, que ainda alimentam a
 montagem legada dos contratos de pool.
+
+## W5 (#234), PR 2b-1 — código morto e campos só gravados (sem mudança de resultado)
+
+Removidos, sem nenhum leitor em produção: `_custo_diferenciado_permanencia.py` (Skill05), o
+módulo `_b.py` da Skill09 (fluxo mensal legado; o Excel tem o seu), `cubo_pool_real.py`,
+`custo_real_instancia.py`, `DirectTeamCostStrategy` e `IndirectTeamCostStrategy`. Campos só
+gravados, acrescentados à tabela N34.1 (descartados na leitura): os `gamma_*_catalogo`,
+`custo_ocioso_equipamentos`, `custo_operacao_mensal`, `custo_total_autonomo`,
+`fracao_atribuicao` e `custo_reconciliado_planejamento` da equipe, e
+`FuncaoEquipeDireta.custo_encargos_mensal_unitario`.
+
+Próximo (decisão do owner, opção A): as cadeias de perpetuação e o ciclo de vida legados da
+Skill05 passam a usar a tarifa exata declarada do P16 em vez do custo em float da equipe.

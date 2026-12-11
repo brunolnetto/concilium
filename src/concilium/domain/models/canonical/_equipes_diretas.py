@@ -20,8 +20,6 @@ class FuncaoEquipeDireta(BaseModel):
     custo_mensal_unitario: float = 0.0
     # NEP-037 D1: encargos separados do salário base para reconciliar com PU_sbdi
     # custo_mensal_unitario = salario_base × (1 + percentual_encargos) × (1 + horas_extras_pct)
-    # custo_encargos_mensal_unitario = salario_base × percentual_encargos × num_pessoas
-    custo_encargos_mensal_unitario: float = 0.0
     # Papel contabilizável herdado de FuncaoEquipe.papel (propaga do catálogo via skill 03)
     papel: PapelFuncao = "direto"
 
@@ -80,10 +78,6 @@ class EquipeDireta(BaseModel):
     produtividade_horaria: float = 0.0
     horas_dia: float = 0.0
     dias_semana: float = 0.0
-    gamma_mao_obra_catalogo: float = 0.0
-    gamma_equipamentos_catalogo: float = 0.0
-    gamma_material_catalogo: float = 0.0
-    gamma_combustivel_catalogo: float = 0.0
     permanencia_meses: float = Field(default=0.0, ge=0)
     # ADR-172: ativos/SEMANAS_POR_MES (contagem de semanas ativas, robusto a rampa) — antes
     # dividia team_weeks/num_equipes_paralelas, que subestimava sob rampa (fix D4).
@@ -95,27 +89,15 @@ class EquipeDireta(BaseModel):
     # de Equilíbrio para comparar contra custo_venda_total (também agregado). 0.0 quando não
     # resolvível (fallback para custo_operacional_real × n_frentes em _build_pe_for_equipe).
     custo_operacional_agregado: float = 0.0
-    # ADR-107: Provenance, not an inferred equality of monetary values.
-    # True only when planning replaced the operational team cost with the
-    # aggregate subtotal for ALL fronts. F3 breakdown then represents that
-    # aggregate; Skill06 must not multiply it by the number of fronts again.
-    custo_reconciliado_planejamento: bool = False
     modo_estimativa: Literal["inicial", "refinado"] = "refinado"  # ADR-030 D4
-    # NEP-031 L2: custo de aluguel de equipamentos ociosos dentro da janela de mobilização (§6.3)
-    custo_ocioso_equipamentos: float = 0.0
     # NEP-031 L3: custo total de mobilização/desmobilização por eventos detectados (§8)
     custo_mob_desmob: float = 0.0
     # ADR-105 F1-F3: desdobramento de custo_mob_desmob em fases (preparatório para ADR-106).
     # Invariante quando preenchido: custo_mobilizacao_mensal + custo_desmobilizacao_mensal ≈ custo_mob_desmob.
-    # custo_operacao_mensal captura custos recorrentes de canteiro (veículos de suporte, geradores, etc.)
-    # — independente de mob/demob, extraído de indiretos.adm em sprint S3.
     custo_mobilizacao_mensal: float = 0.0  # custo de transporte + montagem na chegada
-    custo_operacao_mensal: float = 0.0  # custos fixos recorrentes de canteiro (≠ mob/demob)
     custo_desmobilizacao_mensal: float = 0.0  # custo de desmontagem + transporte de retorno
     # ADR-071: campos de pool contract — preenchidos quando rcpsp_spec presente em skill-05
-    custo_total_autonomo: float = 0.0  # custo disjunto original (diagnóstico/comparação)
     contrato_tipo_id: str = ""  # tipo_id do RecursoContrato atribuído; "" = sem pool
-    fracao_atribuicao: float = 0.0  # fração do custo_contrato atribuída a este item
 
     # ADR-104: Decomposição Instancial de Custos (Estágio 4 — preenchido após ADR-085)
 

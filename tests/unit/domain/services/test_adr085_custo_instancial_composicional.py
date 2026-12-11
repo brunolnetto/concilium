@@ -456,9 +456,11 @@ class TestPipelineComposicional:
         }
         validacoes = []
         contratos, atribuicao, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, validacoes)
+        # Baseline "autônomo" (custo antes da atribuição ao pool); não é mais um campo da equipe (#234).
+        self._autonomo = {}
         for eq in equipes:
             if eq.item_id in atribuicao:
-                eq.custo_total_autonomo = eq.custo_total
+                self._autonomo[eq.item_id] = eq.custo_total
                 eq.custo_total = atribuicao[eq.item_id][0]
         instancias, _comp, _res = mod._build_instancias_recurso(contratos, rcpsp_spec, sched_lookup, validacoes)
         if instancias:
@@ -544,7 +546,7 @@ class TestPipelineComposicional:
         assert inst.custo_idle_mo == 0.0 and inst.custo_idle_eq == 0.0
         assert inst.custo_mob_instancia == pytest.approx(5000.0)  # remob[0] default
         n4 = sum(eq.custo_total for eq in equipes)
-        n4_autonomo = sum(eq.custo_total_autonomo for eq in equipes)
+        n4_autonomo = sum(self._autonomo.values())
         assert n4 == pytest.approx(n4_autonomo + inst.custo_mob_instancia, abs=1.0)
 
     def test_gap_curto_economico_vira_idle_faturado(self):
@@ -577,5 +579,5 @@ class TestPipelineComposicional:
         assert inst.semanas_off > 0
         assert inst.custo_mob_instancia == pytest.approx(5000.0)  # remob[0] (ADR-136 F3)
         n4 = sum(eq.custo_total for eq in equipes)
-        n4_autonomo = sum(eq.custo_total_autonomo for eq in equipes)
+        n4_autonomo = sum(self._autonomo.values())
         assert n4 == pytest.approx(n4_autonomo + inst.custo_mob_instancia, abs=1.0)

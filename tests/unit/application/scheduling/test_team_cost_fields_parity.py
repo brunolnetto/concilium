@@ -18,6 +18,7 @@ from concilium.domain.models.canonical import (
     CustoParticionadoItem,
     EquipamentoEquipeDireta,
     EquipeDireta,
+    FuncaoEquipeDireta,
     Meta,
     Projeto,
     RegimeTrabalho,
@@ -29,6 +30,7 @@ VECTOR = (
 )
 MODELS = {
     "EquipeDireta": EquipeDireta,
+    "FuncaoEquipeDireta": FuncaoEquipeDireta,
     "CustoParticionadoItem": CustoParticionadoItem,
     "EquipamentoEquipeDireta": EquipamentoEquipeDireta,
     "CanonicalModel": CanonicalModel,

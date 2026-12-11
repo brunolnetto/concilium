@@ -168,7 +168,6 @@ def _finalize_funcao(
         percentual_encargos=enc_field,
         horas_extras_pct=he,
         custo_mensal_unitario=unit,
-        custo_encargos_mensal_unitario=enc_unit,
     )
     return funcao, sal_base_unit * num_p_raw, enc_unit * num_p_raw
 
