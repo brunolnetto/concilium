@@ -14,8 +14,6 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[4]
 HELPERS = (
     ROOT / "src/concilium/application/skills/manifests"
@@ -68,7 +66,6 @@ def _chains(
     return _helpers()._build_perpetuation_chains(
         tipo_id="GUINDASTE",
         items=_items(required),
-        custo_standby_unit=idle,
         week_demand={"2026-W01": required, "2026-W03": required},
         regra_p16=regra_ociosidade(tariff),
     )
@@ -79,9 +76,6 @@ def test_without_tariff_no_gap_is_kept() -> None:
     chains = _helpers()._build_perpetuation_chains(
         tipo_id="GUINDASTE",
         items=_items(2),
-        custo_mob_unit=80,
-        custo_demob_unit=80,
-        custo_standby_unit=0,
         week_demand={"2026-W01": 2, "2026-W03": 2},
     )
     assert len(chains) == 2
@@ -92,7 +86,6 @@ def test_compare_idle_and_restart_for_the_same_two_instances() -> None:
     chains = _chains(2, 100)
     assert len(chains) == 1
     assert chains[0].semanas_ociosas == 1
-    assert chains[0].custo_standby == pytest.approx(200)
 
 
 def test_exact_economic_tie_prefers_fewer_mobilizations() -> None:
@@ -107,51 +100,3 @@ def test_more_expensive_standby_splits_into_distinct_chains() -> None:
 
 def test_physical_gap_cap_overrides_cheaper_standby() -> None:
     assert len(_chains(2, 1, gap_max=0)) == 2
-
-
-@pytest.mark.parametrize(
-    ("mob", "demob", "idle", "expected"),
-    [
-        (100, 100, 100, 2),  # exact tie at k=2 is allowed
-        (100, 100, 101, 1),
-        (0, 0, 100, 0),
-        (0.1, 0.2, 0.1, 3),  # decimal 0.1+0.2 has exact ratio 3
-    ],
-)
-def test_inclusive_economic_gap_cap(
-    mob: float, demob: float, idle: float, expected: int
-) -> None:
-    result_idle, gap = _helpers()._resolve_gap_max_e_idle_efetivo(
-        mob, demob, idle, False, 0.0, 0.0
-    )
-    assert result_idle == idle
-    assert gap == expected
-
-
-def test_downstream_decimal_gap_matches_upstream_contract() -> None:
-    mod = _helpers()
-    assert mod._gap_max_economico(0.1, 0.2, 0.1, "dia_cal") == 3
-    _, upstream = mod._resolve_gap_max_e_idle_efetivo(0.1, 0.2, 0.1, False, 0, 0)
-    assert upstream == 3
-
-
-@pytest.mark.parametrize(
-    ("mob", "demob", "idle", "expected"),
-    [
-        (80_000.0, 40_000.0, 12_000.0, 10),
-        (100.0, 100.0, 100.0, 2),
-        (0.1, 0.2, 0.1, 3),
-        (-100.0, 0.0, 20.0, 0),
-        (100.0, 0.0, 0.0, 9999),
-    ],
-)
-def test_contract_bound_equals_sharing_preprocessor_bound(
-    mob: float, demob: float, idle: float, expected: int
-) -> None:
-    """The contractual and pre-processing paths must not disagree."""
-    mod = _helpers()
-    _, contract_bound = mod._resolve_gap_max_e_idle_efetivo(
-        mob, demob, idle, False, 0.0, 0.0
-    )
-    assert contract_bound == expected
-    assert mod._gap_max_economico(mob, demob, idle, "dia_cal") == expected

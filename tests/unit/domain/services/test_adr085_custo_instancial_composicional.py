@@ -15,8 +15,6 @@ import importlib.util
 import sys
 from pathlib import Path
 
-import pytest
-
 
 def _load_helpers_a():
     """Carrega o módulo _skill_helpers (dir com hífen → importlib)."""
@@ -61,29 +59,6 @@ class TestNovosCamposModelo085:
             assert hasattr(inst, campo)
         assert not [f for f in InstanciaRecurso.model_fields if f.startswith("custo") or f.startswith("economia")]
         assert inst.semana_mobilizacao == ""
-
-    def test_contrato_tem_taxas_por_componente(self):
-        from concilium.domain.models.canonical import RecursoContrato
-
-        rc = RecursoContrato(
-            contrato_id="c",
-            tipo_id="X",
-            quantidade_contratada=1,
-            semana_inicio="2026-W01",
-            semana_fim="2026-W10",
-            semanas_contrato=10,
-            custo_unit_semanal=1000.0,
-            custo_total_contrato=10000.0,
-        )
-        for campo in (
-            "custo_unit_semanal_mo",
-            "custo_unit_semanal_eq",
-            "custo_unit_semanal_comb",
-            "custo_unit_semanal_mat",
-            "rho_idle_eq",
-        ):
-            assert hasattr(rc, campo)
-        assert rc.rho_idle_eq == 1.0
 
 
 class TestComputeInstanciaLifecycleMobDemob:
@@ -207,21 +182,9 @@ class TestPipelineComposicional:
             "resource_costs": resource_costs,
         }
         validacoes = []
-        contratos, atribuicao, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, validacoes)
-        # Baseline "autônomo" (custo antes da atribuição ao pool); não é mais um campo da equipe (#234).
-        self._autonomo = {}
-        for eq in equipes:
-            if eq.item_id in atribuicao:
-                self._autonomo[eq.item_id] = eq.custo_total
-                eq.custo_total = atribuicao[eq.item_id][0]
+        contratos, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, validacoes)
         instancias, _comp, _res = mod._build_instancias_recurso(contratos, rcpsp_spec, sched_lookup, validacoes)
         return mod, contratos, equipes, instancias, validacoes
-
-    def test_taxas_por_componente_somam_unitaria(self):
-        _mod, contratos, _eq, _inst, _val = self._run(with_idle=True)
-        c = contratos[0]
-        soma = c.custo_unit_semanal_mo + c.custo_unit_semanal_eq + c.custo_unit_semanal_comb + c.custo_unit_semanal_mat
-        assert soma == pytest.approx(c.custo_unit_semanal, rel=1e-3)
 
     def test_mobilizacao_tardia_preenchida(self):
         _mod, contratos, _eq, _inst, _val = self._run(with_idle=True)
@@ -229,14 +192,6 @@ class TestPipelineComposicional:
         # instância única (pool=1); mobilizada na primeira semana ativa global S001
         assert c.mobilizacao_por_instancia
         assert c.mobilizacao_por_instancia.get(1) == "S001"
-
-    def test_contrato_nao_e_reescrito_pelo_custo_instancial(self):
-        """#234: o custo do contrato fica o da construção (quantidade × unitário × semanas)."""
-        _mod, contratos, _eq, _inst, _val = self._run(with_idle=True)
-        c = contratos[0]
-        monolitico = c.quantidade_contratada * c.custo_unit_semanal * c.semanas_contrato
-        assert c.custo_total_contrato == pytest.approx(monolitico, abs=1.0)
-        assert not hasattr(c, "particao_por_item")
 
     def test_gap_longo_vira_off(self):
         """Gap (9 sem) > gap_max → recurso desmobilizado: semanas OFF, sem segmento ocioso."""

@@ -90,26 +90,6 @@ def _resolve_rcpsp_spec(
     return rcpsp_spec, rcpsp_spec is not None
 
 
-def _atualizar_custo_via_atribuicao(equipes: list, atribuicao: dict, benchmark_mode: bool) -> None:
-    """Atualiza custo_total de cada equipe coberta pelo pool contract."""
-    for eq in equipes:
-        if eq.item_id in atribuicao:
-            custo_attr, tipo_id, _frac = atribuicao[eq.item_id]
-            # Em benchmark, preservar comparabilidade com baseline de catálogo
-            # (ADR-085): custo instancial não deve exceder o custo planejado.
-            if benchmark_mode:
-                eq.custo_total = min(custo_attr, eq.custo_total)
-            else:
-                eq.custo_total = custo_attr
-            eq.contrato_tipo_id = tipo_id
-            # Mob/demob standalone não ocorre — pool gerencia via RecursoContrato.custo_mob_desmob_contrato.
-            # Zerar evita que _transporte_ja_contabilizado_direto deduza o custo standalone
-            # do bucket MOB indireto mesmo sem ele estar no custo direto.
-            eq.custo_mobilizacao_mensal = 0.0
-            eq.custo_desmobilizacao_mensal = 0.0
-            eq.custo_mob_desmob = 0.0
-
-
 def _validar_pool_contrato_ok(
     contratos_recurso: list[RecursoContrato],
     cadeias_perpetuacao: list,
@@ -119,7 +99,6 @@ def _validar_pool_contrato_ok(
 ) -> None:
     """Emite as validações OK de contrato de pool (ADR-071) e perpetuação (ADR-073)."""
     tipos_ids = ", ".join(c.tipo_id for c in contratos_recurso)
-    total_contratos = sum(c.custo_total_contrato for c in contratos_recurso)
     n_cadeias = sum(c.n_cadeias for c in contratos_recurso)
     if rcpsp_derivado:
         validacoes.append(
@@ -139,7 +118,7 @@ def _validar_pool_contrato_ok(
             status="OK",
             mensagem=(
                 f"ADR-071: {len(contratos_recurso)} contrato(s) de pool gerado(s) "
-                f"[{tipos_ids}] — custo total R$ {total_contratos:,.2f}."
+                f"[{tipos_ids}]."
             ),
         )
     )
@@ -163,16 +142,14 @@ def _processar_pool_contratos(
     rcpsp_derivado: bool,
     cron_lookup: dict,
     validacoes: list[ValidacaoItem],
-    benchmark_mode: bool,
 ) -> tuple[list[RecursoContrato], list]:
     """ADR-071/073: deriva contratos de pool e cadeias de perpetuação a partir do rcpsp_spec."""
-    contratos_recurso, atribuicao, cadeias_perpetuacao = _build_contratos_recurso(
+    contratos_recurso, cadeias_perpetuacao = _build_contratos_recurso(
         equipes,
         rcpsp_spec,
         cron_lookup,
         validacoes,
     )
-    _atualizar_custo_via_atribuicao(equipes, atribuicao, benchmark_mode)
     if contratos_recurso:
         _validar_pool_contrato_ok(contratos_recurso, cadeias_perpetuacao, rcpsp_spec, rcpsp_derivado, validacoes)
     return contratos_recurso, cadeias_perpetuacao

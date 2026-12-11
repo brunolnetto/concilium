@@ -718,3 +718,12 @@ A precificação e a consolidação da Skill 06 resolviam uma tabela de BDI em f
 ### W5 #234 — N45: sem perfil BDI em ponto flutuante
 
 O `PerfilBdiProjeto` (`tributario` + `lucro`) em float sai, junto com a tabela `TabelaBdi`/`DEFAULT_BDI_TABELA`, os cenários `TaxSimulationScenario`, os resolvedores, os encargos `EncargosRegime`/`DEFAULT_ENCARGOS` sem leitor e o `BDIOverride`. Do pacote `financial.bdi` fica só `DecomposicaoEquipamento`. A CLI `bdi update` e a ferramenta MCP `salvar_perfil_bdi` gravam só a declaração exata N9.1 e recusam `tributario`/`lucro` sem gravar nada. A UI perde o editor float e a seção "Salvar BDI". Um `bdi/perfil_bdi.json` antigo continua só identificado como legado: o preço exato fica não avaliado com motivo e nada é convertido.
+
+### W5 #234 — N46: contrato de pool sem dinheiro em float
+
+O `RecursoContrato` da Skill 05 fica só físico (quantidade contratada, span, demanda física, cadeias). Saem dele:
+- a taxa unitária semanal e a sua decomposição;
+- o custo total, o mob/desmob e o standby do contrato;
+- as taxas de mob/desmob/ociosidade, a unidade de faturamento e o gap econômico.
+
+Também saem o `custo_standby` das cadeias, o `custo_standby_total` do resumo de utilização e o `contrato_tipo_id` das equipes. O contrato não reescreve mais o `custo_total` da equipe pela parcela de machine-weeks: a N39.3 foi substituída. O `resource_costs` do spec RCPSP é ignorado, e `mob_cost` sai da comparação de algoritmos. A ociosidade entre usos continua decidida só pela tarifa P16 exata (N35/N40), e o dinheiro do pool é o da testemunha P16 (N19).

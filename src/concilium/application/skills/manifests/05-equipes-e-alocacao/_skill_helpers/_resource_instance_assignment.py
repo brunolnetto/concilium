@@ -319,7 +319,6 @@ def _emit_standby_validation(
     instance_standby: dict,
     n: int,
     taxa_geral: float,
-    custo_standby_total: float,
     status_util: str,
     validacoes: list,
 ) -> None:
@@ -340,7 +339,7 @@ def _emit_standby_validation(
             mensagem=(
                 f"ADR-077: Contrato {tipo_id} — {len(instancias_standby_alto)} instância(s) "
                 f"com standby >{_STANDBY_THRESHOLD_PCT:.0f}%: {standby_detail}. "
-                f"Taxa global: {taxa_geral:.1f}%. Custo standby: R$ {custo_standby_total:,.2f}."
+                f"Taxa global: {taxa_geral:.1f}%."
             ),
         )
     )

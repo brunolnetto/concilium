@@ -39,7 +39,6 @@ def _make_entry(
     feasible: bool = True,
     relaxed: bool = False,
     cost: float | None = None,
-    mob: float | None = None,
     error: str | None = None,
     version: str | None = "v1",
 ) -> AlgorithmComparisonEntry:
@@ -51,7 +50,6 @@ def _make_entry(
         is_feasible=feasible,
         was_relaxed=relaxed,
         cost_total=cost,
-        mob_cost=mob,
         error=error,
     )
 
@@ -79,7 +77,6 @@ class TestAlgorithmComparisonEntry:
         assert e.is_feasible is False
         assert e.was_relaxed is False
         assert e.cost_total is None
-        assert e.mob_cost is None
         assert e.error is None
 
     def test_full_construction(self):
@@ -91,7 +88,6 @@ class TestAlgorithmComparisonEntry:
             is_feasible=True,
             was_relaxed=True,
             cost_total=100_000.0,
-            mob_cost=5_000.0,
             error=None,
         )
         assert e.algorithm == "LNS"
@@ -101,7 +97,6 @@ class TestAlgorithmComparisonEntry:
         assert e.is_feasible is True
         assert e.was_relaxed is True
         assert e.cost_total == 100_000.0
-        assert e.mob_cost == 5_000.0
         assert e.error is None
 
     def test_error_entry(self):
@@ -299,18 +294,6 @@ class TestSummaryTable:
         table = report.summary_table()
         assert "—" in table
 
-    def test_mob_formatted_with_currency(self):
-        e = _make_entry("LNS", mob=50_000.0)
-        report = _make_report([e])
-        table = report.summary_table()
-        assert "R$" in table
-
-    def test_none_mob_shows_dash(self):
-        e = _make_entry("LNS", mob=None)
-        report = _make_report([e])
-        table = report.summary_table()
-        assert "—" in table
-
     def test_ok_status_for_normal_entry(self):
         e = _make_entry("CP-SAT")
         report = _make_report([e])
@@ -378,7 +361,7 @@ class TestToDict:
         assert d["best_by_makespan"] is None
 
     def test_entries_serialised(self):
-        e = _make_entry("CP-SAT", makespan=12, quality=0.75, cost=50_000.0, mob=2_000.0)
+        e = _make_entry("CP-SAT", makespan=12, quality=0.75, cost=50_000.0)
         report = _make_report([e])
         d = report.to_dict()
         assert len(d["entries"]) == 1
@@ -387,7 +370,7 @@ class TestToDict:
         assert entry_d["makespan_weeks"] == 12
         assert entry_d["quality_score"] == 0.75
         assert entry_d["cost_total"] == 50_000.0
-        assert entry_d["mob_cost"] == 2_000.0
+        assert "mob_cost" not in entry_d  # #234 (P23 N46)
         assert entry_d["is_feasible"] is True
         assert entry_d["was_relaxed"] is False
 
@@ -398,7 +381,7 @@ class TestToDict:
         assert d["entries"][0]["error"] == "timeout"
 
     def test_json_serialisable(self):
-        e = _make_entry("LNS", cost=99_999.99, mob=1_234.0)
+        e = _make_entry("LNS", cost=99_999.99)
         report = _make_report([e])
         # Should not raise
         json_str = json.dumps(report.to_dict())
@@ -435,7 +418,7 @@ class TestExtractEntry:
         assert entry.is_feasible is False
         assert entry.was_relaxed is False
         assert entry.cost_total is None
-        assert entry.mob_cost is None
+        assert not hasattr(entry, "mob_cost")  # #234 (P23 N46)
         assert entry.error is None
 
     def test_extracts_scheduling_metrics(self):
@@ -493,41 +476,16 @@ class TestExtractEntry:
         entry = AlgorithmComparisonRunner._extract_entry("CP-SAT", "v1", canonical)
         assert entry.cost_total is None
 
-    def test_extracts_mob_cost_from_contratos(self):
-        c1 = SimpleNamespace(custo_mob_desmob_contrato=1_000.0)
-        c2 = SimpleNamespace(custo_mob_desmob_contrato=2_500.0)
-        canonical = SimpleNamespace(contratos_recurso=[c1, c2])
-        entry = AlgorithmComparisonRunner._extract_entry("CP-SAT", "v1", canonical)
-        assert entry.mob_cost == 3_500.0
-
-    def test_mob_cost_zero_stays_none(self):
-        c1 = SimpleNamespace(custo_mob_desmob_contrato=0.0)
-        canonical = SimpleNamespace(contratos_recurso=[c1])
-        entry = AlgorithmComparisonRunner._extract_entry("CP-SAT", "v1", canonical)
-        assert entry.mob_cost is None
-
-    def test_contratos_empty_list(self):
-        canonical = SimpleNamespace(contratos_recurso=[])
-        entry = AlgorithmComparisonRunner._extract_entry("CP-SAT", "v1", canonical)
-        assert entry.mob_cost is None
-
-    def test_contratos_none(self):
-        canonical = SimpleNamespace(contratos_recurso=None)
-        entry = AlgorithmComparisonRunner._extract_entry("CP-SAT", "v1", canonical)
-        assert entry.mob_cost is None
-
     def test_full_canonical(self):
         cron = SimpleNamespace(makespan_weeks=12, quality_score=0.9, is_feasible=True, was_relaxed=False)
         custo = SimpleNamespace(total=500_000.0)
         resultado = SimpleNamespace(custo=custo)
-        c1 = SimpleNamespace(custo_mob_desmob_contrato=3_000.0)
-        canonical = SimpleNamespace(cronograma=cron, resultado=resultado, contratos_recurso=[c1])
+        canonical = SimpleNamespace(cronograma=cron, resultado=resultado, contratos_recurso=[])
         entry = AlgorithmComparisonRunner._extract_entry("CP-SAT", "v3", canonical)
         assert entry.makespan_weeks == 12
         assert entry.quality_score == 0.9
         assert entry.is_feasible is True
         assert entry.cost_total is None  # no exact view; legacy custo.total is never read (#221)
-        assert entry.mob_cost == 3_000.0
         assert entry.error is None
 
 
@@ -568,8 +526,7 @@ def _make_canonical() -> SimpleNamespace:
     cron = SimpleNamespace(makespan_weeks=10, quality_score=0.85, is_feasible=True, was_relaxed=False)
     custo = SimpleNamespace(total=200_000.0)
     resultado = SimpleNamespace(custo=custo)
-    c1 = SimpleNamespace(custo_mob_desmob_contrato=5_000.0)
-    return SimpleNamespace(cronograma=cron, resultado=resultado, contratos_recurso=[c1])
+    return SimpleNamespace(cronograma=cron, resultado=resultado, contratos_recurso=[])
 
 
 class TestRunnerCompare:
@@ -1203,16 +1160,3 @@ class TestPrintEntry:
         _print_entry(e)
         captured = capsys.readouterr()
         assert "cost=" in captured.out
-
-    def test_prints_mob_when_present(self, capsys):
-        from concilium.application.benchmarks.algorithm_comparison import _print_entry
-
-        e = AlgorithmComparisonEntry(
-            algorithm="LNS",
-            makespan_weeks=10,
-            quality_score=0.8,
-            mob_cost=5_000.0,
-        )
-        _print_entry(e)
-        captured = capsys.readouterr()
-        assert "mob=" in captured.out

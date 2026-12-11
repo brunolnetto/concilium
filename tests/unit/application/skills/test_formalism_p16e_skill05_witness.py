@@ -129,7 +129,7 @@ def test_skill05_persists_global_p16_witness_and_reconciles_exact_ledger() -> No
     # The exact witness survives canonical serialization, separate from legacy costs.
     stored = RecursoContrato.model_validate(contract.model_dump(mode="json"))
     assert stored.p16_global_assignment == witness
-    assert contract.custo_total_contrato == 40
+    assert "custo_total_contrato" not in contract.model_dump()  # #234 (P23 N46)
 
 
 def test_declared_p16_tariff_rejects_float_rate_instead_of_rounding_it() -> None:
@@ -159,7 +159,6 @@ def test_p16_enforces_explicit_viability_cap_instead_of_legacy_economic_gap() ->
         "max_idle_gap": 2,
         "gap_max_viavel": 0,
     })
-    contract.gap_max_economico = 9999
     builder._build_instancias_recurso([contract], spec, schedules, [])
 
     witness = contract.p16_global_assignment

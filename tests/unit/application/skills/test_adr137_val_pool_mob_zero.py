@@ -66,7 +66,7 @@ class TestValPoolSemTarifaP16:
         return chains, validacoes
 
     def test_sem_tarifa_com_gap_emite_aviso(self):
-        chains, validacoes = self._run(_items([(1, 4), (6, 9)]), custo_mob_unit=80_000.0, custo_demob_unit=40_000.0)
+        chains, validacoes = self._run(_items([(1, 4), (6, 9)]))
         assert len(chains) == 2
         aviso = [v for v in validacoes if v.codigo == "VAL-POOL-SEM-TARIFA-P16"]
         assert len(aviso) == 1 and aviso[0].status == "AVISO" and "ESC" in aviso[0].mensagem

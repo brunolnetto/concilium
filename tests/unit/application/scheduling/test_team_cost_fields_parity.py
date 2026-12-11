@@ -22,6 +22,7 @@ from concilium.domain.models.canonical import (
     Projeto,
     RegimeTrabalho,
 )
+from tests.reference_formalism.pool_contract_money_reference import DROPPED_KEYS
 
 VECTOR = (
     Path(__file__).resolve().parents[4]
@@ -29,6 +30,8 @@ VECTOR = (
 )
 # P23 N39.2 (#234): the causal partition model no longer exists; its N34.1 row is superseded.
 SUPERSEDED = {"CustoParticionadoItem": "N39.2"}
+# P23 N46.1 (#234): fields the N34 rows still expected and that left later.
+LATER_DROPPED = {"EquipeDireta": set(DROPPED_KEYS["team"])}
 MODELS = {
     "EquipeDireta": EquipeDireta,
     "FuncaoEquipeDireta": FuncaoEquipeDireta,
@@ -72,4 +75,7 @@ def test_model_drops_removed_fields_and_keeps_the_rest(case: dict) -> None:
     assert not dropped & set(dumped)
     assert not dropped & set(model.model_fields)
     for key, value in case["expected"].items():
+        if key in LATER_DROPPED.get(spec["model"], set()):
+            assert key not in dumped and key not in model.model_fields
+            continue
         assert dumped[key] == value

@@ -879,3 +879,35 @@ Do pacote `financial.bdi` fica só `DecomposicaoEquipamento` (catálogo).
 **N45.6 — alcance.** Nenhum número exato muda.
 
 Evidência: oráculo `float_bdi_profile_reference.py`, vetor `economic_float_bdi_profile_v1.json`, paridade `test_float_bdi_profile_parity.py`.
+
+## N46 — contrato de pool sem dinheiro em float (#234)
+
+O contrato de pool da Skill 05 (`RecursoContrato`) carregava taxas e custos em float derivados do custo legado das equipes:
+- a taxa unitária semanal e a sua decomposição (MO/EQ/combustível/material, locação/manutenção, `rho_idle_eq`);
+- o custo total do contrato, o mob/desmob e o standby do contrato;
+- as taxas unitárias de mob/desmob/ociosidade, a unidade de faturamento e o gap econômico.
+
+A cadeia de perpetuação tinha um `custo_standby` e o resumo de utilização um `custo_standby_total`. A Skill 05 também reescrevia o `custo_total` da equipe com a parcela do contrato por machine-weeks e marcava o `contrato_tipo_id` pela maior parcela (N39.3). Desde a N35/N40, nada disso decide a física: a ociosidade entre usos só segue a tarifa P16 exata declarada, e sem ela nenhum intervalo fica ocioso. O dinheiro do pool é o exato (testemunha P16, N19). Pela norma da W5, o dinheiro em float do contrato sai.
+
+**N46.1 — contrato só físico.** Deixam de existir em `RecursoContrato`:
+- `custo_unit_semanal`, `custo_total_contrato`, `custo_mob_desmob_contrato` e `custo_standby_total`;
+- `custo_mob_unit`, `custo_demob_unit`, `custo_idle_semanal_unit`, `unidade_faturamento` e `gap_max_economico`;
+- `custo_unit_semanal_mo`, `custo_unit_semanal_eq`, `custo_unit_semanal_comb`, `custo_unit_semanal_mat`, `rho_idle_eq`, `custo_unit_semanal_locacao` e `custo_unit_semanal_manutencao`.
+
+Também saem `CadeiaPerpetuacao.custo_standby`, `ResumoUtilizacaoContrato.custo_standby_total` e `EquipeDireta.contrato_tipo_id`. Canônicos antigos que tragam esses campos continuam legíveis: os campos são ignorados.
+
+**N46.2 — construção.** O contrato de um tipo é físico:
+- `quantidade_contratada` = min(pico da demanda semanal, capacidade do pool), sendo a demanda semanal a soma de `required` dos itens ativos;
+- `semanas_contrato` = última semana ativa − primeira + 1;
+- `r_naive` = Σ `required`;
+- `n_cadeias` = número de cadeias. Sem tarifa P16, há uma cadeia por trecho contínuo de uso: itens que se sobrepõem ou se tocam ficam no mesmo trecho.
+
+Um `resource_costs` no spec RCPSP, bem formado ou não, é ignorado. O spec derivado do canônico não o produz mais.
+
+**N46.3 — sem reescrita da equipe.** O contrato não reescreve o `custo_total` nem zera o mob/desmob da equipe, e não atribui tipo de contrato à equipe. Isso substitui a N39.3, que mantinha a atribuição por machine-weeks até esta remoção.
+
+**N46.4 — mensagens e benchmark.** `VAL-POOL-CONTRATO-OK` e `VAL-SLOT-STANDBY-ALTO` não citam valores em R$. A comparação de algoritmos não reporta mais `mob_cost`.
+
+**N46.5 — alcance.** Nenhum número exato muda. O dinheiro legado das equipes (`custo_total` e componentes) fica até a sua própria remoção (plano W5, etapa 5).
+
+Evidência: oráculo `pool_contract_money_reference.py`, vetor `economic_pool_contract_money_v1.json`, paridade `test_pool_contract_money_parity.py`.

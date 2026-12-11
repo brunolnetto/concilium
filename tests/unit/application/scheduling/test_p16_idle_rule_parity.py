@@ -76,12 +76,9 @@ def test_perpetuation_chain_follows_the_tariff(case: dict) -> None:
     chains = _helpers()._build_perpetuation_chains(
         tipo_id="T",
         items=items,
-        # Legacy float inputs chosen to decide the opposite of the tariff.
-        custo_mob_unit=0.0 if keep else 1e12,
-        custo_demob_unit=0.0,
-        custo_standby_unit=1e12 if keep else 0.0,
+        # delta_max chosen to decide the opposite of the tariff; the float money inputs
+        # are no longer accepted (#234, P23 N46).
         delta_max=0 if keep else 99,
-        gap_max=0 if keep else 99,
         week_demand={_week(first): 1, _week(second): 1},
         regra_p16=regra_ociosidade(spec["tariff"]),
     )

@@ -51,8 +51,6 @@ class AlgorithmComparisonEntry:
     was_relaxed: bool = False
     # Financial metrics (from ConsolidadoFinanceiro — skill-08, if available)
     cost_total: float | None = None
-    # Perpetuation metrics (from RelatorioPerpetacao — skill-05, if available)
-    mob_cost: float | None = None
     # Error message when the pipeline failed for this algorithm
     error: str | None = None
 
@@ -101,7 +99,6 @@ class AlgorithmComparisonReport:
             f"{'Makespan':>{col_w}}"
             f"{'Quality':>{col_w}}"
             f"{'Cost Total':>{col_w}}"
-            f"{'Mob Cost':>{col_w}}"
             f"  {'Status'}"
         )
         sep = "-" * len(header)
@@ -111,20 +108,18 @@ class AlgorithmComparisonReport:
         for e in self.entries:
             if e.error:
                 status = f"ERROR: {e.error[:40]}"
-                row = f"{e.algorithm:<{col_w}}{'—':>{col_w}}{'—':>{col_w}}{'—':>{col_w}}{'—':>{col_w}}  {status}"
+                row = f"{e.algorithm:<{col_w}}{'—':>{col_w}}{'—':>{col_w}}{'—':>{col_w}}  {status}"
             else:
                 marker = " ◀ best" if e is best else ""
                 relaxed = " (relaxed)" if e.was_relaxed else ""
                 makespan = f"{e.makespan_weeks}w" if e.makespan_weeks is not None else "—"
                 quality = f"{e.quality_score:.4f}" if e.quality_score is not None else "—"
                 cost = f"R${e.cost_total:,.0f}" if e.cost_total is not None else "—"
-                mob = f"R${e.mob_cost:,.0f}" if e.mob_cost is not None else "—"
                 row = (
                     f"{e.algorithm:<{col_w}}"
                     f"{makespan:>{col_w}}"
                     f"{quality:>{col_w}}"
                     f"{cost:>{col_w}}"
-                    f"{mob:>{col_w}}"
                     f"  {'OK' + relaxed + marker}"
                 )
             rows.append(row)
@@ -149,7 +144,6 @@ class AlgorithmComparisonReport:
                     "is_feasible": e.is_feasible,
                     "was_relaxed": e.was_relaxed,
                     "cost_total": e.cost_total,
-                    "mob_cost": e.mob_cost,
                     "error": e.error,
                 }
                 for e in self.entries
@@ -324,14 +318,6 @@ class AlgorithmComparisonRunner:
         if view.get("status") == AVALIADO:
             entry.cost_total = display_float((view.get("cost") or {}).get("total"))
 
-        # ── Perpetuation/mob metrics (skill-05) — contratos_recurso ────────
-        # custo_mob_desmob_contrato = n_cadeias × (mob + demob) × pool_size
-        contratos = getattr(canonical, "contratos_recurso", None) or []
-        if contratos:
-            mob_total = sum(getattr(c, "custo_mob_desmob_contrato", 0.0) for c in contratos)
-            if mob_total > 0:
-                entry.mob_cost = mob_total
-
         return entry
 
 
@@ -347,8 +333,6 @@ def _print_entry(entry: AlgorithmComparisonEntry) -> None:
         parts = [f"makespan={entry.makespan_weeks}w", f"quality={entry.quality_score:.4f}"]
         if entry.cost_total is not None:
             parts.append(f"cost=R${entry.cost_total:,.0f}")
-        if entry.mob_cost is not None:
-            parts.append(f"mob=R${entry.mob_cost:,.0f}")
         if entry.was_relaxed:
             parts.append("relaxed")
         print(f"  [OK]   {entry.algorithm}: {', '.join(parts)}")
