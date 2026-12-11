@@ -16,7 +16,7 @@ from concilium.domain.services.sinergia_equipe import (
     resolver_producao_efetiva,
 )
 
-from ._dimensionamento_custos import _RepoCtx, _resolve_preco  # ty: ignore[import-not-found]
+from ._dimensionamento_custos import _RepoCtx  # ty: ignore[import-not-found]
 from ._dimensionamento_itens import (  # ty: ignore[import-not-found]
     _build_comp_para_item,
     _processar_equipamentos_item,
@@ -24,15 +24,6 @@ from ._dimensionamento_itens import (  # ty: ignore[import-not-found]
     _semanas_ativas,
     _validar_materiais_item,
 )
-
-
-def _resolve_preco_diesel(inputs: dict, catalogo: dict, ctx: _RepoCtx) -> float:
-    """Returns resolved diesel price from catalog or inputs fallback."""
-    preco_diesel = inputs.get("preco_diesel", 6.20)
-    for i in catalogo.get("insumos", []):
-        if i["codigo"] == "DIESEL-S10":
-            return _resolve_preco(ctx, "DIESEL-S10", float(i.get("preco_unitario", preco_diesel) or preco_diesel))
-    return preco_diesel
 
 
 def _resolve_prod_lookup(catalogo: dict) -> dict:
@@ -47,14 +38,13 @@ def _setup_dimensionamento_context(
     catalogo: dict,
     ctx: _RepoCtx,
 ) -> tuple:
-    """Resolve o preço de diesel (só para o consumo L/h por decomposição) e as tabelas de lookup."""
-    preco_diesel = _resolve_preco_diesel(inputs, catalogo, ctx)
+    """Resolve o regime e as tabelas de lookup."""
     horas_dia = canonical_in.projeto.regime_trabalho.horas_dia
     cpu_lookup = {c["codigo"]: c for c in catalogo.get("cpus", [])}
     prod_lookup = _resolve_prod_lookup(catalogo)
     sched_acts = canonical_in.cronograma.scheduled_activities if canonical_in.cronograma else []
     cron_lookup = {sa.activity_id: sa for sa in sched_acts}
-    return preco_diesel, horas_dia, cpu_lookup, prod_lookup, cron_lookup
+    return horas_dia, cpu_lookup, prod_lookup, cron_lookup
 
 
 def _checar_leadtime_mob_ausente(item: Any, validacoes: list) -> None:
@@ -101,13 +91,12 @@ def _dimensionar_item_equipe(
     ctx: _RepoCtx,
     horas_dia: float,
     dias_semana: float,
-    preco_diesel: float,
     validacoes: list,
 ) -> EquipeDireta:
     """Dimensiona a equipe direta física de um item de EAP (P23 N49: sem dinheiro)."""
     funcoes = _processar_funcoes_item(comp, item.item_id, ctx, validacoes)
     equipamentos, modo_est = _processar_equipamentos_item(
-        comp, item.item_id, item_custom, preco_diesel, ctx, validacoes
+        comp, item.item_id, item_custom, ctx, validacoes
     )
     _validar_materiais_item(comp, cpu, validacoes)
     _checar_leadtime_mob_ausente(item, validacoes)
@@ -144,7 +133,7 @@ def _build_dimensionamento(
     validacoes: list,
 ) -> list[EquipeDireta]:
     """Seção 1: Dimensionamento de equipes (Antiga Skill 03)."""
-    preco_diesel, horas_dia, cpu_lookup, prod_lookup, cron_lookup = _setup_dimensionamento_context(
+    horas_dia, cpu_lookup, prod_lookup, cron_lookup = _setup_dimensionamento_context(
         canonical_in, inputs, catalogo, ctx
     )
     composicao_customizada = inputs.get("composicao_customizada", {})
@@ -169,7 +158,6 @@ def _build_dimensionamento(
                 ctx,
                 horas_dia,
                 canonical_in.projeto.regime_trabalho.dias_semana,
-                preco_diesel,
                 validacoes,
             )
         )

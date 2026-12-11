@@ -66,7 +66,7 @@ def _run_item(spec: dict) -> tuple[EquipeDireta, list]:
     validacoes: list = []
     team = _H._dimensionar_item_equipe(
         item, {"codigo": "CPU-1", "descricao": "CPU"}, None, SimpleNamespace(distribuicao_semanal=weeks), comp,
-        {"funcoes": {f["id"]: {"salario_base": 1.0} for f in spec["functions"]}}, ctx, 8.0, 5.0, 6.2, validacoes,
+        {"funcoes": {f["id"]: {"salario_base": 1.0} for f in spec["functions"]}}, ctx, 8.0, 5.0, validacoes,
     )
     return team, validacoes
 

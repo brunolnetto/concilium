@@ -750,3 +750,14 @@ Decisões do owner:
 - **D6:** `TipoRecurso.custo_unitario_dia` é opcional e fica nulo nos tipos `FUNC-*`/`EQUIP-*` derivados.
 
 Os leitores de benchmark (detalhamento direto, diffs, integridade, consolidação e resumo de discrepâncias) e o delta de custo dos cenários não leem mais esse dinheiro.
+
+### W5 #234 — N50: consumo de combustível declarado e sem P_canonico
+
+**Consumo (decisão D2).** O consumo em L/h de um equipamento da equipe vem só de declaração, nesta ordem:
+- override do projeto;
+- override da CPU;
+- `consumo_litros_hora` do insumo no catálogo.
+
+Ele não é mais derivado de `decomposicao_equip.custo_diesel_h / preco_diesel`, e `VAL-EQUIP-COMB-04` saiu. Sem declaração, o consumo fica nulo (não avaliado), com o aviso `VAL-EQUIP-COMB-03`, e o diesel físico desse equipamento é zero litro.
+
+**P_canonico.** Saiu o diagnóstico da Skill 04 (NEP-029 D2), que calculava `custo_hora_equipe / PU_sbdi` em float. Com ele saíram `VAL-PROD-CANONICO`, `VAL-PROD-INCONSISTENCIA` e o input `taxa_encargos_mo`. O catálogo é imutável (N27), e o cronograma já usava o `valor_horario` declarado.
