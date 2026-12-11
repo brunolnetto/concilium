@@ -5,7 +5,6 @@ from fractions import Fraction as F
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
-
 from concilium.application.scheduling.contractual_cost_ledger import (
     CostPosting,
     ExclusiveCostLedger,
