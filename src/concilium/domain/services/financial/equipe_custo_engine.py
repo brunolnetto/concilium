@@ -112,64 +112,6 @@ class CustoEquipeDecomposicao:
         )
 
 
-def _fill_custo_inst_sem_pool(equipes: list) -> None:
-    """ADR-106 F3 — Preenche custo_inst_* para equipes sem pool contract (in-place).
-
-    Para cada equipe com custo_inst_mo is None (não coberta por pool), usa
-    DirectTeamCostStrategy para computar a decomposição instancial a partir
-    dos campos mensais da equipe e da permanência efetiva.
-
-    Equipes já com custo_inst_mo (cobertas por ADR-085 pool path) são preservadas.
-
-    Invariante IC-3 garantido: soma(custo_inst_*) ≈ custo_total.
-    """
-    from concilium.domain.constants import SEMANAS_POR_MES
-
-    strategy = DirectTeamCostStrategy()
-
-    for eq in equipes:
-        if getattr(eq, "custo_inst_mo", None) is not None:
-            continue  # pool path já preencheu — preservar
-
-        perm_efetiva = float(getattr(eq, "permanencia_efetiva_meses", 0.0) or 0.0)
-        if perm_efetiva <= 0:
-            # Equipe sem permanência: decomposição zero, alinhada com custo_total
-            eq.custo_inst_mo = 0.0
-            eq.custo_inst_eq = 0.0
-            eq.custo_inst_comb = 0.0
-            eq.custo_inst_mat = 0.0
-            eq.custo_inst_mob_demob = 0.0
-            continue
-
-        semanas = round(perm_efetiva * SEMANAS_POR_MES)
-        # ADR-106 F2-bis: c_mob/c_demob reais (de EquipeDireta.custo_mobilizacao_mensal/
-        # .custo_desmobilizacao_mensal, populados pela skill-05 via
-        # _calc_custo_mob_desmob_split) em vez do default 0.0 — antes, todo o custo de
-        # mob/demob vinha apenas do resíduo de arredondamento do fechamento IC-3 abaixo.
-        c_mob = float(getattr(eq, "custo_mobilizacao_mensal", 0.0) or 0.0)
-        c_demob = float(getattr(eq, "custo_desmobilizacao_mensal", 0.0) or 0.0)
-        decomp = strategy.calcular_para_equipe(eq, semanas_ativas=semanas, semanas_idle=0, c_mob=c_mob, c_demob=c_demob)
-
-        # Reescalar a decomposição para alinhar com custo_total real da equipe
-        # (pode divergir se permanencia_efetiva difere da permanencia contratual)
-        custo_total = float(getattr(eq, "custo_total", 0.0) or 0.0)
-        if decomp.total > 0 and custo_total > 0:
-            fator = custo_total / decomp.total
-        else:
-            fator = 1.0
-
-        eq.custo_inst_mo = round(decomp.ativo_mo * fator + decomp.idle_mo * fator, 2)
-        eq.custo_inst_eq = round((decomp.ativo_eq + decomp.idle_eq) * fator, 2)
-        eq.custo_inst_comb = round(decomp.ativo_comb * fator, 2)
-        eq.custo_inst_mat = round(decomp.ativo_mat * fator, 2)
-        eq.custo_inst_mob_demob = round((decomp.mob + decomp.demob) * fator, 2)
-
-        # Garantia de fechamento IC-3: ajustar mob_demob pelo resíduo de arredondamento
-        soma = eq.custo_inst_mo + eq.custo_inst_eq + eq.custo_inst_comb + eq.custo_inst_mat + eq.custo_inst_mob_demob
-        residuo = round(custo_total - soma, 2)
-        eq.custo_inst_mob_demob = round(eq.custo_inst_mob_demob + residuo, 2)
-
-
 class DirectTeamCostStrategy:
     """ADR-106 F2 — Estratégia de custo para equipes diretas (skill-05).
 

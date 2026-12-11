@@ -5,7 +5,7 @@ Testa:
   B. Helper composicional: custo ativo (todos) + idle (MO integral + EQ reduzida) + demob
   C. Decomposição da taxa unitária por componente em _build_contratos_recurso
   D. Custo instancial substitui fórmula monolítica + mob tardia + desmob efetiva
-  E. Invariante categorial: Σ custo_inst_cat == custo_total_particionado
+  E. (removido, #234) Invariante categorial custo_inst_*
   F. Retrocompatibilidade: sem c_idle → fórmula monolítica preservada
 """
 
@@ -96,13 +96,6 @@ class TestNovosCamposModelo085:
             assert hasattr(inst, campo)
         assert inst.custo_instancia_total == 0.0
         assert inst.semana_mobilizacao == ""
-
-    def test_particao_tem_campos_categoriais(self):
-        from concilium.domain.models.canonical import CustoParticionadoItem
-
-        p = CustoParticionadoItem(item_id="a")
-        for campo in ("custo_inst_mo", "custo_inst_eq", "custo_inst_comb", "custo_inst_mat"):
-            assert hasattr(p, campo)
 
     def test_contrato_tem_taxas_por_componente(self):
         from concilium.domain.models.canonical import RecursoContrato
@@ -495,14 +488,6 @@ class TestPipelineComposicional:
         # e o contrato = Σ custo_instancia_total
         soma_inst = sum(i.custo_instancia_total for i in instancias)
         assert c.custo_total_contrato == pytest.approx(soma_inst, abs=1.0)
-
-    def test_invariante_categorial_soma(self):
-        """ADR-085 D4: Σ custo_inst_cat == custo_total_particionado por item."""
-        _mod, contratos, _eq, _inst, _val = self._run(with_idle=True)
-        for c in contratos:
-            for part in c.particao_por_item:
-                soma = part.custo_inst_mo + part.custo_inst_eq + part.custo_inst_comb + part.custo_inst_mat
-                assert soma == pytest.approx(part.custo_total_particionado, abs=0.05)
 
     def test_invariante_particao_soma_contrato(self):
         """Σ custo_total_particionado == custo_total_contrato (ADR-071 D3 preservado)."""

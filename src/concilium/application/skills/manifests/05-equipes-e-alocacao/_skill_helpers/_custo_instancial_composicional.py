@@ -14,10 +14,6 @@ def _scale_part_entry(
     part,
     escala: float,
     novo_total: float,
-    tot_mo: float,
-    tot_eq: float,
-    tot_comb: float,
-    tot_mat: float,
     eq_by_item: dict,
 ) -> None:
     """Scales one CustoParticionadoItem in place for _reescalar_particao."""
@@ -30,35 +26,9 @@ def _scale_part_entry(
     part.custo_demob_imputado = round(part.custo_demob_imputado * escala, 2)
     part.custo_total_particionado = round(part.custo_total_particionado * escala, 2)
     part.economia_vs_autonomo = round(part.custo_total_autonomo - part.custo_total_particionado, 2)
-    frac_item = (part.custo_total_particionado / novo_total) if novo_total > 0 else 0.0
-    part.custo_inst_eq = round(tot_eq * frac_item, 2)
-    part.custo_inst_comb = round(tot_comb * frac_item, 2)
-    part.custo_inst_mat = round(tot_mat * frac_item, 2)
-    part.custo_inst_mo = round(
-        part.custo_total_particionado - part.custo_inst_eq - part.custo_inst_comb - part.custo_inst_mat, 2
-    )
     eq = eq_by_item.get(part.item_id)
     if eq is not None:
         eq.custo_total = part.custo_total_particionado
-
-
-def _sum_inst_categories(insts_contrato: list) -> tuple:
-    """Returns (tot_mo, tot_eq, tot_comb, tot_mat) sums from instancias list.
-
-    ADR-136 F3: custo_mob_instancia entra na mesma categoria (EQ) que
-    custo_demob_instancia já ocupava — mob/demob são custo indireto de campo
-    tipicamente associado a transporte/logística de equipamento (ADR-125 D1),
-    não a mão-de-obra, combustível ou material. Mantém o invariante
-    tot_mo + tot_eq + tot_comb + tot_mat == Σ custo_instancia_total
-    (VAL-INST-CAT-SOMA / test_invariante_categorial_soma).
-    """
-    tot_mo = sum(i.custo_ativo_mo + i.custo_idle_mo for i in insts_contrato)
-    tot_eq = sum(
-        i.custo_ativo_eq + i.custo_idle_eq + i.custo_mob_instancia + i.custo_demob_instancia for i in insts_contrato
-    )
-    tot_comb = sum(i.custo_ativo_comb for i in insts_contrato)
-    tot_mat = sum(i.custo_ativo_mat for i in insts_contrato)
-    return tot_mo, tot_eq, tot_comb, tot_mat
 
 
 def _reescalar_particao(contrato, novo_total: float, insts_contrato: list, eq_by_item: dict, validacoes: list) -> None:
@@ -66,9 +36,8 @@ def _reescalar_particao(contrato, novo_total: float, insts_contrato: list, eq_by
     antigo_total = float(contrato.custo_total_contrato or 0.0)
     escala = novo_total / antigo_total if antigo_total > 0 else 1.0
     contrato.custo_total_contrato = novo_total
-    tot_mo, tot_eq, tot_comb, tot_mat = _sum_inst_categories(insts_contrato)
     for part in contrato.particao_por_item:
-        _scale_part_entry(part, escala, novo_total, tot_mo, tot_eq, tot_comb, tot_mat, eq_by_item)
+        _scale_part_entry(part, escala, novo_total, eq_by_item)
 
 
 def _apply_instancial_to_contrato(contrato, instancias: list, eq_by_item: dict, validacoes: list) -> None:

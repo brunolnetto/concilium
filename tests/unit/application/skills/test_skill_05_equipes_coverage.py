@@ -19,12 +19,11 @@ from concilium.application.skills.base import SkillResult  # noqa: E402
 from concilium.domain.models.canonical import RecursoContrato  # noqa: E402
 
 
-def _eq(item_id, custo_total=1000.0, custo_inst_mo=None):
+def _eq(item_id, custo_total=1000.0):
     e = MagicMock()
     e.item_id = item_id
     e.custo_total = custo_total
     e.custo_total_autonomo = None
-    e.custo_inst_mo = custo_inst_mo
     e.contrato_tipo_id = None
     e.fracao_atribuicao = None
     return e
@@ -76,16 +75,6 @@ class TestNoContracts:
         r = _run_simple([])
         assert isinstance(r, SkillResult)
         assert any(v.codigo == "VAL-EQP-ALOC" for v in r.validacoes)
-
-    def test_custo_inst_mo_none_no_error(self):
-        r = _run_simple([_eq("E1", custo_inst_mo=None)])
-        assert not any(v.codigo == "VAL-ESTAG1-INST-NONE" for v in r.validacoes)
-
-    def test_custo_inst_mo_not_none_adds_erro(self):
-        r = _run_simple([_eq("E1", custo_inst_mo=100.0)])
-        erros = [v for v in r.validacoes if v.codigo == "VAL-ESTAG1-INST-NONE"]
-        assert erros and erros[0].status == "ERRO"
-
 
 class TestPlanejamentoReconciliation:
     def _plan_direct(self, item_id, custo):
@@ -313,22 +302,6 @@ class TestPoolContractPath:
         assert eq.contrato_tipo_id == "R1"
         assert eq.fracao_atribuicao == 0.5
 
-    def test_estag3_custo_inst_not_none_adds_aviso(self):
-        """Line 351: VAL-ESTAG3-INST-NONE aviso when eq in atribuicao AND custo_inst_mo is not None."""
-        eq = _eq("E1", custo_inst_mo=50.0)
-        can = _canonical()
-        ct = _contrato("R1", ["E1"])
-        with (
-            patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
-            patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {"E1": (1000.0, "R1", 1.0)}, [])),
-            patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([], [], [])),
-            patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
-            patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
-        ):
-            r = run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
-        assert any(v.codigo == "VAL-ESTAG3-INST-NONE" for v in r.validacoes)
-
     def test_instancias_generates_recurso_ok(self):
         """Lines 391-395: VAL-INSTANCIA-RECURSO-OK when resumo_utilizacao_contratos non-empty."""
         eq = _eq("E1")
@@ -343,32 +316,12 @@ class TestPoolContractPath:
             patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [resumo])),
             patch(f"{_MOD_INSTANCIAS}._aplicar_custo_instancial"),
-            patch(f"{_MOD_INSTANCIAS}._enrich_equipes_com_decomposicao_instancial"),
             patch(f"{_MOD_INSTANCIAS}._enrich_particao_overhead"),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
         ):
             r = run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
         assert any(v.codigo == "VAL-INSTANCIA-RECURSO-OK" for v in r.validacoes)
-
-    def test_instancias_missing_custo_inst_adds_estag4_erro(self):
-        """Lines 414-419, 421: VAL-ESTAG4-INST-MISSING when instancias present but custo_inst_mo is None."""
-        eq = _eq("E1", custo_inst_mo=None)
-        can = _canonical()
-        ct = _contrato("R1", ["E1"])
-        with (
-            patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
-            patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [])),
-            patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [])),
-            patch(f"{_MOD_INSTANCIAS}._aplicar_custo_instancial"),
-            patch(f"{_MOD_INSTANCIAS}._enrich_equipes_com_decomposicao_instancial"),
-            patch(f"{_MOD_INSTANCIAS}._enrich_particao_overhead"),
-            patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
-            patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
-        ):
-            r = run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
-        assert any(v.codigo == "VAL-ESTAG4-INST-MISSING" for v in r.validacoes)
 
     def test_enrich_particao_overhead_called_when_cadeias_and_instancias(self):
         """Lines 374-375, 383: _enrich_particao_overhead called when both cadeias and instancias non-empty."""
@@ -387,7 +340,6 @@ class TestPoolContractPath:
             patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [cadeia])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([inst], [], [resumo])),
             patch(f"{_MOD_INSTANCIAS}._aplicar_custo_instancial"),
-            patch(f"{_MOD_INSTANCIAS}._enrich_equipes_com_decomposicao_instancial"),
             patch(f"{_MOD_INSTANCIAS}._enrich_particao_overhead", mock_enrich_particao),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
@@ -415,7 +367,6 @@ class TestPoolContractPath:
             patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [])),
             patch(f"{_MOD_INSTANCIAS}._aplicar_custo_instancial", side_effect=fake_aplicar),
-            patch(f"{_MOD_INSTANCIAS}._enrich_equipes_com_decomposicao_instancial"),
             patch(f"{_MOD_INSTANCIAS}._enrich_particao_overhead"),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
@@ -444,7 +395,6 @@ class TestPoolContractPath:
             patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [])),
             patch(f"{_MOD_INSTANCIAS}._aplicar_custo_instancial", side_effect=fake_aplicar),
-            patch(f"{_MOD_INSTANCIAS}._enrich_equipes_com_decomposicao_instancial"),
             patch(f"{_MOD_INSTANCIAS}._enrich_particao_overhead"),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
@@ -472,7 +422,6 @@ class TestPoolContractPath:
             patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [])),
             patch(f"{_MOD_INSTANCIAS}._aplicar_custo_instancial", side_effect=fake_aplicar),
-            patch(f"{_MOD_INSTANCIAS}._enrich_equipes_com_decomposicao_instancial"),
             patch(f"{_MOD_INSTANCIAS}._enrich_particao_overhead"),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
@@ -714,27 +663,6 @@ class TestAdr133ExceptionCoverage:
         ):
             r = run_equipes_e_alocacao(can, {"rcpsp_spec": rcpsp}, {"cpus": [], "insumos": []})
         # Should still succeed — except: pass swallows the error
-        assert isinstance(r, SkillResult)
-
-
-class TestFillCustoInstSemPool:
-    def test_fill_custo_inst_sem_pool_exception_covered(self):
-        """Lines 323-324: except Exception: pass when _fill_custo_inst_sem_pool raises."""
-        eq = _eq("E1")
-        can = _canonical()
-        with (
-            patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
-            patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
-            patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
-            patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value=None),
-            # Patch the already-imported _fill_custo_inst_sem_pool in the engine module
-            patch(
-                "concilium.domain.services.financial.equipe_custo_engine._fill_custo_inst_sem_pool",
-                side_effect=RuntimeError("test error"),
-            ),
-        ):
-            r = run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
-        # Should still succeed — exception is swallowed
         assert isinstance(r, SkillResult)
 
 

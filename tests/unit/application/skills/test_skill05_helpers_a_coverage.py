@@ -74,7 +74,6 @@ _build_demand_per_week = _MOD._build_demand_per_week
 _item_demand_for_tipo = _MOD._item_demand_for_tipo
 _collect_items_data_for_tipo = _MOD._collect_items_data_for_tipo
 _build_item_resource_maps = _MOD._build_item_resource_maps
-_sum_inst_categories = _MOD._sum_inst_categories
 _last_week_idx_for_act = _MOD._last_week_idx_for_act
 _first_week_idx_for_act = _MOD._first_week_idx_for_act
 _compute_gap_for_inst = _MOD._compute_gap_for_inst
@@ -1735,49 +1734,6 @@ class TestComputeGapForInst:
 
 
 # ===========================================================================
-# 44. _sum_inst_categories
-# ===========================================================================
-
-
-class TestSumInstCategories:
-    def _make_inst(self, mo=0.0, eq=0.0, comb=0.0, mat=0.0, idle_mo=0.0, idle_eq=0.0, mob=0.0, demob=0.0):
-        return SimpleNamespace(
-            custo_ativo_mo=mo,
-            custo_ativo_eq=eq,
-            custo_ativo_comb=comb,
-            custo_ativo_mat=mat,
-            custo_idle_mo=idle_mo,
-            custo_idle_eq=idle_eq,
-            custo_mob_instancia=mob,
-            custo_demob_instancia=demob,
-        )
-
-    def test_single_instance(self):
-        inst = self._make_inst(
-            mo=100.0, eq=200.0, comb=50.0, mat=10.0, idle_mo=20.0, idle_eq=30.0, mob=8.0, demob=5.0
-        )
-        tot_mo, tot_eq, tot_comb, tot_mat = _sum_inst_categories([inst])
-        assert tot_mo == pytest.approx(120.0)  # 100 + 20
-        assert tot_eq == pytest.approx(243.0)  # 200 + 30 + 8 + 5 (ADR-136 F3: mob também entra em EQ)
-        assert tot_comb == pytest.approx(50.0)
-        assert tot_mat == pytest.approx(10.0)
-
-    def test_multiple_instances(self):
-        i1 = self._make_inst(mo=100.0, eq=50.0, comb=20.0, mat=5.0)
-        i2 = self._make_inst(mo=100.0, eq=50.0, comb=20.0, mat=5.0)
-        tot_mo, tot_eq, tot_comb, tot_mat = _sum_inst_categories([i1, i2])
-        assert tot_mo == pytest.approx(200.0)
-        assert tot_eq == pytest.approx(100.0)
-
-    def test_empty_list(self):
-        tot_mo, tot_eq, tot_comb, tot_mat = _sum_inst_categories([])
-        assert tot_mo == 0.0
-        assert tot_eq == 0.0
-        assert tot_comb == 0.0
-        assert tot_mat == 0.0
-
-
-# ===========================================================================
 # _build_resumo_e_validacoes — status_utilizacao thresholds (ADR-077)
 # ===========================================================================
 
@@ -2426,52 +2382,6 @@ class TestReescalarParticaoEApplyInstancial:
 
 
 # ===========================================================================
-# 53. _enrich_equipes_com_decomposicao_instancial — casos de desvio/reescala
-# ===========================================================================
-
-
-class TestEnrichEquipesDecomposicaoInstancial:
-    def test_contrato_sem_particoes_nao_gera_erro(self):
-        """Loop `for part in contrato.particao_por_item` não é executado quando a
-        lista está vazia — nenhuma equipe é tocada, nenhuma validação emitida."""
-        contrato = SimpleNamespace(particao_por_item=[])
-        validacoes: list = []
-        _MOD._enrich_equipes_com_decomposicao_instancial([], [contrato], validacoes)
-        assert validacoes == []
-
-    def test_desvio_grande_soma_positiva_reescala_proporcionalmente(self):
-        """desvio > 1.0 e soma > 0 → reescala custo_inst_* proporcionalmente e
-        emite VAL-DECOMP-REESCALA. Usa dois contratos, o primeiro com uma
-        partição de item sem equipe correspondente (cobre o `continue` do
-        `if eq is None`) para exercitar a continuação dos loops aninhados
-        (múltiplos contratos e múltiplas partições)."""
-        from concilium.domain.models.canonical import CustoParticionadoItem, EquipeDireta
-
-        eq = EquipeDireta(equipe_id="eq-A", item_id="A", cpu_id="CPU-X", custo_total=1000.0)
-        part_sem_equipe = CustoParticionadoItem(item_id="ZZZ")
-        contrato_sem_equipe = SimpleNamespace(particao_por_item=[part_sem_equipe])
-        part = CustoParticionadoItem(item_id="A", custo_inst_mo=10.0)
-        contrato = SimpleNamespace(particao_por_item=[part])
-        validacoes: list = []
-        _MOD._enrich_equipes_com_decomposicao_instancial([eq], [contrato_sem_equipe, contrato], validacoes)
-        assert eq.custo_inst_mo == pytest.approx(1000.0)
-        assert any(v.codigo == "VAL-DECOMP-REESCALA" for v in validacoes)
-
-    def test_desvio_grande_soma_zero_emite_invariante_sem_reescalar(self):
-        """desvio > 1.0 e soma <= 0 (todos custo_inst_* zerados) → não há como
-        reescalar; emite VAL-DECOMP-INVARIANTE."""
-        from concilium.domain.models.canonical import CustoParticionadoItem, EquipeDireta
-
-        eq = EquipeDireta(equipe_id="eq-B", item_id="B", cpu_id="CPU-X", custo_total=50.0)
-        part = CustoParticionadoItem(item_id="B")
-        contrato = SimpleNamespace(particao_por_item=[part])
-        validacoes: list = []
-        _MOD._enrich_equipes_com_decomposicao_instancial([eq], [contrato], validacoes)
-        assert eq.custo_inst_mo == 0.0
-        assert any(v.codigo == "VAL-DECOMP-INVARIANTE" for v in validacoes)
-
-
-# ===========================================================================
 # 54. _enrich_particao_overhead (ADR-083) — gap real entre segmentos de slot
 # ===========================================================================
 
@@ -2549,12 +2459,8 @@ class TestScalePartEntryNoMatchingEquipe:
             custo_demob_imputado=0.0,
             custo_total_particionado=100.0,
             custo_total_autonomo=100.0,
-            custo_inst_mo=0.0,
-            custo_inst_eq=0.0,
-            custo_inst_comb=0.0,
-            custo_inst_mat=0.0,
         )
-        _MOD._scale_part_entry(part, 1.0, 100.0, 0.0, 0.0, 0.0, 0.0, eq_by_item={})
+        _MOD._scale_part_entry(part, 1.0, 100.0, eq_by_item={})
         assert part.custo_total_particionado == pytest.approx(100.0)
 
 

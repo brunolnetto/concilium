@@ -10,12 +10,7 @@ import pytest
 
 from concilium.application.scheduling.skill06_p17_cost_reconciliation import exact_activity_contractual_costs
 from concilium.application.skills import run_equipes_e_alocacao
-from concilium.domain.models.canonical import (
-    EquipamentoEquipeDireta,
-    EquipeDireta,
-    FuncaoEquipeDireta,
-    RecursoContrato,
-)
+from concilium.domain.models.canonical import RecursoContrato
 
 
 def _contract(
@@ -105,49 +100,6 @@ def test_missing_witness_or_category_fails_closed() -> None:
         exact_activity_contractual_costs([no_category])
     with pytest.raises(ValueError, match="missing exact P16 witness"):
         exact_activity_contractual_costs([crane.model_copy(update={"p16_global_assignment": None})])
-
-
-def _skill05_helper():
-    module = sys.modules[run_equipes_e_alocacao.__module__]
-    return module.__dict__["aplicar_custo_exato_p16"]
-
-
-def _team(item: str, equipment: list[str], functions: list[str]) -> EquipeDireta:
-    return EquipeDireta(
-        item_id=item,
-        equipamentos=[EquipamentoEquipeDireta(equip_id=e) for e in equipment],
-        funcoes=[FuncaoEquipeDireta(funcao_id=f) for f in functions],
-        custo_inst_mo=999.0,
-        custo_inst_eq=999.0,
-        custo_inst_comb=3.0,
-        custo_inst_mat=4.0,
-        custo_total=2005.0,
-    )
-
-
-def test_skill05_uses_exact_p16_cost_only_when_the_whole_team_is_covered() -> None:
-    aplicar = _skill05_helper()
-    covered = _team("A", ["CRANE"], ["OPER"])
-    partial = _team("B", ["CRANE"], ["HELPER"])  # HELPER labor has no P16 contract
-    validations: list = []
-    aplicar([covered, partial], [_shared_crane(), _operator()], validations)
-
-    assert (covered.custo_inst_mo, covered.custo_inst_eq) == (7.0, 36.0)
-    assert covered.custo_total == 7.0 + 36.0 + 3.0 + 4.0
-    assert (partial.custo_inst_mo, partial.custo_inst_eq, partial.custo_total) == (999.0, 999.0, 2005.0)
-    codes = {(v.codigo, v.status) for v in validations}
-    assert ("VAL-P16-CUSTO-EXATO", "OK") in codes
-    partial_msgs = [v.mensagem for v in validations if v.codigo == "VAL-P16-COBERTURA-PARCIAL"]
-    assert partial_msgs and "HELPER" in partial_msgs[0]
-
-
-def test_skill05_without_witnesses_keeps_legacy_costs() -> None:
-    aplicar = _skill05_helper()
-    team = _team("A", ["CRANE"], [])
-    validations: list = []
-    aplicar([team], [_shared_crane().model_copy(update={"p16_global_assignment": None})], validations)
-    assert (team.custo_inst_mo, team.custo_inst_eq) == (999.0, 999.0)
-    assert validations == []
 
 
 def test_utilization_summary_standby_follows_the_p16_witness() -> None:

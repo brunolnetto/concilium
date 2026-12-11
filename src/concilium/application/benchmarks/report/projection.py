@@ -150,17 +150,8 @@ def _accumulate_planejamento(planejamento: list) -> tuple[bool, dict[str, float]
     return has_catalog, totals
 
 
-def _accumulate_equipe_via_custo_instancial(equipe: Any, totals: TotaisDiretosEquipes) -> None:
-    """PATH 1: com decomposição instancial (Estágio 4), usa dados oficiais (ADR-104)."""
-    totals.mao_obra += equipe.custo_inst_mo
-    totals.equipamentos += equipe.custo_inst_eq
-    totals.diesel += equipe.custo_inst_comb
-    totals.materiais += equipe.custo_inst_mat
-    # custo_inst_mob_demob já está em custo_total, não somar separado
-
-
 def _accumulate_equipe_via_fallback(equipe: Any, totals: TotaisDiretosEquipes) -> None:
-    """PATH 2: sem decomposição (Estágio 1/3, sem pool contracts) — fallback heurístico."""
+    """Rateio de custo_total pelas parcelas mensais da equipe (heurística de benchmark)."""
     if equipe.custo_fixo_mensal <= 0:
         return
     fator = equipe.custo_total / equipe.custo_fixo_mensal
@@ -186,21 +177,16 @@ def _accumulate_combustivel_por_tipo(equipe: Any, totals: TotaisDiretosEquipes) 
 
 
 def _accumulate_equipes(equipes_diretas: list) -> TotaisDiretosEquipes:
-    """Acumula custos por categoria a partir de custo_inst_* quando disponível.
+    """Acumula custos por categoria rateando custo_total pelas parcelas mensais.
 
-    Dois paths:
-    1. Estágio 4 (com pool contracts): usa custo_inst_* (decomposição oficial — ADR-104)
-    2. Estágio 1/3 (sem pool): fallback heurístico — menos preciso mas funciona
+    A decomposição instancial ``custo_inst_*`` foi removida (#234).
 
     ADR-107 D5: popula também combustivel_por_tipo com breakdown por TipoCombustivel.
     """
     totals = TotaisDiretosEquipes()
 
     for equipe in equipes_diretas:
-        if equipe.custo_inst_mo is not None:
-            _accumulate_equipe_via_custo_instancial(equipe, totals)
-        else:
-            _accumulate_equipe_via_fallback(equipe, totals)
+        _accumulate_equipe_via_fallback(equipe, totals)
         _accumulate_combustivel_por_tipo(equipe, totals)
 
     # NEP-043 original: "custo_total = custo de 1 frente → multiplicar por num_equipes_base".
@@ -208,8 +194,6 @@ def _accumulate_equipes(equipes_diretas: list) -> TotaisDiretosEquipes:
     # paralelas ANTES de armazenar, garantindo que custo_total represente o custo total
     # da atividade (todas as frentes pelo período). Multiplicar novamente por num_equipes_base
     # gera dupla contagem quando num_equipes_base > 1.
-    # Quando custo_inst_* está disponível (PATH 1), o total já está correto via inst fields;
-    # quando não está (PATH 2), custo_total é o valor correto diretamente.
     totals.total = sum(equipe.custo_total for equipe in equipes_diretas)
     return totals
 

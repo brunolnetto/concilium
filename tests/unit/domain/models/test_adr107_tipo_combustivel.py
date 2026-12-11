@@ -169,10 +169,6 @@ def _make_equipe(item_id: str, equipamentos: list, permanencia_meses: float = 2.
         item_id=item_id,
         equipamentos=equipamentos,
         permanencia_meses=permanencia_meses,
-        custo_inst_mo=None,
-        custo_inst_eq=None,
-        custo_inst_comb=None,
-        custo_inst_mat=None,
         custo_fixo_mensal=0.0,
         custo_total=5000.0,
         funcoes=[],
@@ -190,7 +186,6 @@ class TestProjectionD5:
 
         equip = _make_equip("DIESEL-S10-EX", custo_combustivel_mensal=1000.0, tipo_combustivel="diesel_s10")
         equipe = _make_equipe("ITEM-D", [equip], permanencia_meses=3.0)
-        equipe.custo_inst_mo = None
         equipe.custo_fixo_mensal = 5000.0
         equipe.custo_total = 15000.0
         equipe.custo_mao_obra_mensal = 2000.0
@@ -210,7 +205,6 @@ class TestProjectionD5:
         equip_diesel = _make_equip("EX-D", custo_combustivel_mensal=500.0, tipo_combustivel="diesel_s10")
         equip_cng = _make_equip("EX-C", custo_combustivel_mensal=200.0, tipo_combustivel="cng")
         equipe = _make_equipe("ITEM-E", [equip_diesel, equip_cng], permanencia_meses=2.0)
-        equipe.custo_inst_mo = None
         equipe.custo_fixo_mensal = 5000.0
         equipe.custo_total = 10000.0
         equipe.custo_mao_obra_mensal = 2000.0

@@ -20,4 +20,4 @@ não prova consumo por quantidade física e não estabelece paridade Skill 06.
 Os custos financeiros reais deverão ser reconstruídos pelo diário
 exclusivo P17-A, com volume físico P18-B, tarifas ativas/idle explícitas
 P13, e reconciliação P17-C/P20. Não inferir compras a partir da
-taxa média de `custo_inst_mat/comb`.
+taxa média de `custo_inst_mat/comb` (campos removidos no #234).

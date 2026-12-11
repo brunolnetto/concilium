@@ -27,7 +27,6 @@ from ._custo_instancial_composicional import (  # ty: ignore[import-not-found]
     _apply_instancial_to_contrato,
     _reescalar_particao,
     _scale_part_entry,
-    _sum_inst_categories,
 )
 from ._dimensionamento_custos import (  # ty: ignore[import-not-found]
     _best_alias_equip_attrs,
@@ -96,14 +95,6 @@ from ._dimensionamento_orquestracao import (  # ty: ignore[import-not-found]
     _resolve_preco_diesel,
     _resolve_prod_lookup,
     _setup_dimensionamento_context,
-)
-from ._enrich_equipe_decomposicao import (  # ty: ignore[import-not-found]
-    _accumulate_custo_inst_para_part,
-    _append_invariante_falha_validacao,
-    _append_reescala_validacao,
-    _enrich_equipes_com_decomposicao_instancial,
-    _reescalar_custo_inst_se_necessario,
-    _reset_custo_inst_para_items,
 )
 from ._enrich_overhead_ocioso import (  # ty: ignore[import-not-found]
     _compute_gap_for_inst,
@@ -189,9 +180,7 @@ from .compartilhamento import (  # ty: ignore[import-not-found]
 )
 from .instancias import (  # ty: ignore[import-not-found]
     _limitar_custo_por_planejamento_benchmark,
-    _preencher_custo_inst_estagio_f3,
     _processar_instancias_recurso,
-    _validar_estagio4_inst_missing,
     _validar_instancia_recurso_ok,
 )
 from .planejamento import (  # ty: ignore[import-not-found]
@@ -208,8 +197,6 @@ from .pool import (  # ty: ignore[import-not-found]
     _build_pool_setup,
     _processar_pool_contratos,
     _resolve_rcpsp_spec,
-    _validar_estagio1_inst_none,
-    _validar_estagio3_inst_none,
     _validar_pool_contrato_ok,
 )
 from .pre_cpm import _cpm_early_start, _cpm_late_finish, _gap_coberto_por_recurso  # ty: ignore[import-not-found]
@@ -245,13 +232,10 @@ __all__ = [
     "_accum_mob_costs_list",
     "_accum_week_demand",
     "_accumulate_atribuicao_total",
-    "_accumulate_custo_inst_para_part",
     "_add_tipo_item_demand",
     "_aplicar_custo_instancial",
     "_aplicar_oportunidades_paralelo",
     "_aplicar_reconciliacao_planejamento",
-    "_append_invariante_falha_validacao",
-    "_append_reescala_validacao",
     "_apply_instancial_to_contrato",
     "_assign_instances",
     "_assign_week",
@@ -338,7 +322,6 @@ __all__ = [
     "_dop_oportunidades_para_tipo",
     "_dop_ordem_temporal",
     "_emit_standby_validation",
-    "_enrich_equipes_com_decomposicao_instancial",
     "_enrich_particao_overhead",
     "_eq_comp_floats",
     "_eq_custo_total_agregado",
@@ -371,7 +354,6 @@ __all__ = [
     "_plan_subtotal_dict_total",
     "_plan_subtotal_obj_total",
     "_positive_qty",
-    "_preencher_custo_inst_estagio_f3",
     "_process_item_tipo_map",
     "_process_one_equipamento",
     "_process_one_funcao",
@@ -383,9 +365,7 @@ __all__ = [
     "_processar_oportunidades_paralelo",
     "_processar_pool_contratos",
     "_promote_materiais_from_cpu",
-    "_reescalar_custo_inst_se_necessario",
     "_reescalar_particao",
-    "_reset_custo_inst_para_items",
     "_resolve_consumo_equip",
     "_resolve_custo_unit_funcao",
     "_resolve_encargo_funcao",
@@ -414,13 +394,9 @@ __all__ = [
     "_sucessor_critico_id",
     "_sum_1frente_cost",
     "_sum_eq_weeks_and_cron_cost",
-    "_sum_inst_categories",
     "_tipo_recurso_fungivel",
     "_to_positive_float_or_none",
     "_validar_comp_vazia",
-    "_validar_estagio1_inst_none",
-    "_validar_estagio3_inst_none",
-    "_validar_estagio4_inst_missing",
     "_validar_instancia_recurso_ok",
     "_validar_materiais_item",
     "_validar_pool_contrato_ok",

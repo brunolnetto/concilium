@@ -355,7 +355,6 @@ def test_extrair_vetor_O_from_makespan():
             {"frentes_equivalentes_necessarias": 0.9, "gap_pool_overhead": 100.0},
             {"frentes_equivalentes_necessarias": 1.1, "gap_pool_overhead": 200.0},
         ],
-        "equipes_diretas": [{"custo_inst_mob_demob": 5000.0}],
     }
     v = extrair_vetor_O(canonical, prazo_contratual=56)
     assert v.prazo_semanas == 42
@@ -364,7 +363,8 @@ def test_extrair_vetor_O_from_makespan():
     assert v.fe_nec_medio is None
     assert v.itens_criticos_pct is None
     assert v.gap_pool_total is None
-    assert v.custo_mob_window_total == 5000.0
+    # #234: o mob/demob da janela vinha de um float legado removido — sem testemunha exata, None.
+    assert v.custo_mob_window_total is None
 
 
 def test_extrair_vetor_O_fallback_to_scheduled_activities():

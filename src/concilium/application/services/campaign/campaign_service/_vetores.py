@@ -29,7 +29,7 @@ def _montar_vetor_O(
     fe_med: float | None,
     itens_crit_pct: float | None,
     gap_pool: float | None,
-    mob_window: float,
+    mob_window: float | None,
     util: dict[str, Any],
 ) -> VetorEspacoO:
     return VetorEspacoO(
@@ -51,10 +51,9 @@ def extrair_vetor_O(canonical: dict, prazo_contratual: int | None) -> VetorEspac
 
     # #223: frentes equivalentes (razão de custo sobre o catálogo) e gap de pool vinham
     # do ponto de equilíbrio legado, removido no #260; não têm testemunha exata (None, nunca zero).
-    fe_med, itens_crit_pct, gap_pool = None, None, None
-
-    eqs = canonical.get("equipes_diretas") or []
-    mob_window = round(sum(e.get("custo_inst_mob_demob") or 0 for e in eqs), 2)
+    # #234: o custo de mob/demob da janela vinha de `custo_inst_mob_demob` (float legado,
+    # removido); sem testemunha exata no vetor, fica None.
+    fe_med, itens_crit_pct, gap_pool, mob_window = None, None, None, None
 
     # ADR-108: métricas de utilização e paralelismo do cronograma
     util = _cronograma_utilizacao(canonical)

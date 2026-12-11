@@ -108,12 +108,6 @@ class CustoParticionadoItem(BaseModel):
 
     # ── ADR-085 D4: decomposição categorial do custo instancial particionado ──
     # Base bottom-up para BDI diferenciado por categoria (ADR-023).
-    # Invariante: custo_inst_mo + custo_inst_eq + custo_inst_comb + custo_inst_mat
-    #             == custo_total_particionado (±0,01) — validado por VAL-INST-CAT-SOMA.
-    custo_inst_mo: float = 0.0  # mão-de-obra (salário + encargos), inclui MO ociosa (CLT integral)
-    custo_inst_eq: float = 0.0  # aluguel de equipamento (ativo + ocioso à taxa reduzida)
-    custo_inst_comb: float = 0.0  # combustível (apenas produtivo)
-    custo_inst_mat: float = 0.0  # material (apenas produtivo)
 
 
 class CadeiaPerpetuacao(BaseModel):

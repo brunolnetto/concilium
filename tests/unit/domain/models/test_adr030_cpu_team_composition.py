@@ -110,7 +110,6 @@ def _resolve_helper(mod, helper_name: str):
                     custo_mensal=round(custo_base, 2),
                     consumo_litros_hora=consumo if consumo > 0 else None,
                     custo_combustivel_mensal=round(custo_comb, 2),
-                    custo_mensal_total=round(custo_base + custo_comb, 2),
                 ),
                 val_code,
             )

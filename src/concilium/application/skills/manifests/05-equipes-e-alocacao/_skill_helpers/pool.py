@@ -22,19 +22,6 @@ from ._pool_contrato_construcao import (  # ty: ignore[import-not-found]
 )
 
 
-def _validar_estagio1_inst_none(equipes: list, validacoes: list[ValidacaoItem]) -> None:
-    """ADR-104 Checkpoint 1: Estágio 1 — custo_inst_* deve estar None (sem pool contracts ainda)."""
-    for eq in equipes:
-        if eq.custo_inst_mo is not None:
-            validacoes.append(
-                ValidacaoItem(
-                    codigo="VAL-ESTAG1-INST-NONE",
-                    status="ERRO",
-                    mensagem=f"Item {eq.item_id}: custo_inst_* deve estar None no Estágio 1",
-                )
-            )
-
-
 def _build_pool_setup(canonical_in: CanonicalModel, catalogo: dict[str, Any]) -> tuple[dict, dict, dict]:
     """Monta os lookups de cronograma/catálogo usados na derivação de contratos de pool."""
     sched_acts = canonical_in.cronograma.scheduled_activities if canonical_in.cronograma else []
@@ -172,19 +159,6 @@ def _validar_pool_contrato_ok(
         )
 
 
-def _validar_estagio3_inst_none(equipes: list, atribuicao: dict, validacoes: list[ValidacaoItem]) -> None:
-    """ADR-104 Checkpoint 2: Estágio 3 — custo_total atualizado, mas custo_inst_* ainda None."""
-    for eq in equipes:
-        if eq.item_id in atribuicao and eq.custo_inst_mo is not None:
-            validacoes.append(
-                ValidacaoItem(
-                    codigo="VAL-ESTAG3-INST-NONE",
-                    status="AVISO",
-                    mensagem=f"Item {eq.item_id}: custo_inst_* preenchido antes de ADR-085?",
-                )
-            )
-
-
 def _processar_pool_contratos(
     equipes: list,
     rcpsp_spec: dict,
@@ -203,5 +177,4 @@ def _processar_pool_contratos(
     _atualizar_custo_via_atribuicao(equipes, atribuicao, benchmark_mode)
     if contratos_recurso:
         _validar_pool_contrato_ok(contratos_recurso, cadeias_perpetuacao, rcpsp_spec, rcpsp_derivado, validacoes)
-        _validar_estagio3_inst_none(equipes, atribuicao, validacoes)
     return contratos_recurso, cadeias_perpetuacao
