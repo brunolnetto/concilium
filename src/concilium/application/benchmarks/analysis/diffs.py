@@ -36,18 +36,7 @@ def _ce_compare_item(item_id: str, can_eq: dict, ref_eq: dict) -> list:
                 "delta": can_eqp - ref_eqp,
             }
         )
-    can_cost = can_eq.get("custo_total", 0.0)
-    ref_cost = (ref_eq.get("custos") or {}).get("total", ref_eq.get("custo_total", 0.0))
-    if abs(can_cost - ref_cost) > 0.01:
-        diffs.append(
-            {
-                "item_id": item_id,
-                "campo": "custo_total",
-                "canonical": round(can_cost, 2),
-                "referencia": round(ref_cost, 2),
-                "delta": round(can_cost - ref_cost, 2),
-            }
-        )
+    # #234 (P23 N49): a equipe não carrega dinheiro; nenhuma comparação de custo_total.
     return diffs
 
 

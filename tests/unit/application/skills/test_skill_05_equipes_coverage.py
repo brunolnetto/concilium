@@ -74,66 +74,8 @@ class TestNoContracts:
         assert isinstance(r, SkillResult)
         assert any(v.codigo == "VAL-EQP-ALOC" for v in r.validacoes)
 
-class TestPlanejamentoReconciliation:
-    def _plan_direct(self, item_id, custo):
-        p = MagicMock()
-        p.item_id = item_id
-        p.custo_sem_bdi = float(custo)
-        return p
-
-    def _plan_dict_subtotal(self, item_id, custo):
-        p = MagicMock()
-        p.item_id = item_id
-        p.custo_sem_bdi = None
-        p.subtotal = {"sem_bdi": {"total": custo}}
-        return p
-
-    def test_direct_custo_sem_bdi_attr(self):
-        eq = _eq("E1", custo_total=100.0)
-        r = _run_simple([eq], planejamento=[self._plan_direct("E1", 9999.0)])
-        assert any(v.codigo == "VAL-PLANEJAMENTO-OVERRIDE" for v in r.validacoes)
-        assert eq.custo_total == 9999.0
-
-    def test_dict_subtotal_path(self):
-        eq = _eq("E1", custo_total=100.0)
-        r = _run_simple([eq], planejamento=[self._plan_dict_subtotal("E1", 5000.0)])
-        assert any(v.codigo == "VAL-PLANEJAMENTO-OVERRIDE" for v in r.validacoes)
-
-    def test_object_subtotal_path(self):
-        eq = _eq("E1", custo_total=100.0)
-        plan = MagicMock()
-        plan.item_id = "E1"
-        plan.custo_sem_bdi = None
-        sem_bdi = MagicMock()
-        sem_bdi.total = 3000.0
-        plan.subtotal = MagicMock(spec=object)
-        plan.subtotal.sem_bdi = sem_bdi
-        r = _run_simple([eq], planejamento=[plan])
-        assert isinstance(r, SkillResult)
-
-    def test_no_mismatch_no_aviso(self):
-        eq = _eq("E1", custo_total=500.0)
-        plan = self._plan_direct("E1", 500.0)
-        r = _run_simple([eq], planejamento=[plan])
-        assert not any(v.codigo == "VAL-PLANEJAMENTO-OVERRIDE" for v in r.validacoes)
-
 
 class TestBenchmarkMode:
-    def test_planejamento_ref_dict_populated(self):
-        eq = _eq("E1", custo_total=100.0)
-        can = _canonical()
-        inputs = {
-            "benchmark_mode": True,
-            "planejamento_ref": [{"item_id": "E1", "subtotal": {"sem_bdi": {"total": 4000.0}}}],
-        }
-        with (
-            patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
-            patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
-            patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
-            patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value=None),
-        ):
-            r = run_equipes_e_alocacao(can, inputs, {"cpus": [], "insumos": []})
-        assert any(v.codigo == "VAL-PLANEJAMENTO-OVERRIDE" for v in r.validacoes)
 
     def test_planejamento_ref_non_dict_skipped(self):
         eq = _eq("E1", custo_total=100.0)
@@ -301,25 +243,6 @@ class TestPoolContractPath:
             r = run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
         assert any(v.codigo == "VAL-INSTANCIA-RECURSO-OK" for v in r.validacoes)
 
-    def test_instance_lifecycle_does_not_rewrite_team_cost(self):
-        """#234: with instances, eq.custo_total is not rewritten (no instance rewrite, no pool assignment)."""
-        eq = _eq("E1", custo_total=800.0)
-        plan = MagicMock()
-        plan.item_id = "E1"
-        plan.custo_sem_bdi = 500.0
-        can = _canonical(planejamento=[plan])
-        ct = _contrato("R1", ["E1"])
-        with (
-            patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
-            patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], [])),
-            patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [])),
-            patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
-            patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
-        ):
-            run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
-        # Only the ADR-107 plan override (team money, plan step 5) sets it.
-        assert eq.custo_total == 500.0
 
     def test_contratos_recurso_empty_skips_pool_validation_block(self):
         """Line 216 false branch: rcpsp_spec present but _build_contratos_recurso

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import sys
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -34,28 +34,13 @@ _getlist_d = _MOD._getlist_d
 _comp_is_empty = _MOD._comp_is_empty
 _cpu_comp_is_valid = _MOD._cpu_comp_is_valid
 _fallback_cpu_comp = _MOD._fallback_cpu_comp
-_resolve_salario = _MOD._resolve_salario
-_resolve_encargo_funcao = _MOD._resolve_encargo_funcao
-_resolve_custo_unit_funcao = _MOD._resolve_custo_unit_funcao
-_calcular_custo_funcao = _MOD._calcular_custo_funcao
 _consumo_from_decomposicao = _MOD._consumo_from_decomposicao
 _to_positive_float_or_none = _MOD._to_positive_float_or_none
 _normalize_text_key = _MOD._normalize_text_key
 _resolve_consumo_equip = _MOD._resolve_consumo_equip
-_converter_preco_equip = _MOD._converter_preco_equip
-_converter_preco_equip_fallback = _MOD._converter_preco_equip_fallback
 _validar_comp_vazia = _MOD._validar_comp_vazia
 _promote_materiais_from_cpu = _MOD._promote_materiais_from_cpu
 _build_comb_validacao = _MOD._build_comb_validacao
-_mat_fonte1 = _MOD._mat_fonte1
-_mat_fonte2_item = _MOD._mat_fonte2_item
-_calc_custo_material_item = _MOD._calc_custo_material_item
-_count_transitions = _MOD._count_transitions
-_accum_mob_costs_list = _MOD._accum_mob_costs_list
-_calc_custo_mob_desmob = _MOD._calc_custo_mob_desmob
-_sum_eq_weeks_and_cron_cost = _MOD._sum_eq_weeks_and_cron_cost
-_comb_efetivo_mensal = _MOD._comb_efetivo_mensal
-_custo_ocioso_eq = _MOD._custo_ocioso_eq
 _week_idx = _MOD._week_idx
 _accum_week_demand = _MOD._accum_week_demand
 _get_active_weeks = _MOD._get_active_weeks
@@ -262,123 +247,14 @@ class TestFallbackCpuComp:
 # ===========================================================================
 
 
-class TestResolveSalario:
-    def test_override_wins(self):
-        """Line 109: salario_override is not None → return float(salario_override)."""
-        result = _resolve_salario(999.0, "h", 1234.56)
-        assert result == pytest.approx(1234.56)
-
-    def test_override_zero_is_used(self):
-        """Zero override still overrides."""
-        result = _resolve_salario(999.0, "h", 0.0)
-        assert result == 0.0
-
-    def test_no_override_converts_from_mes(self):
-        """For unidade='mes', ConversorUnidades should return preco directly."""
-        result = _resolve_salario(5000.0, "mes", None)
-        assert result == pytest.approx(5000.0)
-
-    def test_exception_returns_preco(self):
-        """Lines 114-115: exception in converter → return preco."""
-        with patch(
-            "concilium.domain.services.conversor_unidades.ConversorUnidades.converter_preco",
-            side_effect=ValueError("bad unit"),
-        ):
-            result = _resolve_salario(3000.0, "INVALID_UNIT", None)
-        assert result == pytest.approx(3000.0)
-
-
 # ===========================================================================
 # 7. _resolve_custo_unit_funcao
 # ===========================================================================
 
 
-class TestResolveCustoUnitFuncao:
-    def test_pj_returns_salario(self):
-        """PJ category: cost = salario (no encargos)."""
-        result = _resolve_custo_unit_funcao("pj_normal", 5000.0, {}, 0.70, 0.0)
-        assert result == pytest.approx(5000.0)
-
-    def test_custo_com_encargos_legado_e_ignorado(self):
-        """ADR-182: campo legado `custo_com_encargos` (removido do catálogo pela
-        ADR-009, 0 uso confirmado em qualquer catálogo) não é mais lido — cai
-        no cálculo padrão."""
-        atrib = {"custo_com_encargos": 4000.0}
-        result = _resolve_custo_unit_funcao("clt", 3000.0, atrib, 0.70, 0.10)
-        assert result == pytest.approx(3000.0 * 1.70 * 1.10)
-
-    def test_metodo_custo_total_ja_incluido(self):
-        """ADR-182 D1: metodo_custo_total (campo estruturado) → salario × (1+he_pct)."""
-        atrib = {"metodo_custo_total": "custo_total_ja_incluido"}
-        result = _resolve_custo_unit_funcao("clt", 100.0, atrib, 0.70, 0.05)
-        assert result == pytest.approx(100.0 * 1.05)
-
-    def test_texto_livre_nota_nao_e_mais_reconhecido(self):
-        """ADR-182: o texto livre "inclui encargos" sozinho não basta mais —
-        substituído por `metodo_custo_total`. Sem o campo, cai no cálculo padrão."""
-        atrib = {"nota": "taxa horaria — inclui encargos e beneficios"}
-        result = _resolve_custo_unit_funcao("clt", 100.0, atrib, 0.70, 0.05)
-        assert result == pytest.approx(100.0 * 1.70 * 1.05)
-
-    def test_texto_livre_nota_encargos_nao_e_mais_reconhecido(self):
-        atrib = {"nota_encargos": "valor inclui encargos"}
-        result = _resolve_custo_unit_funcao("clt", 100.0, atrib, 0.70, 0.0)
-        assert result == pytest.approx(100.0 * 1.70)
-
-    def test_regressao_bug_horista_ce_ja_all_in(self):
-        """ADR-182 P1: reproduz o bug original (MO-ENCARREGADO-DE-FRENT e afins) —
-        horista_CE + metodo_custo_total + horas_extras_pct_padrao não deve mais
-        sofrer dupla contagem de encargo (custo × 3,47 em vez de custo × 1,25)."""
-        atrib = {
-            "categoria_sindical": "horista_CE",
-            "metodo_custo_total": "custo_total_ja_incluido",
-            "horas_extras_pct_padrao": 0.25,
-        }
-        result = _resolve_custo_unit_funcao("horista_ce", 7500.0, atrib, 1.777, 0.25)
-        assert result == pytest.approx(7500.0 * 1.25)
-
-    def test_standard_clt(self):
-        """Normal CLT: salario × (1+enc) × (1+he)."""
-        result = _resolve_custo_unit_funcao("clt", 1000.0, {}, 0.70, 0.10)
-        assert result == pytest.approx(1000.0 * 1.70 * 1.10)
-
-    def test_pj_prefix_match(self):
-        """'pj_' prefix but not 'pj' alone still returns salario."""
-        result = _resolve_custo_unit_funcao("pj_terceirizado", 2000.0, {}, 0.70, 0.0)
-        assert result == pytest.approx(2000.0)
-
-
 # ===========================================================================
 # 8. _calcular_custo_funcao
 # ===========================================================================
-
-
-class TestCalcularCustoFuncao:
-    def _make_insumo(self, preco=5000.0, unidade="mes", atributos=None):
-        return {
-            "preco_unitario": preco,
-            "unidade": unidade,
-            "atributos_especificos": atributos or {},
-        }
-
-    def test_custo_unitario_override(self):
-        """Line 159: custo_unitario_override is not None → return (sal, he, round(override))."""
-        insumo = self._make_insumo()
-        sal, he, unit = _calcular_custo_funcao(insumo, 1, 0.70, None, 0.60, custo_unitario_override=9999.99)
-        assert unit == pytest.approx(9999.99)
-        assert sal == pytest.approx(5000.0)
-
-    def test_standard_calc(self):
-        insumo = self._make_insumo(preco=4000.0)
-        sal, he, unit = _calcular_custo_funcao(insumo, 2, 0.70, None, 0.60)
-        assert sal == pytest.approx(4000.0)
-        assert he == pytest.approx(0.0)
-        assert unit > 0
-
-    def test_he_override_used(self):
-        insumo = self._make_insumo()
-        sal, he, unit = _calcular_custo_funcao(insumo, 1, 0.70, 0.15, 0.60)
-        assert he == pytest.approx(0.15)
 
 
 # ===========================================================================
@@ -528,100 +404,9 @@ class TestResolveConsumoEquip:
 # ===========================================================================
 
 
-class TestConverterPrecoEquipFallback:
-    def _fake_conversor(self, raises=False):
-
-        if raises:
-            mock = MagicMock(side_effect=Exception("bad unit"))
-        else:
-            mock = MagicMock(return_value=100.0)
-        return mock
-
-    def test_success_path(self):
-        """Lines 168: normal conversion works."""
-        insumo = {"codigo": "EQ1", "unidade": "h"}
-        with patch(
-            "concilium.domain.services.conversor_unidades.ConversorUnidades.converter_preco",
-            return_value=800.0,
-        ):
-            result = _converter_preco_equip_fallback(
-                insumo,
-                10.0,
-                176.0,
-                __import__(
-                    "concilium.domain.services.conversor_unidades", fromlist=["ConversorUnidades"]
-                ).ConversorUnidades,
-                MagicMock(),
-            )
-        assert result == pytest.approx(800.0)
-
-    def test_fallback_h_unit(self):
-        """Lines 169-177: conversion fails for h → fallback = preco × horas_mes."""
-        from concilium.domain.services.conversor_unidades import ConversorUnidades
-
-        insumo = {"codigo": "EQ2", "unidade": "h"}
-        logger = MagicMock()
-
-        with patch.object(ConversorUnidades, "converter_preco", side_effect=Exception("conv error")):
-            result = _converter_preco_equip_fallback(insumo, 5.0, 176.0, ConversorUnidades, logger)
-
-        assert result == pytest.approx(5.0 * 176.0)
-        logger.warning.assert_called_once()
-
-    def test_fallback_non_h_unit(self):
-        """Lines 178-183: non-h unit, conv fails → return raw preco."""
-        from concilium.domain.services.conversor_unidades import ConversorUnidades
-
-        insumo = {"codigo": "EQ3", "unidade": "semana"}
-        logger = MagicMock()
-
-        with patch.object(ConversorUnidades, "converter_preco", side_effect=Exception("bad")):
-            result = _converter_preco_equip_fallback(insumo, 300.0, 176.0, ConversorUnidades, logger)
-
-        assert result == pytest.approx(300.0)
-        logger.error.assert_called_once()
-
-
 # ===========================================================================
 # 14. _converter_preco_equip
 # ===========================================================================
-
-
-class TestConverterPrecoEquip:
-    def test_rental_unit_dia_calendario(self):
-        insumo = {
-            "preco_unitario": 100.0,
-            "atributos_especificos": {"rental_unit": "dia_calendario"},
-        }
-        result = _converter_preco_equip(insumo, 8.0, 20.0)
-        assert result == pytest.approx(100.0 * 20.0)
-
-    def test_rental_unit_mes(self):
-        insumo = {
-            "preco_unitario": 5000.0,
-            "atributos_especificos": {"rental_unit": "mes"},
-        }
-        result = _converter_preco_equip(insumo, 8.0, 22.0)
-        assert result == pytest.approx(5000.0)
-
-    def test_rental_unit_hora_produtiva(self):
-        insumo = {
-            "preco_unitario": 10.0,
-            "atributos_especificos": {"rental_unit": "hora_produtiva"},
-        }
-        result = _converter_preco_equip(insumo, 8.0, 22.0)
-        assert result == pytest.approx(10.0 * 8.0 * 22.0)
-
-    def test_no_rental_unit_calls_fallback(self):
-        """No rental_unit → calls ConversorUnidades fallback path."""
-        insumo = {
-            "preco_unitario": 50.0,
-            "unidade": "mes",
-            "atributos_especificos": {},
-        }
-        # 'mes' should convert cleanly
-        result = _converter_preco_equip(insumo, 8.0, 22.0)
-        assert result > 0
 
 
 # ===========================================================================
@@ -733,51 +518,9 @@ class TestBuildCombValidacao:
 # ===========================================================================
 
 
-class TestMatFonte1:
-    def test_basic_material_cost(self):
-        """Lines 589-594: custo = consumo × preco × horas_mes."""
-        ctx = SimpleNamespace(repo=MagicMock())
-        ctx.repo.obter_insumo.return_value = {"preco_unitario": 5.0}
-        materiais = [{"insumo_id": "MAT-1", "consumo_por_hora": 2.0}]
-        result = _mat_fonte1(materiais, ctx, 100.0)
-        assert result == pytest.approx(1000.0)
-
-    def test_missing_insumo_skipped(self):
-        ctx = SimpleNamespace(repo=MagicMock())
-        ctx.repo.obter_insumo.return_value = None
-        materiais = [{"insumo_id": "MISSING", "consumo_por_hora": 2.0}]
-        result = _mat_fonte1(materiais, ctx, 100.0)
-        assert result == 0.0
-
-
 # ===========================================================================
 # 19. _mat_fonte2_item
 # ===========================================================================
-
-
-class TestMatFonte2Item:
-    def test_non_material_returns_zero(self):
-        """Lines 598-599: not MATERIAL → 0."""
-        ctx = SimpleNamespace(repo=MagicMock())
-        ci = {"categoria_custo": "MO", "insumo_id": "FN-001", "coeficiente": 1.0}
-        result = _mat_fonte2_item(ci, ctx, 10.0, 100.0)
-        assert result == 0.0
-
-    def test_missing_insumo_returns_zero(self):
-        """Lines 600-602: insumo not found → 0."""
-        ctx = SimpleNamespace(repo=MagicMock())
-        ctx.repo.obter_insumo.return_value = None
-        ci = {"categoria_custo": "MATERIAL", "insumo_id": "MAT-MISSING", "coeficiente": 1.0}
-        result = _mat_fonte2_item(ci, ctx, 10.0, 100.0)
-        assert result == 0.0
-
-    def test_material_cost_computed(self):
-        """Line 603: preco × coeficiente × producao_horaria × horas_mes."""
-        ctx = SimpleNamespace(repo=MagicMock())
-        ctx.repo.obter_insumo.return_value = {"preco_unitario": 2.0}
-        ci = {"categoria_custo": "MATERIAL", "insumo_id": "MAT-001", "coeficiente": 3.0}
-        result = _mat_fonte2_item(ci, ctx, 5.0, 20.0)
-        assert result == pytest.approx(2.0 * 3.0 * 5.0 * 20.0)
 
 
 # ===========================================================================
@@ -787,67 +530,9 @@ class TestMatFonte2Item:
 # ===========================================================================
 
 
-class TestCalcCustoMaterialItem:
-    def test_uses_fonte1_when_comp_has_materiais(self):
-        """Lines 627-630: materiais_equipe present → delegates to _mat_fonte1."""
-        ctx = SimpleNamespace(repo=MagicMock())
-        ctx.repo.obter_insumo.return_value = {"preco_unitario": 5.0}
-        comp = {"materiais": [{"insumo_id": "MAT-1", "consumo_por_hora": 2.0}]}
-        result = _calc_custo_material_item(comp, {}, {}, ctx, 8.0, 21.0)
-        assert result == pytest.approx(2.0 * 5.0 * (8.0 * 21.0))
-
-    def test_no_materiais_and_no_producao_returns_zero(self):
-        """Lines 631-635: no materiais_equipe, producao_horaria <= 0 → 0.0."""
-        ctx = SimpleNamespace(repo=MagicMock())
-        comp = {}
-        cpu = {"producao_id_ref": "P1"}
-        prod_lookup = {"P1": {"producao_horaria": 0.0}}
-        result = _calc_custo_material_item(comp, cpu, prod_lookup, ctx, 8.0, 21.0)
-        assert result == 0.0
-
-    def test_no_materiais_falls_back_to_composicao_itens(self):
-        """Line 636-638: fallback to summing _mat_fonte2_item over composicao_itens."""
-        ctx = SimpleNamespace(repo=MagicMock())
-        ctx.repo.obter_insumo.return_value = {"preco_unitario": 2.0}
-        comp = {}
-        cpu = {
-            "producao_id_ref": "P1",
-            "composicao_itens": [{"categoria_custo": "MATERIAL", "insumo_id": "MAT-1", "coeficiente": 3.0}],
-        }
-        prod_lookup = {"P1": {"producao_horaria": 5.0}}
-        result = _calc_custo_material_item(comp, cpu, prod_lookup, ctx, 8.0, 21.0)
-        assert result == pytest.approx(round(2.0 * 3.0 * 5.0 * (8.0 * 21.0), 2))
-
-
 # ===========================================================================
 # 20. _count_transitions
 # ===========================================================================
-
-
-class TestCountTransitions:
-    def test_single_block(self):
-        seq = [0, 1, 1, 1, 0]
-        n_mob, n_desmob = _count_transitions(seq)
-        assert n_mob == 1
-        assert n_desmob == 1
-
-    def test_two_separate_blocks(self):
-        seq = [0, 1, 0, 1, 0]
-        n_mob, n_desmob = _count_transitions(seq)
-        assert n_mob == 2
-        assert n_desmob == 2
-
-    def test_empty_seq(self):
-        n_mob, n_desmob = _count_transitions([])
-        assert n_mob == 0
-        assert n_desmob == 0
-
-    def test_ending_active(self):
-        """When sequence ends with active, desmob is still counted."""
-        seq = [0, 1, 1]
-        n_mob, n_desmob = _count_transitions(seq)
-        assert n_mob == 1
-        assert n_desmob == 1  # implicit desmob at end
 
 
 # ===========================================================================
@@ -855,75 +540,9 @@ class TestCountTransitions:
 # ===========================================================================
 
 
-class TestAccumMobCostsList:
-    def test_single_item(self):
-        items = [{"num_pessoas": 2, "custo_mobilizacao": 500.0, "custo_desmobilizacao": 250.0}]
-        mob, demob = _accum_mob_costs_list(items, "num_pessoas")
-        assert mob == pytest.approx(1000.0)
-        assert demob == pytest.approx(500.0)
-
-    def test_multiple_items(self):
-        items = [
-            {"num_pessoas": 1, "custo_mobilizacao": 100.0, "custo_desmobilizacao": 50.0},
-            {"num_pessoas": 2, "custo_mobilizacao": 200.0, "custo_desmobilizacao": 100.0},
-        ]
-        mob, demob = _accum_mob_costs_list(items, "num_pessoas")
-        assert mob == pytest.approx(100.0 + 400.0)
-        assert demob == pytest.approx(50.0 + 200.0)
-
-    def test_empty_list(self):
-        mob, demob = _accum_mob_costs_list([], "num_pessoas")
-        assert mob == 0.0
-        assert demob == 0.0
-
-
 # ===========================================================================
 # 22. _calc_custo_mob_desmob
 # ===========================================================================
-
-
-class TestCalcCustoMobDesmob:
-    def test_none_cron_returns_zero(self):
-        """Line 655: cron is None → 0."""
-        assert _calc_custo_mob_desmob({}, None) == 0.0
-
-    def test_no_periodos_returns_zero(self):
-        """Line 658: no distribuicao_semanal → 0."""
-        cron = SimpleNamespace(distribuicao_semanal=None)
-        assert _calc_custo_mob_desmob({}, cron) == 0.0
-
-    def test_empty_periodos_returns_zero(self):
-        """Line 661: distribuicao_semanal falsy ({}) → 0 (short-circuits before seq)."""
-        cron = SimpleNamespace(distribuicao_semanal={})
-        assert _calc_custo_mob_desmob({}, cron) == 0.0
-
-    def test_periodos_truthy_but_seq_empty_returns_zero(self):
-        """Line 673: `periodos` is truthy (non-empty mapping-like object) but
-        `.values()` yields nothing → seq ends up empty → returns 0.0."""
-
-        class _TruthyEmptyMapping:
-            def __bool__(self):
-                return True
-
-            def values(self):
-                return []
-
-        cron = SimpleNamespace(distribuicao_semanal=_TruthyEmptyMapping())
-        assert _calc_custo_mob_desmob({}, cron) == 0.0
-
-    def test_basic_mob_desmob_cost(self):
-        """One transition, one function with mob costs."""
-        d1 = SimpleNamespace(num_equipes=0)
-        d2 = SimpleNamespace(num_equipes=1)
-        d3 = SimpleNamespace(num_equipes=0)
-        cron = SimpleNamespace(distribuicao_semanal={"S1": d1, "S2": d2, "S3": d3})
-        comp = {
-            "funcoes": [{"num_pessoas": 1, "custo_mobilizacao": 1000.0, "custo_desmobilizacao": 500.0}],
-            "equipamentos": [],
-        }
-        result = _calc_custo_mob_desmob(comp, cron)
-        # 1 mob × 1000 + 1 demob × 500
-        assert result == pytest.approx(1500.0)
 
 
 # ===========================================================================
@@ -931,77 +550,14 @@ class TestCalcCustoMobDesmob:
 # ===========================================================================
 
 
-class TestSumEqWeeksAndCronCost:
-    def test_basic(self):
-        d1 = SimpleNamespace(num_equipes=2, eficiencia=1.0)
-        d2 = SimpleNamespace(num_equipes=1, eficiencia=0.5)
-        custo, team_weeks = _sum_eq_weeks_and_cron_cost([d1, d2], 1000.0, 200.0)
-        # d1: (1000 + 200*1.0)*2 = 2400
-        # d2: (1000 + 200*0.5)*1 = 1100
-        assert custo == pytest.approx(3500.0)
-        assert team_weeks == 3
-
-    def test_empty_list(self):
-        custo, team_weeks = _sum_eq_weeks_and_cron_cost([], 1000.0, 200.0)
-        assert custo == 0.0
-        assert team_weeks == 0
-
-
 # ===========================================================================
 # 24. _comb_efetivo_mensal
 # ===========================================================================
 
 
-class TestCombEfetivoMensal:
-    def test_no_team_weeks_returns_custo_comb(self):
-        """Line 737: team_weeks == 0 → returns custo_comb."""
-        result = _comb_efetivo_mensal([], 100.0, 0, 999.0)
-        assert result == 999.0
-
-    def test_basic_calc(self):
-        d1 = SimpleNamespace(num_equipes=2)
-        d2 = SimpleNamespace(num_equipes=0)
-        from concilium.domain.constants import SEMANAS_POR_MES
-
-        result = _comb_efetivo_mensal([d1, d2], 50.0, 2, 0.0)
-        # comb_total = 50 * 2 = 100
-        # result = 100 / (2 / SEMANAS_POR_MES)
-        expected = 100.0 / (2 / SEMANAS_POR_MES)
-        assert result == pytest.approx(expected)
-
-
 # ===========================================================================
 # 25. _custo_ocioso_eq
 # ===========================================================================
-
-
-class TestCustoOciosoEq:
-    def test_no_ativos_returns_zero(self):
-        """Line 737 guard: ativos == 0 → 0."""
-        result = _custo_ocioso_eq([], 100.0, 0)
-        assert result == 0.0
-
-    def test_no_idle_weeks(self):
-        d1 = SimpleNamespace(num_equipes=1)
-        d2 = SimpleNamespace(num_equipes=1)
-        result = _custo_ocioso_eq([d1, d2], 100.0, 2)
-        assert result == 0.0
-
-    def test_idle_between_active(self):
-        d1 = SimpleNamespace(num_equipes=1)
-        d2 = SimpleNamespace(num_equipes=0)
-        d3 = SimpleNamespace(num_equipes=1)
-        result = _custo_ocioso_eq([d1, d2, d3], 100.0, 2)
-        # 1 idle week between first and last active
-        assert result == pytest.approx(100.0)
-
-    def test_all_weeks_inactive_returns_zero(self):
-        """Line 749: custo_eq_semanal and ativos truthy, but every period has
-        num_equipes == 0 → indices_ativos empty → returns 0.0."""
-        d1 = SimpleNamespace(num_equipes=0)
-        d2 = SimpleNamespace(num_equipes=0)
-        result = _custo_ocioso_eq([d1, d2], 100.0, 2)
-        assert result == 0.0
 
 
 # ===========================================================================
@@ -1520,14 +1076,12 @@ class TestProcessarEquipamentosItemAliasEnrichment:
 
         comp = {"equipamentos": [{"equip_id": "E0027", "num_unidades": 1}]}
         validacoes: list = []
-        equips_mod, custo_eq, custo_comb, modo_est = _processar_equipamentos_item(
-            comp, "1.1", {}, {}, 8.0, 21.0, 6.20, ctx, validacoes
-        )
+        equips_mod, modo_est = _processar_equipamentos_item(comp, "1.1", {}, 6.20, ctx, validacoes)
 
         assert len(equips_mod) == 1
         assert equips_mod[0].consumo_litros_hora == 7.0
         assert equips_mod[0].tipo_combustivel == "Diesel S10"
-        assert custo_comb > 0.0
+        assert modo_est == "inicial"
 
 
 # ===========================================================================

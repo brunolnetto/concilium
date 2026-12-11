@@ -77,19 +77,6 @@ class TestCubeInit2:
 
     # ─── Extended BenchmarkProjection tests ──────────────────────────────────
 
-    def test_accumulate_equipes_instancial_path(self):
-        """Team cost split by the monthly shares (heuristic benchmark path)."""
-        from concilium.application.benchmarks.report.projection import _accumulate_equipes
-
-        equipe = MagicMock()
-        equipe.custo_fixo_mensal = 5000.0
-        equipe.custo_total = 60000.0
-        equipe.custo_mao_obra_mensal = 3000.0
-        equipe.custo_equipamentos_mensal = 1000.0
-        equipe.custo_combustivel_total_mensal = 500.0
-        equipe.cpu_id = "CPU-1"
-        result = _accumulate_equipes([equipe])
-        assert result.mao_obra > 0
 
     def test_bai_fill_criticidade(self):
         """Cover lines 204-209: _bai_fill_criticidade."""
@@ -145,21 +132,6 @@ class TestCubeInit2:
         assert proj is not None
         assert proj.ferramenta == {}
 
-    def test_accumulate_equipes_fallback_skipped_when_custo_fixo_zero(self):
-        """With custo_fixo_mensal=0 the monthly-share split adds nothing (totals stay at zero)."""
-        from concilium.application.benchmarks.report.projection import _accumulate_equipes
-
-        equipe = MagicMock()
-        equipe.custo_fixo_mensal = 0.0
-        equipe.custo_total = 60000.0
-        equipe.custo_mao_obra_mensal = 3000.0
-        equipe.custo_equipamentos_mensal = 1000.0
-        equipe.custo_combustivel_total_mensal = 500.0
-        equipe.equipamentos = []
-        equipe.cpu_id = "CPU-1"
-        result = _accumulate_equipes([equipe])
-        assert result.mao_obra == 0.0
-        assert result.equipamentos == 0.0
 
     def test_populate_resultado_custo_none_skips_ferramenta(self):
         """Covers the false branch of `if custo is not None`: ferramenta must
@@ -177,10 +149,9 @@ class TestCubeInit2:
         assert projection.ferramenta == {}
 
 
-    def test_populate_breakdown_direto_uses_equipes_when_no_catalog(self):
-        """Covers the `elif equipes_diretas:` branch (line 319-320): when
-        planejamento has no catalog data but equipes_diretas is non-empty,
-        the equipes-based breakdown builder must be used."""
+    def test_populate_breakdown_direto_has_no_equipes_branch(self):
+        """P23 N49 (#234): without catalog planning there is no direct breakdown; the team
+        carries no money, so the old "equipes" branch is gone."""
         from concilium.application.benchmarks.report.projection import BenchmarkProjection
 
         equipe = MagicMock()
@@ -196,7 +167,7 @@ class TestCubeInit2:
         canonical.planejamento = []  # empty → has_catalog is False
         projection = BenchmarkProjection()
         projection._populate_breakdown_direto(canonical, custo_direto=None)
-        assert projection.ferramenta_breakdown_direto is not None
+        assert projection.ferramenta_breakdown_direto is None
 
     def test_cube_build_all_empty_canonical(self):
         from concilium.application.runtime.deliverables.visualizations.cube import build_all

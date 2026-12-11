@@ -29,21 +29,10 @@ from typing import Any
 _DEFAULT_ROOT = Path(__file__).resolve().parents[5]
 
 
-def _ces03_cost_severidade(can_cost: float, ref_cost: float, pct_diff: float) -> str:
-    """Classify severity level for team cost mismatch.
-
-    Logic: if canonical cost is 0 but reference has value → CRITICA (missing data)
-    else if percentage delta > 10% → ALTA, else MEDIA.
-    """
-    if can_cost == 0 and ref_cost > 0:
-        return "CRITICA"
-    return "ALTA" if pct_diff > 10 else "MEDIA"
-
-
 def _ces03_compare_item(item_id: str, can_eq: dict, ref_eq: dict) -> list:
     """Compare one team (equipe) item between canonical and reference versions.
 
-    Checks: funcoes_count, equipamentos_count, custo_total. Returns list of
+    Checks: funcoes_count, equipamentos_count. Returns list of
     mismatch dicts with campo, delta, severity. Empty list if all match.
     """
     diffs = []
@@ -73,21 +62,7 @@ def _ces03_compare_item(item_id: str, can_eq: dict, ref_eq: dict) -> list:
                 "severidade": "CRITICA" if can_eq_count == 0 and ref_eq_count > 0 else "MEDIA",
             }
         )
-    can_cost = can_eq.get("custo_total", 0.0)
-    ref_cost = ref_eq.get("custo_total", 0.0)
-    if abs(can_cost - ref_cost) > 0.01:
-        pct_diff = abs((can_cost - ref_cost) / (ref_cost + 0.01)) * 100
-        diffs.append(
-            {
-                "item_id": item_id,
-                "campo": "custo_total",
-                "canonical": can_cost,
-                "referencia": ref_cost,
-                "delta": can_cost - ref_cost,
-                "pct_diff": round(pct_diff, 2),
-                "severidade": _ces03_cost_severidade(can_cost, ref_cost, pct_diff),
-            }
-        )
+    # #234 (P23 N49): a equipe não carrega dinheiro; nenhuma comparação de custo_total.
     return diffs
 
 
@@ -131,13 +106,11 @@ def _normalize_ref_equipes(ref_equipes_raw: Any) -> list[dict[str, Any]]:
 
     normalizadas: list[dict[str, Any]] = []
     for eq in detalhes:
-        custos = eq.get("custos") or {}
         normalizadas.append(
             {
                 "item_id": eq.get("item_id"),
                 "funcoes": eq.get("funcoes") or [],
                 "equipamentos": eq.get("equipamentos") or [],
-                "custo_total": custos.get("total", 0.0),
             }
         )
     return normalizadas

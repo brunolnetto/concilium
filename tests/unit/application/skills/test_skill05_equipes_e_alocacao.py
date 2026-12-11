@@ -51,9 +51,6 @@ def _load_skill_module(skill_id: str) -> object:
 
 
 class TestEquipesDiretasEdgeCases:
-    def _get_permanencia_fn(self):
-        mod = _load_skill_module("05-equipes-e-alocacao")
-        return mod._calcular_permanencia_e_custo_total
 
     def _make_cron_semanal(self, item_id="i1"):
         """ScheduledActivityCanonical with semanal distribution (keys contain 'W')."""
@@ -79,22 +76,6 @@ class TestEquipesDiretasEdgeCases:
             distribuicao_mensal={"2026-01": d},
         )
 
-    def test_calcular_permanencia_semanal(self):
-        """_calcular_permanencia_e_custo_total with semanal distribution (lines 117, 121)."""
-        fn = self._get_permanencia_fn()
-        cron = self._make_cron_semanal()
-        permanencia, custo_total = fn(cron, 10_000.0)
-        _semanas_por_mes = 365.25 / 12 / 7
-        assert permanencia == round(1 / _semanas_por_mes, 2)
-        assert custo_total > 0
-
-    def test_calcular_permanencia_mensal(self):
-        """_calcular_permanencia_e_custo_total with monthly distribution (lines 118, 122)."""
-        fn = self._get_permanencia_fn()
-        cron = self._make_cron_mensal()
-        permanencia, custo_total = fn(cron, 10_000.0)
-        assert permanencia == 1.0  # float(1 period)
-        assert custo_total == round(10_000.0 * 2, 2)
 
     def _make_full_canonical_for_equipes(self, cpu_id, funcao_id, equip_id, use_monthly=False):
         """Build a canonical with cronograma ready for run_equipes_diretas."""
@@ -275,6 +256,5 @@ class TestEquipesDiretasEdgeCases:
         if result.canonical.equipes_diretas:
             # week 2 contributes: permanencia_meses > 0, custo_total > 0
             assert result.canonical.equipes_diretas[0].permanencia_meses > 0
-
 
 

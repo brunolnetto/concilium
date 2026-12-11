@@ -1,0 +1,276 @@
+{
+  "protocol": "formalism-team-money/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "0b2a57f745008512e1dd1d62a75e865bdd349a7e",
+    "clauses": [
+      "N49",
+      "N49.1",
+      "N49.2",
+      "N49.3",
+      "N49.4",
+      "N49.5",
+      "N49.6",
+      "N49.7"
+    ],
+    "scope": "direct teams without float money: read of old records, physical team, leadtime warning, derived type cost",
+    "rounding": "permanence: round(a/SPM, 2) and round(a/SPM, 4); counts: nearest integer, half to even, min 1"
+  },
+  "vectors": [
+    {
+      "case_id": "old_team_drops_money",
+      "hand_check": "an old EquipeDireta record loses every N49.1 field; item, fronts and stay kept.",
+      "case": {
+        "kind": "read_record",
+        "model": "EquipeDireta",
+        "persisted": {
+          "item_id": "eap-1",
+          "equipe_id": "eq-eap-1",
+          "num_equipes_base": 2,
+          "permanencia_meses": 1.15,
+          "custo_mao_obra_mensal": 12000.0,
+          "custo_encargos_mensal": 9600.0,
+          "custo_equipamentos_mensal": 30000.0,
+          "custo_combustivel_total_mensal": 8000.0,
+          "custo_material_mensal": 500.0,
+          "custo_fixo_mensal": 50500.0,
+          "custo_locacao_mensal": 28000.0,
+          "custo_manutencao_mensal": 2000.0,
+          "custo_total": 61234.56,
+          "custo_operacional_agregado": 59000.0,
+          "custo_mob_desmob": 3000.0,
+          "custo_mobilizacao_mensal": 1800.0,
+          "custo_desmobilizacao_mensal": 1200.0
+        }
+      },
+      "expected": {
+        "item_id": "eap-1",
+        "equipe_id": "eq-eap-1",
+        "num_equipes_base": 2,
+        "permanencia_meses": 1.15
+      }
+    },
+    {
+      "case_id": "old_function_drops_money",
+      "hand_check": "an old FuncaoEquipeDireta loses salary, charges, overtime and unit cost.",
+      "case": {
+        "kind": "read_record",
+        "model": "FuncaoEquipeDireta",
+        "persisted": {
+          "funcao_id": "MO-OPERADOR",
+          "descricao": "Operador",
+          "num_pessoas": 2,
+          "salario_base": 3200.0,
+          "percentual_encargos": 0.8,
+          "horas_extras_pct": 0.1,
+          "custo_mensal_unitario": 6336.0
+        }
+      },
+      "expected": {
+        "funcao_id": "MO-OPERADOR",
+        "descricao": "Operador",
+        "num_pessoas": 2
+      }
+    },
+    {
+      "case_id": "old_equipment_drops_money",
+      "hand_check": "an old EquipamentoEquipeDireta keeps units, L/h and fuel; rent, upkeep, diesel R$ and mob go.",
+      "case": {
+        "kind": "read_record",
+        "model": "EquipamentoEquipeDireta",
+        "persisted": {
+          "equip_id": "EQ-ESC",
+          "descricao": "Escavadeira",
+          "num_unidades": 1,
+          "consumo_litros_hora": 18.0,
+          "tipo_combustivel": "Diesel S10",
+          "custo_mensal": 30000.0,
+          "custo_combustivel_mensal": 19200.0,
+          "rental_unit": "mes",
+          "custo_manutencao_hora": 12.5,
+          "custo_mobilizacao": 2500.0,
+          "custo_desmobilizacao": 2500.0,
+          "custo_locacao_mensal": 28000.0,
+          "custo_manutencao_mensal": 2000.0,
+          "custo_locacao_idle_mensal": 28000.0,
+          "custo_manutencao_idle_mensal": 0.0
+        }
+      },
+      "expected": {
+        "equip_id": "EQ-ESC",
+        "descricao": "Escavadeira",
+        "num_unidades": 1,
+        "consumo_litros_hora": 18.0,
+        "tipo_combustivel": "Diesel S10"
+      }
+    },
+    {
+      "case_id": "team_ramp_without_leadtime",
+      "hand_check": "fronts 0,1,3,1,0,2: 4 active weeks; peak 3; 1.5->2, 2.5->2 (half to even), 0.4->1 (min 1); a function missing from the catalog is left out; no leadtime -> warning (N49.2, N49.4).",
+      "case": {
+        "kind": "team",
+        "weekly_fronts": [
+          0,
+          1,
+          3,
+          1,
+          0,
+          2
+        ],
+        "functions": [
+          {
+            "id": "MO-OPERADOR",
+            "descricao": "Operador",
+            "coef": 1.5,
+            "in_catalog": true
+          },
+          {
+            "id": "MO-SERVENTE",
+            "descricao": "Servente",
+            "coef": 2.5,
+            "in_catalog": true
+          },
+          {
+            "id": "MO-FANTASMA",
+            "descricao": "?",
+            "coef": 1,
+            "in_catalog": false
+          }
+        ],
+        "equipment": [
+          {
+            "id": "EQ-ESC",
+            "descricao": "Escavadeira",
+            "coef": 0.4,
+            "in_catalog": true,
+            "consumo_litros_hora": 18.0
+          },
+          {
+            "id": "EQ-ROLO",
+            "descricao": "Rolo",
+            "coef": 2,
+            "in_catalog": true,
+            "consumo_litros_hora": null
+          }
+        ],
+        "leadtime_mob_semanas": null
+      },
+      "expected": {
+        "num_equipes_base": 3,
+        "permanencia_meses": 0.92,
+        "permanencia_efetiva_meses": 0.9199,
+        "funcoes": [
+          {
+            "funcao_id": "MO-OPERADOR",
+            "descricao": "Operador",
+            "num_pessoas": 2,
+            "papel": "direto"
+          },
+          {
+            "funcao_id": "MO-SERVENTE",
+            "descricao": "Servente",
+            "num_pessoas": 2,
+            "papel": "direto"
+          }
+        ],
+        "equipamentos": [
+          {
+            "equip_id": "EQ-ESC",
+            "descricao": "Escavadeira",
+            "num_unidades": 1,
+            "consumo_litros_hora": 18.0,
+            "tipo_combustivel": "Diesel S10"
+          },
+          {
+            "equip_id": "EQ-ROLO",
+            "descricao": "Rolo",
+            "num_unidades": 2,
+            "consumo_litros_hora": null,
+            "tipo_combustivel": null
+          }
+        ],
+        "missing": [
+          "VAL-EQUIP-FUNCAO:MO-FANTASMA"
+        ],
+        "leadtime_warning": true
+      }
+    },
+    {
+      "case_id": "team_leadtime_zero_declared",
+      "hand_check": "leadtime 0 declared: no warning; one active week, permanence round(1/SPM).",
+      "case": {
+        "kind": "team",
+        "weekly_fronts": [
+          1
+        ],
+        "functions": [
+          {
+            "id": "MO-OPERADOR",
+            "descricao": "Operador",
+            "coef": 1.5,
+            "in_catalog": true
+          }
+        ],
+        "equipment": [
+          {
+            "id": "EQ-ROLO",
+            "descricao": "Rolo",
+            "coef": 2,
+            "in_catalog": true,
+            "consumo_litros_hora": null
+          }
+        ],
+        "leadtime_mob_semanas": 0
+      },
+      "expected": {
+        "num_equipes_base": 1,
+        "permanencia_meses": 0.23,
+        "permanencia_efetiva_meses": 0.23,
+        "funcoes": [
+          {
+            "funcao_id": "MO-OPERADOR",
+            "descricao": "Operador",
+            "num_pessoas": 2,
+            "papel": "direto"
+          }
+        ],
+        "equipamentos": [
+          {
+            "equip_id": "EQ-ROLO",
+            "descricao": "Rolo",
+            "num_unidades": 2,
+            "consumo_litros_hora": null,
+            "tipo_combustivel": null
+          }
+        ],
+        "missing": [],
+        "leadtime_warning": false
+      }
+    },
+    {
+      "case_id": "derived_type_cost_is_null",
+      "hand_check": "derived FUNC-*/EQUIP-* types carry no daily cost (N49.5, D6).",
+      "case": {
+        "kind": "derived_type_cost"
+      },
+      "expected": {
+        "custo_unitario_dia": null
+      }
+    },
+    {
+      "case_id": "negative_fronts",
+      "hand_check": "weekly fronts cannot be negative.",
+      "case": {
+        "kind": "team",
+        "weekly_fronts": [
+          1,
+          -1
+        ],
+        "functions": [],
+        "equipment": [],
+        "leadtime_mob_semanas": null
+      },
+      "expected_error": "weekly fronts must be >= 0"
+    }
+  ]
+}

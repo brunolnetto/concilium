@@ -283,9 +283,3 @@ class TestBuildSchedPorItem:
         assert result == {"eap-01": sa1, "eap-02": sa2}
 
 
-class TestEquipeDiretaCustoOperacionalAgregadoField:
-    def test_default_e_zero(self):
-        from concilium.domain.models.canonical import EquipeDireta
-
-        eq = EquipeDireta(item_id="eap-01", cpu_id="CPU-01", custo_fixo_mensal=1000.0)
-        assert eq.custo_operacional_agregado == 0.0

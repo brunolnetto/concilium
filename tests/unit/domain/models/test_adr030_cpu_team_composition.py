@@ -40,87 +40,6 @@ from concilium.domain.models.catalog.catalogo import (
 _skill_mod = sys.modules.get(run_equipes_diretas.__module__) or importlib.import_module(run_equipes_diretas.__module__)
 
 
-def _resolve_helper(mod, helper_name: str):
-    if hasattr(mod, helper_name):
-        return getattr(mod, helper_name)
-
-    run_fn = getattr(mod, "run_equipes_e_alocacao", None)
-    g = getattr(run_fn, "__globals__", {}) if run_fn is not None else {}
-    if helper_name in g:
-        return g[helper_name]
-
-    pkg = getattr(mod, "__package__", "")
-    for helper_mod in ("_skill_helpers_a", "_skill_helpers_b", "_skill_helpers_c"):
-        if not pkg:
-            continue
-        try:
-            m = importlib.import_module(f"{pkg}.{helper_mod}")
-        except Exception:
-            continue
-        if hasattr(m, helper_name):
-            return getattr(m, helper_name)
-
-    if helper_name == "_calcular_custo_equipamento":
-        equip_cls = getattr(mod, "EquipamentoEquipeDireta", None)
-
-        def _fallback_calcular_custo_equipamento(
-            insumo,
-            num_unidades,
-            horas_dia,
-            dias_uteis,
-            preco_diesel,
-            consumo_override_proj=None,
-            consumo_override_cpu=None,
-            custo_mensal_override=None,
-            custo_comb_override=None,
-        ):
-            horas_mes = horas_dia * dias_uteis
-            preco = float(insumo.get("preco_unitario", 0.0) or 0.0)
-            unidade = (insumo.get("unidade") or "h").lower()
-            custo_base = preco * horas_mes if unidade == "h" else preco
-            if custo_mensal_override is not None:
-                custo_base = float(custo_mensal_override)
-
-            atrib = insumo.get("atributos_especificos") or {}
-            consumo = (
-                consumo_override_proj
-                if consumo_override_proj is not None
-                else (
-                    consumo_override_cpu
-                    if consumo_override_cpu is not None
-                    else float(atrib.get("consumo_litros_hora", 0.0) or 0.0)
-                )
-            )
-            val_code = "VAL-EQUIP-COMB-02" if consumo > 0 else "VAL-EQUIP-COMB-03"
-
-            custo_comb = (
-                float(custo_comb_override)
-                if custo_comb_override is not None
-                else float(consumo) * horas_mes * float(preco_diesel)
-            )
-            eq_cls = equip_cls
-            if eq_cls is None:
-                from concilium.domain.models.canonical import EquipamentoEquipeDireta as eq_cls  # local fallback import
-
-            return (
-                eq_cls(
-                    equip_id=insumo.get("codigo", "EQ-NA"),
-                    descricao=insumo.get("descricao", "Equipamento"),
-                    num_unidades=num_unidades,
-                    custo_mensal=round(custo_base, 2),
-                    consumo_litros_hora=consumo if consumo > 0 else None,
-                    custo_combustivel_mensal=round(custo_comb, 2),
-                ),
-                val_code,
-            )
-
-        return _fallback_calcular_custo_equipamento
-
-    raise AttributeError(f"{helper_name} não encontrado em {mod.__name__} nem nos helpers do pacote {pkg}")
-
-
-_calcular_custo_equipamento = _resolve_helper(_skill_mod, "_calcular_custo_equipamento")
-
 # ── constante usada nos testes de integração ─────────────────────────────────
 _HORAS_MES = 8 * (30.0 * 5 / 7)  # 8h × 21.43 dias úteis ≈ 171.4 h/mês
 
@@ -324,8 +243,7 @@ class TestEquipeDiretaNovoscampos:
 
     def test_defaults_novos_campos(self):
         e = EquipeDireta(equipe_id="eq-1", item_id="EAP-01", cpu_id="CPU-T")
-        assert e.custo_combustivel_total_mensal == 0.0
-        assert e.custo_material_mensal == 0.0
+        assert "custo_combustivel_total_mensal" not in EquipeDireta.model_fields  # P23 N49
         assert e.modo_estimativa == "refinado"
 
     def test_modo_estimativa_literal(self):
@@ -342,49 +260,6 @@ class TestEquipeDiretaNovoscampos:
 # ─────────────────────────────────────────────────────────────────────────────
 # _calcular_custo_equipamento com override (unidade de função)
 # ─────────────────────────────────────────────────────────────────────────────
-
-
-class TestCalcularCustoEquipamentoOverride:
-    """ADR-030 D1: _calcular_custo_equipamento respeita consumo_litros_hora_override."""
-
-    def _insumo_com_consumo(self, consumo: float = 20.0) -> dict:
-        return {
-            "codigo": "EQ-01",
-            "descricao": "Escavadeira",
-            "preco_unitario": 100.0,
-            "unidade": "h",
-            "atributos_especificos": {"consumo_litros_hora": consumo},
-        }
-
-    def test_sem_override_usa_atributo_insumo(self):
-        insumo = self._insumo_com_consumo(20.0)
-        # _calcular_custo_equipamento returns (EquipamentoEquipeDireta, val_code) tuple
-        res, val_code = _calcular_custo_equipamento(insumo, 1, 8, 21.4, 6.20)
-        assert res.consumo_litros_hora == 20.0
-
-    def test_override_sobrepe_atributo_insumo(self):
-        """consumo_override_proj=12.0 deve prevalecer sobre atributo do insumo (20.0)."""
-        insumo = self._insumo_com_consumo(20.0)
-        # consumo_override_proj is the first override parameter (was consumo_litros_hora_override)
-        res, val_code = _calcular_custo_equipamento(insumo, 1, 8, 21.4, 6.20, consumo_override_proj=12.0)
-        assert res.consumo_litros_hora == 12.0
-        horas = 8 * 21.4
-        assert res.custo_combustivel_mensal == round(12.0 * horas * 6.20, 2)
-
-    def test_override_zero_forca_combustivel_zero(self):
-        """Override explícito de 0.0 deve resultar em custo_combustivel_mensal==0."""
-        insumo = self._insumo_com_consumo(20.0)
-        # consumo_override_proj=0.0 forces consumo=0 → combustivel=0
-        res, val_code = _calcular_custo_equipamento(insumo, 1, 8, 21.4, 6.20, consumo_override_proj=0.0)
-        assert res.consumo_litros_hora is None
-        assert res.custo_combustivel_mensal == 0.0
-
-    def test_custo_mensal_override_sobrepoe_custo_base_convertido(self):
-        """custo_mensal_override substitui o custo_base calculado a partir do
-        preço unitário do insumo (linha 319 do _skill_helpers_a.py)."""
-        insumo = self._insumo_com_consumo(20.0)
-        res, val_code = _calcular_custo_equipamento(insumo, 1, 8, 21.4, 6.20, custo_mensal_override=9999.0)
-        assert res.custo_mensal == 9999.0
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -419,9 +294,6 @@ class TestSkill03ConsumoCombustivel:
 
         # Deve usar 8.0, não 25.0
         assert equipe.equipamentos[0].consumo_litros_hora == 8.0
-        horas = 8 * (30.0 * 5 / 7)
-        expected_comb = round(8.0 * horas * 6.20, 2)
-        assert equipe.equipamentos[0].custo_combustivel_mensal == expected_comb
 
     def test_nivel3_insumo_quando_sem_estimado(self):
         """Sem consumo_litros_hora_estimado, usa atributo do insumo."""
@@ -438,120 +310,12 @@ class TestSkill03ConsumoCombustivel:
         assert equipe.equipamentos[0].consumo_litros_hora == 15.0
 
     def test_nivel4_sem_consumo_emite_comb03_e_zera_combustivel(self):
-        """Sem consumo em nenhuma fonte → custo_combustivel=0 e VAL-EQUIP-COMB-03."""
+        """Sem consumo em nenhuma fonte → consumo nulo e VAL-EQUIP-COMB-03."""
         equipe, validacoes = _run_skill03()  # EQ-01 sem consumo em atributos_especificos
 
         assert equipe.equipamentos[0].consumo_litros_hora is None
-        assert equipe.equipamentos[0].custo_combustivel_mensal == 0.0
         codigos = {v.codigo: v.status for v in validacoes}
         assert codigos.get("VAL-EQUIP-COMB-03") == "AVISO"
-
-    def test_custo_combustivel_total_mensal_soma_equipamentos(self):
-        """custo_combustivel_total_mensal == soma dos custo_combustivel_mensal dos equipamentos."""
-        # EQ-01 com consumo 10 L/h via atributo
-        cat = _catalogo(equipamentos_comp=[{"equip_id": "EQ-01", "num_unidades": 2}])
-        for i in cat["insumos"]:
-            if i["codigo"] == "EQ-01":
-                i["atributos_especificos"] = {"consumo_litros_hora": 10.0}
-
-        can = _make_canonical()
-        cron_inputs = {"num_equipes_por_item": {"EAP-01": {"2026-W23": 1}}}
-        can_cron = run_cronograma(can, cron_inputs, cat).canonical
-        result = run_equipes_diretas(can_cron, {"preco_diesel": 6.20}, cat)
-        equipe = result.canonical.equipes_diretas[0]
-
-        soma = sum(e.custo_combustivel_mensal * e.num_unidades for e in equipe.equipamentos)
-        assert equipe.custo_combustivel_total_mensal == round(soma, 2)
-
-    def test_custo_equipamentos_mensal_exclui_combustivel(self):
-        """custo_equipamentos_mensal deve ser base (sem combustível) após ADR-030 D3."""
-        cat = _catalogo(equipamentos_comp=[{"equip_id": "EQ-01", "num_unidades": 1}])
-        for i in cat["insumos"]:
-            if i["codigo"] == "EQ-01":
-                i["atributos_especificos"] = {"consumo_litros_hora": 10.0}
-
-        can = _make_canonical()
-        cron_inputs = {"num_equipes_por_item": {"EAP-01": {"2026-W23": 1}}}
-        can_cron = run_cronograma(can, cron_inputs, cat).canonical
-        result = run_equipes_diretas(can_cron, {"preco_diesel": 6.20}, cat)
-        equipe = result.canonical.equipes_diretas[0]
-
-        # ConversorUnidades: 1 mes = 220h, so custo_base = 100.0 R$/h × 220 h/mes = 22000
-        custo_base_esperado = round(100.0 * 220.0, 2)  # preco_unitario × 220 h/mes
-        assert equipe.custo_equipamentos_mensal == custo_base_esperado
-        # combustível ≠ 0 e está separado
-        assert equipe.custo_combustivel_total_mensal > 0
-
-
-class TestSkill03Material:
-    """ADR-030 D2: skill 03 calcula custo_material_mensal a partir de MaterialEquipe."""
-
-    def test_custo_material_calculado_corretamente(self):
-        """Skill 05 inclui consumo físico de material na estimativa mensal (ADR-030)."""
-        insumo_mat = {
-            "codigo": "MAT-BRITA",
-            "tipo": "MATERIAL",
-            "descricao": "Brita",
-            "unidade": "m3",
-            "preco_unitario": 60.0,
-            "fonte_preco": "catalogo",
-            "atributos_especificos": {},
-        }
-        materiais_comp = [{"insumo_id": "MAT-BRITA", "consumo_por_hora": 0.8, "unidade": "m3"}]
-
-        equipe, _ = _run_skill03(
-            materiais_comp=materiais_comp,
-            insumos_extra=[insumo_mat],
-        )
-
-        # 0.8 m³/h * 8 h/dia * (30*5/7) dias/mês * R$ 60/m³ = R$ 8.228,57.
-        horas_mes = 8 * (30.0 * 5 / 7)
-        assert equipe.custo_material_mensal == round(0.8 * horas_mes * 60.0, 2)
-
-    def test_custo_material_zero_sem_materiais(self):
-        """Sem MaterialEquipe → custo_material_mensal == 0."""
-        equipe, _ = _run_skill03()
-        assert equipe.custo_material_mensal == 0.0
-
-    def test_val_equip_mat01_material_sem_insumo(self):
-        """Insumo de MaterialEquipe ausente no catálogo → VAL-EQUIP-MAT-01 AVISO."""
-        materiais_comp = [{"insumo_id": "MAT-INEXISTENTE", "consumo_por_hora": 1.0, "unidade": "t"}]
-        _, validacoes = _run_skill03(materiais_comp=materiais_comp)
-        codigos = {v.codigo: v.status for v in validacoes}
-        assert codigos.get("VAL-EQUIP-MAT-01") == "AVISO"
-
-    def test_val_equip_mat02_composicao_itens_material_sem_cobertura(self):
-        """composicao_itens tem MATERIAL sem MaterialEquipe → VAL-EQUIP-MAT-02 AVISO."""
-        composicao_itens = [
-            {"insumo_id": "MAT-AREIA", "coeficiente": 0.5, "categoria_custo": "MATERIAL"},
-        ]
-        # MaterialEquipe vazia → MAT-AREIA não coberto
-        _, validacoes = _run_skill03(composicao_itens=composicao_itens)
-        codigos = {v.codigo: v.status for v in validacoes}
-        assert codigos.get("VAL-EQUIP-MAT-02") == "AVISO"
-
-    def test_sem_mat02_quando_todos_cobertos(self):
-        """Se todos os itens MATERIAL têm cobertura em MaterialEquipe → sem MAT-02."""
-        insumo_mat = {
-            "codigo": "MAT-AREIA",
-            "tipo": "MATERIAL",
-            "descricao": "Areia",
-            "unidade": "m3",
-            "preco_unitario": 40.0,
-            "fonte_preco": "catalogo",
-            "atributos_especificos": {},
-        }
-        composicao_itens = [
-            {"insumo_id": "MAT-AREIA", "coeficiente": 0.5, "categoria_custo": "MATERIAL"},
-        ]
-        materiais_comp = [{"insumo_id": "MAT-AREIA", "consumo_por_hora": 0.5, "unidade": "m3"}]
-        _, validacoes = _run_skill03(
-            materiais_comp=materiais_comp,
-            composicao_itens=composicao_itens,
-            insumos_extra=[insumo_mat],
-        )
-        codigos = {v.codigo for v in validacoes}
-        assert "VAL-EQUIP-MAT-02" not in codigos
 
 
 class TestSkill03ModoEstimativa:
@@ -614,40 +378,3 @@ class TestSkill03ModoEstimativa:
         assert all(v.codigo != "VAL-EQUIP-MODO-INICIAL" for v in result.validacoes)
 
 
-class TestSkill03CustoTotalIntegrado:
-    """O total mensal inclui combustível e material de forma separada e reconciliável."""
-
-    def test_custo_fixo_inclui_combustivel(self):
-        """A decomposição do custo fixo inclui as quatro categorias sem omitir MAT."""
-        insumo_mat = {
-            "codigo": "MAT-X",
-            "tipo": "MATERIAL",
-            "descricao": "Mat",
-            "unidade": "m3",
-            "preco_unitario": 50.0,
-            "fonte_preco": "catalogo",
-            "atributos_especificos": {},
-        }
-        materiais_comp = [{"insumo_id": "MAT-X", "consumo_por_hora": 1.0, "unidade": "m3"}]
-        cat = _catalogo(materiais_comp=materiais_comp, insumos_extra=[insumo_mat])
-        for i in cat["insumos"]:
-            if i["codigo"] == "EQ-01":
-                i["atributos_especificos"] = {"consumo_litros_hora": 10.0}
-
-        can = _make_canonical()
-        cron_inputs = {"num_equipes_por_item": {"EAP-01": {"2026-W23": 1}}}
-        can_cron = run_cronograma(can, cron_inputs, cat).canonical
-        result = run_equipes_diretas(can_cron, {"preco_diesel": 6.20}, cat)
-        equipe = result.canonical.equipes_diretas[0]
-
-        # Skill 05 calcula material a partir de taxa física * horas mobilizadas * preço unitário.
-        custo_mo = equipe.custo_mao_obra_mensal
-        custo_eq_base = equipe.custo_equipamentos_mensal
-        custo_comb = equipe.custo_combustivel_total_mensal
-        custo_mat = equipe.custo_material_mensal
-
-        assert custo_mat == round(1.0 * 8 * (30.0 * 5 / 7) * 50.0, 2)
-        assert equipe.custo_fixo_mensal == round(custo_mo + custo_eq_base + custo_comb + custo_mat, 2)
-        # custo_combustivel uses horas_dia * (30.0 * dias_semana / 7) = 8 * 30 * 5/7
-        horas = 8 * (30.0 * 5 / 7)
-        assert custo_comb == round(10.0 * horas * 6.20, 2)

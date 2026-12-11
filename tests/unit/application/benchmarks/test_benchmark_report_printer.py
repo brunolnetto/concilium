@@ -61,8 +61,6 @@ class TestPrintPeReferencia:
 # ---------------------------------------------------------------------------
 
 
-
-
 # ---------------------------------------------------------------------------
 # BenchmarkReportPrinter._print_header
 # ---------------------------------------------------------------------------
@@ -337,18 +335,6 @@ class TestPrintBreakdown:
         assert "equipes" in out
         assert "10,000.00" in out
 
-    def test_direto_uses_direto_total_equipes_fallback(self, capsys):
-        confronto = {
-            "breakdown_por_fase": {
-                "direto": {
-                    "base": "equipes",
-                    "direto_total_equipes": 9999.0,
-                }
-            }
-        }
-        self.printer._print_breakdown(confronto)
-        out = capsys.readouterr().out
-        assert "9,999.00" in out
 
     def test_prints_indireto_section(self, capsys):
         confronto = {

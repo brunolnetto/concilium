@@ -19,6 +19,7 @@ from concilium.domain.models.canonical import (
     ResumoUtilizacaoContrato,
 )
 from tests.reference_formalism.pool_contract_money_reference import DROPPED_KEYS
+from tests.reference_formalism.team_money_reference import DROPPED as N49_DROPPED
 
 _ = _skills_pkg.run_equipes_e_alocacao  # lazy load puts the skill modules in sys.modules
 _HELPERS = sys.modules["_concilium_skillpkg_05_equipes_e_alocacao._skill_helpers"]
@@ -48,7 +49,11 @@ def test_old_objects_read_without_the_money(case: dict) -> None:
     dumped = model.model_validate(case["case"]["persisted"]).model_dump()
     dropped = DROPPED_KEYS[case["case"]["model"]]
     assert not set(dropped) & set(model.model_fields) and not set(dropped) & set(dumped)
-    assert {k: dumped[k] for k in case["expected"]} == case["expected"]
+    # P23 N49.1 (#234): the team money these rows still kept left later.
+    later = N49_DROPPED.get(model.__name__, frozenset())
+    expected = {k: v for k, v in case["expected"].items() if k not in later}
+    assert not later & set(dumped)
+    assert {k: dumped[k] for k in expected} == expected
 
 
 @pytest.mark.parametrize("case", _cases("contract"), ids=lambda c: c["case_id"])
@@ -90,7 +95,8 @@ def test_pool_leaves_team_money_untouched(case: dict) -> None:
     validacoes: list = []
     with patch(f"{_POOL}._build_contratos_recurso", return_value=([contrato], [])):
         _HELPERS._processar_pool_contratos([eq], {"activities": [], "resource_pool": {}}, False, {}, validacoes)
-    assert {k: getattr(eq, k) for k in money} == case["expected"]
+    # P23 N49.1 (#234): the team no longer carries that money at all (superseding N46.3's "untouched").
+    assert not set(money) & set(EquipeDireta.model_fields)
     ok = [v for v in validacoes if v.codigo == "VAL-POOL-CONTRATO-OK"]
     assert ok and all("R$" not in v.mensagem for v in ok)  # N46.4
 

@@ -48,16 +48,6 @@ class TestCeCompareItem:
         assert diff["referencia"] == 0
         assert diff["delta"] == 2
 
-    def test_custo_total_diff(self):
-        can = {"funcoes": [], "equipamentos": [], "custo_total": 500.0}
-        ref = {"funcoes": [], "equipamentos": [], "custo_total": 300.0}
-        result = _ce_compare_item("EQ-004", can, ref)
-        assert len(result) == 1
-        diff = result[0]
-        assert diff["campo"] == "custo_total"
-        assert diff["canonical"] == 500.0
-        assert diff["referencia"] == 300.0
-        assert diff["delta"] == 200.0
 
     def test_custo_total_within_tolerance_no_diff(self):
         can = {"funcoes": [], "equipamentos": [], "custo_total": 100.0}
@@ -65,14 +55,6 @@ class TestCeCompareItem:
         result = _ce_compare_item("EQ-005", can, ref)
         assert result == []
 
-    def test_ref_uses_custos_total_fallback(self):
-        """ref_eq with custos.total key should be read from there."""
-        can = {"funcoes": [], "equipamentos": [], "custo_total": 200.0}
-        ref = {"funcoes": [], "equipamentos": [], "custos": {"total": 100.0}}
-        result = _ce_compare_item("EQ-006", can, ref)
-        assert len(result) == 1
-        assert result[0]["campo"] == "custo_total"
-        assert result[0]["referencia"] == 100.0
 
     def test_ref_custos_none_falls_back_to_custo_total(self):
         """ref_eq with custos=None should fall back to custo_total."""
@@ -88,7 +70,7 @@ class TestCeCompareItem:
         campos = {d["campo"] for d in result}
         assert "funcoes_count" in campos
         assert "equipamentos_count" in campos
-        assert "custo_total" in campos
+        assert "custo_total" not in campos  # P23 N49: no team money compared
 
     def test_missing_keys_default_to_empty(self):
         can = {}
@@ -353,7 +335,7 @@ class TestGenerateDiffsForSlug:
         assert result["equipes"]["total"] > 0
         campos = {d["campo"] for d in result["equipes"]["discrepancias"]}
         assert "funcoes_count" in campos
-        assert "custo_total" in campos
+        assert "custo_total" not in campos  # P23 N49: no team money compared
 
     def test_happy_path_bench_uses_slug_as_projeto_when_missing(self, tmp_path):
         slug = "fallbkproj"

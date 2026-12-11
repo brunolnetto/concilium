@@ -6,7 +6,6 @@ from pathlib import Path
 from concilium.application.benchmarks.analysis.stage_discrepancy_summary import (
     _bs_aggregate_gates,
     _bs_count_flag_rows,
-    _ct_sum_equipes_costs,
     _find_praticabilidade_keys,
     _lgrs_sum_action_report,
     _load_gate_report_for_slug,
@@ -192,34 +191,6 @@ def test_load_gate_report_slug_found_via_direct_path(tmp_path: Path):
 # ---------------------------------------------------------------------------
 # _ct_sum_equipes_costs
 # ---------------------------------------------------------------------------
-
-
-def test_ct_sum_equipes_costs_empty():
-    total_mo, total_eq, total_diesel, total_mat = _ct_sum_equipes_costs([])
-    assert total_mo == 0.0
-    assert total_eq == 0.0
-
-
-def test_ct_sum_equipes_costs_aggregates():
-    equipes = [
-        {
-            "custo_mao_obra_mensal": 100,
-            "custo_equipamentos_mensal": 200,
-            "custo_combustivel_total_mensal": 50,
-            "custo_material_mensal": 10,
-        },
-        {
-            "custo_mao_obra_mensal": 200,
-            "custo_equipamentos_mensal": 300,
-            "custo_combustivel_total_mensal": None,
-            "custo_material_mensal": None,
-        },
-    ]
-    mo, eq, diesel, mat = _ct_sum_equipes_costs(equipes)
-    assert mo == 300.0
-    assert eq == 500.0
-    assert diesel == 50.0
-    assert mat == 10.0
 
 
 # ---------------------------------------------------------------------------

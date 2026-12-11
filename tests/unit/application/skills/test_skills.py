@@ -403,35 +403,9 @@ class TestSkillEquipesDiretas:
         assert not result.has_errors
         equipes = result.canonical.equipes_diretas
         assert len(equipes) == 3  # 3 itens na EAP
-        # Custo total deve ser positivo
+        # P23 N49 (#234): the team is physical (no money); its stay is positive.
         for eq in equipes:
-            assert eq.custo_total > 0
             assert eq.permanencia_meses > 0
-            assert eq.custo_fixo_mensal > 0
-
-    def test_custo_com_he_maior_que_sem(self, inputs_escopo_terraplenagem, config_root):
-        import json
-
-        catalogo = {
-            "cpus": json.loads((config_root / "catalogos" / "test" / "cpus.json").read_text())["cpus"],
-            "insumos": _load_catalogo_insumos(config_root),
-        }
-        json.loads((config_root / "perfis" / "mendeslobo.json").read_text())
-        can = self._canonical_com_cron(inputs_escopo_terraplenagem, catalogo)
-        # Testa HE via composicao_customizada: horas_extras_pct > 0 deve elevar custo MO
-        # composicao_customizada[item_id]["funcoes"] deve ser dict {funcao_id: {override...}}
-        cpu_padrao = catalogo["cpus"][0]["composicao_padrao_equipe"]
-        funcoes_com_he = {f["funcao_id"]: {"horas_extras_pct": 0.5} for f in cpu_padrao["funcoes"]}
-        composicao_com_he = {"funcoes": funcoes_com_he}
-        res_com_he = run_equipes_e_alocacao(
-            can,
-            {"composicao_customizada": {"eap-01": composicao_com_he}},
-            catalogo,
-        )
-        res_sem_he = run_equipes_e_alocacao(can, {}, catalogo)
-        custo_com = sum(e.custo_mao_obra_mensal for e in res_com_he.canonical.equipes_diretas)
-        custo_sem = sum(e.custo_mao_obra_mensal for e in res_sem_he.canonical.equipes_diretas)
-        assert custo_com > custo_sem
 
 
 class TestSkillEquipesDiretasMobilizacaoOverride:
@@ -451,7 +425,9 @@ class TestSkillEquipesDiretasMobilizacaoOverride:
         can = run_cronograma(can, inputs_cron, catalogo).canonical
         return run_equipes_e_alocacao(can, {}, catalogo)
 
-    def test_leadtime_mob_semanas_altera_custo_e_contrato_equipe(self, inputs_escopo_terraplenagem, config_root):
+    def test_leadtime_mob_semanas_cala_o_aviso_so_do_item(self, inputs_escopo_terraplenagem, config_root):
+        """P23 N49.4 (D5): the team carries no money, so the declared leadtime only
+        silences VAL-MOB-LEADTIME-01 for its own item."""
         import copy
 
         catalogo = {
@@ -472,15 +448,17 @@ class TestSkillEquipesDiretasMobilizacaoOverride:
         eq_sem = next(e for e in result_sem.canonical.equipes_diretas if e.item_id == "eap-01")
         eq_com = next(e for e in result_com.canonical.equipes_diretas if e.item_id == "eap-01")
 
-        # Regressão central: contrato do item com override NÃO é idêntico ao sem override.
-        assert eq_com.custo_total != eq_sem.custo_total
-        assert eq_com.custo_mobilizacao_mensal > eq_sem.custo_mobilizacao_mensal
-        assert eq_com.custo_desmobilizacao_mensal > eq_sem.custo_desmobilizacao_mensal
+        assert eq_com.model_dump() == eq_sem.model_dump()
 
-        # Itens sem override no EAP permanecem inalterados (fix não vaza para outros itens).
-        eq_sem_02 = next(e for e in result_sem.canonical.equipes_diretas if e.item_id == "eap-02")
-        eq_com_02 = next(e for e in result_com.canonical.equipes_diretas if e.item_id == "eap-02")
-        assert eq_com_02.custo_total == eq_sem_02.custo_total
+        def avisos(result) -> set[str]:
+            return {
+                m.split("'")[1]
+                for v in result.validacoes
+                if v.codigo == "VAL-MOB-LEADTIME-01" and (m := v.mensagem or "")
+            }
+
+        assert avisos(result_sem) == {"eap-01", "eap-02", "eap-03"}
+        assert avisos(result_com) == {"eap-02", "eap-03"}
 
 
 # ────────────────────────────────────────────────────────────────────────────

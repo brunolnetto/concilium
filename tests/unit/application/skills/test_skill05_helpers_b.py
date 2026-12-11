@@ -190,7 +190,7 @@ class TestProcessarFuncoesRequisitos:
         t = tipos["FUNC-F1"]
         assert t.nome == "Operador"
         assert t.categoria == "EQUIPE"
-        assert t.custo_unitario_dia == round(3000.0 / 26, 2)
+        assert t.custo_unitario_dia is None  # D6 (P23 N49.5)
 
     def test_creates_requisito_per_atividade(self):
         eq = _make_equipe("item-1", funcoes=[_make_funcao("F1", num_pessoas=3)])
@@ -238,7 +238,7 @@ class TestProcessarEquipamentosRequisitos:
         t = tipos["EQUIP-E1"]
         assert t.nome == "Escavadeira"
         assert t.categoria == "EQUIPAMENTO"
-        assert t.custo_unitario_dia == round(10000.0 / 26, 2)
+        assert t.custo_unitario_dia is None  # D6 (P23 N49.5)
 
     def test_creates_requisito_with_num_unidades(self):
         eq = _make_equipe("item-2", equipamentos=[_make_equipamento("E1", num_unidades=3)])
@@ -540,6 +540,5 @@ class TestSkill05HelpersB:
             return
         fns = [f for f in dir(mod) if not f.startswith("_")]
         assert len(fns) >= 0
-
 
 

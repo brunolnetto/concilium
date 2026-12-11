@@ -11,7 +11,7 @@ import pytest
 from tests.reference_formalism.cube_reference import VERSION, evaluate
 
 PATH = Path(__file__).parent / "vectors" / "economic_cube_v1.json"
-BLOB_PINNED = "e8d0872006fb2adaeb5770b853f468648709159d"
+BLOB_PINNED = "0b2a57f745008512e1dd1d62a75e865bdd349a7e"
 
 
 def goldens() -> list[dict]:

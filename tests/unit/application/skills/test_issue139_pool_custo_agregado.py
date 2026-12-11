@@ -22,9 +22,6 @@ from __future__ import annotations
 import importlib.util
 import sys
 from pathlib import Path
-from types import SimpleNamespace
-
-import pytest
 
 _MANIFESTS = Path(__file__).resolve().parents[4] / "src" / "concilium" / "application" / "skills" / "manifests"
 
@@ -82,41 +79,3 @@ def _mk_equipe(item_id: str, custo_total_1frente: float, custo_operacional_agreg
     )
 
 
-class TestAplicarReconciliacaoPlanejamentoSincronizaAgregado:
-    """Issue #139 parte 3: `_aplicar_reconciliacao_planejamento` (ADR-107, skill 05) é uma
-    TERCEIRA via que sobrescreve `custo_total` para um valor "fonte de verdade" (agregado,
-    de `plan.subtotal.sem_bdi.total` — mesma escala de `custo_venda_total`, todas as
-    frentes), independente de contrato de pool. Sem sincronizar `custo_operacional_agregado`
-    também, `_resolve_custo_equipe_agregado` (skill 06) usaria o valor stale (pré-
-    reconciliação, calculado em skill-05 antes desta função rodar) — achado ao investigar
-    uma regressão real no benchmark GOLDEN (margem caindo para -97%% após corrigir a issue
-    #139 partes 1/2, porque `custo_operacional_agregado` de GOLDEN nunca era reconciliado
-    e ficava ~3x maior que o `custo_total` já correto)."""
-
-    def _mk_eq(self, item_id: str, custo_total: float, custo_operacional_agregado: float):
-        return SimpleNamespace(
-            item_id=item_id, custo_total=custo_total, custo_operacional_agregado=custo_operacional_agregado
-        )
-
-    def test_reconciliacao_sincroniza_custo_operacional_agregado(self):
-        plan = SimpleNamespace(custo_sem_bdi=246_000.0, subtotal=None)
-        eq = self._mk_eq("eap-01", custo_total=747_891.22, custo_operacional_agregado=747_891.22)
-        validacoes: list = []
-        MOD._aplicar_reconciliacao_planejamento(
-            [eq], planejamento_map={"eap-01": plan}, planejamento_ref_map={}, validacoes=validacoes
-        )
-        assert eq.custo_total == pytest.approx(246_000.0)
-        assert eq.custo_operacional_agregado == pytest.approx(246_000.0)
-        assert any(v.codigo == "VAL-PLANEJAMENTO-OVERRIDE" for v in validacoes)
-
-
-    def test_sem_desvio_significativo_nao_altera_nada(self):
-        plan = SimpleNamespace(custo_sem_bdi=246_000.0, subtotal=None)
-        eq = self._mk_eq("eap-01", custo_total=246_000.5, custo_operacional_agregado=246_000.5)
-        validacoes: list = []
-        MOD._aplicar_reconciliacao_planejamento(
-            [eq], planejamento_map={"eap-01": plan}, planejamento_ref_map={}, validacoes=validacoes
-        )
-        assert eq.custo_total == pytest.approx(246_000.5)
-        assert eq.custo_operacional_agregado == pytest.approx(246_000.5)
-        assert validacoes == []

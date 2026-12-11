@@ -27,7 +27,6 @@ from concilium.infrastructure.repositories.insumo import RepositorioInsumo
 # Import helper modules for test compatibility
 from . import _skill_helpers  # ty: ignore[import-not-found]
 from ._skill_helpers import (  # ty: ignore[import-not-found]
-    _aplicar_reconciliacao_planejamento,
     _build_alocacoes_pool,
     _build_dimensionamento,
     _build_pool_setup,
@@ -35,7 +34,6 @@ from ._skill_helpers import (  # ty: ignore[import-not-found]
     _processar_instancias_recurso,
     _processar_pool_contratos,
     _RepoCtx,
-    _resolve_planejamento_maps,
     _resolve_rcpsp_spec,
     enriquecer_composicao_por_tipo,
 )
@@ -44,12 +42,8 @@ from ._skill_helpers._custo_exato_p16 import (  # ty: ignore[import-not-found]
 )
 
 _mod_instancias = _skill_helpers.instancias
-_mod_planejamento = _skill_helpers.planejamento
 _mod_pool = _skill_helpers.pool
 
-# Re-export abaixo é consumido apenas por testes de cobertura que acessam a
-# função interna do helper via este módulo (não usada por run_equipes_e_alocacao).
-_calcular_permanencia_e_custo_total = _skill_helpers._calcular_permanencia_e_custo_total
 _mod_a = None  # No longer used in new structure, kept for compatibility
 _mod_b = None  # No longer used in new structure, kept for compatibility
 _mod_pre = None  # No longer used in new structure, kept for compatibility
@@ -61,7 +55,6 @@ def run_equipes_e_alocacao(
     catalogo: dict[str, Any],
 ) -> SkillResult:
     """Consolida dimensionamento, requisitos e alocação de equipes diretas."""
-    benchmark_mode = bool(inputs.get("benchmark_mode") or inputs.get("modo_benchmark"))
     validacoes: list[ValidacaoItem] = []
     repo = RepositorioInsumo(catalogo)
     data_base = canonical_in.projeto.data_base_orcamento
@@ -71,10 +64,7 @@ def run_equipes_e_alocacao(
 
     equipes = _build_dimensionamento(canonical_in, inputs, catalogo, ctx, validacoes)
 
-    # ADR-107: Reconciliar custo_total com planejamento (fonte de verdade)
-    # Se spec.planejamento[item_id] existe, use seu custo_sem_bdi como custo_total
-    planejamento_map, planejamento_ref_map = _resolve_planejamento_maps(canonical_in, inputs, benchmark_mode)
-    _aplicar_reconciliacao_planejamento(equipes, planejamento_map, planejamento_ref_map, validacoes)
+    # #234 (P23 N49): a reconciliação ADR-107 (custo_total ← planejamento) saiu com o dinheiro das equipes.
 
     cron_lookup, cpu_lookup, prod_lookup = _build_pool_setup(canonical_in, catalogo)
 
@@ -107,11 +97,6 @@ def run_equipes_e_alocacao(
         rcpsp_spec,
         cron_lookup,
         validacoes,
-        cadeias_perpetuacao,
-        equipes,
-        benchmark_mode,
-        planejamento_map,
-        planejamento_ref_map,
     )
 
     requisitos, tipos = _build_requisitos_e_tipos(equipes, canonical_in, cron_lookup, validacoes)

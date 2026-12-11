@@ -946,3 +946,48 @@ O cubo de roster real (ADR-174) calculava, em ponto flutuante, o custo direto, i
 **N48.3 — alcance.** Os dados do roster (indivíduos, ativos e seus valores declarados) continuam no escopo como entrada do usuário. Nenhum número exato muda.
 
 Evidência: oráculo `roster_cube_reference.py`, vetor `economic_roster_cube_v1.json`, paridade `test_roster_cube_parity.py`.
+
+## N49 — equipes diretas sem dinheiro em float (#234)
+
+A Skill 05 dimensionava cada equipe direta e lhe atribuía um custo em ponto flutuante:
+- salário, encargos e horas extras por função;
+- aluguel, manutenção e diesel em R$ por equipamento;
+- material, mob/desmob por evento e janela de pré-ativação;
+- o `custo_total` agregado.
+
+A reconciliação ADR-107 ainda sobrescrevia esse `custo_total` pelo subtotal do planejamento. Nenhum leitor do caminho exato consome esse dinheiro: o custo por atividade é o de N20 e o do pool é o de N19. O único leitor que decidia física por ele, a campanha ADR-059, saiu na N47. Pela norma da W5, ele sai.
+
+**N49.1 — campos removidos.** São descartados na leitura de canônicos antigos, nunca convertidos:
+
+| modelo | campos |
+|---|---|
+| `EquipeDireta` | `custo_mao_obra_mensal`, `custo_encargos_mensal`, `custo_equipamentos_mensal`, `custo_combustivel_total_mensal`, `custo_material_mensal`, `custo_fixo_mensal`, `custo_locacao_mensal`, `custo_manutencao_mensal`, `custo_total`, `custo_operacional_agregado`, `custo_mob_desmob`, `custo_mobilizacao_mensal`, `custo_desmobilizacao_mensal` |
+| `FuncaoEquipeDireta` | `salario_base`, `percentual_encargos`, `horas_extras_pct`, `custo_mensal_unitario` |
+| `EquipamentoEquipeDireta` | `custo_mensal`, `custo_combustivel_mensal`, `rental_unit`, `custo_manutencao_hora`, `custo_mobilizacao`, `custo_desmobilizacao`, `custo_locacao_mensal`, `custo_manutencao_mensal`, `custo_locacao_idle_mensal`, `custo_manutencao_idle_mensal` |
+
+**N49.2 — equipe física.** Para cada item da EAP com CPU e cronograma, a Skill 05 grava só:
+- **Funções:** `funcao_id`, `descricao` e `num_pessoas`. Quando a função não está no catálogo, ela fica de fora e a Skill emite `VAL-EQUIP-FUNCAO`.
+- **Equipamentos:** `equip_id`, `descricao`, `num_unidades`, o consumo em L/h e o tipo de combustível. O consumo vem da mesma cadeia de fontes de antes. Quando o equipamento não está no catálogo, ele fica de fora e a Skill emite `VAL-EQUIP-EQUIP`.
+- **`num_pessoas` e `num_unidades`:** o coeficiente da composição arredondado ao inteiro mais próximo (meio para o par), com mínimo 1.
+- **Contagens:** `num_equipes_base` é o teto do pico semanal de `num_equipes`, com mínimo 1. Sendo `a` o número de semanas com `num_equipes > 0` e `SPM = 365,25 / 7 / 12`, `permanencia_meses = round(a / SPM, 2)` e `permanencia_efetiva_meses = round(a / SPM, 4)`.
+- **Inalterados:** a produtividade horária, o regime e o modo de estimativa.
+
+A Skill ignora os overrides de salário, encargos e custo mensal da composição customizada.
+
+**N49.3 — sem reconciliação com o planejamento.** A reconciliação ADR-107 sai, e `VAL-PLANEJAMENTO-OVERRIDE` não é mais emitido.
+
+**N49.4 — aviso de leadtime (decisão D5).** Todo item da EAP dimensionado sem `leadtime_mob_semanas` recebe `VAL-MOB-LEADTIME-01` (AVISO), sem teto em R$. A mensagem diz que foram assumidas 0 semanas de pré-ativação. Um item com `leadtime_mob_semanas` declarado, mesmo 0, não recebe o aviso.
+
+**N49.5 — custo do tipo de recurso (decisão D6).** `TipoRecurso.custo_unitario_dia` é opcional. Nos tipos `FUNC-*` e `EQUIP-*` derivados pela Skill 05 ele é nulo.
+
+**N49.6 — leitores.**
+- O detalhamento direto do benchmark não tem mais o ramo "equipes" nem `direto_total_equipes`.
+- As comparações de equipe com a referência (`diffs`, `etapa_diffs`) não comparam `custo_total`.
+- A integridade do pipeline não traz `custo_direto_total` da equipe.
+- A consolidação da referência não copia o dinheiro da equipe.
+- O resumo de discrepâncias não soma os totais mensais.
+- O delta de custo dos cenários não toca a composição customizada.
+
+**N49.7 — alcance.** Nenhum número exato muda. O consumo L/h derivado da decomposição em R$ do equipamento fica até a sua própria remoção (plano W5, etapa 7).
+
+Evidência: oráculo `team_money_reference.py`, vetor `economic_team_money_v1.json`, paridade `test_team_money_parity.py`.

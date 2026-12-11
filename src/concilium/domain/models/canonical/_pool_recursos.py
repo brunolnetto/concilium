@@ -29,7 +29,8 @@ class TipoRecurso(BaseModel):
     id: str
     nome: str
     categoria: CategoriaRecurso
-    custo_unitario_dia: float = Field(ge=0)
+    # D6 (P23 N49): opcional; None nos tipos FUNC-*/EQUIP-* derivados pela Skill 05.
+    custo_unitario_dia: float | None = Field(default=None, ge=0)
     especificacoes: dict = Field(default_factory=dict)
     proveniencia: Literal["CONFIGURADO", "DERIVADO_SKILL03", "DERIVADO_SKILL05"] = "CONFIGURADO"
 

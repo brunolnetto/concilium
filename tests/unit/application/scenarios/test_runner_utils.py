@@ -27,8 +27,8 @@ class TestApplyCustoDeltaEquipNoCustoMensal:
         equips = result["composicao_customizada"]["ITEM-01"]["equipamentos"]
         # EQ-01 has no custo_mensal → unchanged
         assert "custo_mensal" not in equips[0]
-        # EQ-02 has custo_mensal → updated by delta
-        assert equips[1]["custo_mensal"] == round(8000.0 * 1.1, 2)
+        # P23 N49 (#234): the custom composition carries no money for Skill 05 → untouched
+        assert equips[1]["custo_mensal"] == 8000.0
 
 
 

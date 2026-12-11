@@ -37,7 +37,6 @@ _MOD = sys.modules["_concilium_skillpkg_05_equipes_e_alocacao._skill_helpers"]
 _build_comp_para_item = _MOD._build_comp_para_item
 _build_producao_para_sinergia = _MOD._build_producao_para_sinergia
 _validar_sinergia_producao = _MOD._validar_sinergia_producao
-_calcular_custo_equipamento = _MOD._calcular_custo_equipamento
 
 # ── fixtures: CPU real do catálogo rfi-r02 (PR #91) ─────────────────────────
 # CPU-TERRA-ESCO-CARGA-1CAT-DMT2000-PROD-001 —
@@ -295,26 +294,6 @@ class TestBuildProducaoParaSinergia:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-class TestCalcularCustoEquipamentoCustoMensalOverride:
-    def test_custo_mensal_override_substitui_custo_base_convertido(self):
-        """custo_mensal_override != None descarta o custo_base derivado de
-        preço/unidade (via _converter_preco_equip) e usa o valor do override
-        (convertido para float)."""
-        insumo = {
-            "codigo": "EQ-01",
-            "descricao": "Escavadeira",
-            "preco_unitario": 100.0,
-            "unidade": "h",
-            "atributos_especificos": {"consumo_litros_hora": 20.0, "rental_unit": "hora_produtiva"},
-        }
-        sem_override, _ = _calcular_custo_equipamento(insumo, 1, 8, 21.4, 6.20)
-        assert sem_override.custo_mensal == round(100.0 * 8 * 21.4, 2)
-
-        com_override, _ = _calcular_custo_equipamento(insumo, 1, 8, 21.4, 6.20, custo_mensal_override="9999.5")
-        assert com_override.custo_mensal == 9999.5
-        assert com_override.custo_mensal != sem_override.custo_mensal
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # _validar_sinergia_producao — no-op e emissão de VAL-SINERGIA-02/03
 # ─────────────────────────────────────────────────────────────────────────────
@@ -428,21 +407,13 @@ class TestDimensionamentoComItemMalformado:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def _physical_team(equipe) -> dict:
+    return equipe.model_dump(include={"funcoes", "equipamentos", "num_equipes_base", "permanencia_meses"})
+
+
 class TestDimensionamentoEndToEndComGrafoSinergia:
-    def test_material_catalogado_persiste_gamma_material_na_base_horaria_semanal(self):
-        prod = _prod_dict(grafo_sinergia=None)
-        prod["composicao_padrao_equipe"]["materiais"] = [
-            {"insumo_id": "MAT-TESTE", "consumo_por_hora": 2.5},
-        ]
 
-        equipe, _ = _run_skill05(prod)
-
-        horas_mes = 8.0 * (30.0 * 5.0 / 7.0)
-        custo_material_esperado = 2.5 * 10.0 * horas_mes
-
-        assert equipe.custo_material_mensal == pytest.approx(custo_material_esperado)
-
-    def test_custo_mensal_eh_identico_mas_custo_total_segue_cronograma_com_sinergia(self):
+    def test_equipe_fisica_identica_com_e_sem_sinergia(self):
         """Composição e presença contratual fixas: F(m) altera capacidade, não tarifa."""
         equipe_sem, validacoes_sem = _run_skill05(_prod_dict(grafo_sinergia=None))
         equipe_com, validacoes_com = _run_skill05(_prod_dict(grafo_sinergia=_grafo_sinergia_real()))
@@ -450,16 +421,14 @@ class TestDimensionamentoEndToEndComGrafoSinergia:
         # In manual mode the SAME contracted front is paid for the SAME
         # week; altering physical productivity does not retroactively change
         # that contractual presence or invent an eta_s loss.
-        assert equipe_com.custo_total == equipe_sem.custo_total
+        # P23 N49 (#234): the team carries no money; its physical record is unchanged.
+        assert _physical_team(equipe_com) == _physical_team(equipe_sem)
         assert _physical_capacity_first_week(_prod_dict(grafo_sinergia=_grafo_sinergia_real())) == pytest.approx(
             40 * _CAP_ESCAVADEIRA_REAL
         )
         assert _physical_capacity_first_week(_prod_dict(grafo_sinergia=None)) == pytest.approx(
             40 * _VALOR_HORARIO_REAL
         )
-        assert equipe_com.custo_fixo_mensal == equipe_sem.custo_fixo_mensal
-        assert equipe_com.custo_mao_obra_mensal == equipe_sem.custo_mao_obra_mensal
-        assert equipe_com.custo_equipamentos_mensal == equipe_sem.custo_equipamentos_mensal
 
         sinergia_sem = [v for v in validacoes_sem if v.codigo.startswith("VAL-SINERGIA")]
         sinergia_com = [v for v in validacoes_com if v.codigo.startswith("VAL-SINERGIA")]
@@ -473,9 +442,9 @@ class TestDimensionamentoEndToEndComGrafoSinergia:
             prod, cpu_hourly_override=100.0
         ) == pytest.approx(40 * _CAP_ESCAVADEIRA_REAL)
 
-    def test_val_sinergia_02_e_03_surfaced_end_to_end_com_custo_total_derivado(self):
+    def test_val_sinergia_02_e_03_surfaced_end_to_end(self):
         """With a divergent physical bottleneck, diagnostics surface while a
-        fixed manual allocation retains the same contract cost."""
+        fixed manual allocation retains the same physical team (P23 N49)."""
         equipe_base, _ = _run_skill05(_prod_dict(grafo_sinergia=None))
         grafo_divergente = _grafo_sinergia_real(
             capacidade_escavadeira=_CAP_ESCAVADEIRA_REAL / 2,
@@ -483,14 +452,12 @@ class TestDimensionamentoEndToEndComGrafoSinergia:
         )
         equipe_div, validacoes_div = _run_skill05(_prod_dict(grafo_sinergia=grafo_divergente))
 
-        # Physical output drops with the bottleneck, but the manually
-        # contracted one-week resource remains billed for the whole week.
-        # A cost difference requires a different feasible allocation/span.
-        assert equipe_div.custo_total == equipe_base.custo_total
+        # Physical output drops with the bottleneck; the manually contracted
+        # one-week team keeps the same composition and stay.
+        assert _physical_team(equipe_div) == _physical_team(equipe_base)
         assert _physical_capacity_first_week(
             _prod_dict(grafo_sinergia=grafo_divergente)
         ) == pytest.approx(40 * _CAP_ESCAVADEIRA_REAL / 2)
-        assert equipe_div.custo_fixo_mensal == equipe_base.custo_fixo_mensal
 
         codigos = {v.codigo for v in validacoes_div}
         assert "VAL-SINERGIA-02" in codigos

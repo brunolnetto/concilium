@@ -4,20 +4,7 @@ from __future__ import annotations
 
 
 class TestCes03Helpers:
-    def test_cost_severidade_critica(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _ces03_cost_severidade
 
-        assert _ces03_cost_severidade(0, 100, 50) == "CRITICA"
-
-    def test_cost_severidade_alta(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _ces03_cost_severidade
-
-        assert _ces03_cost_severidade(100, 80, 15) == "ALTA"
-
-    def test_cost_severidade_media(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _ces03_cost_severidade
-
-        assert _ces03_cost_severidade(100, 95, 5) == "MEDIA"
 
     def test_compare_item_no_diffs(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import _ces03_compare_item
@@ -43,15 +30,6 @@ class TestCes03Helpers:
         ref = {"funcoes": [1], "equipamentos": [1], "custo_total": 100}
         diffs = _ces03_compare_item("A1", can, ref)
         assert any(d["campo"] == "equipamentos_count" for d in diffs)
-
-    def test_compare_item_cost_diff(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _ces03_compare_item
-
-        can = {"funcoes": [1], "equipamentos": [1], "custo_total": 1200.0}
-        ref = {"funcoes": [1], "equipamentos": [1], "custo_total": 1000.0}
-        diffs = _ces03_compare_item("A1", can, ref)
-        assert any(d["campo"] == "custo_total" for d in diffs)
-        assert any(d.get("severidade") == "ALTA" for d in diffs)
 
 
 class TestCompareEquipesSkill05:
