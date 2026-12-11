@@ -129,9 +129,6 @@ from ._resource_instance_build import (  # ty: ignore[import-not-found]
     _build_item_resource_maps,
     _build_resumo_e_validacoes,
 )
-from ._roster_wiring import (  # ty: ignore[import-not-found]
-    aplicar_roster_a_contratos,
-)
 from .b import (  # ty: ignore[import-not-found]
     _build_alocacoes_pool,
     _build_requisitos_e_tipos,
@@ -289,6 +286,5 @@ __all__ = [
     "_validar_pool_contrato_ok",
     "_validar_sinergia_producao",
     "_week_idx",
-    "aplicar_roster_a_contratos",
     "enriquecer_composicao_por_tipo",
 ]

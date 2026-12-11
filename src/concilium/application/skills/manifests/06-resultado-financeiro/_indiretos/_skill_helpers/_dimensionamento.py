@@ -269,9 +269,8 @@ def _composicao_default_por_categoria(
 def _headcount_efetivo_funcao(funcao_id: str, num_pessoas: int, roster_mo: list[MembroEquipeReal] | None) -> int:
     """ADR-173 D9/D10: usa a contagem real de indivíduos distintos do roster para
     esta função quando cobrir integralmente o headcount de `equipes_diretas` —
-    mesmo critério (`cobertura_funcao_suficiente`) usado pela substituição de
-    custo direto em skill-05 (`roster_cobre_composicao_mo`), para nunca um lado
-    considerar coberto e o outro não. Sem cobertura suficiente, mantém o
+    critério `cobertura_funcao_suficiente` (a substituição de custo direto em
+    skill-05 foi removida em #234, P23 N42). Sem cobertura suficiente, mantém o
     headcount agregado atual (degradação segura)."""
     if roster_mo and _cobertura_funcao_suficiente(roster_mo, funcao_id, num_pessoas):
         return len({m.individuo_id for m in roster_mo if m.funcao_id == funcao_id})
