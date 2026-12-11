@@ -626,3 +626,14 @@ da equipe zerava o `gap_max` e nada era perpetuado. No golden de compartilhament
 solos passa a ficar ociosa no intervalo (12 → 11 cadeias, sem semana `off`); os ledgers e o
 custo exato não mudam. A testemunha P16 deixa de repetir `gap_max_economico_legado`. Tipos
 sem tarifa mantêm a regra legada até a remoção do custo da equipe.
+
+## W5 (#234), PR 2b-3 — cubo analítico legado removido; diesel lido da física
+
+O `CuboAnaliticoBuilder` (custo em float da equipe × BDI × escala PUxQ) só servia a face
+física `diesel_temporal` desde #232, e mesmo ela dependia do dinheiro: uma semana só tinha
+litros se o custo de combustível em float fosse positivo, e as horas eram fixas em 8 × 6.
+Agora `domain/services/analytics/diesel_fisico.py` calcula os litros direto da física
+(`consumo_litros_hora × num_unidades × horas do regime do projeto × equipes × eficiência`),
+para a projeção da API, o total `total_consumo_diesel_L` e o gráfico `bar_diesel_temporal`.
+Sem regime de trabalho declarado não há litros. O construtor e o modelo `CuboAnalitico`
+foram apagados.

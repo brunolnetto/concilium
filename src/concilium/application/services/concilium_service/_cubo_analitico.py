@@ -148,17 +148,6 @@ class _CuboAnaliticoMixin(_Base):
         }
 
     @staticmethod
-    def _resolve_cubo_projection_rows(
-        cubo: Any,
-        face: str,
-        granularidade: Literal["semana", "mes", "bimestre", "trimestre", "semestre", "ano"],
-        top_n: int,
-    ) -> tuple[list[dict[str, Any]], list[dict[str, str]], str]:
-        from ..analytics.cube_projection_views import resolve_cubo_projection_rows
-
-        return resolve_cubo_projection_rows(cubo, face, granularidade, top_n)
-
-    @staticmethod
     def _bucket_from_week_iso(
         week_iso: str,
         granularidade: Literal["semana", "mes", "bimestre", "trimestre", "semestre", "ano"],
@@ -280,21 +269,26 @@ class _CuboAnaliticoMixin(_Base):
             raise ValueError(f"Aggregation mode inválido para a face: {resolved_aggregation_mode} em {face}")
         return resolved_measure_profile, resolved_aggregation_mode
 
-    def _load_canonical_and_cubo(self, project_id: str, version: str | None) -> tuple[Any, str | None, Any]:
-        """Carrega o canônico da versão e retorna (canonical, resolved_version, cubo_analitico)."""
-        canonical, resolved_version = self._load_canonical_for_version(project_id, version)
-        if canonical is None:
-            return None, resolved_version, None
-        # Só a face física diesel_temporal (litros) usa o cubo legado (#232: as monetárias
-        # vêm do cubo exato, P23 N18); ele não é persistido no canônico.
-        from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
+    @staticmethod
+    def _total_diesel_filtrado(
+        canonical: Any, categoria: str | None, componente_bdi: str | None, atividade_id: str | None
+    ) -> float:
+        """Total físico de diesel (L) sob os filtros da projeção (#234: lido da física)."""
+        from concilium.domain.services.analytics.diesel_fisico import litros_diesel_por_atividade_semana
 
-        return canonical, resolved_version, CuboAnaliticoBuilder().build(canonical)
+        if categoria not in (None, "diesel") or componente_bdi not in (None, "custo_direto"):
+            return 0.0
+        return float(
+            sum(
+                litros
+                for (aid, _semana), litros in litros_diesel_por_atividade_semana(canonical).items()
+                if atividade_id is None or aid == atividade_id
+            )
+        )
 
     def _build_cube_projection_result(
         self,
         canonical: Any,
-        cubo: Any,
         face: str,
         granularidade: Literal["semana", "mes", "bimestre", "trimestre", "semestre", "ano"],
         categoria: str | None,
@@ -307,20 +301,21 @@ class _CuboAnaliticoMixin(_Base):
         resolved_measure_profile: str,
         resolved_aggregation_mode: str,
     ) -> dict[str, Any]:
-        """Filtra o cubo, monta o payload de projeção e monta o resultado final da API."""
+        """Monta o payload de projeção e o resultado final da API."""
         bounded_top_n = max(1, min(int(top_n), 2000))
-        cubo_filtrado = cubo.slice(categoria=categoria, atividade_id=atividade_id, componente_bdi=componente_bdi)
 
         from ..analytics.cube_projection_views import build_cube_projection_payload
 
         projection_payload = build_cube_projection_payload(
             canonical=canonical,
-            cubo=cubo_filtrado,
             face=face,
             granularidade=granularidade,
             top_n=bounded_top_n,
             abc_threshold_a=abc_threshold_a,
             abc_threshold_b=abc_threshold_b,
+            categoria=categoria,
+            componente_bdi=componente_bdi,
+            atividade_id=atividade_id,
         )
         rows = projection_payload["rows"]
         columns = projection_payload["columns"]
@@ -345,7 +340,11 @@ class _CuboAnaliticoMixin(_Base):
                 "top_n": bounded_top_n,
             },
             # #223: só o total físico; os totais monetários do cubo legado não são expostos.
-            "totais": {"total_consumo_diesel_L": float(cubo_filtrado.total_consumo_diesel_L)},
+            "totais": {
+                "total_consumo_diesel_L": self._total_diesel_filtrado(
+                    canonical, categoria, componente_bdi, atividade_id
+                )
+            },
             "rows": rows,
         }
 
@@ -423,7 +422,7 @@ class _CuboAnaliticoMixin(_Base):
                 "motivos": operator_meta.get("motivos", []),
             }
 
-        canonical, resolved_version, cubo = self._load_canonical_and_cubo(project_id, version)
+        canonical, resolved_version = self._load_canonical_for_version(project_id, version)
         if canonical is None:
             return {
                 "version": resolved_version,
@@ -435,7 +434,6 @@ class _CuboAnaliticoMixin(_Base):
 
         return self._build_cube_projection_result(
             canonical,
-            cubo,
             face,
             granularidade,
             categoria,

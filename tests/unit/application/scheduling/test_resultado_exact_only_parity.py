@@ -68,7 +68,7 @@ def test_legacy_analytics_sets_agree() -> None:
 
 @pytest.mark.parametrize("case", _cases("read_analytic"), ids=lambda c: c["case_id"])
 def test_skill06_and_canonical_read_match_the_vector(case: dict) -> None:
-    from tests.unit.domain.models.test_cubo_analitico import _make_canonical
+    from tests.support.cubo_canonical import _make_canonical
 
     field = case["case"]["field"]
     if field in REBUILT_ANALYTICS:

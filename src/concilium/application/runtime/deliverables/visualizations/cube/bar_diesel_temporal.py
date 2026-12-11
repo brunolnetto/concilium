@@ -5,48 +5,9 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date, timedelta
 
+from concilium.domain.services.analytics.diesel_fisico import litros_diesel_por_semana
+
 from ._common import COLORS, init_mpl, safe_close_mpl
-
-
-def _fallback_horas_semana(canonical) -> float:
-    """Calcula horas/semana do regime de trabalho do projeto (0.0 se ausente ou inválido)."""
-    regime = getattr(getattr(canonical, "projeto", None), "regime_trabalho", None)
-    return float((getattr(regime, "horas_dia", 0) or 0) * (getattr(regime, "dias_semana", 0) or 0))
-
-
-def _fallback_litros_atividade(sa, equipe, horas_semana: float, liters: dict[str, float]) -> None:
-    """Acumula (in-place) os litros/semana de uma atividade agendada, por semana ISO."""
-    for semana_iso, d in (getattr(sa, "distribuicao_semanal", None) or {}).items():
-        n_eq = float(getattr(d, "num_equipes", 0) or 0)
-        if n_eq <= 0:
-            continue
-        eficiencia = float(getattr(d, "eficiencia", 1.0) or 1.0)
-        for equip in equipe.equipamentos:
-            consumo_lh = float(getattr(equip, "consumo_litros_hora", 0.0) or 0.0)
-            if consumo_lh <= 0:
-                continue
-            litros = consumo_lh * float(getattr(equip, "num_unidades", 0) or 0) * horas_semana * n_eq * eficiencia
-            liters[str(semana_iso)] += litros
-
-
-def _fallback_liters_from_canonical(canonical) -> dict[str, float]:
-    """Fallback físico: calcula litros/semana a partir de equipes e cronograma."""
-    cron = getattr(canonical, "cronograma", None)
-    equipes = getattr(canonical, "equipes_diretas", None) or []
-    if not cron or not getattr(cron, "scheduled_activities", None) or not equipes:
-        return {}
-    horas_semana = _fallback_horas_semana(canonical)
-    if horas_semana <= 0:
-        return {}
-
-    by_item = {e.item_id: e for e in equipes}
-    liters: dict[str, float] = defaultdict(float)
-    for sa in cron.scheduled_activities:
-        equipe = by_item.get(sa.activity_id)
-        if equipe is None:
-            continue
-        _fallback_litros_atividade(sa, equipe, horas_semana, liters)
-    return dict(liters)
 
 
 def _week_of_month_index(day: date) -> int:
@@ -85,19 +46,9 @@ def _week_months_contribution(week_iso: str, fuel_total_liters: float) -> dict[t
     return contributions
 
 
-def _build_week_liters(canonical, cubo) -> dict[str, float]:
-    """Agrega o consumo de diesel (litros) por semana ISO, a partir do cubo (ou fallback físico)."""
-    week_liters: dict[str, float] = defaultdict(float)
-    for celula in getattr(cubo, "celulas", None) or []:
-        fuel_l = float(getattr(celula, "consumo_diesel_L", 0.0) or 0.0)
-        if fuel_l > 0:
-            week_liters[str(celula.semana_iso)] += fuel_l
-
-    # Se o cubo monetário não carregou célula diesel (ex.: combustível embutido em equipamento),
-    # preserva a leitura física em litros via canonical (equipes × cronograma).
-    if not week_liters:
-        week_liters.update(_fallback_liters_from_canonical(canonical))
-    return week_liters
+def _build_week_liters(canonical) -> dict[str, float]:
+    """Litros de diesel por semana ISO, lidos da física (#234: sem o cubo monetário legado)."""
+    return litros_diesel_por_semana(canonical)
 
 
 def _build_monthly_wom(week_liters: dict[str, float]) -> dict[str, dict[int, float]]:
@@ -151,7 +102,7 @@ def build(canonical, cubo) -> bytes | None:
         return None
     try:
         # Aggregate fuel consumption by (month, week-of-month index), splitting cross-month weeks.
-        week_liters = _build_week_liters(canonical, cubo)
+        week_liters = _build_week_liters(canonical)
         monthly_wom = _build_monthly_wom(week_liters)
 
         if not monthly_wom:

@@ -24,7 +24,7 @@ def test_persisted_legacy_resultado_keys_are_dropped_on_load() -> None:
 
 
 def test_persisted_legacy_analytics_are_dropped_on_load() -> None:
-    from tests.unit.domain.models.test_cubo_analitico import _make_canonical
+    from tests.support.cubo_canonical import _make_canonical
 
     base = _make_canonical(n_atividades=1, with_schedule=False).model_dump(mode="json")
     stale = {

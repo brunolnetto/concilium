@@ -1,6 +1,6 @@
 """Base genérica para os cubos de observabilidade Gold (ADR-147).
 
-Mesmo padrão de CuboAnalitico (domain/models/analytics/cubo_analitico.py,
+Mesmo padrão do antigo CuboAnalitico (ADR-069, removido em #234;
 ADR-087): tupla imutável de células no grão atômico + .slice()/.query()
 derivam qualquer projeção sob demanda, em vez de pré-computar relatórios
 (como GoldAggregator faz hoje com build_sli_diario/build_fallback_rate_por_skill).

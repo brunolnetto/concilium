@@ -132,13 +132,12 @@ def safe_close_mpl() -> None:
         pass
 
 
-def build_payload(face: str, granularidade: FaceGranularity, top_n: int, canonical, cubo) -> dict:
+def build_payload(face: str, granularidade: FaceGranularity, top_n: int, canonical) -> dict:
     """Convenience wrapper around build_cube_projection_payload."""
     from concilium.application.services.analytics.cube_projection_views import build_cube_projection_payload
 
     return build_cube_projection_payload(
         canonical=canonical,
-        cubo=cubo,
         face=face,
         granularidade=granularidade,
         top_n=top_n,

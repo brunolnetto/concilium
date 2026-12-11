@@ -239,7 +239,7 @@ def test_build_payload_called_with_correct_args():
 
         build(canonical, cubo)
 
-    mock_bp.assert_called_once_with("tempo_natureza", "mes", 120, canonical, cubo)
+    mock_bp.assert_called_once_with("tempo_natureza", "mes", 120, canonical)
 
 
 # ---------------------------------------------------------------------------

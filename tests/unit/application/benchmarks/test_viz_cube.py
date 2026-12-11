@@ -53,7 +53,7 @@ class TestCubeInit:
             "concilium.application.runtime.deliverables.visualizations.cube._FACE_BUILDERS",
             [(bad_build, "face.png", False)],
         ):
-            result = _build_faces(MagicMock(), MagicMock(), {})
+            result = _build_faces(MagicMock(), {})
         assert result == {}
 
     def test_build_all_canonical_none_returns_empty(self):

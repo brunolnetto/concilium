@@ -33,18 +33,19 @@ def _require_integral_count(value: object, field: str) -> int:
 
 
 def resolve_cubo_projection_rows(
-    cubo: Any,
+    canonical: Any,
     face: str,
     granularidade: FaceGranularity,
     top_n: int,
-    canonical: Any = None,
+    *,
+    atividade_id: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], str]:
-    """Faces físicas do cubo legado (só ``diesel_temporal``, em litros).
+    """Face física ``diesel_temporal`` (litros), lida direto da física (#234, W5).
 
     #232: as faces monetárias vêm do cubo exato (``resolve_exact_cube_rows``, P23 N18.4).
     """
     if face == "diesel_temporal":
-        return _resolve_diesel_temporal_rows(cubo, granularidade, top_n)
+        return _resolve_diesel_temporal_rows(canonical, granularidade, top_n, atividade_id=atividade_id)
     raise ValueError(f"Face de projeção não suportada: {face}")
 
 
@@ -197,7 +198,6 @@ def resolve_recursos_ativos_rows(
 def build_cube_projection_payload(
     *,
     canonical: Any,
-    cubo: Any,
     face: str,
     granularidade: FaceGranularity,
     top_n: int,
@@ -228,7 +228,12 @@ def build_cube_projection_payload(
             canonical, granularidade, top_n
         )
     else:
-        rows, columns, chart_hint = resolve_cubo_projection_rows(cubo, face, granularidade, top_n, canonical=canonical)
+        rows, columns, chart_hint = resolve_cubo_projection_rows(
+            canonical, face, granularidade, top_n, atividade_id=atividade_id
+        )
+        # Diesel é material.combustivel, custo direto: outro filtro não seleciona nada.
+        if categoria not in (None, "diesel") or componente_bdi not in (None, "custo_direto"):
+            rows = []
         unit_type = FACE_UNIT_TYPES[face]
         operator_meta = {}
     return {
