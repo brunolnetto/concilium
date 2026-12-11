@@ -32,7 +32,7 @@ from ._skill_helpers import _spec as _mod_spec  # ty: ignore[import-not-found]
 from ._skill_helpers import _validacao as _mod_validacao  # ty: ignore[import-not-found]
 from ._skill_helpers._assembly import (  # ty: ignore[import-not-found]
     _build_cronograma_out,
-    _build_intervalos_and_campanhas,
+    _build_intervalos,
     _build_scheduled_activities,
     _determine_mode_and_distribuicao,
     _expand_mobilizacao_policies,
@@ -369,7 +369,6 @@ def run_cronograma(
                 "recursos_consumiveis": [],
                 "resumo_estoque_consumiveis": [],
                 "curvas_forca": [],
-                "analise_campanhas": None,
                 "contratos_recurso": [],
                 "cadeias_perpetuacao": [],
                 "instancias_recurso": [],
@@ -416,9 +415,7 @@ def run_cronograma(
     cronograma_out = _build_cronograma_out(
         mode, schedule_selected, scheduled_activities_out, semanas_obra, distribuicao_mensal, validacoes
     )
-    intervalos, analise_campanhas = _build_intervalos_and_campanhas(
-        canonical_in, cronograma_out, scheduled_activities_out, validacoes
-    )
+    intervalos = _build_intervalos(scheduled_activities_out)
     if p15_physical_resolution and p15_physical_resolution.get("status") == "PASS":
         p15_physical_resolution = {
             **p15_physical_resolution,
@@ -450,7 +447,6 @@ def run_cronograma(
         "calendario_operacional": calendario_operacional,
         "constraint_violations": pool_violations if pool_violations else canonical_in.constraint_violations,
         "curvas_forca": wmp_curves if wmp_curves else canonical_in.curvas_forca,
-        "analise_campanhas": analise_campanhas,
         "recursos_consumiveis": recursos_consumiveis_out,
         "resumo_estoque_consumiveis": resumo_estoque_out,
     }

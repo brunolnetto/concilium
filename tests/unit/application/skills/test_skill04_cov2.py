@@ -36,7 +36,6 @@ _cpv_process_violations = _MOD._cpv_process_violations
 _determine_mode_and_distribuicao = _MOD._determine_mode_and_distribuicao
 _process_single_wmp_policy = _MOD._process_single_wmp_policy
 _build_scheduled_activities = _MOD._build_scheduled_activities
-_build_intervalos_and_campanhas = _MOD._build_intervalos_and_campanhas
 _compute_productive_weeks = _MOD._compute_productive_weeks
 _enrich_spec_resources_from_catalog = _MOD._enrich_spec_resources_from_catalog
 _rasfc_extract_inputs = _MOD._rasfc_extract_inputs
@@ -753,62 +752,6 @@ class TestBuildScheduledActivitiesFallbackFlag:
             schedule_selected=None,
         )
         assert result[0].produtividade_fallback_aplicada is False
-
-
-# ---------------------------------------------------------------------------
-# _build_intervalos_and_campanhas — lines 2032-2033 (alertas non-empty)
-# ---------------------------------------------------------------------------
-
-
-class TestBuildIntervalosAndCampanhasAlertas:
-    def test_alertas_custo_duplicado_appends_validacoes(self):
-        """Lines 2032-2033: analise_campanhas.alertas_custo_duplicado non-empty."""
-        from concilium.domain.models.canonical import ValidacaoItem
-
-        mock_analise = MagicMock()
-        mock_analise.alertas_custo_duplicado = ["alert-1"]
-
-        class FakeCronograma:
-            scheduled_activities = []
-
-        class FakeCanonical:
-            def model_copy(self, **kw):
-                return self
-
-        with patch(
-            "concilium.domain.services.campaign.campanha_equipamento_builder.CampanhaEquipamentoBuilder"
-        ) as MockBuilder:
-            MockBuilder.return_value.build.return_value = mock_analise
-            intervalos, analise = _build_intervalos_and_campanhas(
-                FakeCanonical(),
-                cronograma_out=FakeCronograma(),
-                scheduled_activities_out=[],
-                validacoes=[ValidacaoItem(codigo="VAL-OK", status="OK", mensagem="base")],
-            )
-        # alertas_custo_duplicado had 1 entry → 1 VAL-CAMP-01 appended
-        assert analise is mock_analise
-
-    def test_campaign_exception_is_swallowed(self):
-        """Lines 2034-2037: CampanhaEquipamentoBuilder raises → logged, analise=None."""
-        with patch(
-            "concilium.domain.services.campaign.campanha_equipamento_builder.CampanhaEquipamentoBuilder"
-        ) as MockBuilder:
-            MockBuilder.return_value.build.side_effect = RuntimeError("boom")
-
-            class FakeCronograma:
-                scheduled_activities = []
-
-            class FakeCanonical:
-                def model_copy(self, **kw):
-                    return self
-
-            intervalos, analise = _build_intervalos_and_campanhas(
-                FakeCanonical(),
-                cronograma_out=FakeCronograma(),
-                scheduled_activities_out=[],
-                validacoes=[],
-            )
-        assert analise is None
 
 
 # ---------------------------------------------------------------------------

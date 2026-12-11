@@ -14,7 +14,6 @@ import pytest
 from openpyxl import Workbook
 
 from concilium.infrastructure.adapters.excel import (
-    render_campanha_frota,
     render_diretos,
     render_equipe,
     render_memorial_catalogo,
@@ -80,7 +79,8 @@ SHEETS = [
     (render_memorial_equipamentos, "MEMORIAL.EQUIPAMENTOS", "Equip ID", 0, "columns_memorial_equipamentos"),
     (render_memorial_catalogo, "MEMORIAL.CATALOGO", "Item ID", 1, "columns_memorial_catalogo_s2"),
     (render_memorial_catalogo, "MEMORIAL.CATALOGO", "Item ID", 2, "columns_memorial_catalogo_s3"),
-    (render_campanha_frota, "CAMPANHA.FROTA", "Instancia", 0, "columns_campanha_frota"),
+    # columns_campanha_frota: superseded by N47 (the sheet lists the pool instances); see
+    # test_skill04_campaign_parity.
 ]
 
 

@@ -195,7 +195,6 @@ def test_p14c_failed_reschedule_clears_stale_schedule_projections(monkeypatch) -
             "cronograma": Cronograma(scheduled_activities=[], is_feasible=True),
             "intervalos_atividade": ["stale-interval"],
             "curvas_forca": ["stale-force"],
-            "analise_campanhas": {"stale": True},
             "resultado": {"stale": True},
             "mob_schedule": {"stale": True},
         }
@@ -222,7 +221,7 @@ def test_p14c_failed_reschedule_clears_stale_schedule_projections(monkeypatch) -
     assert outcome.canonical.cronograma is None
     assert outcome.canonical.intervalos_atividade == []
     assert outcome.canonical.curvas_forca == []
-    assert outcome.canonical.analise_campanhas is None
+    assert "analise_campanhas" not in type(outcome.canonical).model_fields  # #234 (P23 N47)
     assert outcome.canonical.resultado is None
     assert outcome.canonical.mob_schedule is None
 

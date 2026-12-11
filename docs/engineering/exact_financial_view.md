@@ -727,3 +727,7 @@ O `RecursoContrato` da Skill 05 fica só físico (quantidade contratada, span, d
 - as taxas de mob/desmob/ociosidade, a unidade de faturamento e o gap econômico.
 
 Também saem o `custo_standby` das cadeias, o `custo_standby_total` do resumo de utilização e o `contrato_tipo_id` das equipes. O contrato não reescreve mais o `custo_total` da equipe pela parcela de machine-weeks: a N39.3 foi substituída. O `resource_costs` do spec RCPSP é ignorado, e `mob_cost` sai da comparação de algoritmos. A ociosidade entre usos continua decidida só pela tarifa P16 exata (N35/N40), e o dinheiro do pool é o da testemunha P16 (N19).
+
+### W5 #234 — N47: sem análise de campanhas por dinheiro na Skill 04
+
+O construtor de campanhas ADR-059 saiu: ele agrupava os usos de cada equipamento com um limite de gap derivado do `custo_mensal` em float da equipe. Saíram também `analise_campanhas` e `VAL-CAMP-01`. Esse era o único ponto em que o dinheiro legado da equipe decidia física. A aba `CAMPANHA.FROTA` agora lista as instâncias do contrato de pool da Skill 05 (entrada, saída, semanas ativas e ociosas, atividades), que seguem a tarifa P16 exata (N35) ou nenhuma ociosidade (N40). A campanha ADR-070 (exploração de configurações) não muda.

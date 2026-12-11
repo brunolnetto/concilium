@@ -1,0 +1,170 @@
+{
+  "protocol": "formalism-skill04-campaign/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "afc956b3e8f97834e5bfb8265c790db619aea3a5",
+    "clauses": [
+      "N47",
+      "N47.1",
+      "N47.2",
+      "N47.3",
+      "N47.4"
+    ],
+    "scope": "Skill 04 campaign analysis removed; CAMPANHA.FROTA from Skill 05 pool instances",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "sheet_sorted_by_type_then_number",
+      "hand_check": "rows sorted by (tipo, numero): CAM-01, ESC-01, ESC-02; mob/demob weeks win over the contract span when set (N47.3).",
+      "case": {
+        "kind": "sheet",
+        "instances": [
+          {
+            "instancia_id": "ESC-02",
+            "contrato_id": "c-ESC",
+            "tipo_id": "ESC",
+            "numero": 2,
+            "semana_entrada": "2026-W01",
+            "semana_saida": "2026-W10",
+            "semana_mobilizacao": "2026-W05",
+            "semana_desmobilizacao": "2026-W08",
+            "semanas_ativas": 4,
+            "semanas_standby": 0,
+            "atividades_cobertas": [
+              "eap-B"
+            ]
+          },
+          {
+            "instancia_id": "ESC-01",
+            "contrato_id": "c-ESC",
+            "tipo_id": "ESC",
+            "numero": 1,
+            "semana_entrada": "2026-W01",
+            "semana_saida": "2026-W10",
+            "semana_mobilizacao": "",
+            "semana_desmobilizacao": "",
+            "semanas_ativas": 8,
+            "semanas_standby": 2,
+            "atividades_cobertas": [
+              "eap-A",
+              "eap-B"
+            ]
+          },
+          {
+            "instancia_id": "CAM-01",
+            "contrato_id": "c-CAM",
+            "tipo_id": "CAM",
+            "numero": 1,
+            "semana_entrada": "2026-W03",
+            "semana_saida": "2026-W06",
+            "semana_mobilizacao": "2026-W03",
+            "semana_desmobilizacao": "2026-W06",
+            "semanas_ativas": 4,
+            "semanas_standby": 0,
+            "atividades_cobertas": [
+              "eap-C"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "available": true,
+        "header": [
+          "Instancia",
+          "Tipo Recurso",
+          "Sem. Entrada",
+          "Sem. Saida",
+          "Sem. Ativas",
+          "Sem. Standby",
+          "Atividades"
+        ],
+        "rows": [
+          [
+            "CAM-01",
+            "CAM",
+            "2026-W03",
+            "2026-W06",
+            4,
+            0,
+            "eap-C"
+          ],
+          [
+            "ESC-01",
+            "ESC",
+            "2026-W01",
+            "2026-W10",
+            8,
+            2,
+            "eap-A | eap-B"
+          ],
+          [
+            "ESC-02",
+            "ESC",
+            "2026-W05",
+            "2026-W08",
+            4,
+            0,
+            "eap-B"
+          ]
+        ]
+      }
+    },
+    {
+      "case_id": "sheet_without_instances",
+      "hand_check": "no pool instance: the sheet says so and has no table (N47.3).",
+      "case": {
+        "kind": "sheet",
+        "instances": []
+      },
+      "expected": {
+        "available": false,
+        "header": [],
+        "rows": []
+      }
+    },
+    {
+      "case_id": "read_old_canonical",
+      "hand_check": "an old canonical with analise_campanhas reads without it (N47.2).",
+      "case": {
+        "kind": "read",
+        "persisted": {
+          "intervalos_atividade": [],
+          "analise_campanhas": {
+            "n_campanhas": 1,
+            "economia_total": 12345.67,
+            "alertas_custo_duplicado": [
+              "VAL-CAMP-01: X"
+            ]
+          }
+        }
+      },
+      "expected": {
+        "intervalos_atividade": []
+      }
+    },
+    {
+      "case_id": "negative_weeks",
+      "hand_check": "week counts cannot be negative.",
+      "case": {
+        "kind": "sheet",
+        "instances": [
+          {
+            "instancia_id": "X-01",
+            "contrato_id": "c-X",
+            "tipo_id": "X",
+            "numero": 1,
+            "semana_entrada": "2026-W01",
+            "semana_saida": "2026-W02",
+            "semana_mobilizacao": "",
+            "semana_desmobilizacao": "",
+            "semanas_ativas": -1,
+            "semanas_standby": 0,
+            "atividades_cobertas": []
+          }
+        ]
+      },
+      "expected_error": "week counts must be >= 0"
+    }
+  ]
+}

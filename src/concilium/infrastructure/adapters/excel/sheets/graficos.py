@@ -12,58 +12,31 @@ from ..styles import (
 )
 
 
-def _rcf_build_analise(canonical):
-    from concilium.domain.services.campaign.campanha_equipamento_builder import CampanhaEquipamentoBuilder
-
-    analise = getattr(canonical, "analise_campanhas", None)
-    if analise is None:
-        try:
-            analise = CampanhaEquipamentoBuilder().build(canonical)
-        except Exception:
-            analise = None
-    return analise
+def _rcf_instancias(canonical) -> list:
+    """Instâncias de recurso da Skill 05, em ordem de tipo e número (#234, P23 N47)."""
+    return sorted(
+        getattr(canonical, "instancias_recurso", None) or [],
+        key=lambda inst: (str(inst.tipo_id), int(inst.numero)),
+    )
 
 
 def _rcf_render_unavailable_message(ws, row: int) -> int:
-    ws.cell(row=row, column=1, value="Campanhas de permanencia nao disponiveis para este projeto.").font = _font(
-        italic=True, size=9
-    )
-    return row + 2
-
-
-def _rcf_render_summary_line(ws, row: int, analise) -> int:
-    # #234 (P23 N38): sem economia/standby em float (custo legado do equipamento).
     ws.cell(
         row=row,
         column=1,
-        value=f"Campanhas: {analise.n_campanhas}  |  Custos e economia: não avaliados (P23 N38).",
+        value="Sem instâncias de recurso (contrato de pool) para este projeto.",
     ).font = _font(italic=True, size=9)
     return row + 2
 
 
-def _rcf_equip_coverage_counts(canonical) -> tuple[int, int]:
-    n_equip_tipos = len(
-        {
-            str(e.equip_id)
-            for eq in (canonical.equipes_diretas or [])
-            for e in (eq.equipamentos or [])
-            if getattr(e, "equip_id", "")
-        }
-    )
-    n_ativ_com_equip = sum(1 for eq in (canonical.equipes_diretas or []) if (eq.equipamentos or []))
-    return n_equip_tipos, n_ativ_com_equip
-
-
-def _rcf_render_zero_campanhas_message(ws, row: int, canonical, analise) -> int:
-    if analise.n_campanhas != 0:
-        return row
-    n_equip_tipos, n_ativ_com_equip = _rcf_equip_coverage_counts(canonical)
+def _rcf_render_summary_line(ws, row: int, instancias: list) -> int:
+    n_tipos = len({str(inst.tipo_id) for inst in instancias})
     ws.cell(
         row=row,
         column=1,
         value=(
-            "Nenhuma campanha detectada. Interpretação: cronograma sem gaps elegíveis para compartilhamento "
-            f"(tipos equip.: {n_equip_tipos}; atividades com equipamento: {n_ativ_com_equip})."
+            f"Instâncias: {len(instancias)}  |  Tipos de recurso: {n_tipos}  |  "
+            "Permanência física das instâncias do contrato de pool (Skill 05); sem dinheiro."
         ),
     ).font = _font(italic=True, size=9)
     return row + 2
@@ -75,7 +48,7 @@ def _rcf_render_table_header(ws, row: int) -> int:
         row,
         [
             "Instancia",
-            "Tipo Equip.",
+            "Tipo Recurso",
             "Sem. Entrada",
             "Sem. Saida",
             "Sem. Ativas",
@@ -88,16 +61,16 @@ def _rcf_render_table_header(ws, row: int) -> int:
     return row
 
 
-def _rcf_render_campaign_row(ws, row: int, camp, fill) -> None:
+def _rcf_render_instance_row(ws, row: int, inst, fill) -> None:
     for j, v in enumerate(
         [
-            camp.instancia_id,
-            camp.tipo_id,
-            camp.semana_entrada,
-            camp.semana_saida,
-            camp.semanas_ativas,
-            camp.semanas_standby,
-            " | ".join(camp.atividades),
+            inst.instancia_id,
+            inst.tipo_id,
+            inst.semana_mobilizacao or inst.semana_entrada,
+            inst.semana_desmobilizacao or inst.semana_saida,
+            inst.semanas_ativas,
+            inst.semanas_standby,
+            " | ".join(inst.atividades_cobertas),
         ],
         1,
     ):
@@ -106,36 +79,27 @@ def _rcf_render_campaign_row(ws, row: int, camp, fill) -> None:
         cell.border = _border()
 
 
-def _rcf_render_campaign_rows(ws, row: int, analise) -> int:
-    fills = [_fill(_C["white"]), _fill(_C["row_alt"])]
-    for i, camp in enumerate(analise.campanhas):
-        _rcf_render_campaign_row(ws, row, camp, fills[i % 2])
-        row += 1
-    return row
-
-
-def _rcf_render_analise(ws, row: int, canonical, analise, ncols: int) -> int:
-    row = _rcf_render_summary_line(ws, row, analise)
-    row = _rcf_render_zero_campanhas_message(ws, row, canonical, analise)
-    row = _rcf_render_table_header(ws, row)
-    # Os alertas VAL-CAMP-01 comparavam custos em float de standby e dismissal (#234, N38).
-    _ = ncols
-    return _rcf_render_campaign_rows(ws, row, analise)
-
-
 def render_campanha_frota(wb, canonical) -> None:
-    """CAMPANHA.FROTA — Plano de campanhas de permanência de equipamentos (ADR-059)."""
-    analise = _rcf_build_analise(canonical)
+    """CAMPANHA.FROTA — permanência física das instâncias de recurso (#234, P23 N47).
 
+    A análise de campanhas ADR-059 (agrupamento pelo custo em float do equipamento) saiu;
+    a aba lista as instâncias do contrato de pool da Skill 05, cuja entrada, saída e
+    semanas ociosas seguem a tarifa P16 exata (N35) ou, sem ela, nenhuma ociosidade (N40).
+    """
+    instancias = _rcf_instancias(canonical)
     ws = wb.create_sheet("CAMPANHA.FROTA")
     NCOLS = 7
-    _set_col_widths(ws, [22, 14, 10, 10, 10, 10, 30])
+    _set_col_widths(ws, [22, 22, 10, 10, 10, 10, 30])
     row = 1
-    _title_row(ws, row, "CAMPANHAS DE PERMANENCIA DE EQUIPAMENTOS (ADR-059)", NCOLS)
+    _title_row(ws, row, "PERMANENCIA DAS INSTANCIAS DE RECURSO", NCOLS)
     row += 1
-    if analise is None:
+    if not instancias:
         row = _rcf_render_unavailable_message(ws, row)
     else:
-        row = _rcf_render_analise(ws, row, canonical, analise, NCOLS)
-
+        row = _rcf_render_summary_line(ws, row, instancias)
+        row = _rcf_render_table_header(ws, row)
+        fills = [_fill(_C["white"]), _fill(_C["row_alt"])]
+        for i, inst in enumerate(instancias):
+            _rcf_render_instance_row(ws, row, inst, fills[i % 2])
+            row += 1
     _auto_fit_columns(ws)

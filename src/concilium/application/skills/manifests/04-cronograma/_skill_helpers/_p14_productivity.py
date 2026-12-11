@@ -15,7 +15,6 @@ def _invalidate_rejected_schedule(canonical: CanonicalModel) -> CanonicalModel:
             "cronograma": None,
             "intervalos_atividade": [],
             "curvas_forca": [],
-            "analise_campanhas": None,
             "mob_schedule": None,
             "p15_physical_resolution": None,
         }

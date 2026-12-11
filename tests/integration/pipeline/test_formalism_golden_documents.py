@@ -791,3 +791,28 @@ def test_no_float_pool_contract_money(golden: dict[str, Any]) -> None:
     keys = {f'"{k}"' for names in DROPPED_KEYS.values() for k in names} - {'"custo_standby_total"'}
     texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*.json") if p.is_file()]
     assert texts and not any(k in t for t in texts for k in keys)
+
+
+def test_no_skill04_campaign_analysis(golden: dict[str, Any]) -> None:
+    """#234 (P23 N47): no analise_campanhas, no VAL-CAMP-01; CAMPANHA.FROTA lists the pool instances."""
+    from openpyxl import load_workbook
+
+    from tests.reference_formalism.skill04_campaign_reference import DROPPED_CANONICAL_KEY, HEADER, REMOVED_CODE
+
+    canonical = golden["canonical"]
+    assert DROPPED_CANONICAL_KEY not in canonical.model_dump()
+    texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*") if p.is_file()]
+    assert any("VAL-POOL-CONTRATO-OK" in t for t in texts)  # validations persisted: check not vacuous
+    assert not any(REMOVED_CODE in t or f'"{DROPPED_CANONICAL_KEY}"' in t for t in texts)
+    ids = sorted(i.instancia_id for i in canonical.instancias_recurso)
+    assert ids, "golden has no pool instance: check would be vacuous"
+    sheets = []
+    for path in golden["root"].rglob("*.xlsx"):
+        wb = load_workbook(BytesIO(path.read_bytes()))
+        if "CAMPANHA.FROTA" in wb.sheetnames:
+            sheets.append([[c.value for c in row] for row in wb["CAMPANHA.FROTA"].iter_rows()])
+    assert sheets, "no CAMPANHA.FROTA sheet in the golden deliverables"
+    for rows in sheets:
+        (header,) = [r for r in rows if r and r[0] == "Instancia"]
+        assert [v for v in header if v not in (None, "")] == HEADER
+        assert sorted(r[0] for r in rows[rows.index(header) + 1 :] if r and r[0]) == ids
