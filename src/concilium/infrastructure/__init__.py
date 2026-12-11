@@ -2,7 +2,7 @@
 
 Pacote raiz da camada de infraestrutura DDD. Subpacotes:
   infrastructure/storage      — BlobStoragePort, copy-on-write (StorageProjectRepository)
-  infrastructure/clients      — clientes externos (OpenMeteo, FuelPriceClient)
+  infrastructure/clients      — clientes externos (OpenMeteo, municípios)
   infrastructure/adapters     — renderizadores Excel, interpretador de templates
   infrastructure/catalog      — loader, updater, completeness do catálogo
   infrastructure/repositories — implementações concretas dos ports de domain/repositories

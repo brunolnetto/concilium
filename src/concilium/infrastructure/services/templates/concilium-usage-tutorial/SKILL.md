@@ -697,14 +697,8 @@ de drenagem de baixo volume.
 # Saúde geral do catálogo
 auditar_catalogo(contexto_id="mendeslobo-ce", modo="saude")
 
-# Integridade estrutural (detecta CPUs sem equipe, produtividades zeradas, etc.)
-auditar_catalogo(
-    contexto_id="mendeslobo-ce",
-    modo="integridade",
-    alpha_clt=1.777,    # encargo CLT
-    alpha_pj=1.06,      # encargo PJ
-    preco_diesel=6.5    # R$/litro
-)
+# Integridade estrutural (insumos ausentes nas composições, produção horária zerada)
+auditar_catalogo(contexto_id="mendeslobo-ce", modo="integridade")
 
 # Plausibilidade dos dados (detecta ratios P_can/P_orig fora de [0.5, 2.0])
 auditar_catalogo(contexto_id="mendeslobo-ce", modo="plausibilidade")
@@ -790,13 +784,12 @@ consultar_estrutura_projeto(project_id="rodovia-ce040-lote09")
 | Tool | Descrição |
 |---|---|
 | `pesquisar_catalogo(contexto_id, query)` | Busca CPUs/recursos por descrição ou tipo de obra |
-| `auditar_catalogo(contexto_id, modo=)` | `modo="saude"` indicadores gerais; `modo="integridade"` CPUs sem equipe/PUs zerados; `modo="plausibilidade"` ratios P_can/P_orig fora do intervalo — substitui `consultar_saude_catalogo`, `verificar_integridade_catalogo`, `avaliar_plausibilidade_catalogo` |
+| `auditar_catalogo(contexto_id, modo=)` | `modo="saude"` indicadores gerais; `modo="integridade"` referências faltantes e produção horária zerada (sem PU); `modo="plausibilidade"` ratios P_can/P_orig fora do intervalo — substitui `consultar_saude_catalogo`, `verificar_integridade_catalogo`, `avaliar_plausibilidade_catalogo` |
 | `historico_preco_insumo(contexto_id, insumo_id, modo=)` | `modo="pontual"` retorna preço em `data_referencia`; `modo="tendencia"` série histórica completa — substitui `consultar_preco_insumo_temporal` e `tendencia_precos_catalogo` |
 | `versoes_catalogo(contexto_id, modo=)` | `modo="listar"` lista versões disponíveis; `modo="comparar"` compara duas versões — substitui `listar_versoes_catalogo` e `comparar_versoes_catalogo` |
 | `atualizar_preco_insumo(...)` | Atualiza preço de insumo no contexto |
 | `adicionar_variante_producao(...)` | Adiciona variante com equipe e valor horário |
 | `atualizar_composicao_item_cpu(contexto_id, cpu_id, insumo_id, acao, rascunho_id, ...)` | Governança de `composicao_itens` de uma CPU — `acao="adicionar"\|"atualizar"\|"remover"`, requer `rascunho_id` (mesmo fluxo rascunho→4-olhos→`aprovar_merge_catalogo` de `atualizar_preco_insumo`) |
-| `calcular_pu_producao(...)` | Calcula PU de produção para uma composição |
 | `salvar_perfil_bdi(...)` | Salva perfil BDI no contexto |
 | `calcular_tributos(tipo=)` | `tipo="custo_empregador_clt"`, `"inss_empregado"` ou `"irrf"` — substitui `calcular_custo_empregador_clt`, `calcular_inss_empregado`, `calcular_irrf` |
 

@@ -33,7 +33,6 @@ from ._catalogo_tools_helpers_a import (
 )
 from ._catalogo_tools_helpers_b import (
     _impl_avaliar_plausibilidade_catalogo,
-    _impl_calcular_pu_producao,
     _impl_comparar_catalogo,
     _impl_mesclar_catalogo,
     _impl_tendencia_precos_catalogo,
@@ -158,7 +157,7 @@ def register(server: FastMCP) -> None:
             "Auditoria do catálogo em três modos: "
             "'saude' — cobertura (% insumos com preço, % CPUs calculáveis); "
             "'plausibilidade' — outliers de preço e razões de produtividade anômalas; "
-            "'integridade' — consistência referencial, ciclos e recálculo de PUs."
+            "'integridade' — consistência referencial das composições e produção horária (sem PU)."
         )
     )
     @permission("catalog:validate")  # ADR-120 F2
@@ -166,30 +165,25 @@ def register(server: FastMCP) -> None:
     def auditar_catalogo(
         contexto_id: str,
         modo: str = "saude",
-        alpha_clt: float = 1.777,
-        alpha_pj: float = 1.06,
-        preco_diesel: float = 6.50,
     ) -> dict[str, Any]:
         """Audita o catálogo de referência.
 
         modos disponíveis:
         - saude: cobertura — % insumos com preço, % CPUs calculáveis. Use antes de orçar.
         - plausibilidade: detecta outliers e razões de produtividade anômalas.
-        - integridade: verifica insumos ausentes, ciclos e recalcula PUs com encargos/diesel.
+        - integridade: verifica insumos ausentes nas composições e produção horária
+          (#315, P23 N56: sem recálculo de PU, encargos ou diesel).
 
         Args:
             contexto_id: ID do contexto do catálogo a auditar.
             modo: "saude" | "plausibilidade" | "integridade" (padrão: "saude").
-            alpha_clt: Multiplicador CLT — só usado no modo "integridade".
-            alpha_pj: Multiplicador PJ — só usado no modo "integridade".
-            preco_diesel: Preço do diesel (R$/L) — só usado no modo "integridade".
         """
         if modo == "saude":
             return _impl_consultar_saude_catalogo(contexto_id)
         elif modo == "plausibilidade":
             return _impl_avaliar_plausibilidade_catalogo(contexto_id)
         elif modo == "integridade":
-            return _impl_verificar_integridade_catalogo(contexto_id, alpha_clt, alpha_pj, preco_diesel)
+            return _impl_verificar_integridade_catalogo(contexto_id)
         else:
             from concilium.presentation.mcp._context import _wrap_response
 
@@ -489,26 +483,6 @@ def register(server: FastMCP) -> None:
 
         actor = get_current_user_id() or "system"
         return _impl_mesclar_catalogo(destino, origem, dry_run, tipo, merge_id, actor, justificativa)
-
-    @server.tool(
-        description="Recalcula o preço unitário de uma produção específica dado alpha_clt, alpha_pj e preço do diesel. "
-        "Use para simular impacto de mudança de encargos ou combustível em uma CPU. "
-        "detalhado=True inclui a contribuição item-a-item de cada insumo da equipe (ADR-163)."
-    )
-    @permission("catalog:read")
-    @_com_deadline_de_catalogo
-    def calcular_pu_producao(
-        contexto_id: str,
-        producao_id: str,
-        alpha_clt: float = 1.777,
-        alpha_pj: float = 1.06,
-        preco_diesel: float = 6.50,
-        horas_mes: float = 208.0,
-        detalhado: bool = False,
-    ) -> dict[str, Any]:
-        return _impl_calcular_pu_producao(
-            contexto_id, producao_id, alpha_clt, alpha_pj, preco_diesel, horas_mes, detalhado
-        )
 
     # ── Versionamento de contexto (ADR-062) ─────────────────────────────────
 

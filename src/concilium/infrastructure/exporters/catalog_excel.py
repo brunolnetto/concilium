@@ -3,8 +3,6 @@ from typing import Any
 
 import pandas as pd
 
-from concilium.domain.services.simulation import SimuladorEngenharia
-
 
 def _apply_body_row(row, fill, standard_border, body_font) -> None:
     for cell in row:
@@ -18,7 +16,6 @@ class CatalogExporterExcel:
     def __init__(self, catalogo: dict[str, Any], jurisdicao_id: str | None = None):
         self.catalogo = catalogo
         self.jurisdicao_id = jurisdicao_id
-        self.simulador = SimuladorEngenharia(catalogo)
 
     def _get_preco_regional(self, insumo: dict) -> float:
         """Resolve o preço considerando a regionalização da jurisdição."""
@@ -47,17 +44,9 @@ class CatalogExporterExcel:
                 "Referencia": i.get("data_referencia_preco"),
             }
             if tipo == "EQUIPAMENTO":
+                # #315 (P23 N56): sem as colunas R$/h da `decomposicao_equip` (float).
                 attrs = i.get("atributos_especificos", {})
-                decomp = attrs.get("decomposicao_equip", {})
-                row.update(
-                    {
-                        "H/Mes": attrs.get("horas_mes", 200),
-                        "Capital (R$/h)": decomp.get("custo_capital_h", 0),
-                        "Operador (R$/h)": decomp.get("custo_mao_obra_h", 0),
-                        "Diesel (R$/h)": decomp.get("custo_diesel_h", 0),
-                        "Manut (R$/h)": decomp.get("custo_material_h", 0),
-                    }
-                )
+                row["H/Mes"] = attrs.get("horas_mes", 200)
             data_map[tipo].append(row)
         return (
             pd.DataFrame(data_map["MATERIAL"]),
@@ -66,8 +55,7 @@ class CatalogExporterExcel:
         )
 
     def _cex_build_cpu_row(self, cpu):
-        res_clt = self.simulador.simular_cpu(cpu["codigo"], 1, "7x0", 1, "clt")
-        res_pj = self.simulador.simular_cpu(cpu["codigo"], 1, "7x0", 1, "pj")
+        """Linha física da CPU: produtividade e equipe; sem custo simulado (#315, P23 N56)."""
         equipe = cpu.get("equipe") or cpu.get("composicao_padrao_equipe")
         if not equipe:
             prod_id = cpu.get("producao_id")
@@ -85,11 +73,6 @@ class CatalogExporterExcel:
             "Produtividade (H)": cpu.get("producao_horaria", 0),
             "Equipe (MO)": equipe_mo,
             "Equipe (EQ)": equipe_eq,
-            "Custo Direto CLT": res_clt.total_direto,
-            "Custo Direto PJ": res_pj.total_direto,
-            "MO (Base)": res_clt.custo_mao_obra_base,
-            "MO (Encargos)": res_clt.custo_mao_obra_encargos,
-            "Diesel Total": res_clt.custo_diesel_total,
         }
 
     def _cex_write_sheets(self, writer, df_cpus, df_materiais, df_mo, df_equips, df_prods):
@@ -114,8 +97,10 @@ class CatalogExporterExcel:
         for cpu in self.catalogo.get("cpus", []):
             try:
                 cpu_data.append(self._cex_build_cpu_row(cpu))
-            except Exception:
-                cpu_data.append({"Codigo": cpu["codigo"], "Descricao": cpu["descricao"], "Status": "Erro Calculo"})
+            except (KeyError, TypeError):
+                cpu_data.append(
+                    {"Codigo": cpu.get("codigo"), "Descricao": cpu.get("descricao"), "Status": "Dados incompletos"}
+                )
         df_cpus = pd.DataFrame(cpu_data)
 
         prods_raw = self.catalogo.get("producoes", [])

@@ -1170,3 +1170,32 @@ Pela decisão do owner, o dinheiro sai e o comportamento fica idêntico.
 **N55.3 — alcance.** O cronograma, o makespan e a viabilidade são os mesmos de antes, para qualquer entrada, porque o comportamento anterior era esta passada. O caminho CP-SAT não muda, e nenhum número exato muda.
 
 Evidência: oráculo `lns_schedule_reference.py`, vetor `economic_lns_schedule_v1.json` e paridade `test_lns_schedule_parity.py`, incluindo instâncias aleatórias com semente comparadas ao oráculo.
+
+## N56 — Autoria de catálogo sem PU em float; integridade física (#315)
+
+As ferramentas de autoria de catálogo calculavam um PU em ponto flutuante: custo horário de mão de obra × encargos α, equipamento, diesel × preço por litro e material, dividido pela produção horária. Desde a N53, nenhuma decisão do pipeline as lia. Pela decisão do owner, o float sai e as checagens físicas ficam. O catálogo continua imutável: nenhum dado de `config/catalogos` muda.
+
+**N56.1 — integridade física da composição.** Dadas as produções e os insumos do catálogo, seja `I` o conjunto dos `codigo` não vazios dos insumos. Para cada produção cuja equipe padrão (`composicao_padrao_equipe`, senão `equipe`) tem funções ou equipamentos:
+
+1. **Composição.** Ela conta em `com_composicao`. O identificador da produção é `id`, senão `codigo`, senão `"?"`.
+2. **Referências faltantes.** São listadas na ordem funções → equipamentos → materiais:
+   - o `funcao_id` de cada função fora de `I`, e o `equip_id` de cada equipamento fora de `I`; um id ausente vale `""` e conta como faltante;
+   - o id de cada material (`insumo_id`, senão `material_id`, senão `codigo`) fora de `I`; um material sem id é ignorado.
+   Se a lista não é vazia, entra `{producao_id, faltantes}`.
+3. **Produção horária.** Se `producao_horaria` não é positiva, a produção entra em `sem_producao_horaria`.
+
+O resultado é `ok = (nenhuma referência faltante e nenhuma produção sem produção horária)`, junto com `total_producoes`, `com_composicao`, `sem_producao_horaria` e `referencias_faltantes`. Nenhum preço, encargo ou diesel é lido. A checagem é idêntica à parte física do `calcular_catalogo` removido (paridade em 3000 catálogos aleatórios e nos 4 catálogos reais, verificada antes da remoção).
+
+**N56.2 — o que sai.**
+- O calculador de PU (`pu_calculator`: `calcular_pu`, `calcular_catalogo`, `derivar_precos_unitarios_sbdi`, `ParametrosCalculo`, `resolver_preco_diesel_uf`).
+- A simulação CLT/PJ (`SimuladorEngenharia`) e o comando `catalog simulate`.
+- O diesel regional (`geo_diesel_resolver`) e o cliente de preço de combustível (`FuelPriceClient`).
+- O modelo `DecomposicaoEquipamento` com o campo `AtributosInsumo.decomposicao_equip`, e com eles o pacote `domain.models.financial`. Isso substitui a N45.1, que o mantinha. O dado do catálogo fica e é ignorado.
+- A ferramenta MCP `calcular_pu_producao`.
+- Os parâmetros `alpha_clt`, `alpha_pj` e `preco_diesel` do `auditar_catalogo`, cujo modo `integridade` passa a usar a N56.1 e não emite mais `PU_DIVERGENTE`.
+- No exportador Excel do catálogo, as colunas de custo simulado das CPUs e as colunas R$/h da decomposição dos equipamentos.
+- Nos scripts de usinagem (ADR-139), a re-conclusão e a regravação do preço dos usinados. Eles só validam o grafo e as referências.
+
+**N56.3 — alcance.** O pipeline, os certificados e todo número exato ficam inalterados. O `merge --verify-pu` do CLI e o modo `integridade` do MCP passam a relatar a N56.1.
+
+Evidência: oráculo `composition_integrity_reference.py`, vetor `economic_composition_integrity_v1.json`, paridade `test_composition_integrity_parity.py` (vetor, 200 catálogos aleatórios contra o oráculo e superfícies sem dinheiro) e teste golden sobre o catálogo do cenário golden.

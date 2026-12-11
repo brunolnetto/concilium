@@ -11,7 +11,6 @@ from pydantic import ValidationError
 
 from concilium.application.runtime.exceptions import RuntimeDomainError
 from concilium.application.runtime.mixins.config import ConfigMixin
-from concilium.application.services.catalog.geo_diesel_resolver import _uf_de_jurisdicao
 from concilium.domain.models.catalog.jurisdicao import (
     FonteClimatica,
     Jurisdicao,
@@ -127,24 +126,6 @@ class TestJurisdicaoVersionadaMunicipio:
             versoes=[self._versao()],
         )
         assert j.id == "BR-CE"
-
-
-# ── _uf_de_jurisdicao: parser corrigido (split, não partition) ───────────────
-
-
-class TestUfDeJurisdicao:
-    def test_extrai_uf_de_2_segmentos(self):
-        """Regressão: comportamento atual inalterado."""
-        assert _uf_de_jurisdicao("BR-CE") == "CE"
-        assert _uf_de_jurisdicao("BR-SP") == "SP"
-
-    def test_extrai_uf_de_3_segmentos(self):
-        """Antes do fix: .partition('-') retornava 'CE-FORTALEZA' (errado)."""
-        assert _uf_de_jurisdicao("BR-CE-FORTALEZA") == "CE"
-
-    def test_retorna_none_para_ausente_ou_invalido(self):
-        assert _uf_de_jurisdicao(None) is None
-        assert _uf_de_jurisdicao("BR") is None
 
 
 # ── ConfigMixin.load_jurisdicao_com_fallback ──────────────────────────────────

@@ -59,12 +59,11 @@ def _make_equipamento(equip_id="EQ-01", num_unidades=1):
 
 
 def _make_exporter(catalogo=None):
-    """Create ProductivitySurveyExporter with SimuladorEngenharia mocked out."""
+    """Create ProductivitySurveyExporter."""
     cat = catalogo or _minimal_catalogo()
-    with patch("concilium.infrastructure.exporters.catalog_excel.SimuladorEngenharia"):
-        from concilium.infrastructure.exporters.productivity_survey import ProductivitySurveyExporter
+    from concilium.infrastructure.exporters.productivity_survey import ProductivitySurveyExporter
 
-        return ProductivitySurveyExporter(cat)
+    return ProductivitySurveyExporter(cat)
 
 
 def _mock_writer_cm():

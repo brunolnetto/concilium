@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pandas as pd
@@ -10,17 +9,6 @@ import pandas as pd
 # ---------------------------------------------------------------------------
 # Helpers / fixtures
 # ---------------------------------------------------------------------------
-
-
-def _make_sim_result(
-    total_direto=1000.0, custo_mao_obra_base=400.0, custo_mao_obra_encargos=200.0, custo_diesel_total=100.0
-):
-    return SimpleNamespace(
-        total_direto=total_direto,
-        custo_mao_obra_base=custo_mao_obra_base,
-        custo_mao_obra_encargos=custo_mao_obra_encargos,
-        custo_diesel_total=custo_diesel_total,
-    )
 
 
 def _minimal_catalogo(**extra):
@@ -98,19 +86,16 @@ class TestInit:
         from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
 
         cat = _minimal_catalogo()
-        with patch("concilium.infrastructure.exporters.catalog_excel.SimuladorEngenharia") as MockSim:
-            exp = CatalogExporterExcel(cat, jurisdicao_id="BR-SP")
+        exp = CatalogExporterExcel(cat, jurisdicao_id="BR-SP")
 
         assert exp.catalogo is cat
         assert exp.jurisdicao_id == "BR-SP"
-        MockSim.assert_called_once_with(cat)
 
     def test_default_jurisdicao_none(self):
         from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
 
         cat = _minimal_catalogo()
-        with patch("concilium.infrastructure.exporters.catalog_excel.SimuladorEngenharia"):
-            exp = CatalogExporterExcel(cat)
+        exp = CatalogExporterExcel(cat)
 
         assert exp.jurisdicao_id is None
 
@@ -123,10 +108,9 @@ class TestInit:
 class TestGetPrecoRegional:
     def _exporter(self, jurisdicao_id=None):
         cat = _minimal_catalogo()
-        with patch("concilium.infrastructure.exporters.catalog_excel.SimuladorEngenharia"):
-            from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
+        from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
 
-            return CatalogExporterExcel(cat, jurisdicao_id=jurisdicao_id)
+        return CatalogExporterExcel(cat, jurisdicao_id=jurisdicao_id)
 
     def test_no_jurisdicao_returns_preco_unitario(self):
         exp = self._exporter(jurisdicao_id=None)
@@ -163,10 +147,9 @@ class TestGetPrecoRegional:
 class TestCexBuildInsumosDfs:
     def _exporter(self):
         cat = _minimal_catalogo()
-        with patch("concilium.infrastructure.exporters.catalog_excel.SimuladorEngenharia"):
-            from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
+        from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
 
-            return CatalogExporterExcel(cat)
+        return CatalogExporterExcel(cat)
 
     def test_returns_three_dataframes(self):
         exp = self._exporter()
@@ -234,7 +217,7 @@ class TestCexBuildInsumosDfs:
         assert len(df_eq) == 1
         row = df_eq.iloc[0]
         assert row["H/Mes"] == 176
-        assert row["Capital (R$/h)"] == 50.0
+        assert not {c for c in row.index if "R$/h" in c}  # #315 (P23 N56): no decomposicao_equip money
 
     def test_equipamento_without_atributos_uses_defaults(self):
         exp = self._exporter()
@@ -252,7 +235,7 @@ class TestCexBuildInsumosDfs:
         assert len(df_eq) == 1
         row = df_eq.iloc[0]
         assert row["H/Mes"] == 200  # default
-        assert row["Capital (R$/h)"] == 0
+        assert "Capital (R$/h)" not in row.index
 
     def test_unknown_tipo_is_skipped(self):
         exp = self._exporter()
@@ -277,16 +260,13 @@ class TestCexBuildInsumosDfs:
 class TestCexBuildCpuRow:
     def _exporter_with_mock_sim(self, catalogo=None):
         cat = catalogo or _minimal_catalogo()
-        with patch("concilium.infrastructure.exporters.catalog_excel.SimuladorEngenharia"):
-            from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
+        from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
 
-            exp = CatalogExporterExcel(cat)
-        mock_sim = exp.simulador
-        return exp, mock_sim
+        exp = CatalogExporterExcel(cat)
+        return exp, None
 
     def test_basic_cpu_row(self):
         exp, mock_sim = self._exporter_with_mock_sim()
-        mock_sim.simular_cpu.return_value = _make_sim_result()
 
         cpu = {
             "codigo": "CPU-001",
@@ -302,8 +282,8 @@ class TestCexBuildCpuRow:
         row = exp._cex_build_cpu_row(cpu)
 
         assert row["Codigo"] == "CPU-001"
-        assert row["Custo Direto CLT"] == 1000.0
-        assert row["Custo Direto PJ"] == 1000.0
+        fisicas = {"Codigo", "Descricao", "Unidade", "Categoria", "Produtividade (H)", "Equipe (MO)", "Equipe (EQ)"}
+        assert set(row) == fisicas
         assert "OP:1" in row["Equipe (MO)"]
         assert "ESC:1" in row["Equipe (EQ)"]
 
@@ -317,7 +297,6 @@ class TestCexBuildCpuRow:
         }
         cat = _minimal_catalogo(producoes=[prod])
         exp, mock_sim = self._exporter_with_mock_sim(cat)
-        mock_sim.simular_cpu.return_value = _make_sim_result()
 
         cpu = {
             "codigo": "CPU-002",
@@ -333,7 +312,6 @@ class TestCexBuildCpuRow:
     def test_cpu_without_equipe_and_no_producao(self):
         cat = _minimal_catalogo(producoes=[])
         exp, mock_sim = self._exporter_with_mock_sim(cat)
-        mock_sim.simular_cpu.return_value = _make_sim_result()
 
         cpu = {
             "codigo": "CPU-003",
@@ -348,7 +326,6 @@ class TestCexBuildCpuRow:
 
     def test_composicao_padrao_equipe_used_when_equipe_missing(self):
         exp, mock_sim = self._exporter_with_mock_sim()
-        mock_sim.simular_cpu.return_value = _make_sim_result()
 
         cpu = {
             "codigo": "CPU-004",
@@ -374,7 +351,6 @@ class TestCexBuildCpuRow:
         }
         cat = _minimal_catalogo(producoes=[prod])
         exp, mock_sim = self._exporter_with_mock_sim(cat)
-        mock_sim.simular_cpu.return_value = _make_sim_result()
 
         cpu = {
             "codigo": "CPU-005",
@@ -387,25 +363,6 @@ class TestCexBuildCpuRow:
         row = exp._cex_build_cpu_row(cpu)
         assert "TEC:3" in row["Equipe (MO)"]
 
-    def test_simular_cpu_called_twice_clt_and_pj(self):
-        exp, mock_sim = self._exporter_with_mock_sim()
-        mock_sim.simular_cpu.return_value = _make_sim_result()
-
-        cpu = {
-            "codigo": "CPU-X",
-            "descricao": "Test",
-            "unidade": "m3",
-            "categoria": "T",
-            "producao_horaria": 1,
-        }
-        exp._cex_build_cpu_row(cpu)
-        calls = mock_sim.simular_cpu.call_args_list
-        # simular_cpu(cpu_id, qty, jornada, frentes, regime)
-        call_args = [c.args for c in calls]
-        assert any("clt" in str(args) for args in call_args)
-        assert any("pj" in str(args) for args in call_args)
-
-
 # ---------------------------------------------------------------------------
 # Tests: _cex_write_sheets
 # ---------------------------------------------------------------------------
@@ -414,10 +371,9 @@ class TestCexBuildCpuRow:
 class TestCexWriteSheets:
     def _exporter(self):
         cat = _minimal_catalogo()
-        with patch("concilium.infrastructure.exporters.catalog_excel.SimuladorEngenharia"):
-            from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
+        from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
 
-            exp = CatalogExporterExcel(cat)
+        exp = CatalogExporterExcel(cat)
         return exp
 
     def test_empty_dfs_skip_writing(self):
@@ -493,11 +449,9 @@ class TestExport:
 
     def _exporter_with_mock_sim(self, catalogo=None):
         cat = catalogo or _minimal_catalogo()
-        with patch("concilium.infrastructure.exporters.catalog_excel.SimuladorEngenharia"):
-            from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
+        from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
 
-            exp = CatalogExporterExcel(cat)
-        exp.simulador.simular_cpu.return_value = _make_sim_result()
+        exp = CatalogExporterExcel(cat)
         return exp
 
     def _mock_writer_cm(self):
@@ -565,19 +519,17 @@ class TestExport:
         assert len(captured["df_cpus"]) == 1
         assert len(captured["df_mat"]) == 1
 
-    def test_export_cpu_exception_adds_error_row(self, tmp_path):
+    def test_export_incomplete_cpu_adds_error_row(self, tmp_path):
         cat = _minimal_catalogo(
             cpus=[
                 {
                     "codigo": "CPU-ERR",
-                    "descricao": "CPU com erro",
-                    "unidade": "m3",
+                    "descricao": "CPU sem unidade",
                     "categoria": "T",
                 }
             ]
         )
         exp = self._exporter_with_mock_sim(cat)
-        exp.simulador.simular_cpu.side_effect = ValueError("simulated error")
 
         out = tmp_path / "catalog_err.xlsx"
         captured = {}
@@ -591,7 +543,7 @@ class TestExport:
                 exp.export(out)
 
         assert "Status" in captured["df_cpus"].columns
-        assert captured["df_cpus"].iloc[0]["Status"] == "Erro Calculo"
+        assert captured["df_cpus"].iloc[0]["Status"] == "Dados incompletos"
 
     def test_export_with_producoes(self, tmp_path):
         cat = _minimal_catalogo(
@@ -629,10 +581,9 @@ class TestExport:
 class TestAplicarEstilo:
     def _exporter(self, catalogo=None):
         cat = catalogo or _minimal_catalogo()
-        with patch("concilium.infrastructure.exporters.catalog_excel.SimuladorEngenharia"):
-            from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
+        from concilium.infrastructure.exporters.catalog_excel import CatalogExporterExcel
 
-            return CatalogExporterExcel(cat)
+        return CatalogExporterExcel(cat)
 
     def _make_mock_writer(self, sheet_names=("Sheet1",)):
         """Build a mock ExcelWriter with minimal worksheet-like mocks."""

@@ -1,4 +1,4 @@
-"""ADR-139/ADR-130 — Composições de usinagem BGTC e CBUQ que CONCLUEM o preço dos usinados.
+"""ADR-139/ADR-130 — Composições de usinagem BGTC e CBUQ (histórico: concluíam o preço dos usinados).
 
 Substitui os preços opacos de `MA-BGTC-MIX` (R$ 92,50/m³) e `MA-CBUQ-FAIXA-C` (R$ 385/t)
 por preços CONCLUÍDOS por composição de usinagem, com a produção horária DERIVADA pelo
@@ -28,11 +28,12 @@ Efeitos no catálogo `mendeslobo` (idempotente, dry-run padrão):
      `materiais_gerados` (lado produtor — ADR-139) e `grafo_sinergia` (ADR-130) com
      capacidade justificada, dimensionamento usina→apoio e `precondicao` do ligante
      (ponte ADR-130→ADR-128/139).
-  3. Reclassifica MA-BGTC-MIX/MA-CBUQ-FAIXA-C → GERACAO_INTERNA (a produção passa a
-     estar modelada no catálogo — supera a decisão F1-bis "compra no recorte"),
-     preserva o preço antigo em `historico_precos` e grava o preço CONCLUÍDO por
-     `derivar_precos_unitarios_sbdi` após validar `resolver_producao_efetiva`
-     (declarado == derivado; grafo sem VAL-SINERGIA-01).
+  3. Valida `resolver_producao_efetiva` (declarado == derivado; grafo sem VAL-SINERGIA-01)
+     e as referências das composições.
+
+#315 (P23 N56): a etapa que concluía o preço dos usinados em float
+(`derivar_precos_unitarios_sbdi`) e o regravava no catálogo saiu, com o calculador de PU.
+O catálogo é imutável; o preço já gravado (e seu `historico_precos`) é dado.
 
 Uso:
     PYTHONPATH=src python scripts/catalog/build_usinagem_bgtc_cbuq.py --dry-run
@@ -427,9 +428,13 @@ def _insumo_index() -> dict[str, dict]:
     return index
 
 
-def concluir_preco(producao: dict[str, Any], insumo_index: dict[str, dict]) -> float:
-    """Valida grafo (derivado == declarado) e conclui o PU total via bottom-up."""
-    from concilium.application.catalog.pu_calculator import derivar_precos_unitarios_sbdi
+def validar_composicao(producao: dict[str, Any], insumo_index: dict[str, dict]) -> None:
+    """Valida o grafo (derivado == declarado) e as referências da composição.
+
+    #315 (P23 N56): o preço do usinado não é mais concluído em float por este script;
+    o `preco_unitario` gravado no catálogo é dado imutável.
+    """
+    from concilium.application.catalog.composition_integrity import referencias_faltantes
     from concilium.domain.models.catalog.producao import Producao
     from concilium.domain.services.sinergia_equipe import resolver_producao_efetiva
 
@@ -441,15 +446,13 @@ def concluir_preco(producao: dict[str, Any], insumo_index: dict[str, dict]) -> f
             f"fonte={resolucao.fonte!r}, valor={resolucao.valor} × declarado="
             f"{producao['producao_horaria']} — dado inconsistente"
         )
-    sbdi = derivar_precos_unitarios_sbdi(producao, insumo_index)
-    total = float(sbdi.get("total") or 0)
-    if total <= 0 or sbdi.get("_meta", {}).get("referencias_faltantes"):
-        raise ValueError(f"conclusão de preço de {producao['id']} falhou: {sbdi.get('_meta')}")
-    return round(total, 2)
+    faltantes = referencias_faltantes(producao, set(insumo_index))
+    if faltantes:
+        raise ValueError(f"composição de {producao['id']} com referências faltantes: {faltantes}")
 
 
 def run_build(apply: bool = False) -> dict[str, Any]:
-    stats: dict[str, Any] = {"insumos_criados": 0, "producoes_criadas": 0, "precos_concluidos": {}}
+    stats: dict[str, Any] = {"insumos_criados": 0, "producoes_criadas": 0, "composicoes_validadas": []}
 
     for row in _INSUMOS_NOVOS:
         path = CAT_DIR / "insumos" / _dir_por_tipo(row[1]) / f"{row[0]}.json"
@@ -473,64 +476,29 @@ def run_build(apply: bool = False) -> dict[str, Any]:
             if apply:
                 _write(path, payloads[pid])
 
-    # Conclusão de preço: usa o index REAL + os insumos novos (mesmo em dry-run)
+    # Validação física (grafo + referências): usa o index REAL + os insumos novos (mesmo em dry-run)
     index = _insumo_index()
     for row in _INSUMOS_NOVOS:
         index.setdefault(row[0], _insumo_payload(row))
-
-    for insumo_id, (pid, _builder) in _USINADOS.items():
-        preco = concluir_preco(payloads[pid], index)
-        stats["precos_concluidos"][insumo_id] = preco
-        ins_path = CAT_DIR / "insumos" / "material" / f"{insumo_id}.json"
-        ins = _load(ins_path)
-        antigo = ins.get("preco_unitario")
-        print(
-            f"  [PRECO    ] {insumo_id}: R${antigo} → R${preco} (concluído por {pid}; "
-            f"origem_material → GERACAO_INTERNA)"
-        )
-        if not apply or (ins.get("origem_material") == "GERACAO_INTERNA" and antigo == preco):
-            continue
-        historico = ins.setdefault("historico_precos", [])
-        if antigo is not None and not any(h.get("preco_unitario") == antigo for h in historico):
-            ja_concluido = ins.get("origem_material") == "GERACAO_INTERNA"
-            fonte_antiga = (
-                "conclusão anterior (insumos da composição reprecificados — re-conclusão ADR-139)"
-                if ja_concluido
-                else "legado catalogo_proprio (pré-ADR-139; abaixo da faixa SICRO — ver PR #104)"
-            )
-            historico.append(
-                {
-                    "preco_unitario": antigo,
-                    "data_inicio_vigencia": str(ins.get("data_referencia_preco") or "2026-03-01"),
-                    "data_fim_vigencia": _DATA_REF,
-                    "fonte": fonte_antiga,
-                }
-            )
-        ins["preco_unitario"] = preco
-        ins["fonte_preco"] = "catalogo_proprio"
-        ins["origem_material"] = "GERACAO_INTERNA"
-        ins["data_referencia_preco"] = _DATA_REF
-        ins["_conclusao_preco"] = (
-            f"custo interno de produção concluído por {pid} (bottom-up ÷ produção derivada pelo "
-            f"grafo de sinergia — ADR-130/ADR-139; ref. física {_SICRO_REF})"
-        )
-        _write(ins_path, ins)
+    for _insumo_id, (pid, _builder) in _USINADOS.items():
+        validar_composicao(payloads[pid], index)
+        stats["composicoes_validadas"].append(pid)
 
     return stats
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="ADR-139 F4: composições de usinagem BGTC/CBUQ concluem o preço")
+    parser = argparse.ArgumentParser(description="ADR-139 F4: composições de usinagem BGTC/CBUQ (grafo e referências validados)")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--dry-run", action="store_true", help="apenas relata (padrão)")
-    group.add_argument("--apply", action="store_true", help="grava insumos, producoes e preços concluídos")
+    group.add_argument("--apply", action="store_true", help="grava insumos e producoes")
     args = parser.parse_args()
 
     stats = run_build(apply=args.apply)
     modo = "APLICADO" if args.apply else "DRY-RUN (use --apply para gravar)"
     print(
         f"[{modo}] {stats['insumos_criados']} insumo(s), {stats['producoes_criadas']} "
-        f"producao(oes), preços: {stats['precos_concluidos']}"
+        f"producao(oes), composições validadas: {stats['composicoes_validadas']}"
     )
     return 0
 

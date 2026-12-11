@@ -13,8 +13,9 @@ complementos SICRO (tanques, aquecedor, servente-h, cal, óleo A1). Materiais da
 areia M0002, pedrisco M0004, brita M0005, pó M0008, CAP M0012 (R$ 6.091/t da planilha).
 Nota de leitura da numeração comercial da planilha ("Brita 01 (Pedrisco)"…"Brita 04
 (Rachão)"): 01=brita 0, 02=brita 1, 03=brita 2, 04=rachão — pedrisco e rachão nas
-pontas ancoram a leitura. Gera `MA-CBUQ-FAIXA-C` (GERACAO_INTERNA, preço CONCLUÍDO
-bottom-up ÷ produção derivada). BGTC permanece comprada (M0010) — não há usina de
+pontas ancoram a leitura. Gera `MA-CBUQ-FAIXA-C` (GERACAO_INTERNA; o preço era
+concluído em float pelo builder; #315, P23 N56: essa conclusão saiu, só o grafo e as
+referências são validados). BGTC permanece comprada (M0010) — não há usina de
 solos no rfi (mesmo critério do recorte aplicado no mendeslobo, invertido).
 
 Parte 2 — Restauração de BOM por física documentada (mapeamento declarativo,
@@ -112,7 +113,7 @@ _INSUMOS_NOVOS: list[dict[str, Any]] = [
         "tipo": "MATERIAL",
         "descricao": "CBUQ faixa C usinado — gerado internamente pela usina de asfalto E0043 (ADR-139 F4-quater)",
         "unidade": "t",
-        "preco_unitario": 0.0,  # concluído pelo builder abaixo
+        "preco_unitario": 0.0,  # dado do catálogo (a conclusão em float saiu em #315)
         "fonte_preco": "catalogo_proprio",
         "origem_material": "GERACAO_INTERNA",
         "data_referencia_preco": _DATA_REF,
@@ -292,9 +293,9 @@ def _dir_por_tipo(tipo: str) -> str:
 
 
 def run_restore(apply: bool = False) -> dict[str, Any]:
-    from scripts.catalog.build_usinagem_bgtc_cbuq import concluir_preco
+    from scripts.catalog.build_usinagem_bgtc_cbuq import validar_composicao
 
-    stats: dict[str, Any] = {"insumos_criados": 0, "producoes_criadas": 0, "bom_entradas": 0, "preco_cbuq": None}
+    stats: dict[str, Any] = {"insumos_criados": 0, "producoes_criadas": 0, "bom_entradas": 0}
 
     for payload in _INSUMOS_NOVOS:
         path = CAT_DIR / "insumos" / _dir_por_tipo(payload["tipo"]) / f"{payload['codigo']}.json"
@@ -317,19 +318,8 @@ def run_restore(apply: bool = False) -> dict[str, Any]:
     index = _insumo_index()
     for payload in _INSUMOS_NOVOS:
         index.setdefault(payload["codigo"], payload)
-    preco = concluir_preco(producao, index)
-    stats["preco_cbuq"] = preco
-    ins_path = CAT_DIR / "insumos" / "material" / "MA-CBUQ-FAIXA-C.json"
-    ins = _load(ins_path) if ins_path.exists() else next(p for p in _INSUMOS_NOVOS if p["codigo"] == "MA-CBUQ-FAIXA-C")
-    print(f"  [PRECO    ] MA-CBUQ-FAIXA-C (rfi): R${ins.get('preco_unitario')} → R${preco} (concluído)")
-    if apply and ins.get("preco_unitario") != preco:
-        ins = _load(ins_path)
-        ins["preco_unitario"] = preco
-        ins["_conclusao_preco"] = (
-            "custo interno concluído por PROD-USINAGEM-CBUQ-RFI-001 (bottom-up ÷ produção derivada "
-            "pelo grafo de sinergia — ADR-130/ADR-139; equipamentos da casa + física SICRO 6416078)"
-        )
-        _write(ins_path, ins)
+    # #315 (P23 N56): grafo e referências validados; o preço do CBUQ não é mais concluído em float.
+    validar_composicao(producao, index)
 
     for pid, entradas in _BOM.items():
         path = CAT_DIR / "produtividades" / f"{pid}.json"

@@ -203,11 +203,12 @@ def _cc_write_report(
 
 
 def _cm_verify_pu(bundle: dict, console: Console) -> None:
-    from concilium.application.catalog.pu_calculator import ParametrosCalculo, calcular_catalogo
+    """Integridade referencial física após o merge (#315, P23 N56: sem cálculo de PU)."""
+    from concilium.application.catalog.composition_integrity import verificar_composicao
 
     insumos = bundle.get("insumos", [])
     producoes = bundle.get("producoes") or bundle.get("produtividades") or []
-    resultado = calcular_catalogo(producoes, insumos, ParametrosCalculo())
+    resultado = verificar_composicao(producoes, insumos)
     faltantes = resultado["referencias_faltantes"]
     if faltantes:
         console.print(f"\n[red]Referências faltantes após merge:[/red] {len(faltantes)}")

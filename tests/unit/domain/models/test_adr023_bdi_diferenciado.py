@@ -10,8 +10,6 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-import pytest
-
 from concilium.domain.models.canonical import CanonicalModel
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -48,75 +46,15 @@ def _make_minimal_canonical(**kwargs) -> CanonicalModel:
 # ── TabelaBdi model ──────────────────────────────────────────────────────────
 
 
-# ── Phase 5 §D3 — DecomposicaoEquipamento ────────────────────────────────────
+# ── Phase 5 §D3 — DecomposicaoEquipamento: removed by #315 (P23 N56) ─────────
 
 
-class TestDecomposicaoEquipamento:
-    """ADR-023 §D3: DecomposicaoEquipamento model validation."""
+def test_catalog_decomposicao_equip_is_ignored():
+    """The catalog data may still carry the float R$/h decomposition; the model ignores it."""
+    from concilium.domain.models.catalog.catalogo import AtributosInsumo
 
-    def test_valid_decomposition(self):
-        from concilium.domain.models.financial.bdi import DecomposicaoEquipamento
-
-        d = DecomposicaoEquipamento(
-            equip_id="EQ-001",
-            custo_hora_total=100.0,
-            custo_mao_obra_h=50.0,
-            custo_diesel_h=20.0,
-            custo_material_h=10.0,
-            custo_capital_h=20.0,
-        )
-        assert d.custo_hora_total == 100.0
-        assert abs(d.fracao_mao_obra - 0.70) < 1e-6  # (50+20)/100
-        assert abs(d.fracao_diesel - 0.20) < 1e-6
-        assert abs(d.fracao_material - 0.10) < 1e-6
-
-    def test_components_must_sum_to_total(self):
-        from concilium.domain.models.financial.bdi import DecomposicaoEquipamento
-
-        with pytest.raises(Exception, match="Soma dos componentes"):
-            DecomposicaoEquipamento(
-                equip_id="EQ-BAD",
-                custo_hora_total=100.0,
-                custo_mao_obra_h=40.0,
-                custo_diesel_h=20.0,
-                custo_material_h=10.0,
-                custo_capital_h=10.0,  # sums to 80, not 100
-            )
-
-    def test_fracao_properties_sum_to_one(self):
-        from concilium.domain.models.financial.bdi import DecomposicaoEquipamento
-
-        d = DecomposicaoEquipamento(
-            equip_id="EQ-002",
-            custo_hora_total=200.0,
-            custo_mao_obra_h=80.0,
-            custo_diesel_h=60.0,
-            custo_material_h=40.0,
-            custo_capital_h=20.0,
-        )
-        total = d.fracao_mao_obra + d.fracao_diesel + d.fracao_material
-        assert abs(total - 1.0) < 1e-5
-
-    def test_atributos_insumo_carries_decomposicao(self):
-        from concilium.domain.models.catalog.catalogo import AtributosInsumo
-        from concilium.domain.models.financial.bdi import DecomposicaoEquipamento
-
-        decomp = DecomposicaoEquipamento(
-            equip_id="EQ-003",
-            custo_hora_total=100.0,
-            custo_mao_obra_h=70.0,
-            custo_diesel_h=30.0,
-            custo_material_h=0.0,
-            custo_capital_h=0.0,
-        )
-        attr = AtributosInsumo(decomposicao_equip=decomp)
-        assert attr.decomposicao_equip is not None
-        assert attr.decomposicao_equip.equip_id == "EQ-003"
-
-    def test_atributos_insumo_decomposicao_none_by_default(self):
-        from concilium.domain.models.catalog.catalogo import AtributosInsumo
-
-        attr = AtributosInsumo()
-        assert attr.decomposicao_equip is None
+    attr = AtributosInsumo(decomposicao_equip={"custo_hora_total": 100.0, "custo_diesel_h": 30.0})
+    assert not hasattr(attr, "decomposicao_equip")
+    assert "decomposicao_equip" not in AtributosInsumo.model_fields
 
 
