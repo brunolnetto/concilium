@@ -2,7 +2,7 @@
   "protocol": "formalism-instance-money/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "bad2ad4b701a472a78dd3d2209aa43179f637314",
+    "baseline_blob": "07e505a2c01135ee8c5743799717287c857213e1",
     "clauses": [
       "N39",
       "N39.1",

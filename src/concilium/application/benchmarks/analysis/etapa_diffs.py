@@ -130,8 +130,10 @@ def compare_planejamento_skill04(canonical_plan: list, ref_plan: list) -> list[d
         if item_id not in ref_dict:
             continue
         ref_item = ref_dict[item_id]
+        ref_st = (ref_item.get("subtotal_com_bdi") or {}).get("total")
+        if not isinstance(ref_st, (int, float)) or isinstance(ref_st, bool):
+            continue  # #234 (P23 N51): referência sem orçamento por item — nada a comparar
         can_st = can_item.get("subtotal", {}).get("sem_bdi", {}).get("total", 0.0)
-        ref_st = ref_item.get("subtotal_com_bdi", {}).get("total", 0.0)
         if abs(can_st - ref_st) > 0.01:
             pct_diff = abs((can_st - ref_st) / (ref_st + 0.01)) * 100
             discrepancias.append(
@@ -211,6 +213,8 @@ def compare_resultado_skill06(canonical: Any, ref_result: dict) -> list[dict[str
     ours = {"venda": view.get("price"), "custo": (view.get("cost") or {}).get("total")}
     discrepancias: list[dict[str, Any]] = []
     for campo, ref_val in _normalize_resultado_pairs(ref_result):
+        if ref_val is None:
+            continue
         can_val = Fraction(str(ours[campo]))
         ref_q = Fraction(str(ref_val))
         delta = can_val - ref_q
@@ -229,39 +233,35 @@ def compare_resultado_skill06(canonical: Any, ref_result: dict) -> list[dict[str
     return discrepancias
 
 
-def _to_float(val: Any, keys: tuple[str, ...] = ()) -> float:
-    """Convert value to float with fallback keys for nested extraction.
-
-    If val is numeric, return directly. If dict, try extracting nested keys in order.
-    Default to 0.0 if none found or parse fails.
-    """
-    if isinstance(val, (int, float)):
-        return float(val)
+def _ref_number(val: Any, keys: tuple[str, ...] = ()) -> float | None:
+    """Número da referência, ou None quando ausente (nunca zero por omissão)."""
     if isinstance(val, dict):
-        for k in keys:
-            v = val.get(k)
-            if isinstance(v, (int, float)):
-                return float(v)
-    return 0.0
+        val = next((val[k] for k in keys if isinstance(val.get(k), (int, float))), None)
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        return None
+    return float(val)
 
 
-def _normalize_resultado_pairs(ref_result: dict | None) -> list[tuple[str, float]]:
+def _normalize_resultado_pairs(ref_result: dict | None) -> list[tuple[str, float | None]]:
     """(campo, valor_referência) para venda e custo total — sem margem (#221).
 
     Aceita o formato rico de iteracao_referencias (``benchmark_confronto_ferramenta``),
     o confronto da referência (``benchmark_confronto_referencia``) ou ``venda``/``custo``.
+    #234 (P23 N51): um valor ausente é None, e a comparação desse campo não é feita.
     """
     ref_result = ref_result or {}
-    ref_venda = _to_float(ref_result.get("venda"), ("total_custo_plus", "total_com_bdi", "total"))
-    ref_custo = _to_float(ref_result.get("custo"), ("total",))
+    ref_venda = _ref_number(ref_result.get("venda"), ("total_custo_plus", "total_com_bdi", "total"))
+    ref_custo = _ref_number(ref_result.get("custo"), ("total",))
     if isinstance(ref_result.get("benchmark_confronto_ferramenta"), dict):
         confronto_ref = ref_result["benchmark_confronto_ferramenta"]
-        ref_venda = _to_float(confronto_ref.get("preco_venda"))
-        ref_custo = _to_float(confronto_ref.get("custo_indireto")) + _to_float(confronto_ref.get("custo_direto"))
+        ref_venda = _ref_number(confronto_ref.get("preco_venda"))
+        indireto = _ref_number(confronto_ref.get("custo_indireto"))
+        direto = _ref_number(confronto_ref.get("custo_direto"))
+        ref_custo = indireto + direto if indireto is not None and direto is not None else None
     elif isinstance(ref_result.get("benchmark_confronto_referencia"), dict):
         confronto_ref = ref_result["benchmark_confronto_referencia"]
-        ref_venda = _to_float(confronto_ref.get("preco_venda"))
-        ref_custo = _to_float(confronto_ref.get("custo_total"))
+        ref_venda = _ref_number(confronto_ref.get("preco_venda"))
+        ref_custo = _ref_number(confronto_ref.get("custo_total"))
     return [("venda", ref_venda), ("custo", ref_custo)]
 
 

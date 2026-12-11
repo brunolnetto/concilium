@@ -1,82 +1,10 @@
-"""Spec loader — propagação de equipamentos/verbas dos indiretos (auditoria AGIS 2026-06-11).
+"""Spec loader — normalização da referência, sem dinheiro.
 
-TDD: testes escritos antes da correção.
-
-Contexto: a planilha AGIS decompõe os indiretos em MO + EQUIPAMENTOS + VERBAS
-(indiretos.adm.txt: 415.101,27 + 271.467,37 + 377.870,83 = 1.064.439,47/mês),
-mas o normalize do spec_loader descartava equipamentos/verbas — só `mao_obra[]`
-chegava ao skill de indiretos, e o resto caía no resíduo (verba, taxa indireta).
-
-Correção: spec.indiretos[] aceita `equipamentos_mensal_total` e `verbas_mensal_total`;
-o loader os converte em componentes IndirectoCostComponent no categorias_config,
-permitindo BDI fiel por sub-categoria (equip → 4% como na planilha; verba → 25,2%).
+#234 (P23 N51, D3): a propagação de indiretos em R$ (`categorias_config`, componentes de
+equipamentos e verbas) e da tabela de BDI saiu; a Skill 06 já não os lia.
 """
 
 from __future__ import annotations
-
-import pytest
-
-from concilium.application.benchmarks.spec.spec_loader import BenchmarkSpecLoader
-
-
-def _ref_minimo_com_indiretos() -> dict:
-    return {
-        "slug": "TESTE",
-        "meta": {
-            "projeto": "Teste Indiretos",
-            "data_inicio": "2026-01-01",
-            "data_termino": "2026-12-31",
-            "localizacao": "BR",
-        },
-        "spec": {
-            "eap": [{"item_id": "i1", "ordem": 1, "descricao": "Item", "unidade": "m3", "quantitativo": 100.0}],
-            "indiretos": [
-                {
-                    "categoria": "ADM",
-                    "driver": "mensal",
-                    "custo_fixo_mensal_total": 1_064_439.47,
-                    "mao_obra": [
-                        {
-                            "codigo": "P1",
-                            "funcao": "ENG",
-                            "quantidade": 1,
-                            "salario_base": 10_000.0,
-                            "custo_unitario": 415_101.27,
-                        },
-                    ],
-                    "equipamentos_mensal_total": 271_467.37,
-                    "verbas_mensal_total": 377_870.83,
-                },
-                {
-                    "categoria": "LAB",
-                    "driver": "mensal",
-                    "custo_fixo_mensal_total": 10_847.25,
-                    "mao_obra": [
-                        {
-                            "codigo": "P2",
-                            "funcao": "LABORATORISTA",
-                            "quantidade": 1,
-                            "salario_base": 5_000.0,
-                            "custo_unitario": 10_847.25,
-                        },
-                    ],
-                },
-            ],
-        },
-        "resultado": {},
-    }
-
-
-def _load_spec(ref: dict):
-    from pathlib import Path
-
-    loader = BenchmarkSpecLoader(Path("config"))
-    return loader.load_from_dict(ref, Path("/tmp/teste-ref.json"))
-
-
-def _cat_cfg(spec, categoria: str) -> dict:
-    cfgs = spec.inputs_indiretos.get("categorias_config", [])
-    return next((c for c in cfgs if c.get("categoria") == categoria), {})
 
 
 def _make_minimal_loader(tmp_path):
@@ -184,44 +112,6 @@ class TestUnpackV2Schema:
         assert "equipes" not in out["cronograma_compacto"][0]
         assert out["cronograma_compacto"][0]["producao_diaria"] == 5.0
 
-    def test_v2_indiretos_driver_projeto(self):
-        """driver='projeto' → custo_fixo_total in detalhamento."""
-        from concilium.application.benchmarks.spec.spec_loader import _unpack_v2_schema
-
-        ref = {
-            "spec": {"indiretos": [{"categoria": "MOB", "driver": "projeto", "custo_fixo_total": 50000.0}]},
-            "meta": {},
-        }
-        out = _unpack_v2_schema(ref)
-        assert "MOB" in out["indiretos_detalhamento"]
-        assert out["indiretos_detalhamento"]["MOB"]["custo_fixo_total"] == 50000.0
-
-    def test_v2_indiretos_with_mao_obra_and_campos(self):
-        """mao_obra + equipamentos_mensal_total + verbas_mensal_total propagated."""
-        from concilium.application.benchmarks.spec.spec_loader import _unpack_v2_schema
-
-        ref = {
-            "spec": {
-                "indiretos": [
-                    {
-                        "categoria": "ADM",
-                        "driver": "mensal",
-                        "custo_fixo_mensal_total": 100000.0,
-                        "mao_obra": [
-                            {"funcao": "ENG", "quantidade": 1, "custo_unitario": 10000.0, "salario_base": 8000.0}
-                        ],
-                        "equipamentos_mensal_total": 5000.0,
-                        "verbas_mensal_total": 3000.0,
-                    }
-                ]
-            },
-            "meta": {},
-        }
-        out = _unpack_v2_schema(ref)
-        assert len(out["equipes_indiretas"]) == 1
-        ei = out["equipes_indiretas"][0]
-        assert ei["equipamentos_mensal_total"] == 5000.0
-        assert ei["verbas_mensal_total"] == 3000.0
 
     def test_v2_preserves_contexto_id(self):
         from concilium.application.benchmarks.spec.spec_loader import _unpack_v2_schema
@@ -229,22 +119,6 @@ class TestUnpackV2Schema:
         ref = {"contexto_id": "custom-ctx", "spec": {}, "meta": {}}
         out = _unpack_v2_schema(ref)
         assert out["contexto_id"] == "custom-ctx"
-
-    def test_v2_with_planejamento(self):
-        from concilium.application.benchmarks.spec.spec_loader import _unpack_v2_schema
-
-        ref = {
-            "spec": {
-                "eap": [{"item_id": "2.1", "cpu_id": "CPU-A", "quantitativo": 200.0}],
-                "planejamento": [{"item_id": "2.1", "custo_sem_bdi": 10000.0, "custo_com_bdi": 12000.0}],
-            },
-            "meta": {},
-        }
-        out = _unpack_v2_schema(ref)
-        assert len(out["planejamento_detalhado"]) == 1
-        pd_item = out["planejamento_detalhado"][0]
-        assert pd_item["subtotal"]["sem_bdi"]["total"] == 10000.0
-        assert pd_item["subtotal"]["com_bdi"]["total"] == 12000.0
 
 
 class TestInferSlugFromPath:
@@ -335,88 +209,6 @@ class TestExtractEap:
 
         result = BenchmarkSpecLoader._extract_eap({})
         assert result == []
-
-
-class TestExtractBdiRates:
-    def test_from_stats(self):
-        from concilium.application.benchmarks.spec.spec_loader import BenchmarkSpecLoader
-
-        ref = {
-            "bdi": {
-                "estatisticas_componentes": {
-                    "mao_obra": {"media": 0.08},
-                    "material": {"media": 0.04},
-                }
-            }
-        }
-        result = BenchmarkSpecLoader._extract_bdi_rates(ref)
-        assert "mao_obra" in result
-
-    def test_empty_bdi_returns_fallbacks(self):
-        from concilium.application.benchmarks.spec.spec_loader import BenchmarkSpecLoader
-
-        result = BenchmarkSpecLoader._extract_bdi_rates({})
-        assert isinstance(result, dict)
-
-
-class TestBuildInputsIndiretos:
-    def test_empty_ind_ref_returns_empty(self):
-        from concilium.application.benchmarks.spec.spec_loader import BenchmarkSpecLoader
-
-        result = BenchmarkSpecLoader._build_inputs_indiretos({}, ["2026-W01"], None)
-        assert result == {}
-
-    def test_all_empty_data_returns_empty(self):
-        from concilium.application.benchmarks.spec.spec_loader import BenchmarkSpecLoader
-
-        # All data values are falsy (empty dicts)
-        result = BenchmarkSpecLoader._build_inputs_indiretos({"ADM": {}}, ["2026-W01"], None)
-        assert result == {}
-
-    def test_returns_categorias_config(self):
-        from concilium.application.benchmarks.spec.spec_loader import BenchmarkSpecLoader
-
-        ind_ref = {"ADM": {"custo_fixo_mensal_total": 5000.0}}
-        weeks = [f"2026-W{i:02d}" for i in range(1, 26)]
-        result = BenchmarkSpecLoader._build_inputs_indiretos(ind_ref, weeks, None)
-        assert "categorias_config" in result
-        assert len(result["categorias_config"]) == 1
-
-
-class TestLfdBuildIndRef:
-    def test_existing_ind_ref_returned_directly(self, tmp_path):
-        loader = _make_minimal_loader(tmp_path)
-        ref = {"indiretos_detalhamento": {"ADM": {"custo_fixo_mensal_total": 1000.0}}}
-        result = loader._lfd_build_ind_ref(ref, ["2026-W01"])
-        assert result == {"ADM": {"custo_fixo_mensal_total": 1000.0}}
-
-    def test_converts_raw_indiretos(self, tmp_path):
-        loader = _make_minimal_loader(tmp_path)
-        ref = {
-            "indiretos": {
-                "raw_indiretos": [
-                    {"categoria": "ADM", "custo_total": 60000.0, "permanencia_meses": 12.0},
-                    {"categoria": "MOB", "custo_total": 50000.0, "permanencia_meses": 1.0},
-                ]
-            }
-        }
-        weeks = [f"2026-W{i:02d}" for i in range(1, 53)]
-        result = loader._lfd_build_ind_ref(ref, weeks)
-        assert "ADM" in result
-        assert "MOB" in result
-        # MOB → custo_fixo_total
-        assert "custo_fixo_total" in result["MOB"]
-
-    def test_no_indiretos_returns_empty(self, tmp_path):
-        loader = _make_minimal_loader(tmp_path)
-        result = loader._lfd_build_ind_ref({}, ["2026-W01"])
-        assert result == {}
-
-    def test_non_list_raw_indiretos_returns_empty(self, tmp_path):
-        loader = _make_minimal_loader(tmp_path)
-        ref = {"indiretos": {"raw_indiretos": "not-a-list"}}
-        result = loader._lfd_build_ind_ref(ref, ["2026-W01"])
-        assert result == {}
 
 
 class TestEnrichEapWithCpuIds:
@@ -662,80 +454,6 @@ class TestLfdResolveContext:
         assert perfil_version is None
 
 
-class TestUnpackV2SchemaBdi:
-    def test_bdi_propagated(self):
-        from concilium.application.benchmarks.spec.spec_loader import _unpack_v2_schema
-
-        ref = {
-            "spec": {"bdi": {"material": 0.05, "mao_obra": 0.08}},
-            "meta": {},
-        }
-        out = _unpack_v2_schema(ref)
-        assert out["bdi"] == {"material": 0.05, "mao_obra": 0.08}
-
-    def test_cenarios_propagated(self):
-        from concilium.application.benchmarks.spec.spec_loader import _unpack_v2_schema
-
-        ref = {
-            "spec": {"cenarios": [{"id": "c1", "descricao": "Base"}]},
-            "meta": {},
-        }
-        out = _unpack_v2_schema(ref)
-        assert len(out["cenarios"]) == 1
-
-    def test_diretos_propagated_as_equipes_detalhadas(self):
-        from concilium.application.benchmarks.spec.spec_loader import _unpack_v2_schema
-
-        ref = {
-            "spec": {"diretos": [{"equipe_id": "EQ-1", "n_frentes": 2}]},
-            "meta": {},
-        }
-        out = _unpack_v2_schema(ref)
-        assert out["equipes_detalhadas"] == [{"equipe_id": "EQ-1", "n_frentes": 2}]
-
-    def test_resultado_propagated(self):
-        from concilium.application.benchmarks.spec.spec_loader import _unpack_v2_schema
-
-        ref = {
-            "spec": {},
-            "meta": {},
-            "resultado": {"custo_total": 1_000_000.0},
-        }
-        out = _unpack_v2_schema(ref)
-        assert out["resultado"]["custo_total"] == 1_000_000.0
-
-    def test_contexto_id_from_meta_when_absent_in_root(self):
-        from concilium.application.benchmarks.spec.spec_loader import _unpack_v2_schema
-
-        ref = {
-            "spec": {},
-            "meta": {"contexto_id": "ctx-from-meta"},
-        }
-        out = _unpack_v2_schema(ref)
-        assert out.get("contexto_id") == "ctx-from-meta"
-
-    def test_mode_propagated_from_meta(self):
-        from concilium.application.benchmarks.spec.spec_loader import _unpack_v2_schema
-
-        ref = {
-            "spec": {},
-            "meta": {"mode": "benchmark_config"},
-        }
-        out = _unpack_v2_schema(ref)
-        assert out.get("mode") == "benchmark_config"
-
-    def test_rcpsp_spec_propagated(self):
-        from concilium.application.benchmarks.spec.spec_loader import _unpack_v2_schema
-
-        rcpsp = {"resources": {"RES-1": {"capacity": 3}}}
-        ref = {
-            "spec": {"rcpsp_spec": rcpsp},
-            "meta": {},
-        }
-        out = _unpack_v2_schema(ref)
-        assert out["rcpsp_spec"] == rcpsp
-
-
 class TestLoadFromDictRegimeAndLocalizacao:
     """load_from_dict edge cases for regime_trabalho and localizacao."""
 
@@ -823,38 +541,6 @@ class TestLoadFromDictRegimeAndLocalizacao:
         assert spec.contexto_id == "custom-ctx"
 
 
-class TestBuildInputsIndiretosMisc:
-    """Additional branches in _build_inputs_indiretos."""
-
-    def test_with_equipes_indiretas(self):
-        from concilium.application.benchmarks.spec.spec_loader import BenchmarkSpecLoader
-
-        ind_ref = {"ADM": {"custo_fixo_mensal_total": 10000.0}}
-        equipes = [
-            {
-                "id": "INDIR-ADM",
-                "categoria": "ADM",
-                "mao_obra": [{"funcao": "ENG", "quantidade": 1, "custo_unitario": 5000.0, "salario_base": 4000.0}],
-            }
-        ]
-        weeks = [f"2026-W{i:02d}" for i in range(1, 26)]
-        result = BenchmarkSpecLoader._build_inputs_indiretos(ind_ref, weeks, None, equipes_indiretas=equipes)
-        assert "categorias_config" in result
-        assert len(result["categorias_config"]) == 1
-
-    def test_with_referencia_indireto_total(self):
-        """With referencia_indireto_total set, scaling is applied."""
-        from concilium.application.benchmarks.spec.spec_loader import BenchmarkSpecLoader
-
-        ind_ref = {
-            "ADM": {"custo_fixo_mensal_total": 5000.0},
-            "LAB": {"custo_fixo_mensal_total": 2000.0},
-        }
-        weeks = [f"2026-W{i:02d}" for i in range(1, 26)]
-        result = BenchmarkSpecLoader._build_inputs_indiretos(ind_ref, weeks, referencia_indireto_total=100000.0)
-        assert "categorias_config" in result
-
-
 class TestResolveContextoLogError:
     """resolve_contexto logs error and returns None when service raises."""
 
@@ -900,33 +586,6 @@ class TestResolveContextoLogError:
         assert perfil_version is None
 
 
-class TestLfdBuildIndRefParsedNone:
-    """_lfd_build_ind_ref: rows where _lfd_parse_raw_row returns None are skipped."""
-
-    def test_skips_rows_with_none_parsed(self, tmp_path):
-        """Rows missing required fields → _lfd_parse_raw_row returns None → skipped."""
-        from pathlib import Path
-
-        from concilium.application.benchmarks.spec.spec_loader import BenchmarkSpecLoader
-
-        loader = BenchmarkSpecLoader(Path(tmp_path))
-        ref = {
-            "indiretos": {
-                "raw_indiretos": [
-                    # Valid row
-                    {"categoria": "ADM", "custo_total": 60000.0, "permanencia_meses": 12.0},
-                    # Row with missing fields → _lfd_parse_raw_row returns None
-                    {"invalid_key": "no categoria or custo"},
-                ]
-            }
-        }
-        weeks = [f"2026-W{i:02d}" for i in range(1, 13)]
-        result = loader._lfd_build_ind_ref(ref, weeks)
-        # Valid row processed; invalid row skipped without error
-        assert "ADM" in result
-        assert len(result) == 1
-
-
 class TestLfdBuildBdiSection:
     """_lfd_build_bdi_section (line 334 branch: bdi_ref non-empty dict)."""
 
@@ -952,32 +611,3 @@ class TestLfdBuildBdiSection:
         assert isinstance(spec.extra_inputs, dict)
 
 
-class TestComponentesPropagados:
-    def test_equipamentos_chega_ao_config(self):
-        spec = _load_spec(_ref_minimo_com_indiretos())
-        adm = _cat_cfg(spec, "ADM")
-        eq = adm.get("equipamentos")
-        assert eq is not None, "componente equipamentos não propagado"
-        assert eq["custo_fixo_mensal"] == pytest.approx(271_467.37, abs=0.01)
-
-    def test_verbas_chega_ao_config(self):
-        spec = _load_spec(_ref_minimo_com_indiretos())
-        adm = _cat_cfg(spec, "ADM")
-        vb = adm.get("verbas")
-        assert vb is not None, "componente verbas não propagado"
-        assert vb["custo_fixo_mensal"] == pytest.approx(377_870.83, abs=0.01)
-
-    def test_mao_obra_continua_propagada(self):
-        spec = _load_spec(_ref_minimo_com_indiretos())
-        adm = _cat_cfg(spec, "ADM")
-        mo = adm.get("mao_de_obra")
-        assert mo is not None
-        assert mo["custo_fixo_mensal"] == pytest.approx(415_101.27, abs=0.01)
-
-    def test_categoria_sem_componentes_extras_nao_quebra(self):
-        """LAB (sem equipamentos/verbas no spec) continua funcionando."""
-        spec = _load_spec(_ref_minimo_com_indiretos())
-        lab = _cat_cfg(spec, "LAB")
-        assert lab.get("categoria") == "LAB"
-        assert lab.get("equipamentos") is None
-        assert lab.get("verbas") is None

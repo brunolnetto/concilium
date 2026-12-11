@@ -128,21 +128,6 @@ def _vpi_load_etapas(data_dir: object, ref: dict, r: object, slug: str) -> dict:
     return _build_etapas_from_canonical(canonical)
 
 
-def _vpi_partition_ref(ref_planej: list) -> tuple[list, list]:
-    """Partitions ref_planej into (com_dados, zerados) based on subtotal > 0."""
-    ref_com_dados: list = []
-    ref_zerados: list = []
-    for p in ref_planej:
-        subtotal = (p.get("subtotal_sem_bdi") or {}).get("total")
-        if subtotal is None:
-            subtotal = ((p.get("subtotal") or {}).get("sem_bdi") or {}).get("total", 0)
-        if float(subtotal or 0) > 0:
-            ref_com_dados.append(p)
-        else:
-            ref_zerados.append(p)
-    return ref_com_dados, ref_zerados
-
-
 def _vpi_build_checkpoints(e4: dict, e6: dict) -> list:
     """Checkpoints de integridade 04→06 sobre a consolidação exata (#221).
 
@@ -185,8 +170,6 @@ def _vpi_build_output(
     ref: dict,
     slug: str,
     ref_planej: list,
-    ref_com_dados: list,
-    ref_zerados: list,
     e3: dict,
     e4: dict,
     e6: dict,
@@ -197,11 +180,8 @@ def _vpi_build_output(
         "projeto": ref.get("projeto"),
         "slug": ref.get("slug") or (ref.get("meta") or {}).get("slug") or slug,
         "analise_base_referencia": {
+            # #234 (P23 N51, D3): a referência não tem subtotal em R$; sem partição por dinheiro.
             "total_atividades": len(ref_planej),
-            "atividades_com_dados": len(ref_com_dados),
-            "atividades_zeradas": len(ref_zerados),
-            "atividades_com_dados_ids": [p.get("item_id") for p in ref_com_dados],
-            "atividades_zeradas_ids": [p.get("item_id") for p in ref_zerados],
         },
         "integridade_pipeline_concilium": {
             "03_equipes": {
@@ -241,6 +221,5 @@ def validate_pipeline_integrity(slug: str, root: Path | None = None) -> dict[str
     e4 = etapas.get("04_planejamento_bdi", {})
     e6 = etapas.get("06_consolidacao", {}).get("resultado", {})
     ref_planej = ref.get("planejamento_detalhado") or (ref.get("planejamento") or {}).get("itens") or []
-    ref_com_dados, ref_zerados = _vpi_partition_ref(ref_planej)
     checkpoints = _vpi_build_checkpoints(e4, e6)
-    return _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints)
+    return _vpi_build_output(ref, slug, ref_planej, e3, e4, e6, checkpoints)

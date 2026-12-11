@@ -33,34 +33,17 @@ class _LoadDictMixin(_Base):
         eap = self._extract_eap(ref)
         eap = self._enrich_eap_with_cpu_ids(eap, contexto_id)
 
-        res = ref.get("resultado", {})
-        bdi_meta = res.get("bdi_lucro_impostos", 0.15)
         slug = ref.get("id") or self._infer_slug_from_path(path)
         num_equipes_por_item = self._input_deriver.derive_num_equipes_por_item(ref, eap, weeks)
 
-        consolidacao_inputs = {"bdi_lucro_impostos": bdi_meta}
-        extra_inputs: dict = {
-            "06-consolidar": consolidacao_inputs,
-            "06-resultado-financeiro": consolidacao_inputs,  # NEP-041 F4
-        }
-
-        # Permite override de BDI por referência quando disponível, com fallback termo-a-termo.
-        bdi_ref = ref.get("bdi") or {}
-        if isinstance(bdi_ref, dict) and bdi_ref:
-            extra_inputs = self._lfd_build_bdi_section(extra_inputs, ref, bdi_ref)
+        # #234 (P23 N51, D3): a referência não injeta mais dinheiro na Skill 06 (BDI em float,
+        # `bdi_lucro_impostos`, `categorias_config` dos indiretos); a Skill 06 já os ignorava.
+        extra_inputs: dict = {}
 
         # NEP-030 D3: planejamento_item_overrides NÃO é mais injetado da referência.
         # Per-item cost overrides substituem o cálculo do algoritmo.
         # Se necessário no futuro, deve ser um mecanismo explícito e separado do arquivo
         # de referência (ex: config/overrides/{projeto}/planejamento.json).
-
-        ind_ref = self._lfd_build_ind_ref(ref, weeks)
-        inputs_indiretos = self._build_inputs_indiretos(
-            ind_ref=ind_ref,
-            weeks=weeks,
-            referencia_indireto_total=res.get("custo_indireto_total"),
-            equipes_indiretas=ref.get("equipes_indiretas") or [],
-        )
 
         # ADR-071: repassa rcpsp_spec para skill-05 para que possa calcular
         # contratos de pool e atribuir custos proporcionalmente ao uso.
@@ -81,7 +64,6 @@ class _LoadDictMixin(_Base):
                 projeto_nome, localizacao, regime_trabalho, data_ini, data_fim, eap, ref
             ),
             inputs_cronograma=self._lfd_build_inputs_cronograma(ref, num_equipes_por_item),
-            inputs_indiretos=inputs_indiretos,
             extra_inputs=extra_inputs,
         )
 

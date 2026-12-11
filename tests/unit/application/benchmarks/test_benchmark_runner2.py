@@ -30,7 +30,6 @@ def _make_spec(tmp_path, slug="bench-test", nome="Bench Test", contexto_id="ctx"
         inputs_escopo=None,
         inputs_01A=None,
         inputs_cronograma=None,
-        inputs_indiretos=None,
         extra_inputs={},
     )
 
@@ -106,7 +105,6 @@ class TestLoadReferencia:
             inputs_escopo=None,
             inputs_01A=None,
             inputs_cronograma=None,
-            inputs_indiretos=None,
             extra_inputs={},
         )
         result = runner._load_referencia(spec)
@@ -126,7 +124,6 @@ class TestLoadReferencia:
             inputs_escopo=None,
             inputs_01A=None,
             inputs_cronograma=None,
-            inputs_indiretos=None,
             extra_inputs={},
         )
         result = runner._load_referencia(spec)
@@ -177,17 +174,6 @@ class TestPrepareInputs:
             result = runner._prepare_inputs(spec)
         assert "04-cronograma" in result
 
-    def test_inputs_indiretos_merged(self, tmp_path):
-        runner = _make_runner(tmp_path)
-        spec = _make_spec(tmp_path)
-        spec.inputs_indiretos = {"bdi": 0.22}
-        svc_cls = self._make_inference_svc_cls()
-        with patch(
-            "concilium.application.benchmarks.execution.runner._load_inference_service",
-            return_value=svc_cls,
-        ):
-            result = runner._prepare_inputs(spec)
-        assert result.get("06-resultado-financeiro", {}).get("bdi") == 0.22
 
     def test_benchmark_mode_always_set(self, tmp_path):
         runner = _make_runner(tmp_path)
@@ -898,54 +884,7 @@ class TestRunOltpProfilePermissionError:
 
 
 class TestPrepareInputsPlanejamentoRef:
-    def test_planejamento_ref_injected_when_ref_has_planejamento_list(self, tmp_path):
-        runner = _make_runner(tmp_path)
-        spec = _make_spec(tmp_path)
 
-        ref = {
-            "planejamento": [{"etapa": "Infraestrutura", "valor": 100_000.0}],
-        }
-        svc_cls = _make_svc_cls()
-
-        with patch(
-            "concilium.application.benchmarks.execution.runner._load_inference_service",
-            return_value=svc_cls,
-        ):
-            result = runner._prepare_inputs(spec, ref=ref)
-
-        skill_05 = result.get("05-equipes-e-alocacao", {})
-        assert "planejamento_ref" in skill_05
-        assert skill_05["planejamento_ref"] == ref["planejamento"]
-
-    def test_planejamento_ref_not_injected_when_ref_planejamento_not_list(self, tmp_path):
-        runner = _make_runner(tmp_path)
-        spec = _make_spec(tmp_path)
-
-        ref = {"planejamento": "string-nao-lista"}  # não é lista
-        svc_cls = _make_svc_cls()
-
-        with patch(
-            "concilium.application.benchmarks.execution.runner._load_inference_service",
-            return_value=svc_cls,
-        ):
-            result = runner._prepare_inputs(spec, ref=ref)
-
-        skill_05 = result.get("05-equipes-e-alocacao", {})
-        assert "planejamento_ref" not in skill_05
-
-    def test_planejamento_ref_not_injected_when_ref_is_none(self, tmp_path):
-        runner = _make_runner(tmp_path)
-        spec = _make_spec(tmp_path)
-        svc_cls = _make_svc_cls()
-
-        with patch(
-            "concilium.application.benchmarks.execution.runner._load_inference_service",
-            return_value=svc_cls,
-        ):
-            result = runner._prepare_inputs(spec, ref=None)
-
-        skill_05 = result.get("05-equipes-e-alocacao", {})
-        assert "planejamento_ref" not in skill_05
 
     def test_contexto_id_not_overwritten_when_already_present(self, tmp_path):
         """Line 319 False branch: contexto_id já presente em inputs_escopo não é sobrescrito."""

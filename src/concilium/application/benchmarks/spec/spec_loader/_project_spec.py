@@ -24,7 +24,6 @@ class ProjectSpec:
     inputs_escopo: dict = field(default_factory=dict)
     inputs_01A: dict = field(default_factory=dict)
     inputs_cronograma: dict = field(default_factory=dict)
-    inputs_indiretos: dict = field(default_factory=dict)
     extra_inputs: dict = field(default_factory=dict)
 
 

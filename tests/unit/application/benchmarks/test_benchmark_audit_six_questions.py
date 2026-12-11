@@ -16,15 +16,12 @@ from concilium.application.benchmarks.analysis.audit_six_questions import (
     Answer,
     _aq1_build_eq_map,
     _aq1_resolve_ref_equipes,
-    _aq3_build_cur_items,
-    _aq3_resolve_ref_planejamento,
     _aq4_resolve_ref_resultado,
     _audit_q1_insumos_equipes,
     _audit_q2_custo_direto,
     _audit_q3_orcamento,
     _audit_q4_indiretos,
     _audit_q6_resultado,
-    _extract_ref_item_subtotal,
     _resolve_ref_custo_direto,
     _resolve_ref_indireto,
     run_audit,
@@ -348,120 +345,20 @@ class TestAuditQ2CustoDireto:
 # ---------------------------------------------------------------------------
 
 
-class TestExtractRefItemSubtotal:
-    def test_subtotal_com_bdi_total(self):
-        i = {"subtotal_com_bdi": {"total": 500.0}}
-        assert _extract_ref_item_subtotal(i) == 500.0
-
-    def test_subtotal_com_bdi_nested(self):
-        i = {"subtotal": {"com_bdi": {"total": 300.0}}}
-        assert _extract_ref_item_subtotal(i) == 300.0
-
-    def test_total_projeto_sum(self):
-        i = {
-            "total_projeto": {
-                "servicos": 100.0,
-                "material": 50.0,
-                "diesel": 20.0,
-                "mo": 30.0,
-            }
-        }
-        assert _extract_ref_item_subtotal(i) == 200.0
-
-    def test_custo_unit_sbdi_times_quantitativo(self):
-        i = {"custo_unit_sbdi": 10.0, "quantitativo": 5.0}
-        assert _extract_ref_item_subtotal(i) == 50.0
-
-    def test_empty_item(self):
-        assert _extract_ref_item_subtotal({}) == 0.0
-
-
 # ---------------------------------------------------------------------------
 # Q3 helpers and audit
 # ---------------------------------------------------------------------------
 
 
-class TestAq3ResolveRefPlanejamento:
-    def test_planejamento_detalhado(self):
-        ref = {"planejamento_detalhado": [{"item_id": "1"}]}
-        assert _aq3_resolve_ref_planejamento(ref) == [{"item_id": "1"}]
-
-    def test_planejamento_itens(self):
-        ref = {"planejamento": {"itens": [{"item_id": "2"}]}}
-        assert _aq3_resolve_ref_planejamento(ref) == [{"item_id": "2"}]
-
-    def test_cpus_itens_eap_fallback(self):
-        ref = {"cpus": {"itens_eap": [{"item_id": "3"}]}}
-        assert _aq3_resolve_ref_planejamento(ref) == [{"item_id": "3"}]
-
-    def test_empty(self):
-        assert _aq3_resolve_ref_planejamento({}) == []
-
-
-class TestAq3BuildCurItems:
-    def test_basic(self):
-        cur = {
-            "planejamento": [
-                {"item_id": "eap-01", "subtotal": {"sem_bdi": {"total": 1000.0}}},
-            ]
-        }
-        result = _aq3_build_cur_items(cur)
-        assert result == {"eap-01": 1000.0}
-
-    def test_missing_subtotal(self):
-        cur = {"planejamento": [{"item_id": "eap-01"}]}
-        result = _aq3_build_cur_items(cur)
-        assert result == {"eap-01": 0.0}
-
-    def test_empty(self):
-        assert _aq3_build_cur_items({}) == {}
-
-
 class TestAuditQ3Orcamento:
-    def test_na_when_no_ref_planejamento(self):
-        answer = _audit_q3_orcamento({}, {})
-        assert answer.status == "N/A"
-        assert answer.evidencia["qtd_itens"] == 0
-
-    def test_passa_when_items_match(self):
-        ref = {
-            "planejamento_detalhado": [
-                {"item_id": "eap-01", "subtotal_com_bdi": {"total": 1000.0}},
-            ]
-        }
-        cur = {
-            "planejamento": [
-                {"item_id": "eap-01", "subtotal": {"sem_bdi": {"total": 1000.0}}},
-            ]
-        }
-        answer = _audit_q3_orcamento(ref, cur)
-        assert answer.status == "PASSA"
-
-    def test_falha_when_mismatch(self):
-        ref = {
-            "planejamento_detalhado": [
-                {"item_id": "eap-01", "subtotal_com_bdi": {"total": 1000.0}},
-            ]
-        }
-        cur = {
-            "planejamento": [
-                {"item_id": "eap-01", "subtotal": {"sem_bdi": {"total": 1500.0}}},
-            ]
-        }
-        answer = _audit_q3_orcamento(ref, cur)
-        assert answer.status == "FALHA"
-        assert abs(answer.evidencia["itens"]["eap-01"]) > 0
-
-    def test_missing_cur_item_counted_as_zero(self):
-        ref = {
-            "planejamento_detalhado": [
-                {"item_id": "eap-01", "subtotal_com_bdi": {"total": 500.0}},
-            ]
-        }
-        cur = {"planejamento": []}
-        answer = _audit_q3_orcamento(ref, cur)
-        assert answer.status == "FALHA"
-        assert answer.evidencia["itens"]["eap-01"] == -500.0
+    def test_not_evaluated_without_reference_item_budget(self):
+        """P23 N51 (D3): a referência não carrega orçamento por item; nunca compara contra zero."""
+        ref = {"planejamento_detalhado": [{"item_id": "1", "subtotal": {"sem_bdi": {"total": 500.0}}}]}
+        cur = {"planejamento": [{"item_id": "1", "subtotal": {"sem_bdi": {"total": 1.0}}}]}
+        for args in (({}, {}), (ref, cur)):
+            answer = _audit_q3_orcamento(*args)
+            assert answer.status == "NAO_AVALIADO"
+            assert answer.evidencia["motivos"]
 
 
 # ---------------------------------------------------------------------------
@@ -531,12 +428,6 @@ class TestBuildPeMismatch:
         return {"custo_fixo_equipe": custo_fixo, "custo_venda_cpu": custo_venda, "delta": delta}
 
 
-
-
-
-
-
-
 class TestAuditQ5PontoEquilibrio:
     def _make_pe_item(self, item_id, custo_fixo=100.0, custo_venda=200.0, delta=100.0):
         return {
@@ -545,12 +436,6 @@ class TestAuditQ5PontoEquilibrio:
             "custo_venda_cpu": custo_venda,
             "delta": delta,
         }
-
-
-
-
-
-
 
 
 # ---------------------------------------------------------------------------

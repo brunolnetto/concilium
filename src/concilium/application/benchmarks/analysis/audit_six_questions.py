@@ -12,7 +12,6 @@ from ._audit_utils import (
     _TOL,
     _extract_ref_ponto_equilibrio,
     _get_ref_confronto,
-    _is_close,
     _load_json,
     _norm_float,
     _resolve_canonical_path,
@@ -126,52 +125,16 @@ def _audit_q2_custo_direto(ref: dict[str, Any], cur: dict[str, Any]) -> Answer:
     )
 
 
-def _extract_ref_item_subtotal(i: dict[str, Any]) -> float:
-    subtotal = (i.get("subtotal_com_bdi") or {}).get("total")
-    if subtotal is None:
-        subtotal = ((i.get("subtotal") or {}).get("com_bdi") or {}).get("total")
-    if subtotal is None:
-        tp = i.get("total_projeto") or {}
-        subtotal = (
-            _norm_float(tp.get("servicos"))
-            + _norm_float(tp.get("material"))
-            + _norm_float(tp.get("diesel"))
-            + _norm_float(tp.get("mo"))
-        )
-        if subtotal == 0:
-            subtotal = _norm_float(i.get("custo_unit_sbdi")) * _norm_float(i.get("quantitativo"))
-    return _norm_float(subtotal)
-
-
-def _aq3_resolve_ref_planejamento(ref: dict) -> list:
-    """Resolve lista de itens de planejamento em diferentes formatos de referencia."""
-    result = ref.get("planejamento_detalhado") or (ref.get("planejamento") or {}).get("itens") or []
-    if not result:
-        result = (ref.get("cpus") or {}).get("itens_eap") or []
-    return result
-
-
-def _aq3_build_cur_items(cur: dict) -> dict:
-    """Constroi mapa item_id -> subtotal_sem_bdi a partir do canonical atual."""
-    return {
-        str(i.get("item_id")): _norm_float(((i.get("subtotal") or {}).get("sem_bdi") or {}).get("total"))
-        for i in cur.get("planejamento", [])
-    }
-
-
 def _audit_q3_orcamento(ref: dict[str, Any], cur: dict[str, Any]) -> Answer:
-    """Q3: Orcamento de itens calculado corretamente?"""
-    ref_planejamento = _aq3_resolve_ref_planejamento(ref)
-    ref_items = {str(i.get("item_id")): _extract_ref_item_subtotal(i) for i in ref_planejamento}
-    cur_items = _aq3_build_cur_items(cur)
-    item_deltas = {k: round(cur_items.get(k, 0.0) - v, 2) for k, v in ref_items.items()}
-    ok_items = (
-        all(_is_close(ref_items.get(k, 0.0), cur_items.get(k, 0.0)) for k in item_deltas) if item_deltas else False
-    )
+    """Q3: Orcamento de itens calculado corretamente?
+
+    #234 (P23 N51, D3): a referência não carrega orçamento por item em R$; a pergunta fica
+    NAO_AVALIADO (nunca compara contra zero).
+    """
     return Answer(
         pergunta="3) Orcamento de itens esta correto?",
-        status="N/A" if not item_deltas else ("PASSA" if ok_items else "FALHA"),
-        evidencia={"itens": item_deltas, "qtd_itens": len(item_deltas)},
+        status="NAO_AVALIADO",
+        evidencia={"motivos": ["referencia sem orcamento por item (P23 N51)"]},
     )
 
 
@@ -200,12 +163,6 @@ def _audit_q4_indiretos(ref: dict[str, Any], cur: dict[str, Any]) -> Answer:
     return _compare_exact(
         "4) Indiretos aplicados corretamente?", ref_ind, (view.get("cost") or {}).get("indirect"), view
     )
-
-
-
-
-
-
 
 
 def _audit_q5_ponto_equilibrio(ref: dict[str, Any], cur: dict[str, Any]) -> Answer:

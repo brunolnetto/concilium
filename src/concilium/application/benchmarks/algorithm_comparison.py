@@ -285,9 +285,6 @@ class AlgorithmComparisonRunner:
         if getattr(spec, "inputs_cronograma", None):
             skill_inputs["04-cronograma"] = dict(spec.inputs_cronograma)
         skill_inputs.update(getattr(spec, "extra_inputs", {}))
-        # NEP-041 F4: mesclar na chave unificada (extra_inputs pode trazer consolidacao_inputs)
-        if getattr(spec, "inputs_indiretos", None):
-            skill_inputs.setdefault("06-resultado-financeiro", {}).update(spec.inputs_indiretos)
         skill_inputs = svc_cls.apply_to_skill_inputs(skill_inputs, inference_pack)
         return skill_inputs
 

@@ -455,111 +455,57 @@
         "cpu_id": "CPU-DREN-CORPO-BSTC-100-PA1"
       }
     ],
-    "bdi": {
-      "mao_obra": {
-        "ac": 0.04,
-        "df": 0.08,
-        "r": 0.05,
-        "cr": 0.0,
-        "ir": 0.0
-      },
-      "material": {
-        "ac": 0.04,
-        "df": 0.08,
-        "r": 0.05,
-        "cr": 0.0,
-        "ir": 0.0
-      },
-      "servicos": {
-        "ac": 0.04,
-        "df": 0.08,
-        "r": 0.05,
-        "cr": 0.0,
-        "ir": 0.0
-      },
-      "diesel": {
-        "ac": 0.04,
-        "df": 0.08,
-        "r": 0.05,
-        "cr": 0.0,
-        "ir": 0.0
-      },
-      "indireto": {
-        "ac": 0.04,
-        "df": 0.08,
-        "r": 0.05,
-        "cr": 0.0,
-        "ir": 0.0
-      }
-    },
     "indiretos": [
       {
         "categoria": "ADM",
         "driver": "mensal",
-        "custo_fixo_mensal_total": 15210.25,
         "mao_obra": [
           {
             "codigo": "P0013",
             "funcao": "ADMINISTRATIVO",
             "quantidade": 1,
-            "salario_base": 6500.0,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "PJ"
           },
           {
             "codigo": "P0018",
             "funcao": "ENCARREGADO GERAL",
             "quantidade": 1,
-            "salario_base": 9000.0,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "PJ"
           },
           {
             "codigo": "P0024",
             "funcao": "ENGENHEIRO CIVIL",
             "quantidade": 1,
-            "salario_base": 15000.0,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "PJ"
           },
           {
             "codigo": "P0026",
             "funcao": "ENGENHEIRO TRAINEE",
             "quantidade": 2,
-            "salario_base": 7000.0,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "PJ"
           },
           {
             "codigo": "P0004",
             "funcao": "APONTADOR",
             "quantidade": 1,
-            "salario_base": 1918.99,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0036",
             "funcao": "MOTORISTA DE ÔNIBUS",
             "quantidade": 1,
-            "salario_base": 1918.99,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0033",
             "funcao": "MOTORISTA DE CAMINHÃO PIPA",
             "quantidade": 1,
-            "salario_base": 1918.99,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0034",
             "funcao": "MOTORISTA DE CAMINHÃO COMBOIO",
             "quantidade": 1,
-            "salario_base": 1918.99,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "CLT"
           }
         ]
@@ -567,22 +513,17 @@
       {
         "categoria": "TOP",
         "driver": "projeto",
-        "custo_fixo_total": 120570,
         "mao_obra": [
           {
             "codigo": "P0057",
             "funcao": "TOPÓGRAFO",
             "quantidade": 1,
-            "salario_base": 15500.0,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "PJ"
           },
           {
             "codigo": "P0010",
             "funcao": "AUXILIAR DE TOPOGRAFIA",
             "quantidade": 1,
-            "salario_base": 1918.99,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "CLT"
           }
         ]
@@ -590,22 +531,17 @@
       {
         "categoria": "LAB",
         "driver": "projeto",
-        "custo_fixo_total": 82908,
         "mao_obra": [
           {
             "codigo": "P0030",
             "funcao": "LABORATORISTA",
             "quantidade": 1,
-            "salario_base": 14000.0,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "PJ"
           },
           {
             "codigo": "P0009",
             "funcao": "AUXILIAR DE LABORATÓRIO",
             "quantidade": 1,
-            "salario_base": 1500.0,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "CLT"
           }
         ]
@@ -613,14 +549,11 @@
       {
         "categoria": "QSMS",
         "driver": "mensal",
-        "custo_fixo_mensal_total": 3111.0,
         "mao_obra": [
           {
             "codigo": "P0056",
             "funcao": "TÉCNICO DE SEGURANÇA",
             "quantidade": 2,
-            "salario_base": 6500.0,
-            "custo_unitario": 1680.0,
             "tipo_contratacao": "PJ"
           }
         ]
@@ -628,7 +561,6 @@
       {
         "categoria": "MOB",
         "driver": "projeto",
-        "custo_fixo_total": 246900.0,
         "mao_obra": [],
         "detalhamento": {
           "rota": {
@@ -638,17 +570,12 @@
           },
           "equipamentos": {
             "quantidade_mob": 5,
-            "custo_km": 15.24,
-            "subtotal": 123500.0,
             "distancia_km": 98.4
           },
           "pessoal": {
-            "quantidade_pessoas": 31,
-            "custo_por_pessoa": 500.0,
-            "subtotal": 31000.0
+            "quantidade_pessoas": 31
           },
           "verbas": {
-            "subtotal": 92400.0,
             "itens": []
           }
         }

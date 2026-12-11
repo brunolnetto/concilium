@@ -1021,3 +1021,50 @@ Um consumo 0 vindo do override do projeto é gravado nulo, como equipamento sem 
 - A decomposição do preço de catálogo (`DecomposicaoEquipamento`), usada pela calculadora de PU e pela precificação, é dado de catálogo e não decide física. Fica fora desta cláusula.
 
 Evidência: oráculo `fuel_consumption_reference.py`, vetor `economic_fuel_consumption_v1.json`, paridade `test_fuel_consumption_parity.py`.
+
+## N51 — referências de benchmark sem dinheiro em float (#234)
+
+Os `benchmarks/data/*/referencia.json` guardavam, além da física, dinheiro copiado das planilhas de orçamento:
+- taxas de BDI;
+- salários e custos dos indiretos;
+- preço unitário e subtotais do planejamento;
+- o snapshot venda/custo/margem do GOLDEN, com as suas derivações.
+
+O loader de benchmark convertia parte disso em inputs da Skill 06, que já os ignorava: `tabela_bdi`, `bdi_lucro_impostos` e `categorias_config`. O resto alimentava comparações em float. Pela decisão D3, as referências ficam físicas. Pela decisão D7, ficam os quatro totais do orçamento externo.
+
+**N51.1 — dados.** Em cada `referencia.json`:
+
+| caminho | destino |
+|---|---|
+| `spec.bdi` | removido |
+| `spec.indiretos[]`: `custo_fixo_mensal_total`, `custo_fixo_total`, `equipamentos_mensal_total`, `verbas_mensal_total` | removidos |
+| `spec.indiretos[].mao_obra[]`: `salario_base`, `custo_unitario` | removidos (ficam `codigo`, `funcao`, `quantidade` e `tipo_contratacao`) |
+| `spec.indiretos[].detalhamento`: `equipamentos.custo_km`, `equipamentos.subtotal`, `pessoal.custo_por_pessoa`, `pessoal.subtotal`, `verbas.subtotal`, `verbas.itens[].preco_unitario`, `verbas.itens[].subtotal` | removidos (ficam distâncias, quantidades, rota, descrições e unidades) |
+| `resultado` | fica só `benchmark_confronto_referencia` e `makespan_weeks` |
+| `planejamento[]`: `preco_unitario`, `subtotal` | removidos (ficam `item_id`, `cpu_id` e `quantitativo`) |
+| `indiretos[].custo_total` | removido |
+| `$golden_audit`: `clarificacao_precos`, `derivacao_numerica`, `invariantes` | removidos |
+
+`resultado.benchmark_confronto_referencia` (`custo_direto`, `custo_indireto`, `custo_total` e `preco_venda`) fica como está (D7). São fatos do orçamento do cliente, lidos como decimal exato pelo gate do benchmark (#221).
+
+**N51.2 — loader.**
+- O loader não injeta mais nada da referência na Skill 06: nem `tabela_bdi`, nem `bdi_lucro_impostos`, nem `categorias_config`. O `ProjectSpec` não tem `inputs_indiretos`.
+- O loader não injeta mais `benchmark_mode` nem `planejamento_ref` na Skill 05.
+- O esquema v2 não mapeia `spec.planejamento`, `spec.bdi` nem o dinheiro de `spec.indiretos`.
+
+**N51.3 — projeção de referência.**
+- A projeção usada no confronto do benchmark vem só dos quatro totais (`INF-BENCH-102`). Sem eles não há projeção.
+- A soma dos subtotais do planejamento (`INF-BENCH-101`) e o snapshot `resultado.canonical` (`INF-BENCH-103`) saíram.
+- A inferência de `bdi_indireto_efetivo` saiu.
+
+**N51.4 — ausente nunca é zero.** As análises de benchmark não comparam contra um valor de referência ausente:
+- o confronto de etapas pula o item ou o campo sem valor;
+- a pergunta Q3 da auditoria (orçamento por item) é `NAO_AVALIADO`;
+- a integridade do pipeline não particiona os itens da referência por subtotal.
+
+**N51.5 — alcance.**
+- Nenhum número exato muda.
+- O gate do benchmark lê os mesmos quatro totais.
+- As planilhas brutas e as extrações em `artifacts/` são documentos de origem e não mudam.
+
+Evidência: oráculo `reference_money_reference.py`, vetor `economic_reference_money_v1.json`, paridade `test_reference_money_parity.py`.

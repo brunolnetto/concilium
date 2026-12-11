@@ -17,7 +17,6 @@ from src.concilium.application.benchmarks.analysis.pipeline_validator import (
     _vpi_build_checkpoints,
     _vpi_build_output,
     _vpi_load_etapas,
-    _vpi_partition_ref,
     validate_pipeline_integrity,
 )
 
@@ -388,53 +387,6 @@ class TestVpiLoadEtapas:
 # ---------------------------------------------------------------------------
 
 
-class TestVpiPartitionRef:
-    def test_empty_list(self):
-        com_dados, zerados = _vpi_partition_ref([])
-        assert com_dados == []
-        assert zerados == []
-
-    def test_subtotal_sem_bdi_total_positive(self):
-        items = [{"item_id": "A", "subtotal_sem_bdi": {"total": 100.0}}]
-        com_dados, zerados = _vpi_partition_ref(items)
-        assert len(com_dados) == 1
-        assert len(zerados) == 0
-
-    def test_subtotal_sem_bdi_total_zero(self):
-        items = [{"item_id": "B", "subtotal_sem_bdi": {"total": 0.0}}]
-        com_dados, zerados = _vpi_partition_ref(items)
-        assert len(com_dados) == 0
-        assert len(zerados) == 1
-
-    def test_none_total_goes_to_zerados(self):
-        items = [{"item_id": "C", "subtotal_sem_bdi": {"total": None}}]
-        com_dados, zerados = _vpi_partition_ref(items)
-        assert len(zerados) == 1
-
-    def test_nested_subtotal_shape(self):
-        # Falls back to subtotal.sem_bdi.total shape
-        items = [{"item_id": "D", "subtotal": {"sem_bdi": {"total": 50.0}}}]
-        com_dados, zerados = _vpi_partition_ref(items)
-        assert len(com_dados) == 1
-
-    def test_nested_subtotal_zero(self):
-        items = [{"item_id": "E", "subtotal": {"sem_bdi": {"total": 0}}}]
-        com_dados, zerados = _vpi_partition_ref(items)
-        assert len(zerados) == 1
-
-    def test_mixed_partition(self):
-        items = [
-            {"item_id": "X", "subtotal_sem_bdi": {"total": 200.0}},
-            {"item_id": "Y", "subtotal_sem_bdi": {"total": 0.0}},
-            {"item_id": "Z", "subtotal": {"sem_bdi": {"total": 100.0}}},
-        ]
-        com_dados, zerados = _vpi_partition_ref(items)
-        assert len(com_dados) == 2
-        assert len(zerados) == 1
-        assert com_dados[0]["item_id"] == "X"
-        assert com_dados[1]["item_id"] == "Z"
-
-
 # ---------------------------------------------------------------------------
 # _vpi_build_checkpoints
 # ---------------------------------------------------------------------------
@@ -480,28 +432,23 @@ class TestVpiBuildOutput:
         ref = {"projeto": "TEST", "slug": "TST"}
         slug = "TST"
         ref_planej = [{"item_id": "A"}, {"item_id": "B"}]
-        ref_com_dados = [{"item_id": "A"}]
-        ref_zerados = [{"item_id": "B"}]
         e3 = {"agregados": {"custo_direto_total_equipes": 1000.0}, "equipes": [{"item_id": "eq1"}]}
         e4 = {"subtotal_sem_bdi_total": 500.0, "subtotal_com_bdi_total": 600.0, "itens_planejamento": 2}
         e6 = _bet_extract_resultado(_exact_canonical_json())
         checkpoints = [{"checkpoint": "04→06", "status": "OK"}]
-        return ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints
+        return ref, slug, ref_planej, e3, e4, e6, checkpoints
 
     def test_output_structure(self):
-        ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints = self._make_inputs()
-        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints)
+        ref, slug, ref_planej, e3, e4, e6, checkpoints = self._make_inputs()
+        out = _vpi_build_output(ref, slug, ref_planej, e3, e4, e6, checkpoints)
         assert out["projeto"] == "TEST"
         assert out["slug"] == "TST"
         assert out["analise_base_referencia"]["total_atividades"] == 2
-        assert out["analise_base_referencia"]["atividades_com_dados"] == 1
-        assert out["analise_base_referencia"]["atividades_zeradas"] == 1
-        assert "A" in out["analise_base_referencia"]["atividades_com_dados_ids"]
-        assert "B" in out["analise_base_referencia"]["atividades_zeradas_ids"]
+        assert set(out["analise_base_referencia"]) == {"total_atividades"}  # P23 N51: sem partição por R$
 
     def test_pipeline_integrity_section(self):
-        ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints = self._make_inputs()
-        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints)
+        ref, slug, ref_planej, e3, e4, e6, checkpoints = self._make_inputs()
+        out = _vpi_build_output(ref, slug, ref_planej, e3, e4, e6, checkpoints)
         pi = out["integridade_pipeline_concilium"]
         assert "custo_direto_total" not in pi["03_equipes"]  # P23 N49
         assert pi["03_equipes"]["equipes_count"] == 1
@@ -513,19 +460,19 @@ class TestVpiBuildOutput:
         assert "margem_pct" not in pi["06_consolidacao"]
 
     def test_validacoes_fechamento_included(self):
-        ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints = self._make_inputs()
-        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints)
+        ref, slug, ref_planej, e3, e4, e6, checkpoints = self._make_inputs()
+        out = _vpi_build_output(ref, slug, ref_planej, e3, e4, e6, checkpoints)
         assert out["validacoes_fechamento"] == checkpoints
 
     def test_slug_fallback_from_meta(self):
         ref = {"projeto": "TEST", "meta": {"slug": "META_SLUG"}}
         slug = "RAW_SLUG"
-        ref_planej, ref_com_dados, ref_zerados = [], [], []
+        ref_planej = []
         e3 = {"agregados": {}, "equipes": []}
         e4 = {"subtotal_sem_bdi_total": 0, "subtotal_com_bdi_total": 0, "itens_planejamento": 0}
         e6 = {"venda": {}, "custo": {}, "margem_pct": None}
         checkpoints = []
-        out = _vpi_build_output(ref, slug, ref_planej, ref_com_dados, ref_zerados, e3, e4, e6, checkpoints)
+        out = _vpi_build_output(ref, slug, ref_planej, e3, e4, e6, checkpoints)
         # ref has slug=None (not present), so falls to meta.slug
         assert out["slug"] == "META_SLUG"
 
@@ -586,8 +533,7 @@ class TestValidatePipelineIntegrity:
         assert result["projeto"] == "MYPROJ"
         assert result["slug"] == "MYSLUG"
         assert result["analise_base_referencia"]["total_atividades"] == 2
-        assert result["analise_base_referencia"]["atividades_com_dados"] == 1
-        assert result["analise_base_referencia"]["atividades_zeradas"] == 1
+        assert "atividades_com_dados" not in result["analise_base_referencia"]  # P23 N51
         assert "validacoes_fechamento" in result
         assert len(result["validacoes_fechamento"]) == 2
 

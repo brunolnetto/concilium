@@ -282,348 +282,211 @@
     "unidade": "M3"
    }
   ],
-  "bdi": {
-   "mao_obra": {
-    "ac": 0.05,
-    "df": 0.015,
-    "r": 0.01,
-    "cr": 0.0,
-    "lucro": 0.09,
-    "cofins": 0.0,
-    "iss": 0.05,
-    "pis": 0.0,
-    "cssl": 0.0199,
-    "ir": 0.0274
-   },
-   "material": {
-    "ac": 0.0,
-    "df": 0.0,
-    "r": 0.0,
-    "cr": 0.0,
-    "lucro": 0.04,
-    "cofins": 0.0,
-    "iss": 0.0,
-    "pis": 0.0,
-    "cssl": 0.0,
-    "ir": 0.0
-   },
-   "servicos": {
-    "ac": 0.05,
-    "df": 0.015,
-    "r": 0.01,
-    "cr": 0.0,
-    "lucro": 0.09,
-    "cofins": 0.0,
-    "iss": 0.05,
-    "pis": 0.0,
-    "cssl": 0.0199,
-    "ir": 0.0274
-   },
-   "indireto": {
-    "ac": 0.05,
-    "df": 0.015,
-    "r": 0.01,
-    "cr": 0.0,
-    "lucro": 0.05,
-    "cofins": 0.0,
-    "iss": 0.05,
-    "pis": 0.0,
-    "cssl": 0.0199,
-    "ir": 0.0274
-   },
-   "diesel": {
-    "ac": 0.0,
-    "df": 0.0,
-    "r": 0.0,
-    "cr": 0.0,
-    "lucro": 0.04,
-    "cofins": 0.0,
-    "iss": 0.0,
-    "pis": 0.0,
-    "cssl": 0.0,
-    "ir": 0.0
-   }
-  },
   "indiretos": [
    {
     "categoria": "ADM",
-    "custo_fixo_mensal_total": 1058980.8,
     "driver": "mensal",
     "mao_obra": [
      {
       "codigo": "P0013",
       "funcao": "ADMINISTRATIVO",
       "quantidade": 1,
-      "salario_base": 10000.0,
-      "custo_unitario": 10000.0,
       "tipo_contratacao": "PJ"
      },
      {
       "codigo": "P0006",
       "funcao": "AUXILIAR ADMINISTRATIVO",
-      "quantidade": 3,
-      "salario_base": 3358.08,
-      "custo_unitario": 6759.12
+      "quantidade": 3
      },
      {
       "codigo": "P0003",
       "funcao": "ALMOXARIFE",
-      "quantidade": 1,
-      "salario_base": 3078.24,
-      "custo_unitario": 6194.96
+      "quantidade": 1
      },
      {
       "codigo": "P0007",
       "funcao": "AUXILIAR DE ALMOXARIFE",
-      "quantidade": 1,
-      "salario_base": 2217.6,
-      "custo_unitario": 4463.06
+      "quantidade": 1
      },
      {
       "codigo": "P0027",
       "funcao": "GERENTE DE CONTRATO",
       "quantidade": 1,
-      "salario_base": 30000.0,
-      "custo_unitario": 30000.0,
       "tipo_contratacao": "PJ"
      },
      {
       "codigo": "P0075",
       "funcao": "TÉCNICO DE PLANEJAMENTO",
       "quantidade": 1,
-      "salario_base": 14000.0,
-      "custo_unitario": 14000.0,
       "tipo_contratacao": "PJ"
      },
      {
       "codigo": "P0018",
       "funcao": "ENCARREGADO GERAL",
       "quantidade": 2,
-      "salario_base": 18000.0,
-      "custo_unitario": 18000.0,
       "tipo_contratacao": "PJ"
      },
      {
       "codigo": "P0024",
       "funcao": "ENGENHEIRO CIVIL",
       "quantidade": 1,
-      "salario_base": 22000.0,
-      "custo_unitario": 22000.0,
       "tipo_contratacao": "PJ"
      },
      {
       "codigo": "P0073",
       "funcao": "MECÂNICO",
-      "quantidade": 2,
-      "salario_base": 7200.0,
-      "custo_unitario": 14493.6
+      "quantidade": 2
      },
      {
       "codigo": "P0011",
       "funcao": "AUXILIAR MECÂNICO",
-      "quantidade": 2,
-      "salario_base": 2217.6,
-      "custo_unitario": 4463.06
+      "quantidade": 2
      },
      {
       "codigo": "P0086",
       "funcao": "ENCARREGADO DE MECÂNICA",
-      "quantidade": 1,
-      "salario_base": 4485.36,
-      "custo_unitario": 9027.16
+      "quantidade": 1
      },
      {
       "codigo": "P0014",
       "funcao": "BORRACHEIRO",
-      "quantidade": 2,
-      "salario_base": 3078.24,
-      "custo_unitario": 6194.96
+      "quantidade": 2
      },
      {
       "codigo": "P0088",
       "funcao": "AUXILIAR DE BORRACHEIRO",
-      "quantidade": 2,
-      "salario_base": 2217.6,
-      "custo_unitario": 4463.06
+      "quantidade": 2
      },
      {
       "codigo": "P0087",
       "funcao": "CONTROLADOR",
-      "quantidade": 1,
-      "salario_base": 3960.0,
-      "custo_unitario": 7970.4
+      "quantidade": 1
      },
      {
       "codigo": "P0034",
       "funcao": "MOTORISTA DE CAMINHÃO COMBOIO",
-      "quantidade": 2,
-      "salario_base": 4001.71,
-      "custo_unitario": 8053.44
+      "quantidade": 2
      },
      {
       "codigo": "P0001",
       "funcao": "AJUDANTE",
-      "quantidade": 2,
-      "salario_base": 2656.37,
-      "custo_unitario": 5346.58
+      "quantidade": 2
      },
      {
       "codigo": "P0052",
       "funcao": "OFICIAL",
-      "quantidade": 1,
-      "salario_base": 3078.24,
-      "custo_unitario": 6194.96
+      "quantidade": 1
      },
      {
       "codigo": "P0063",
       "funcao": "AUXILIAR DE SERVIÇOS GERAIS",
-      "quantidade": 2,
-      "salario_base": 2043.36,
-      "custo_unitario": 4112.26
+      "quantidade": 2
      },
      {
       "codigo": "P0072",
       "funcao": "APONTADOR",
-      "quantidade": 9,
-      "salario_base": 3078.24,
-      "custo_unitario": 6194.96
+      "quantidade": 9
      },
      {
       "codigo": "P0089",
       "funcao": "MOTORISTA DE CAMINHÃO PRANCHA",
-      "quantidade": 1,
-      "salario_base": 4002.24,
-      "custo_unitario": 8054.51
+      "quantidade": 1
      },
      {
       "codigo": "P0036",
       "funcao": "MOTORISTA DE ÔNIBUS",
-      "quantidade": 4,
-      "salario_base": 2656.5,
-      "custo_unitario": 5346.71
+      "quantidade": 4
      },
      {
       "codigo": "PREFEITO",
       "funcao": "PREFEITO DE ALOJAMENTO",
-      "quantidade": 3,
-      "salario_base": 4000.0,
-      "custo_unitario": 8051.0
+      "quantidade": 3
      }
-    ],
-    "equipamentos_mensal_total": 271467.37,
-    "verbas_mensal_total": 377870.83
+    ]
    },
    {
     "categoria": "TOP",
-    "custo_fixo_mensal_total": 66400.43,
     "driver": "mensal",
     "mao_obra": [
      {
       "codigo": "P0057",
       "funcao": "TOPÓGRAFO",
       "quantidade": 2,
-      "salario_base": 18000.0,
-      "custo_unitario": 18000.0,
       "tipo_contratacao": "PJ"
      },
      {
       "codigo": "P0010",
       "funcao": "AUXILIAR DE TOPOGRAFIA",
-      "quantidade": 2,
-      "salario_base": 2217.6,
-      "custo_unitario": 4463.06
+      "quantidade": 2
      },
      {
       "codigo": "P0058",
       "funcao": "SALA TÉCNICA",
       "quantidade": 1,
-      "salario_base": 12000.0,
-      "custo_unitario": 12000.0,
       "tipo_contratacao": "PJ"
      },
      {
       "codigo": "P0001",
       "funcao": "AJUDANTE",
-      "quantidade": 1,
-      "salario_base": 2043.36,
-      "custo_unitario": 4112.26
+      "quantidade": 1
      }
-    ],
-    "equipamentos_mensal_total": 14922.67,
-    "verbas_mensal_total": 3000.0
+    ]
    },
    {
     "categoria": "LAB",
-    "custo_fixo_mensal_total": 10791.62,
     "driver": "mensal",
     "mao_obra": [
      {
       "codigo": "P0030",
       "funcao": "LABORATORISTA",
       "quantidade": 1,
-      "salario_base": 9000.0,
-      "custo_unitario": 9000.0,
       "tipo_contratacao": "PJ"
      },
      {
       "codigo": "P0009",
       "funcao": "AUXILIAR DE LABORATÓRIO",
       "quantidade": 1,
-      "salario_base": 2217.6,
-      "custo_unitario": 4463.06,
       "tipo_contratacao": "CLT"
      }
     ]
    },
    {
     "categoria": "QSMS",
-    "custo_fixo_mensal_total": 58437.83,
     "driver": "mensal",
     "mao_obra": [
      {
       "codigo": "P0056",
       "funcao": "TÉCNICO DE SEGURANÇA DO TRABALHO",
       "quantidade": 2,
-      "salario_base": 7500.0,
-      "custo_unitario": 7500.0,
       "tipo_contratacao": "PJ"
      },
      {
       "codigo": "P0002",
       "funcao": "AJUDANTE ESPECIALIZADO",
-      "quantidade": 1,
-      "salario_base": 2217.6,
-      "custo_unitario": 4463.06
+      "quantidade": 1
      },
      {
       "codigo": "MO-GERENTE-QSMS",
       "funcao": "GERENTE DE QSMS",
       "quantidade": 1,
-      "salario_base": 15000.0,
-      "custo_unitario": 15000.0,
       "tipo_contratacao": "PJ"
      },
      {
       "codigo": "MO-BIOLOGO",
       "funcao": "BIÓLOGO DE CAMPO",
       "quantidade": 1,
-      "salario_base": 7500.0,
-      "custo_unitario": 7500.0,
       "tipo_contratacao": "PJ"
      },
      {
       "codigo": "MO-BOTANICO",
       "funcao": "BOTÂNICO DE CAMPO",
       "quantidade": 1,
-      "salario_base": 7500.0,
-      "custo_unitario": 7500.0,
       "tipo_contratacao": "PJ"
      }
     ]
    },
    {
     "categoria": "MOB",
-    "custo_fixo_total": 4054600.43,
     "driver": "projeto",
     "mao_obra": []
    }

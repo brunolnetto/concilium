@@ -389,19 +389,8 @@ class BenchmarkRunner:
         if spec.inputs_cronograma:
             skill_inputs["04-cronograma"] = spec.inputs_cronograma
         skill_inputs.update(spec.extra_inputs)
-        # NEP-041 F4: indiretos e consolidação compartilham a chave unificada —
-        # mesclar por cima de extra_inputs (que pode trazer consolidacao_inputs do spec)
-        # em vez de substituir o dict inteiro.
-        if spec.inputs_indiretos:
-            skill_inputs.setdefault("06-resultado-financeiro", {}).update(spec.inputs_indiretos)
-
-        # Em contexto de benchmark, a análise bridge (ADR-039) não deve usar custo
-        # operacional de equipes (N4) — a comparação é catalog-vs-reference, não
-        # deployment-vs-reference. Sem isso, skill-08 propaga VERMELHO → skill-15
-        # falha com ERRO → status_final=INVIAVEL mesmo quando o plano é viável.
-        skill_inputs.setdefault("05-equipes-e-alocacao", {})["benchmark_mode"] = True
-        if isinstance(ref, dict) and isinstance(ref.get("planejamento"), list):
-            skill_inputs.setdefault("05-equipes-e-alocacao", {})["planejamento_ref"] = ref.get("planejamento")
+        # #234 (P23 N49/N51): a referência não injeta mais indiretos em R$ na Skill 06 nem
+        # `benchmark_mode`/`planejamento_ref` na Skill 05 (a reconciliação ADR-107 saiu).
         skill_inputs.setdefault("06-resultado-financeiro", {})["benchmark_mode"] = True
 
         svc_cls = _load_inference_service()

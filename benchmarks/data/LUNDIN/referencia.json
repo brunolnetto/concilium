@@ -65,69 +65,6 @@
         }
       }
     ],
-    "bdi": {
-      "bdi_lucro_impostos": 0.29974983,
-      "mao_obra": {
-        "ac": 0.05,
-        "df": 0.015,
-        "r": 0.01,
-        "cr": 0.0,
-        "lucro": 0.09,
-        "cofins": 0.0,
-        "iss": 0.05,
-        "pis": 0.0,
-        "cssl": 0.0199,
-        "ir": 0.0274
-      },
-      "material": {
-        "ac": 0.0,
-        "df": 0.0,
-        "r": 0.0,
-        "cr": 0.0,
-        "lucro": 0.04,
-        "cofins": 0.0,
-        "iss": 0.0,
-        "pis": 0.0,
-        "cssl": 0.0,
-        "ir": 0.0
-      },
-      "servicos": {
-        "ac": 0.05,
-        "df": 0.015,
-        "r": 0.01,
-        "cr": 0.0,
-        "lucro": 0.09,
-        "cofins": 0.0,
-        "iss": 0.05,
-        "pis": 0.0,
-        "cssl": 0.0199,
-        "ir": 0.0274
-      },
-      "indireto": {
-        "ac": 0.05,
-        "df": 0.015,
-        "r": 0.01,
-        "cr": 0.0,
-        "lucro": 0.05,
-        "cofins": 0.0,
-        "iss": 0.05,
-        "pis": 0.0,
-        "cssl": 0.0199,
-        "ir": 0.0274
-      },
-      "diesel": {
-        "ac": 0.0,
-        "df": 0.0,
-        "r": 0.0,
-        "cr": 0.0,
-        "lucro": 0.04,
-        "cofins": 0.0,
-        "iss": 0.0,
-        "pis": 0.0,
-        "cssl": 0.0,
-        "ir": 0.0
-      }
-    },
     "cronograma": [
       {
         "item_id": "1.1",
@@ -176,118 +113,89 @@
       {
         "categoria": "ADM",
         "driver": "mensal",
-        "custo_fixo_mensal_total": 176183.99,
         "mao_obra": [
           {
             "codigo": "P0013",
             "funcao": "ADMINISTRATIVO",
             "quantidade": 1,
-            "salario_base": 7500.0,
-            "custo_unitario": 1200.0,
             "tipo_contratacao": "PJ"
           },
           {
             "codigo": "P0006",
             "funcao": "AUXILIAR ADMINISTRATIVO",
             "quantidade": 1,
-            "salario_base": 2625.0,
-            "custo_unitario": 1865.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0018",
             "funcao": "ENCARREGADO GERAL",
             "quantidade": 1,
-            "salario_base": 14000.0,
-            "custo_unitario": 1200.0,
             "tipo_contratacao": "PJ"
           },
           {
             "codigo": "P0020",
             "funcao": "ENCARREGADO DE FRENTE",
             "quantidade": 1,
-            "salario_base": 4600.0,
-            "custo_unitario": 1200.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0004",
             "funcao": "APONTADOR",
             "quantidade": 2,
-            "salario_base": 3300.0,
-            "custo_unitario": 1865.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0027",
             "funcao": "GERENTE DE CONTRATO",
             "quantidade": 1,
-            "salario_base": 21000.0,
-            "custo_unitario": 1200.0,
             "tipo_contratacao": "PJ"
           },
           {
             "codigo": "P0064",
             "funcao": "ENGENHEIRO FLORESTAL",
             "quantidade": 1,
-            "salario_base": 12000.0,
-            "custo_unitario": 1200.0,
             "tipo_contratacao": "PJ"
           },
           {
             "codigo": "P0072",
             "funcao": "AUXILIAR DE SERVIÇOS GERAIS",
             "quantidade": 2,
-            "salario_base": 1680.0,
-            "custo_unitario": 1865.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0073",
             "funcao": "MECÂNICO",
             "quantidade": 1,
-            "salario_base": 4000.0,
-            "custo_unitario": 1865.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0034",
             "funcao": "MOTORISTA DE CAMINHÃO COMBOIO",
             "quantidade": 1,
-            "salario_base": 5696.6,
-            "custo_unitario": 1865.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0033",
             "funcao": "MOTORISTA DE CAMINHÃO PIPA",
             "quantidade": 1,
-            "salario_base": 3391.5,
-            "custo_unitario": 1865.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0036",
             "funcao": "MOTORISTA DE ÔNIBUS",
             "quantidade": 1,
-            "salario_base": 3640.0,
-            "custo_unitario": 1865.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0001",
             "funcao": "AJUDANTE",
             "quantidade": 1,
-            "salario_base": 2436.0,
-            "custo_unitario": 1865.0,
             "tipo_contratacao": "CLT"
           },
           {
             "codigo": "P0001",
             "funcao": "AJUDANTE",
             "quantidade": 2,
-            "salario_base": 1848.0,
-            "custo_unitario": 1865.0,
             "tipo_contratacao": "CLT"
           }
         ]
@@ -295,22 +203,17 @@
       {
         "categoria": "TOP",
         "driver": "projeto",
-        "custo_fixo_total": 1339116.26,
         "mao_obra": [
           {
             "codigo": "P0057",
             "funcao": "TOPÓGRAFO",
             "quantidade": 1,
-            "salario_base": 12000.0,
-            "custo_unitario": 1200.0,
             "tipo_contratacao": "PJ"
           },
           {
             "codigo": "P0010",
             "funcao": "AUXILIAR DE TOPOGRAFIA",
             "quantidade": 1,
-            "salario_base": 2231.08,
-            "custo_unitario": 1865.0,
             "tipo_contratacao": "CLT"
           }
         ]
@@ -318,20 +221,16 @@
       {
         "categoria": "LAB",
         "driver": "projeto",
-        "custo_fixo_total": 920521.31,
         "mao_obra": []
       },
       {
         "categoria": "QSMS",
         "driver": "mensal",
-        "custo_fixo_mensal_total": 36062.53,
         "mao_obra": [
           {
             "codigo": "P0056",
             "funcao": "TÉCNICO DE SEGURANÇA",
             "quantidade": 2,
-            "salario_base": 7500.0,
-            "custo_unitario": 1200.0,
             "tipo_contratacao": "PJ"
           }
         ]
@@ -339,7 +238,6 @@
       {
         "categoria": "MOB",
         "driver": "projeto",
-        "custo_fixo_total": 1471255.59,
         "mao_obra": [],
         "detalhamento": {
           "rota": {
@@ -349,38 +247,27 @@
           },
           "equipamentos": {
             "quantidade_mob": 1,
-            "custo_km": 11.0,
-            "subtotal": 135000.0,
             "distancia_km": 700.0
           },
           "pessoal": {
-            "quantidade_pessoas": 41,
-            "custo_por_pessoa": 1200.0,
-            "subtotal": 98400.0
+            "quantidade_pessoas": 41
           },
           "verbas": {
-            "subtotal": 1237855.59,
             "itens": [
               {
                 "descricao": "INTEGRAÇÃO EQUIPE DIRETA",
                 "unidade": "VB",
-                "quantidade": 1.0,
-                "preco_unitario": 126225.59,
-                "subtotal": 126225.59
+                "quantidade": 1.0
               },
               {
                 "descricao": "MOBILIZAÇÃO DE EQUIPAMENTOS",
                 "unidade": "VB",
-                "quantidade": 1.0,
-                "preco_unitario": 366000.0,
-                "subtotal": 366000.0
+                "quantidade": 1.0
               },
               {
                 "descricao": "ALIMENTAÇÃO, PLANO DE SAUDE E CESTA BÁSICA INTEGRAÇÃO",
                 "unidade": "VB",
-                "quantidade": 1.0,
-                "preco_unitario": 41030.0,
-                "subtotal": 41030.0
+                "quantidade": 1.0
               }
             ]
           }

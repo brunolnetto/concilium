@@ -123,29 +123,6 @@ class TestCompareResultadoSkill06:
         assert result[0]["delta"] == "11/2" and result[0]["canonical"] == "51/2"
 
 
-class TestToFloat:
-    def test_from_int(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _to_float
-
-        assert _to_float(100) == 100.0
-
-    def test_from_dict_keys(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _to_float
-
-        assert _to_float({"total": 50.0}, ("total",)) == 50.0
-
-    def test_from_empty(self):
-        from concilium.application.benchmarks.analysis.etapa_diffs import _to_float
-
-        assert _to_float(None) == 0.0
-
-    def test_from_dict_no_matching_key_exhausts_loop(self):
-        """Nenhuma das keys casa com um valor numérico -> percorre todo o loop e retorna 0.0."""
-        from concilium.application.benchmarks.analysis.etapa_diffs import _to_float
-
-        assert _to_float({"other": "text", "another": None}, ("total", "valor")) == 0.0
-
-
 class TestSummarize:
     def test_basic(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import _summarize
@@ -204,8 +181,9 @@ class TestNormalizeResultadoPairs:
     def test_empty_and_none(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_resultado_pairs
 
-        assert _normalize_resultado_pairs({}) == [("venda", 0.0), ("custo", 0.0)]
-        assert _normalize_resultado_pairs(None) == [("venda", 0.0), ("custo", 0.0)]
+        # P23 N51: valor ausente é None (não compara contra zero)
+        assert _normalize_resultado_pairs({}) == [("venda", None), ("custo", None)]
+        assert _normalize_resultado_pairs(None) == [("venda", None), ("custo", None)]
 
     def test_benchmark_confronto_ferramenta(self):
         from concilium.application.benchmarks.analysis.etapa_diffs import _normalize_resultado_pairs
