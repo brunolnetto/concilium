@@ -121,7 +121,7 @@ def test_p17_reconciliation_runs_after_successful_consolidation(monkeypatch, ski
         "project_go_authorized": False,
     }
     p17 = {
-        "schema": "concilium.p17.skill06-reconciliation.v1",
+        "schema": "concilium.p17.skill06-reconciliation.v2",
         "authority": "P17_SKILL06_READ_ONLY_RECONCILIATION_NOT_PROJECT_GO",
         "project_go_authorized": False,
         "status": "RECONCILED",

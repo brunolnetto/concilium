@@ -5,7 +5,6 @@ from fractions import Fraction as F
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
-import pytest
 
 from concilium.application.scheduling.contractual_cost_ledger import (
     CostPosting,
@@ -98,14 +97,9 @@ def test_stage_rejects_partial_or_forged_preview_before_pricing() -> None:
     assert invalid.canonical is can
 
 
-def test_stage_persists_only_separately_labeled_exact_p11_preview(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_stage_persists_only_separately_labeled_exact_p11_preview() -> None:
     mod = stage()
     can, recon = snapshot()
-    # The snapshot carries opaque contract stand-ins: the P17 per-activity cost input
-    # is out of scope here (only the P11 preview persistence is under test).
-    monkeypatch.setattr(mod, "_build_custos_atividades", lambda *args: [])
     response = mod.run_consolidacao_financeira(can, params(recon), {})
     assert not response.has_errors
     preview = response.canonical.resultado.metricas_realizadas_p11

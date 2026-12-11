@@ -1,14 +1,14 @@
-"""P17-C: exact, read-only reconciliation of Skill05 K and Skill06 activity costs.
+"""P17-C: exact, read-only reconciliation of the Skill05 pool K per activity.
 
-This sidecar audits existing Skill06 activity-cost diagnostics against active
-per-activity costs reconstructed from P16's exact instance witness and the P17
-exclusive ledger. It never rewrites sale, margin, or legacy costs and never
-authorizes PROJECT_GO.
+Per-activity active K comes from P16's exact instance witness and the standby/MOB/DEMOB
+lifecycle allocation (N4); both must close exactly to the P17 exclusive pool ledger that the
+P18 preview preserves. The legacy Skill06 float activity-cost diagnostic is no longer compared
+(P23 N33, #234): it was the exact value rounded to cents and split across weeks in float, so
+the comparison was circular. It never authorizes PROJECT_GO.
 """
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 from typing import Literal, cast
 
@@ -25,7 +25,6 @@ from concilium.domain.models.canonical import CanonicalModel, RecursoContrato
 _CURRENCY_SOURCE = "catalog_metadata.json"
 _SCHEMA = "concilium.p18.skill06-preview.v1"
 _AUTHORITY = "P18_SKILL06_READ_ONLY_PREVIEW_NOT_PROJECT_GO"
-_CENT = Fraction(1, 100)
 
 
 def _mapping(value: object, label: str) -> Mapping[str, object]:
@@ -44,19 +43,6 @@ def _rational(value: object, label: str) -> Fraction:
     if amount < 0:
         raise ValueError(f"{label} must be nonnegative")
     return amount
-
-
-def _legacy_money(value: object, label: str) -> Fraction:
-    """Preserve the decimal rendering of Skill06's legacy float diagnostics."""
-    if isinstance(value, bool) or not isinstance(value, (int, float, str, Decimal)):
-        raise ValueError(f"{label} must be a finite nonnegative monetary value")
-    try:
-        amount = Decimal(str(value))
-    except (InvalidOperation, TypeError, ValueError) as exc:
-        raise ValueError(f"{label} must be a finite nonnegative monetary value") from exc
-    if not amount.is_finite() or amount < 0:
-        raise ValueError(f"{label} must be a finite nonnegative monetary value")
-    return Fraction(amount)
 
 
 def _ledger_from_preview(preview: Mapping[str, object]) -> ExclusiveCostLedger:
@@ -177,10 +163,8 @@ def _activity_lifecycle_allocations(
 ) -> tuple[dict[str, Fraction], Fraction]:
     """Allocate non-active P16 costs using Skill05's persisted item partitions.
 
-    The activity diagnostic includes standby MO/EQ and MOB/DEMOB. Subtract their
-    exact P16 amounts, allocated by chain ownership (N4, the same rule used by
-    exact_activity_contractual_costs), before comparing to the active-only K
-    witness. Read-only.
+    Standby MO/EQ and MOB/DEMOB are allocated to activities by chain ownership (N4, the
+    same rule used by exact_activity_contractual_costs). Read-only.
     """
     return _contracts_activity_lifecycle_allocations(canonical.contratos_recurso)
 
@@ -310,38 +294,8 @@ def exactly_covered_activities(
     return covered, missing
 
 
-def _activity_diagnostic_costs(canonical: CanonicalModel) -> dict[str, Fraction]:
-    """Sum weekly pre-BDI MO+EQ diagnostics; lifecycle costs may still be folded in."""
-    if not canonical.custos_atividades:
-        raise ValueError("Skill06 has no activity-cost diagnostics to reconcile")
-    result: dict[str, Fraction] = {}
-    for activity in canonical.custos_atividades:
-        activity_id = activity.atividade_id
-        if not isinstance(activity_id, str) or not activity_id.strip() or activity_id in result:
-            raise ValueError("Skill06 activity-cost identities are missing or duplicated")
-        weeks: set[str] = set()
-        amount = Fraction(0)
-        if not activity.custos_diretos_semanais:
-            raise ValueError(f"{activity_id}: weekly contractual-cost diagnostics are missing")
-        for row in activity.custos_diretos_semanais:
-            week = row.semana_iso
-            if not isinstance(week, str) or not week or week in weeks:
-                raise ValueError(f"{activity_id}: duplicate or missing weekly cost identity")
-            weeks.add(week)
-            contractual = _legacy_money(row.custo_contratual, f"{activity_id}/{week}.custo_contratual")
-            components = (
-                _legacy_money(row.custo_mao_obra, f"{activity_id}/{week}.custo_mao_obra")
-                + _legacy_money(row.custo_equipamentos, f"{activity_id}/{week}.custo_equipamentos")
-            )
-            if abs(contractual - components) > _CENT:
-                raise ValueError(f"{activity_id}/{week}: MO+EQ diagnostic does not equal its components")
-            amount += contractual
-        result[activity_id] = amount
-    return result
-
-
 def build_skill06_p17_reconciliation(canonical: CanonicalModel) -> dict[str, object]:
-    """Reconcile exact pool K, activity K diagnostics and once-only physical V."""
+    """Reconcile exact pool K per activity (P16 witness + N4 lifecycle) and once-only physical V."""
     if not isinstance(canonical, CanonicalModel):
         raise ValueError("P17-C requires a typed canonical project")
     preview = _mapping(canonical.p18_consumption_preview, "P18 consumption preview")
@@ -368,97 +322,48 @@ def build_skill06_p17_reconciliation(canonical: CanonicalModel) -> dict[str, obj
 
     witness_costs = _activity_witness_costs(canonical)
     lifecycle_allocations, lifecycle_total = _activity_lifecycle_allocations(canonical)
-    diagnostic_costs = _activity_diagnostic_costs(canonical)
-    expected_ids = set(witness_costs) | set(lifecycle_allocations)
-    missing = sorted(expected_ids - diagnostic_costs.keys())
-    unowned = sorted(
-        activity_id for activity_id, amount in diagnostic_costs.items()
-        if amount > 0 and activity_id not in expected_ids
-    )
-    activity_rows = []
-    reasons: list[str] = []
-    if missing:
-        reasons.append("missing Skill06 activity-cost rows: " + ", ".join(missing))
-    if unowned:
-        reasons.append("activity MO+EQ diagnostics absent from the P16 witness/partitions: " + ", ".join(unowned))
-    for activity_id in sorted(set(witness_costs) | set(lifecycle_allocations) | set(diagnostic_costs)):
-        active_witness = witness_costs.get(activity_id, Fraction(0))
-        allocated_nonactive = lifecycle_allocations.get(activity_id, Fraction(0))
-        diagnostic_mo_eq = diagnostic_costs.get(activity_id, Fraction(0))
-        active_diagnostic = diagnostic_mo_eq - allocated_nonactive
-        delta = active_diagnostic - active_witness
-        if active_diagnostic < -_CENT:
-            reasons.append(
-                f"{activity_id}: allocated standby/MOB/DEMOB exceeds the Skill06 MO+EQ diagnostic"
-            )
-        if abs(delta) > _CENT:
-            reasons.append(
-                f"{activity_id}: active MO+EQ diagnostic after lifecycle allocation "
-                f"differs from exact P16 active K by {delta}"
-            )
-        activity_rows.append({
+    activity_rows = [
+        {
             "activity_id": activity_id,
-            "exact_p16_active_k": str(active_witness),
-            "allocated_p16_standby_and_mobility": str(allocated_nonactive),
-            "skill06_diagnostic_mo_eq": str(diagnostic_mo_eq),
-            "skill06_active_k_diagnostic": str(active_diagnostic),
-            "delta_active_diagnostic_minus_p16": str(delta),
-        })
-
+            "exact_p16_active_k": str(witness_costs.get(activity_id, Fraction(0))),
+            "allocated_p16_standby_and_mobility": str(lifecycle_allocations.get(activity_id, Fraction(0))),
+        }
+        for activity_id in sorted(set(witness_costs) | set(lifecycle_allocations))
+    ]
+    reasons: list[str] = []
     active_k = pool.sum_natures(PostingNature.ACTIVE)
     idle_k = pool.sum_natures(PostingNature.IDLE)
     pool_k = pool.contractual_k
-    activity_diagnostic_mo_eq = sum(diagnostic_costs.values(), Fraction(0))
-    activity_active_diagnostic = activity_diagnostic_mo_eq - lifecycle_total
     p16_activity_active_k = sum(witness_costs.values(), Fraction(0))
     lifecycle_allocation_closes = sum(lifecycle_allocations.values(), Fraction(0)) == lifecycle_total
     if p16_activity_active_k != active_k:
         reasons.append("per-activity P16 active K does not close to active pool K")
     if not lifecycle_allocation_closes:
         reasons.append("allocated standby/MOB/DEMOB does not close to exact P16 lifecycle costs")
-    if activity_active_diagnostic > pool_k + _CENT:
-        reasons.append("activity active-K diagnostic exceeds contractual pool K after lifecycle allocation")
     totals = {
         "pool_active_k": str(active_k),
         "pool_idle_k": str(idle_k),
         "pool_contractual_k": str(pool_k),
         "p16_activity_active_k": str(p16_activity_active_k),
         "allocated_standby_and_mobility": str(lifecycle_total),
-        "skill06_activity_diagnostic_mo_eq": str(activity_diagnostic_mo_eq),
-        "skill06_active_k_diagnostic": str(activity_active_diagnostic),
-        "pool_k_minus_activity_active_k_diagnostic": str(pool_k - activity_active_diagnostic),
         "physical_consumable_v": str(preview_ledger.consumable_v),
         "indirect_mob_demob": str(preview_ledger.indirect),
         "direct_k_plus_v": str(preview_ledger.direct),
         "total": str(preview_ledger.total),
     }
     return {
-        "schema": "concilium.p17.skill06-reconciliation.v1",
+        "schema": "concilium.p17.skill06-reconciliation.v2",
         "authority": "P17_SKILL06_READ_ONLY_RECONCILIATION_NOT_PROJECT_GO",
         "project_go_authorized": False,
         "currency": preview.get("currency"),
         "currency_source": _CURRENCY_SOURCE,
         "status": "RECONCILED" if not reasons else "NOGO",
-        "tolerance": str(_CENT),
         "reasons": reasons,
         "invariants": {
             "activity_assignment_closes_to_active_pool": (
                 p16_activity_active_k == active_k
             ),
             "lifecycle_allocation_closes": lifecycle_allocation_closes,
-            "activity_diagnostics_match_p16_active_k": (
-                not missing
-                and not unowned
-                and all(
-                    abs(
-                        diagnostic_costs.get(activity_id, Fraction(0))
-                        - lifecycle_allocations.get(activity_id, Fraction(0))
-                        - witness_costs.get(activity_id, Fraction(0))
-                    ) <= _CENT
-                    for activity_id in expected_ids
-                )
-            ),
-            "pool_covers_activity_k": activity_active_diagnostic <= pool_k + _CENT,
             "consumables_are_separate_from_k": all(
                 posting.nature == PostingNature.ACQUISITION
                 or posting.category not in ("MAT", "COMB")

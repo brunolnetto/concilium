@@ -50,7 +50,6 @@ def _invalidate_derived_costs(canonical: CanonicalModel) -> dict[str, Any]:
         "equipes_diretas": [],
         "resultado": None,
         "resultado_reconciliado": None,
-        "custos_atividades": [],
         "tabela_bdi_efetiva": None,
         "contratos_recurso": [],
         "cadeias_perpetuacao": [],

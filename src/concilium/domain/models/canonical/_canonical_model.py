@@ -16,7 +16,7 @@ from ._eap import ActivityDag, Atividade, AtividadeIntervalo, EapItem
 from ._equipes_diretas import EquipeDireta
 from ._estoque_consumiveis import RecursoConsumivelCanonical, ResumoEstoqueConsumivel
 from ._financeiro_resultado import Indireto, Planejamento, Resultado
-from ._indiretos_insumos import AtividadeCustoCompleto, Cronograma, IndiretoSemanal, _migrate_cron_list_to_cronograma
+from ._indiretos_insumos import Cronograma, IndiretoSemanal, _migrate_cron_list_to_cronograma
 from ._pool_recursos import (
     Alocacao,
     CadeiaPerpetuacao,
@@ -85,7 +85,6 @@ class CanonicalModel(BaseModel):
     planejamento: list[Planejamento] = Field(default_factory=list)
     indiretos: list[Indireto] = Field(default_factory=list)
     indiretos_semanal: list[IndiretoSemanal] = Field(default_factory=list)
-    custos_atividades: list[AtividadeCustoCompleto] = Field(default_factory=list)
     # `ponto_equilibrio` é descartado na leitura (LEGACY_FINANCIAL_ANALYTICS): o ponto de
     # equilíbrio por item é derivado sob demanda (P23 N24, #257), nunca persistido.
     resultado: Resultado | None = None

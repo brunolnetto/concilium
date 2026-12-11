@@ -1,4 +1,4 @@
-"""P17-C: Skill06 exact K/V reconciliation without changing legacy finance."""
+"""P17-C: exact pool K per activity (P16 witness + N4 lifecycle), no legacy diagnostic (P23 N33)."""
 from __future__ import annotations
 
 from fractions import Fraction as F
@@ -13,12 +13,7 @@ from concilium.application.scheduling.contractual_cost_ledger import (
 from concilium.application.scheduling.skill06_p17_cost_reconciliation import (
     build_skill06_p17_reconciliation,
 )
-from concilium.domain.models.canonical import (
-    AtividadeCustoCompleto,
-    CanonicalModel,
-    CustoDiretoSemanalAtividade,
-    RecursoContrato,
-)
+from concilium.domain.models.canonical import CanonicalModel, RecursoContrato
 
 
 def _pool() -> ExclusiveCostLedger:
@@ -68,11 +63,11 @@ def _preview() -> dict[str, object]:
     }
 
 
-def _canonical(*, diagnostic_mo_eq: float = 36.0) -> CanonicalModel:
+def _canonical(*, active_week: str = "5") -> CanonicalModel:
     witness = {
         "resource_type": "CRANE", "contract_id": "C1", "currency": "BRL",
         "calendar_weeks": ["2026-W01", "2026-W02", "2026-W03"],
-        "tariff": {"active_week": "5", "idle_week": "2", "mobilize": "30", "demobilize": "30"},
+        "tariff": {"active_week": active_week, "idle_week": "2", "mobilize": "30", "demobilize": "30"},
         "demand_by_activity": {"A": [1, 0, 1]},
         "chains": [{
             "active_week_indices": [0, 2],
@@ -88,23 +83,8 @@ def _canonical(*, diagnostic_mo_eq: float = 36.0) -> CanonicalModel:
         p16_global_assignment=witness,
         particao_por_item=[{"item_id": "A", "custo_total_particionado": 72.0}],
     )
-    costs = AtividadeCustoCompleto(
-        atividade_id="A", semana_inicio=0, semana_fim=2,
-        custos_diretos_semanais=[
-            CustoDiretoSemanalAtividade(
-                semana_iso="2026-W01", quantitativo=1, frentes=1,
-                custo_mao_obra=0, custo_equipamentos=diagnostic_mo_eq,
-                custo_contratual=diagnostic_mo_eq,
-            ),
-            CustoDiretoSemanalAtividade(
-                semana_iso="2026-W03", quantitativo=1, frentes=1,
-                custo_mao_obra=0, custo_equipamentos=diagnostic_mo_eq,
-                custo_contratual=diagnostic_mo_eq,
-            ),
-        ],
-    )
     return CanonicalModel.model_construct(
-        contratos_recurso=[contract], custos_atividades=[costs],
+        contratos_recurso=[contract],
         p18_consumption_preview=_preview(),
     )
 
@@ -133,29 +113,8 @@ def _canonical_shared_machine_partial_final_week() -> CanonicalModel:
             {"item_id": "B", "custo_total_particionado": 36.0},
         ],
     )
-    activity_a = AtividadeCustoCompleto(
-        atividade_id="A", semana_inicio=0, semana_fim=0,
-        custos_diretos_semanais=[
-            CustoDiretoSemanalAtividade(
-                semana_iso="2026-W01", quantitativo=1.0, frentes=1,
-                custo_mao_obra=0, custo_equipamentos=36, custo_contratual=36,
-            ),
-        ],
-    )
-    activity_b = AtividadeCustoCompleto(
-        atividade_id="B", semana_inicio=2, semana_fim=2,
-        custos_diretos_semanais=[
-            CustoDiretoSemanalAtividade(
-                # The final activity's physical scope is only 0.25 units, but
-                # the contracted instance still incurs the full active-week rate.
-                semana_iso="2026-W03", quantitativo=0.25, frentes=1,
-                custo_mao_obra=0, custo_equipamentos=36, custo_contratual=36,
-            ),
-        ],
-    )
     return CanonicalModel.model_construct(
         contratos_recurso=[contract],
-        custos_atividades=[activity_a, activity_b],
         p18_consumption_preview=_preview(),
     )
 
@@ -171,12 +130,8 @@ def test_reconciles_active_k_after_lifecycle_costs_and_keeps_v_separate(monkeypa
     assert result["totals"]["pool_contractual_k"] == "12"
     assert result["totals"]["p16_activity_active_k"] == "10"
     assert result["totals"]["allocated_standby_and_mobility"] == "62"
-    assert result["totals"]["skill06_activity_diagnostic_mo_eq"] == "72"
-    assert result["totals"]["skill06_active_k_diagnostic"] == "10"
-    assert result["totals"]["pool_k_minus_activity_active_k_diagnostic"] == "2"
     assert result["totals"]["physical_consumable_v"] == "3"
     assert result["totals"]["total"] == "75"
-    assert result["invariants"]["activity_diagnostics_match_p16_active_k"] is True
     assert result["invariants"]["lifecycle_allocation_closes"] is True
     assert result["invariants"]["consumables_are_separate_from_k"] is True
 
@@ -193,37 +148,29 @@ def test_shared_machine_across_activities_closes_with_partial_final_week(monkeyp
     assert result["totals"]["pool_active_k"] == "10"
     assert result["totals"]["pool_idle_k"] == "2"
     assert result["totals"]["p16_activity_active_k"] == "10"
-    assert result["totals"]["skill06_activity_diagnostic_mo_eq"] == "72"
-    assert result["totals"]["skill06_active_k_diagnostic"] == "10"
     assert result["activity_costs"] == [
         {
             "activity_id": "A",
             "exact_p16_active_k": "5",
             "allocated_p16_standby_and_mobility": "31",
-            "skill06_diagnostic_mo_eq": "36",
-            "skill06_active_k_diagnostic": "5",
-            "delta_active_diagnostic_minus_p16": "0",
         },
         {
             "activity_id": "B",
             "exact_p16_active_k": "5",
             "allocated_p16_standby_and_mobility": "31",
-            "skill06_diagnostic_mo_eq": "36",
-            "skill06_active_k_diagnostic": "5",
-            "delta_active_diagnostic_minus_p16": "0",
         },
     ]
 
 
-def test_activity_cost_mismatch_is_nogo_not_a_favorable_fallback(monkeypatch) -> None:
+def test_witness_active_k_not_closing_to_pool_is_nogo(monkeypatch) -> None:
     monkeypatch.setattr(
         "concilium.application.scheduling.skill06_p17_cost_reconciliation.build_skill05_exact_pool_ledger",
         lambda _canonical: _pool(),
     )
-    result = build_skill06_p17_reconciliation(_canonical(diagnostic_mo_eq=35.0))
+    result = build_skill06_p17_reconciliation(_canonical(active_week="4"))
     assert result["status"] == "NOGO"
     assert result["project_go_authorized"] is False
-    assert any("active MO+EQ diagnostic after lifecycle allocation differs" in reason for reason in result["reasons"])
+    assert "per-activity P16 active K does not close to active pool K" in result["reasons"]
 
 
 def test_forged_preview_total_fails_closed(monkeypatch) -> None:
@@ -254,11 +201,18 @@ def test_duplicate_acquisition_identity_fails_closed(monkeypatch) -> None:
         build_skill06_p17_reconciliation(canonical)
 
 
-def test_missing_activity_diagnostic_fails_closed(monkeypatch) -> None:
+def test_legacy_diagnostic_is_neither_read_nor_published(monkeypatch) -> None:
     monkeypatch.setattr(
         "concilium.application.scheduling.skill06_p17_cost_reconciliation.build_skill05_exact_pool_ledger",
         lambda _canonical: _pool(),
     )
-    canonical = _canonical().model_copy(update={"custos_atividades": []})
-    with pytest.raises(ValueError, match="no activity-cost diagnostics"):
-        build_skill06_p17_reconciliation(canonical)
+    result = build_skill06_p17_reconciliation(_canonical())
+    assert result["schema"] == "concilium.p17.skill06-reconciliation.v2"
+    assert "tolerance" not in result
+    assert not any("diagnostic" in key for key in result["totals"])
+    assert not any("diagnostic" in key for key in result["invariants"])
+    assert all(
+        set(row) == {"activity_id", "exact_p16_active_k", "allocated_p16_standby_and_mobility"}
+        for row in result["activity_costs"]
+    )
+    assert "custos_atividades" not in CanonicalModel.model_fields
