@@ -2,7 +2,7 @@
   "protocol": "formalism-break-even-backtracking/2",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "d7f8a26fe853eb406ef1b12dc6b3ea61d1f6ba5b",
+    "baseline_blob": "e9034ff20a9f3a68062fe3a9358a4d8b80204a6d",
     "clauses": [
       "N26"
     ],

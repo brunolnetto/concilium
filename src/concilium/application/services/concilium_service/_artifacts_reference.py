@@ -48,6 +48,20 @@ class _ArtifactsReferenceMixin(_Base):
             "backtracking_pe": pe.get("backtracking"),
         }
 
+    def get_alavancas_exatas(self, project_id: str, version: str | None = None) -> dict[str, Any]:
+        """Alavancas exatas ordenadas da versão (P23 N31, #263), sob demanda e sem persistir nada.
+
+        Cada candidato reexecuta as skills 04 → 06 em memória (N30); fora do estado ``AVALIADO``
+        ficam os motivos, nunca um número estimado.
+        """
+        repository = self._dependencies.repository
+        resolved = version or repository.get_project(project_id).current_version()
+        if resolved is None:
+            motivo = {"code": "SEM_CANONICO", "message": "O projeto não tem versão executada.", "detail": None}
+            return {"version": None, "schema": "concilium.p23.levers.v1", "status": "NOT_EVALUATED",
+                    "motivos": [motivo]}
+        return {"version": resolved, **self._dependencies.pipeline_service.evaluate_levers(project_id, resolved)}
+
     def get_calendario_operacional(self, project_id: str, version: str | None = None) -> dict[str, Any]:
         canonical, resolved_version = self._load_canonical_for_version(project_id, version)
         if canonical is None:

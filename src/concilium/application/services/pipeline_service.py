@@ -570,19 +570,12 @@ class PipelineService:
             )
         return progress
 
-    def evaluate_counterfactual(
-        self, project_id: str, version: str, alavanca: dict[str, Any]
-    ) -> dict[str, Any]:
-        """P23 N30 (#262): one N29 lever over ``version``, re-run in memory; nothing is persisted.
+    def _counterfactual_context(self, project_id: str, version: str) -> tuple[Any, Any] | dict[str, Any]:
+        """``(canonical, rerun)`` for N30/N31 over ``version``, or the SEM_RUN reason.
 
         The inputs are those of the last finished run that produced the version (N30.1).
         """
-        from concilium.application.scheduling.exact_counterfactual import (
-            MENSAGENS,
-            evaluate_counterfactual,
-            nao_avaliado,
-            pipeline_rerunner,
-        )
+        from concilium.application.scheduling.exact_counterfactual import MENSAGENS, pipeline_rerunner
 
         project = self._repository.get_project(project_id)
         runs = project.read_json(self._files.runs, [])
@@ -592,11 +585,32 @@ class PipelineService:
         ]
         canonical = project.load_canonical(version)
         if not produced or canonical is None:
-            return nao_avaliado(alavanca, [{"code": "SEM_RUN", "message": MENSAGENS["SEM_RUN"], "detail": version}])
+            return {"code": "SEM_RUN", "message": MENSAGENS["SEM_RUN"], "detail": version}
         run = max(produced, key=lambda item: item.get("finished_at") or "")
         skill_inputs = self._prepare_skill_inputs(project, run)
-        rerun = pipeline_rerunner(self._runtime_factory(), project, version, skill_inputs)
+        return canonical, pipeline_rerunner(self._runtime_factory(), project, version, skill_inputs)
+
+    def evaluate_counterfactual(
+        self, project_id: str, version: str, alavanca: dict[str, Any]
+    ) -> dict[str, Any]:
+        """P23 N30 (#262): one N29 lever over ``version``, re-run in memory; nothing is persisted."""
+        from concilium.application.scheduling.exact_counterfactual import evaluate_counterfactual, nao_avaliado
+
+        context = self._counterfactual_context(project_id, version)
+        if isinstance(context, dict):
+            return nao_avaliado(alavanca, [context])
+        canonical, rerun = context
         return evaluate_counterfactual(canonical, alavanca, rerun)
+
+    def evaluate_levers(self, project_id: str, version: str) -> dict[str, Any]:
+        """P23 N31 (#263): the ranked exact levers of ``version``, on demand; nothing is persisted."""
+        from concilium.application.scheduling.exact_levers import SCHEMA, evaluate_levers
+
+        context = self._counterfactual_context(project_id, version)
+        if isinstance(context, dict):
+            return {"schema": SCHEMA, "status": "NOT_EVALUATED", "motivos": [context]}
+        canonical, rerun = context
+        return evaluate_levers(canonical, rerun)
 
     def _find_run(self, project: ProjectHandle, run_id: str) -> dict[str, Any] | None:
         runs = project.read_json(self._files.runs, [])

@@ -2,8 +2,8 @@
 
 Documento curto, separado do relatório técnico, contendo o essencial para uma
 decisão: status de aprovação, o financeiro exato (preço, custo, camadas e gates P21;
-#222 — sem margem legada nem semáforo) e as atividades mais críticas. As alavancas de
-ponto de equilíbrio ficam "não avaliado" até a reconstrução exata (#225).
+#222 — sem margem legada nem semáforo) e as atividades mais críticas. As alavancas exatas
+são avaliadas sob demanda (P23 N31.5): o resumo aponta para a rota, sem número.
 
 Best-effort: cada seção degrada graciosamente quando o dado não está disponível,
 de modo que o resumo é sempre gerável a partir do payload de relatório + canônico.
@@ -93,7 +93,7 @@ def _res_criticas_lines(canonical: Any | None) -> list[str]:
 
 
 def _res_levers_lines(canonical: Any | None) -> list[str]:
-    """Alavancas de ponto de equilíbrio: não avaliadas até a reconstrução exata (#225)."""
+    """Alavancas exatas: avaliadas sob demanda (P23 N31.5); o resumo só aponta para a rota."""
     from concilium.application.scheduling.exact_financial_document import (
         analise_markdown_lines,
         analise_nao_avaliada,

@@ -3,7 +3,7 @@ id = "08-replanejamento-e-cenarios"
 tier = "olap"
 phase = "Análise"
 version = "2.0.0"
-descricao = "Decide a necessidade de replanejamento pelos gates P21 exatos (#221). Motor de sugestões/alavancas NOT_EVALUATED até #229."
+descricao = "Decide a necessidade de replanejamento pelos gates P21 exatos (#221). Alavancas exatas sob demanda (P23 N31, rota alavancas-exatas)."
 
 [depends_on]
 skills = ["06-resultado-financeiro", "07-diagnostico-criticidade", "05-equipes-e-alocacao"]

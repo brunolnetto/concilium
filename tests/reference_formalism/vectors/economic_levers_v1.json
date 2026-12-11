@@ -1,0 +1,2814 @@
+{
+  "protocol": "formalism-levers/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "694585d4df667c4892332dd893d93a6bb5ddf3d3",
+    "clauses": [
+      "N31"
+    ],
+    "scope": "ranked exact levers: fixed candidates, gates-first ranking by exact cost delta, recommendation",
+    "rounding": "Fraction exact"
+  },
+  "vectors": [
+    {
+      "case_id": "ranked_with_recommendation",
+      "hand_check": "h=8, d=6 -> 10 candidates in N31.1 order: h+1 -15 PASS, h-1 +20 PASS, d+1 -30 FAIL, d-1 +40 PASS, +28 0 PASS, -28 -5 PASS, +56 error, -56 -15 PASS, +91 +10 FAIL, -91 0 PASS. PASS first by delta (ties by order): h+1(-15,#0), -56(-15,#7), -28(-5), +28(0,#4), -91(0,#9), h-1(+20), d-1(+40); then FAIL: d+1(-30), +91(+10). +56 goes to nao_avaliados. Recommended: h+1 (first meeting PASS and a cost cut; d+1 cuts more but fails the gates).",
+      "case": {
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6
+        },
+        "identidade": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "resultados": [
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 9,
+                "dias_semana": 6
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "-15",
+              "preco": "-75/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-15",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": true,
+              "atende_alvo": true
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 7,
+                "dias_semana": 6
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "20",
+              "preco": "25",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "20",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 8,
+                "dias_semana": 7
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "FAIL"
+            },
+            "deltas": {
+              "custo": "-30",
+              "preco": "-75/2",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-30",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": true,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 8,
+                "dias_semana": 5
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "40",
+              "preco": "50",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "40",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 28
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -28
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "-5",
+              "preco": "-25/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-5",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": true,
+              "atende_alvo": true
+            }
+          },
+          {
+            "status": "NOT_EVALUATED",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 56
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -56
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "-15",
+              "preco": "-75/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-15",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": true,
+              "atende_alvo": true
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 91
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "FAIL"
+            },
+            "deltas": {
+              "custo": "10",
+              "preco": "25/2",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "10",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -91
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          }
+        ]
+      },
+      "expected": {
+        "schema": "concilium.p23.levers.v1",
+        "status": "AVALIADO",
+        "base": {
+          "custo": {
+            "total": "160",
+            "direto": "150",
+            "indireto": "10"
+          },
+          "preco": "200",
+          "gates": "PASS",
+          "catalogo": "150",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "100",
+              "catalogo": "90"
+            },
+            {
+              "item": "I2",
+              "custo": "60",
+              "catalogo": "60"
+            }
+          ]
+        },
+        "candidatos": [
+          {
+            "ordem": 0,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 9,
+                "dias_semana": 6
+              }
+            },
+            "deltas": {
+              "custo": "-15",
+              "preco": "-75/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-15",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": true,
+              "atende_alvo": true
+            }
+          },
+          {
+            "ordem": 7,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -56
+              }
+            },
+            "deltas": {
+              "custo": "-15",
+              "preco": "-75/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-15",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": true,
+              "atende_alvo": true
+            }
+          },
+          {
+            "ordem": 5,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -28
+              }
+            },
+            "deltas": {
+              "custo": "-5",
+              "preco": "-25/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-5",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": true,
+              "atende_alvo": true
+            }
+          },
+          {
+            "ordem": 4,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 28
+              }
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 9,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -91
+              }
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 1,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 7,
+                "dias_semana": 6
+              }
+            },
+            "deltas": {
+              "custo": "20",
+              "preco": "25",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "20",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 3,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 8,
+                "dias_semana": 5
+              }
+            },
+            "deltas": {
+              "custo": "40",
+              "preco": "50",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "40",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 2,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 8,
+                "dias_semana": 7
+              }
+            },
+            "deltas": {
+              "custo": "-30",
+              "preco": "-75/2",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-30",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "FAIL",
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": true,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 8,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 91
+              }
+            },
+            "deltas": {
+              "custo": "10",
+              "preco": "25/2",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "10",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "FAIL",
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          }
+        ],
+        "nao_avaliados": [
+          {
+            "ordem": 6,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 56
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          }
+        ],
+        "recomendada": {
+          "ordem": 0,
+          "alavanca": {
+            "tipo": "jornada",
+            "parametros": {
+              "horas_dia": 9,
+              "dias_semana": 6
+            }
+          },
+          "deltas": {
+            "custo": "-15",
+            "preco": "-75/4",
+            "catalogo": "0",
+            "itens": [
+              {
+                "item": "I1",
+                "custo": "-15",
+                "catalogo": "0"
+              },
+              {
+                "item": "I2",
+                "custo": "0",
+                "catalogo": "0"
+              }
+            ]
+          },
+          "gates": "PASS",
+          "meta": {
+            "gates_pass": true,
+            "reduz_custo": true,
+            "atende_alvo": true
+          }
+        },
+        "motivo_sem_recomendacao": null
+      }
+    },
+    {
+      "case_id": "upper_bounds_no_reduction",
+      "hand_check": "h=24, d=7: h+1 and d+1 are outside N30.3 and omitted (8 candidates). Every delta is 0 with gates PASS -> no recommendation, SEM_REDUCAO_COM_GATES.",
+      "case": {
+        "projeto": {
+          "horas_dia": 24,
+          "dias_semana": 7
+        },
+        "identidade": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "resultados": [
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 23,
+                "dias_semana": 7
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 24,
+                "dias_semana": 6
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 28
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -28
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 56
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -56
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 91
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -91
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "PASS"
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          }
+        ]
+      },
+      "expected": {
+        "schema": "concilium.p23.levers.v1",
+        "status": "AVALIADO",
+        "base": {
+          "custo": {
+            "total": "160",
+            "direto": "150",
+            "indireto": "10"
+          },
+          "preco": "200",
+          "gates": "PASS",
+          "catalogo": "150",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "100",
+              "catalogo": "90"
+            },
+            {
+              "item": "I2",
+              "custo": "60",
+              "catalogo": "60"
+            }
+          ]
+        },
+        "candidatos": [
+          {
+            "ordem": 0,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 23,
+                "dias_semana": 7
+              }
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 1,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 24,
+                "dias_semana": 6
+              }
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 2,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 28
+              }
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 3,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -28
+              }
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 4,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 56
+              }
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 5,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -56
+              }
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 6,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 91
+              }
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 7,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -91
+              }
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "PASS",
+            "meta": {
+              "gates_pass": true,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          }
+        ],
+        "nao_avaliados": [],
+        "recomendada": null,
+        "motivo_sem_recomendacao": "SEM_REDUCAO_COM_GATES"
+      }
+    },
+    {
+      "case_id": "lower_bounds_all_fail",
+      "hand_check": "h=1, d=1: h-1 and d-1 omitted (8 candidates). All gates FAIL -> GATES_NAO_ATENDIDOS; ranked by delta only.",
+      "case": {
+        "projeto": {
+          "horas_dia": 1,
+          "dias_semana": 1
+        },
+        "identidade": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "resultados": [
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 2,
+                "dias_semana": 1
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "FAIL"
+            },
+            "deltas": {
+              "custo": "3",
+              "preco": "15/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "3",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 1,
+                "dias_semana": 2
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "FAIL"
+            },
+            "deltas": {
+              "custo": "-2",
+              "preco": "-5/2",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-2",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": true,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 28
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "FAIL"
+            },
+            "deltas": {
+              "custo": "1",
+              "preco": "5/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "1",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -28
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "FAIL"
+            },
+            "deltas": {
+              "custo": "-9",
+              "preco": "-45/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-9",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": true,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 56
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "FAIL"
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -56
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "FAIL"
+            },
+            "deltas": {
+              "custo": "5",
+              "preco": "25/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "5",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 91
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "FAIL"
+            },
+            "deltas": {
+              "custo": "-1",
+              "preco": "-5/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-1",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": true,
+              "atende_alvo": false
+            }
+          },
+          {
+            "status": "AVALIADO",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -91
+              }
+            },
+            "base": {
+              "custo": {
+                "total": "160",
+                "direto": "150",
+                "indireto": "10"
+              },
+              "preco": "200",
+              "gates": "PASS",
+              "catalogo": "150",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "100",
+                  "catalogo": "90"
+                },
+                {
+                  "item": "I2",
+                  "custo": "60",
+                  "catalogo": "60"
+                }
+              ]
+            },
+            "cenario": {
+              "gates": "FAIL"
+            },
+            "deltas": {
+              "custo": "2",
+              "preco": "5/2",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "2",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          }
+        ]
+      },
+      "expected": {
+        "schema": "concilium.p23.levers.v1",
+        "status": "AVALIADO",
+        "base": {
+          "custo": {
+            "total": "160",
+            "direto": "150",
+            "indireto": "10"
+          },
+          "preco": "200",
+          "gates": "PASS",
+          "catalogo": "150",
+          "itens": [
+            {
+              "item": "I1",
+              "custo": "100",
+              "catalogo": "90"
+            },
+            {
+              "item": "I2",
+              "custo": "60",
+              "catalogo": "60"
+            }
+          ]
+        },
+        "candidatos": [
+          {
+            "ordem": 3,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -28
+              }
+            },
+            "deltas": {
+              "custo": "-9",
+              "preco": "-45/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-9",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "FAIL",
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": true,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 1,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 1,
+                "dias_semana": 2
+              }
+            },
+            "deltas": {
+              "custo": "-2",
+              "preco": "-5/2",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-2",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "FAIL",
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": true,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 6,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 91
+              }
+            },
+            "deltas": {
+              "custo": "-1",
+              "preco": "-5/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "-1",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "FAIL",
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": true,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 4,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 56
+              }
+            },
+            "deltas": {
+              "custo": "0",
+              "preco": "0",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "0",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "FAIL",
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 2,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 28
+              }
+            },
+            "deltas": {
+              "custo": "1",
+              "preco": "5/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "1",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "FAIL",
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 7,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -91
+              }
+            },
+            "deltas": {
+              "custo": "2",
+              "preco": "5/2",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "2",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "FAIL",
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 0,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 2,
+                "dias_semana": 1
+              }
+            },
+            "deltas": {
+              "custo": "3",
+              "preco": "15/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "3",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "FAIL",
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          },
+          {
+            "ordem": 5,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -56
+              }
+            },
+            "deltas": {
+              "custo": "5",
+              "preco": "25/4",
+              "catalogo": "0",
+              "itens": [
+                {
+                  "item": "I1",
+                  "custo": "5",
+                  "catalogo": "0"
+                },
+                {
+                  "item": "I2",
+                  "custo": "0",
+                  "catalogo": "0"
+                }
+              ]
+            },
+            "gates": "FAIL",
+            "meta": {
+              "gates_pass": false,
+              "reduz_custo": false,
+              "atende_alvo": false
+            }
+          }
+        ],
+        "nao_avaliados": [],
+        "recomendada": null,
+        "motivo_sem_recomendacao": "GATES_NAO_ATENDIDOS"
+      }
+    },
+    {
+      "case_id": "no_candidate_evaluated",
+      "hand_check": "Every candidate failed: all in nao_avaliados, SEM_CANDIDATO_AVALIADO, base null.",
+      "case": {
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6
+        },
+        "identidade": {
+          "status": "AVALIADO",
+          "motivos": []
+        },
+        "resultados": [
+          {
+            "status": "NOT_EVALUATED",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 9
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "status": "NOT_EVALUATED",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 7
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "status": "NOT_EVALUATED",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "dias_semana": 7
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "status": "NOT_EVALUATED",
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "dias_semana": 5
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "status": "NOT_EVALUATED",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 28
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "status": "NOT_EVALUATED",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -28
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "status": "NOT_EVALUATED",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 56
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "status": "NOT_EVALUATED",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -56
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "status": "NOT_EVALUATED",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 91
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "status": "NOT_EVALUATED",
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -91
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "schema": "concilium.p23.levers.v1",
+        "status": "AVALIADO",
+        "base": null,
+        "candidatos": [],
+        "nao_avaliados": [
+          {
+            "ordem": 0,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 9
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "ordem": 1,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "horas_dia": 7
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "ordem": 2,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "dias_semana": 7
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "ordem": 3,
+            "alavanca": {
+              "tipo": "jornada",
+              "parametros": {
+                "dias_semana": 5
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "ordem": 4,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 28
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "ordem": 5,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -28
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "ordem": 6,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 56
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "ordem": 7,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -56
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "ordem": 8,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": 91
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          },
+          {
+            "ordem": 9,
+            "alavanca": {
+              "tipo": "inicio",
+              "parametros": {
+                "deslocamento_dias": -91
+              }
+            },
+            "motivos": [
+              {
+                "code": "CENARIO_COM_ERRO",
+                "message": "A reexecução terminou com erro de validação (N30.5).",
+                "detail": "cenario: 04-cronograma: prazo"
+              }
+            ]
+          }
+        ],
+        "recomendada": null,
+        "motivo_sem_recomendacao": "SEM_CANDIDATO_AVALIADO"
+      }
+    },
+    {
+      "case_id": "identity_not_reproducible",
+      "hand_check": "The identity re-run diverges: the whole engine is NOT_EVALUATED with its reasons, no candidate (N31.2).",
+      "case": {
+        "projeto": {
+          "horas_dia": 8,
+          "dias_semana": 6
+        },
+        "identidade": {
+          "status": "NOT_EVALUATED",
+          "motivos": [
+            {
+              "code": "REEXECUCAO_DIVERGENTE",
+              "message": "A identidade reexecutada difere da versão persistida (N30.2).",
+              "detail": null
+            }
+          ]
+        },
+        "resultados": []
+      },
+      "expected": {
+        "schema": "concilium.p23.levers.v1",
+        "status": "NOT_EVALUATED",
+        "motivos": [
+          {
+            "code": "REEXECUCAO_DIVERGENTE",
+            "message": "A identidade reexecutada difere da versão persistida (N30.2).",
+            "detail": null
+          }
+        ]
+      }
+    }
+  ]
+}

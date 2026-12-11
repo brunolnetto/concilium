@@ -83,7 +83,7 @@ def _rre_build_criticidade(ccr, proj, now) -> tuple:
 
 
 def _rre_build_sensibilidade(rp, proj, now, financeiro_exato: FinanceiroExatoRelatorio, gates_p21: str) -> tuple:
-    """Builds RelatorioSensibilidade (#223: estado exato; efeito dos levers NOT_EVALUATED até #229)."""
+    """Builds RelatorioSensibilidade (#223: estado exato; efeito dos levers sob demanda, P23 N31)."""
     passos = []
     oportunidades = []
     _TIPO_TO_LEVER = {
@@ -123,7 +123,7 @@ def _rre_build_sensibilidade(rp, proj, now, financeiro_exato: FinanceiroExatoRel
         status="OK",
         mensagem=(
             f"Sensibilidade: {len(relatorio.passos_repair)} repair, {len(relatorio.oportunidades)} oport. "
-            f"(financeiro {financeiro_exato}, gates P21 {gates_p21}; efeito dos levers não avaliado — #229)."
+            f"(financeiro {financeiro_exato}, gates P21 {gates_p21}; efeito dos levers sob demanda — P23 N31)."
         ),
     )
     return relatorio, artifact, validacao

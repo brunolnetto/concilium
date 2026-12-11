@@ -1,8 +1,7 @@
 """Skill 08 — Replanejamento e Cenários, guiada pelos gates P21 exatos (#221).
 
-Decisão do proprietário (2026-12-10): até a reconstrução do motor de
-sugestões/alavancas (#229), a skill decide só pelos estados dos gates P21 da
-visão financeira exata (`build_exact_financial_view`):
+Decisão do proprietário (2026-12-10): a skill decide só pelos estados dos gates P21
+da visão financeira exata (`build_exact_financial_view`):
 
 * visão ``NAO_AVALIADO``      → replanejamento ``NAO_AVALIADO``, com os motivos da visão;
 * gates ``PASS``              → replanejamento ``NAO_NECESSARIO``;
@@ -11,9 +10,11 @@ visão financeira exata (`build_exact_financial_view`):
 
 O motor legado (caminho guloso até VERDE, multiplicadores fixos de sugestão,
 alavancas medidas contra a venda legada) foi desligado: ele só existia em termos
-de faixas de margem e de ``(P − C)/P``. Sugestões e alavancas ficam
-``NOT_EVALUATED`` até #229; ``replan_suggestions`` e ``plan_space_result`` são
-limpos para não sobreviverem valores de uma execução legada. A skill nunca lê
+de faixas de margem e de ``(P − C)/P``. As alavancas exatas (P23 N31, #263) são
+avaliadas sob demanda, fora do pipeline (cada candidato reexecuta 04 → 06): a seção
+``sugestoes`` só aponta para a rota ``alavancas-exatas``, sem número;
+``replan_suggestions`` e ``plan_space_result`` são limpos para não sobreviverem
+valores de uma execução legada. A skill nunca lê
 ``venda``, ``custo``, ``margem_pct``, ``status_margem`` nem
 ``resultado_reconciliado``.
 
@@ -38,15 +39,18 @@ NECESSARIO = "NECESSARIO"
 NAO_NECESSARIO = "NAO_NECESSARIO"
 NAO_AVALIADO = "NAO_AVALIADO"
 NOT_EVALUATED = "NOT_EVALUATED"
-REBUILD_ISSUE = 229
+SOB_DEMANDA = "SOB_DEMANDA"
 
 
 def decide_replan(view: Mapping[str, Any]) -> dict[str, Any]:
     """Decisão de replanejamento a partir de uma visão financeira exata — função pura."""
     engine = {
-        "status": NOT_EVALUATED,
-        "reason": "Sugestões e alavancas exatas ainda não existem; o motor legado de margem foi desligado.",
-        "rebuild_issue": REBUILD_ISSUE,
+        "status": SOB_DEMANDA,
+        "reason": (
+            "Alavancas exatas avaliadas sob demanda (P23 N31): cada candidato reexecuta as skills 04 → 06 "
+            "fora do pipeline; consulte a rota alavancas-exatas."
+        ),
+        "consulta": "alavancas-exatas",
     }
     if view.get("status") != AVALIADO:
         return {

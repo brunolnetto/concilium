@@ -147,8 +147,8 @@ def _build_graficos_section(canonical_in: CanonicalModel, eap_by_item_id: dict, 
         for wk, dist in act.distribuicao_semanal.items():
             _bgs_accumulate_week(wk, dist, eq, equip_totals, mo_totals, min_units, equip_by_id, mo_by_funcao)
     graficos = _bgs_build_graficos_dict(equip_totals, mo_totals, gantt_tasks, equip_by_id, mo_by_funcao)
-    # #231 (P23 N17): fluxo de caixa exato. #222: o painel de equilíbrio (#225) ainda é
-    # calculado sobre os campos legados — só o aviso, sem série nem gráfico.
+    # #231 (P23 N17): fluxo de caixa exato. O painel de equilíbrio mostrava as alavancas
+    # legadas; as exatas são sob demanda (P23 N31.5) — só o aviso, sem série nem gráfico.
     from concilium.application.scheduling.exact_financial_document import analise_nao_avaliada
 
     graficos["nao_avaliados"] = {"painel_equilibrio": analise_nao_avaliada("alavancas_equilibrio")}

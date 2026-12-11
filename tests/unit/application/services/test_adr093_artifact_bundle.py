@@ -475,7 +475,7 @@ class TestResumoExecutivo:
         md = render_resumo_executivo(self._relatorio(), canonical=canonical)
         assert "eap-1_5" in md
         assert "Atividades Críticas do Cronograma" in md
-        # #222: alavancas de equilíbrio (delta de margem legada) não avaliadas até #225.
+        # P23 N31.5: as alavancas exatas são sob demanda; o resumo só aponta para a rota.
         assert "Otimizar pool" not in md
         assert "Sem efeito" not in md
-        assert "#225" in md
+        assert "_sob demanda_" in md and "alavancas-exatas" in md
