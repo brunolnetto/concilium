@@ -911,3 +911,26 @@ Um `resource_costs` no spec RCPSP, bem formado ou não, é ignorado. O spec deri
 **N46.5 — alcance.** Nenhum número exato muda. O dinheiro legado das equipes (`custo_total` e componentes) fica até a sua própria remoção (plano W5, etapa 5).
 
 Evidência: oráculo `pool_contract_money_reference.py`, vetor `economic_pool_contract_money_v1.json`, paridade `test_pool_contract_money_parity.py`.
+
+## N47 — sem análise de campanhas por dinheiro na Skill 04 (#234)
+
+A Skill 04 rodava, em melhor esforço, o construtor de campanhas ADR-059 (`CampanhaEquipamentoBuilder`). Ele agrupava os usos de cada equipamento em "campanhas" de permanência com um limite de gap derivado do `custo_mensal` em float do equipamento da equipe (`RegimePermanencia.estimado`), gravava `analise_campanhas` no canônico e emitia `VAL-CAMP-01`. Esse era o único ponto em que o dinheiro legado da equipe decidia uma grandeza física (o agrupamento e o número de instâncias da campanha). A aba `CAMPANHA.FROTA` exibia essas campanhas. A permanência física das unidades já é a das instâncias do contrato de pool da Skill 05: a entrada, a saída e as semanas ociosas seguem a tarifa P16 exata (N35) ou, sem ela, nenhuma ociosidade (N40). Pela decisão D1 do plano W5, a análise de campanhas sai.
+
+**N47.1 — Skill 04.** A Skill 04 não constrói mais campanhas e não emite `VAL-CAMP-01`. Ela produz só os intervalos de atividade. Deixam de existir `CampanhaEquipamentoBuilder`, `RegimePermanencia`, `InstanciaEquipamento`, `AlocacaoInstancia`, `CampanhaEquipamento` e `AnaliseFrequenciaCampanhas`.
+
+**N47.2 — canônico.** O campo `analise_campanhas` deixa de existir. Um canônico antigo que o traga continua legível: o campo é ignorado.
+
+**N47.3 — aba `CAMPANHA.FROTA`.** A aba lista as instâncias de recurso da Skill 05, em ordem de (tipo, número), com estas colunas:
+- Instancia;
+- Tipo Recurso;
+- Sem. Entrada (`semana_mobilizacao`, ou `semana_entrada` quando vazia);
+- Sem. Saida (`semana_desmobilizacao`, ou `semana_saida` quando vazia);
+- Sem. Ativas;
+- Sem. Standby;
+- Atividades (as `atividades_cobertas`, separadas por " | ").
+
+Sem instâncias, a aba diz que não há instâncias de recurso. A aba não exibe dinheiro e ignora qualquer `analise_campanhas` remanescente. Isso substitui a coluna "Tipo Equip." da N38.1.
+
+**N47.4 — alcance.** Nenhum número exato muda. A campanha ADR-070 (exploração de configurações GO) é outro conceito e não é afetada.
+
+Evidência: oráculo `skill04_campaign_reference.py`, vetor `economic_skill04_campaign_v1.json`, paridade `test_skill04_campaign_parity.py`.

@@ -389,31 +389,17 @@ def _build_cronograma_out(
     )
 
 
-def _build_intervalos_and_campanhas(
-    canonical_in: CanonicalModel,
-    cronograma_out: Cronograma,
-    scheduled_activities_out: list,
-    validacoes: list,
-) -> tuple[list, object]:
+def _build_intervalos(scheduled_activities_out: list) -> list:
+    """Intervalos de atividade do cronograma.
+
+    #234 (P23 N47): a análise de campanhas ADR-059 (que agrupava pelo custo em float do
+    equipamento e emitia VAL-CAMP-01) saiu; a permanência física das unidades é a das
+    instâncias de recurso da Skill 05 (N35/N40).
+    """
     intervalos = []
     for sa in scheduled_activities_out:
         intervalos.extend(AtividadeIntervalo.from_scheduled_activity(sa))
-
-    analise_campanhas = None
-    try:
-        from concilium.domain.services.campaign.campanha_equipamento_builder import CampanhaEquipamentoBuilder
-
-        _temp = canonical_in.model_copy(update={"cronograma": cronograma_out})
-        analise_campanhas = CampanhaEquipamentoBuilder().build(_temp)
-        if analise_campanhas.alertas_custo_duplicado:
-            for alert in analise_campanhas.alertas_custo_duplicado:
-                validacoes.append(ValidacaoItem(codigo="VAL-CAMP-01", status="AVISO", mensagem=alert))
-    except Exception as _camp_exc:
-        import logging as _camp_log
-
-        _camp_log.getLogger(__name__).warning("CampanhaEquipamento falhou (best-effort): %s", _camp_exc)
-
-    return intervalos, analise_campanhas
+    return intervalos
 
 
 def _expand_mobilizacao_policies(
@@ -618,7 +604,7 @@ __all__ = [
     "_build_assigned_resources_lookup",
     "_build_cronograma_out",
     "_build_duration_and_ramp_lookup",
-    "_build_intervalos_and_campanhas",
+    "_build_intervalos",
     "_build_scheduled_activities",
     "_build_scheduled_activity_for_item",
     "_determine_mode_and_distribuicao",

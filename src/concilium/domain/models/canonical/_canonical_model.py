@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from concilium.domain.models.campaign.campanha_equipamento import AnaliseFrequenciaCampanhas
 from concilium.domain.models.planning.calendario_operacional import CalendarioOperacionalSemanal
 from concilium.domain.models.planning.mobilizacao import CurvaForca
 from concilium.domain.models.project.constraint_violation import ConstraintViolation
@@ -172,8 +171,7 @@ class CanonicalModel(BaseModel):
     # calculadas até a reconstrução exata (W4). chave → {status, analise, motivo, rebuild_issue}.
     analises_nao_avaliadas: dict[str, dict[str, str]] = Field(default_factory=dict)
 
-    # ADR-059: Campanhas de permanência de equipamentos.
-    analise_campanhas: "AnaliseFrequenciaCampanhas | None" = None
+    # #234 (P23 N47): a análise de campanhas ADR-059 (`analise_campanhas`) saiu; descartada na leitura.
 
     # #233 (P23 N14): o memorial de BDI é derivado sob demanda do resultado exato
     # (`exact_bdi_memorial.build_exact_bdi_memorial`) e não é persistido; o legado

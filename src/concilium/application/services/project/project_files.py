@@ -37,7 +37,7 @@ DEFAULT_DELIVERABLES: dict = {
         "aba_curva_abc": True,  # CURVA.ABC — Pareto por insumo (ADR-058)
         "aba_curva_abc_composicao": False,  # CURVA.ABC.COMPOSICAO — Pareto por componente (MO/EQ/MAT/DIESEL)
         "aba_s_curve": True,  # S-CURVE — curva de desembolso acumulado (ADR-058)
-        "aba_campanha_frota": True,  # CAMPANHA.FROTA — permanência de equipamentos (ADR-059)
+        "aba_campanha_frota": True,  # CAMPANHA.FROTA — permanência das instâncias de recurso (P23 N47)
         "aba_cubo_comp": True,  # CUBO.COMP — composição 4D do preço (ADR-058 ext.)
     },
 }

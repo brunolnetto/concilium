@@ -31,7 +31,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
         recursos_consumiveis=[stale],
         resumo_estoque_consumiveis=[stale],
         curvas_forca=[stale],
-        analise_campanhas=stale,
         contratos_recurso=[stale],
         cadeias_perpetuacao=[stale],
         instancias_recurso=[stale],
@@ -99,7 +98,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
     ):
         assert getattr(output.canonical, name) == [], name
     for name in (
-        "analise_campanhas",
         "resultado_reconciliado",
         "criticality_report",
         "cost_criticality_report",

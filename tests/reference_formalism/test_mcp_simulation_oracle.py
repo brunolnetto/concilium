@@ -11,7 +11,7 @@ import pytest
 from tests.reference_formalism.mcp_simulation_reference import VERSION, evaluate
 
 PATH = Path(__file__).parent / "vectors" / "economic_mcp_simulation_v1.json"
-BLOB_PINNED = "a3f3b006d97ce6f722c4149482817dc8864ac03d"
+BLOB_PINNED = "afc956b3e8f97834e5bfb8265c790db619aea3a5"
 
 
 def goldens() -> list[dict]:

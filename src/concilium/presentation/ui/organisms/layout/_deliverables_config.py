@@ -89,7 +89,7 @@ def render_deliverables_config(base_url: str, project_id: str, actor: str) -> No
         "CAMPANHA.FROTA",
         value=_get("aba_campanha_frota", True),
         key=f"deliv-{project_id}-aba-frota",
-        help="Permanência de equipamentos",
+        help="Permanência das instâncias de recurso",
     )
     edited["relatorio_pdf"] = c6.checkbox(
         "relatorio.pdf",
