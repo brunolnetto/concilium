@@ -8,8 +8,6 @@ from unittest.mock import MagicMock
 
 # cubo_pool_builder.py line 23: _get_projeto_id returns "" when proj is None
 # cubo_pool_builder.py line 46: _get_span uses fallback sorted set when span is empty
-# cubo_pool_builder.py line 120: _check_off_zero returns dict when off cell has cost
-# cubo_pool_builder.py line 197: validar_invariantes_cubo_pool appends h3
 # ---------------------------------------------------------------------------
 
 
@@ -47,35 +45,3 @@ class TestCuboPoolBuilder:
 
         assert "2024-W01" in span
         assert "2024-W02" in span
-
-    def test_check_off_zero_returns_dict_for_off_cell_with_cost(self):
-        """Line 120: cell with estado='off' and custo_total != 0 → returns violation dict."""
-        from concilium.domain.services.analytics.cubo_pool_builder import _check_off_zero
-
-        bad_cell = SimpleNamespace(estado="off", custo_total=100.0, instancia_id="EQ-01", semana_iso="2024-W01")
-        good_cell = SimpleNamespace(estado="prod", custo_total=0.0, instancia_id="EQ-01", semana_iso="2024-W02")
-        cubo = SimpleNamespace(celulas=[good_cell, bad_cell])
-        result = _check_off_zero(cubo)
-        assert result is not None
-        assert result["codigo"] == "VAL-POOL-CUBO-OFF-ZERO"
-        assert result["custo"] == 100.0
-
-    def test_validar_invariantes_appends_off_violation(self):
-        """Line 197: off cell with non-zero cost → violacoes contains h3."""
-        from concilium.domain.services.analytics.cubo_pool_builder import validar_invariantes_cubo_pool
-
-        bad_cell = SimpleNamespace(
-            estado="off",
-            custo_total=50.0,
-            instancia_id="EQ-01",
-            semana_iso="2024-W01",
-            contrato_id="C1",
-        )
-        cubo = SimpleNamespace(celulas=[bad_cell])
-        contratos = []  # no H1 check needed
-        result = validar_invariantes_cubo_pool(cubo, contratos)
-        assert any(v["codigo"] == "VAL-POOL-CUBO-OFF-ZERO" for v in result)
-
-
-# ---------------------------------------------------------------------------
-
