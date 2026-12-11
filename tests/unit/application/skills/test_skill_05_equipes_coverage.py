@@ -313,120 +313,30 @@ class TestPoolContractPath:
             patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
             patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [resumo])),
-            patch(f"{_MOD_INSTANCIAS}._aplicar_custo_instancial"),
-            patch(f"{_MOD_INSTANCIAS}._enrich_particao_overhead"),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
         ):
             r = run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
         assert any(v.codigo == "VAL-INSTANCIA-RECURSO-OK" for v in r.validacoes)
 
-    def test_enrich_particao_overhead_called_when_cadeias_and_instancias(self):
-        """Lines 374-375, 383: _enrich_particao_overhead called when both cadeias and instancias non-empty."""
-        eq = _eq("E1")
-        can = _canonical()
-        ct = _contrato("R1", ["E1"])
-        cadeia = MagicMock()
-        inst = MagicMock()
-        resumo = MagicMock()
-        resumo.status_utilizacao = "OK"
-        resumo.taxa_utilizacao_pct = 90.0
-        mock_enrich_particao = MagicMock()
-        with (
-            patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
-            patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [cadeia])),
-            patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([inst], [], [resumo])),
-            patch(f"{_MOD_INSTANCIAS}._aplicar_custo_instancial"),
-            patch(f"{_MOD_INSTANCIAS}._enrich_particao_overhead", mock_enrich_particao),
-            patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
-            patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
-        ):
-            run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
-        mock_enrich_particao.assert_called_once()
-
-    def test_benchmark_instancias_planejamento_caps_custo(self):
-        """Lines 296-304: benchmark_mode + instancias + planejamento_map → min cap on eq.custo_total."""
+    def test_instance_lifecycle_does_not_rewrite_team_cost(self):
+        """#234: with instances, eq.custo_total is the pool assignment; no instance rewrite or cap."""
         eq = _eq("E1", custo_total=800.0)
         plan = MagicMock()
         plan.item_id = "E1"
         plan.custo_sem_bdi = 500.0
         can = _canonical(planejamento=[plan])
         ct = _contrato("R1", ["E1"])
-
-        # After _aplicar_custo_instancial, eq.custo_total should be capped at plan value
-        def fake_aplicar(contratos, instancias, equipes_list, validacoes_list):
-            for e in equipes_list:
-                e.custo_total = 9000.0  # simulate instancial raises custo
-
         with (
             patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
             patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [])),
+            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {"E1": (2000.0, "R1", 0.5)}, [])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [])),
-            patch(f"{_MOD_INSTANCIAS}._aplicar_custo_instancial", side_effect=fake_aplicar),
-            patch(f"{_MOD_INSTANCIAS}._enrich_particao_overhead"),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
         ):
-            run_equipes_e_alocacao(can, {"benchmark_mode": True}, {"cpus": [], "insumos": []})
-        # eq.custo_total should be capped to 500.0 (planejamento value)
-        assert eq.custo_total == 500.0
-
-    def test_benchmark_instancias_planejamento_ref_map_caps_custo(self):
-        """Lines 296-304: benchmark_mode + instancias + planejamento_ref_map → min cap."""
-        eq = _eq("E1", custo_total=800.0)
-        can = _canonical()
-        ct = _contrato("R1", ["E1"])
-
-        def fake_aplicar(contratos, instancias, equipes_list, validacoes_list):
-            for e in equipes_list:
-                e.custo_total = 9000.0
-
-        inputs = {
-            "benchmark_mode": True,
-            "planejamento_ref": [{"item_id": "E1", "subtotal": {"sem_bdi": {"total": 600.0}}}],
-        }
-        with (
-            patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
-            patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [])),
-            patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [])),
-            patch(f"{_MOD_INSTANCIAS}._aplicar_custo_instancial", side_effect=fake_aplicar),
-            patch(f"{_MOD_INSTANCIAS}._enrich_particao_overhead"),
-            patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
-            patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
-        ):
-            run_equipes_e_alocacao(can, inputs, {"cpus": [], "insumos": []})
-        assert eq.custo_total == 600.0
-
-    def test_benchmark_instancias_item_not_in_any_map_no_cap(self):
-        """Line 311 false branch (item_id absent from planejamento_ref_map) followed
-        by line 313 false branch (custo_ref stays 0) — no cap applied."""
-        eq = _eq("E1", custo_total=800.0)
-        plan = MagicMock()
-        plan.item_id = "OTHER-ITEM"  # does not match eq.item_id
-        plan.custo_sem_bdi = 500.0
-        can = _canonical(planejamento=[plan])
-        ct = _contrato("R1", ["E1"])
-
-        def fake_aplicar(contratos, instancias, equipes_list, validacoes_list):
-            for e in equipes_list:
-                e.custo_total = 9000.0
-
-        with (
-            patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
-            patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [])),
-            patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [])),
-            patch(f"{_MOD_INSTANCIAS}._aplicar_custo_instancial", side_effect=fake_aplicar),
-            patch(f"{_MOD_INSTANCIAS}._enrich_particao_overhead"),
-            patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
-            patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
-        ):
-            run_equipes_e_alocacao(can, {"benchmark_mode": True}, {"cpus": [], "insumos": []})
-        # No matching planejamento entry for E1 -> custo_ref stays 0 -> no cap applied
-        assert eq.custo_total == 9000.0
+            run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
+        assert eq.custo_total == 2000.0
 
     def test_contratos_recurso_empty_skips_pool_validation_block(self):
         """Line 216 false branch: rcpsp_spec present but _build_contratos_recurso

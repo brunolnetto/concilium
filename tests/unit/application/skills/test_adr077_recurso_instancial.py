@@ -109,13 +109,12 @@ class TestInstanciaRecursoModel:
         inst = _make_instancia(numero=1, semanas_ativas=48, semanas_standby=0)
         assert inst.instancia_id == "ESC-3CAT-01"
         assert inst.taxa_utilizacao_pct == 100.0
-        assert inst.custo_standby == 0.0
+        assert not hasattr(inst, "custo_standby")  # #234: sem dinheiro legado na instância
 
     def test_instancia_com_standby(self):
         inst = _make_instancia(numero=3, semanas_ativas=37, semanas_standby=11)
         assert inst.semanas_standby == 11
         assert inst.taxa_utilizacao_pct == pytest.approx(77.1, abs=0.2)
-        assert inst.custo_standby > 0
 
     def test_instancia_atividades_cobertas(self):
         inst = _make_instancia(numero=1, semanas_ativas=48, atividades=["eap-1_9"])

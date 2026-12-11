@@ -707,3 +707,15 @@ def test_workbook_team_sheets_carry_no_legacy_team_money(golden: dict[str, Any])
         header = next(r for r in rows if r and r[0] == first)
         assert [v for v in header if v not in (None, "")] == COLUMNS[title]
         assert not legacy & {v for r in rows for v in r if isinstance(v, float)}
+
+
+def test_canonical_carries_no_instance_money_nor_partition(golden: dict[str, Any]) -> None:
+    """#234 (P23 N39): instances keep the physical lifecycle only; contracts carry no partition."""
+    from tests.reference_formalism.instance_money_reference import INSTANCE_MONEY
+
+    canonical = golden["canonical"]
+    instancias = [i.model_dump() for i in canonical.instancias_recurso]
+    assert instancias and all(not set(INSTANCE_MONEY) & set(i) for i in instancias)
+    assert any(i["semana_mobilizacao"] for i in instancias)  # the lifecycle is still there
+    contratos = [c.model_dump() for c in canonical.contratos_recurso]
+    assert contratos and all("particao_por_item" not in c for c in contratos)

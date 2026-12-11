@@ -63,7 +63,7 @@ def aplicar_roster_custo_real_mo(
     função não tiver cobertura suficiente (ou `composicao_funcoes_mo` estiver vazio),
     retorna o contrato SEM NENHUMA MUDANÇA — nunca faz substituição parcial.
 
-    Não recalcula `particao_por_item` nem os demais campos derivados — decisão de
+    Não recalcula os demais campos derivados — decisão de
     ordem de execução no pipeline real fica para ADR-157.
     """
     if not contrato.composicao_funcoes_mo:

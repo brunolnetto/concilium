@@ -674,3 +674,14 @@ monetárias do pool já vinham do pool exato (N19); a projeção só lia as cont
 as faces mortas `CuboPoolFace`/`CuboCombustivelFace` e os módulos sem chamadores
 `cubo_combustivel_builder`, `roster_custo_eq_substituicao`,
 `benchmarks/reconciliacao_planejamento` e `benchmarks/comparison/{granular,equipes_detail}`.
+
+## W5 (#234), PR 2b-8 — sem dinheiro de instância nem partição causal (P23 N39)
+
+Saem o `LifecycleEngine` (custo instancial em float, ADR-085/106), a partição causal por
+item (`CustoParticionadoItem`, ADR-083/084), a reescrita de `custo_total_contrato` e do
+`custo_total` da equipe pelo custo instancial, o teto de benchmark sobre ele e a auditoria
+P17-B (`instance_accounting_audit`). A instância guarda só o ciclo de vida físico, ainda
+classificado por N35. No golden, só mudam os campos removidos, `custo_total_contrato` e o
+`custo_total` legado da equipe; física, cadeias, testemunhas P16 e ledgers exatos ficam
+idênticos. A reescrita de MO pelo roster continua: ela alimenta a regra legada de N35.3 e
+sai com as taxas de contrato.

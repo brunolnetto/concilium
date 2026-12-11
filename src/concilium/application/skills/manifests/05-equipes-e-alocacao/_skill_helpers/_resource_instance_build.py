@@ -28,7 +28,6 @@ from ._resource_instance_assignment import (  # ty: ignore[import-not-found]
     _build_week_demand_maps,
     _collect_items_data_for_tipo,
     _compress_to_segments,
-    _compute_desmob_antecipada,
     _compute_instancia_lifecycle,
     _emit_standby_validation,
 )
@@ -97,46 +96,22 @@ def _build_instancia_slot(
     instance_activities: dict,
     instance_last_active_week: dict,
     instance_week_map: dict,
-    custo_standby_rate: float,
     c_idle_unit: float,
     apply_idle_gaps: bool,
     contract_start_idx: int,
     contract_end_idx: int,
     _c_mo: float,
-    _c_eq: float,
-    _c_comb: float,
-    _c_mat: float,
     _c_mob_unit: float,
     _c_demob_unit: float,
     mobilizacao_por_instancia: dict,
     regra_p16=None,
 ) -> InstanciaRecurso:
-    """Builds one InstanciaRecurso for slot i."""
+    """Builds one InstanciaRecurso for slot i (physical only, #234)."""
     s_ativas = instance_active[i]
     s_standby = instance_standby[i]
     total_w = s_ativas + s_standby
     taxa = round(s_ativas / total_w * 100, 1) if total_w > 0 else 100.0
-    custo_sb = round(custo_standby_rate * s_standby, 2)
-    ultima_atividade = instance_last_active_week[i]
-    semanas_antecipacao, economia_desmob = _compute_desmob_antecipada(
-        ultima_atividade, c_idle_unit, contrato.custo_demob_unit, contract_end_idx
-    )
-    (
-        sm_mob,
-        sm_demob,
-        semanas_off,
-        ca_mo,
-        ca_eq,
-        ca_comb,
-        ca_mat,
-        ci_mo,
-        ci_eq,
-        c_mob_i,
-        c_demob_i,
-        desmob_aplicada,
-        custo_inst_total,
-        _idle_segs,
-    ) = _compute_instancia_lifecycle(
+    sm_mob, sm_demob, semanas_off, desmob_aplicada, idle_segs = _compute_instancia_lifecycle(
         i,
         instance_week_map,
         contrato,
@@ -144,13 +119,9 @@ def _build_instancia_slot(
         contract_end_idx,
         apply_idle_gaps,
         _c_mo,
-        _c_eq,
-        _c_comb,
-        _c_mat,
         c_idle_unit,
         _c_mob_unit,
         _c_demob_unit,
-        s_ativas,
         mobilizacao_por_instancia,
         regra_p16=regra_p16,
     )
@@ -164,26 +135,14 @@ def _build_instancia_slot(
         semanas_ativas=s_ativas,
         semanas_standby=s_standby,
         taxa_utilizacao_pct=taxa,
-        custo_standby=custo_sb,
         atividades_cobertas=sorted(instance_activities[i]),
-        semana_ultima_atividade=ultima_atividade,
-        semanas_antecipacao_possivel=semanas_antecipacao,
-        economia_desmobilizacao_antecipada=economia_desmob,
+        semana_ultima_atividade=instance_last_active_week[i],
         desmob_antecipada_aplicada=desmob_aplicada,
         segmentos_atividade=_compress_to_segments(instance_week_map[i]),
         semana_mobilizacao=sm_mob,
         semana_desmobilizacao=sm_demob,
         semanas_off=semanas_off,
-        custo_ativo_mo=ca_mo,
-        custo_ativo_eq=ca_eq,
-        custo_ativo_comb=ca_comb,
-        custo_ativo_mat=ca_mat,
-        custo_idle_mo=ci_mo,
-        custo_idle_eq=ci_eq,
-        custo_mob_instancia=c_mob_i,
-        custo_demob_instancia=c_demob_i,
-        custo_instancia_total=custo_inst_total,
-        segmentos_idle=_idle_segs,
+        segmentos_idle=idle_segs,
     )
 
 
@@ -497,9 +456,6 @@ def _build_instancias_for_tipo(
     apply_idle_gaps = regra_p16 is not None or c_idle_unit > 0
     contract_start_idx = _week_idx(contrato.semana_inicio)
     _c_mo = contrato.custo_unit_semanal_mo
-    _c_eq = contrato.custo_unit_semanal_eq
-    _c_comb = contrato.custo_unit_semanal_comb
-    _c_mat = contrato.custo_unit_semanal_mat
     _c_mob_unit = contrato.custo_mob_unit
     _c_demob_unit = contrato.custo_demob_unit
     mobilizacao_por_instancia: dict[int, str] = {}
@@ -514,15 +470,11 @@ def _build_instancias_for_tipo(
             instance_activities,
             instance_last_active_week,
             instance_week_map,
-            custo_standby_rate,
             c_idle_unit,
             apply_idle_gaps,
             contract_start_idx,
             contract_end_idx,
             _c_mo,
-            _c_eq,
-            _c_comb,
-            _c_mat,
             _c_mob_unit,
             _c_demob_unit,
             mobilizacao_por_instancia,

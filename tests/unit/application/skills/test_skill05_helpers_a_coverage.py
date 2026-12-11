@@ -64,19 +64,11 @@ _resolve_prod_lookup = _MOD._resolve_prod_lookup
 _process_item_tipo_map = _MOD._process_item_tipo_map
 _build_resumo_e_validacoes = _MOD._build_resumo_e_validacoes
 _build_perpetuation_chains = _MOD._build_perpetuation_chains
-_build_predecessor_map = _MOD._build_predecessor_map
-_init_item_float_maps = _MOD._init_item_float_maps
-_compute_ocioso_para_item = _MOD._compute_ocioso_para_item
-_compute_particao_por_tipo = _MOD._compute_particao_por_tipo
 _compress_to_segments = _MOD._compress_to_segments
-_compute_desmob_antecipada = _MOD._compute_desmob_antecipada
 _build_demand_per_week = _MOD._build_demand_per_week
 _item_demand_for_tipo = _MOD._item_demand_for_tipo
 _collect_items_data_for_tipo = _MOD._collect_items_data_for_tipo
 _build_item_resource_maps = _MOD._build_item_resource_maps
-_last_week_idx_for_act = _MOD._last_week_idx_for_act
-_first_week_idx_for_act = _MOD._first_week_idx_for_act
-_compute_gap_for_inst = _MOD._compute_gap_for_inst
 _processar_equipamentos_item = _MOD._processar_equipamentos_item
 _derive_rcpsp_from_canonical = _MOD._derive_rcpsp_from_canonical
 
@@ -1355,140 +1347,6 @@ class TestBuildPerpetuationChainsAninhamento:
 
 
 # ===========================================================================
-# 34. _build_predecessor_map
-# ===========================================================================
-
-
-class TestBuildPredecessorMap:
-    def test_single_item_no_predecessor(self):
-        items = [{"item_id": "A"}]
-        cadeia = _make_cadeia(item_ids=["A"])
-        result = _build_predecessor_map(items, [cadeia])
-        assert result["A"] is None
-
-    def test_chain_with_two_items(self):
-        items = [{"item_id": "A"}, {"item_id": "B"}]
-        cadeia = _make_cadeia(item_ids=["A", "B"])
-        result = _build_predecessor_map(items, [cadeia])
-        assert result["A"] is None
-        assert result["B"] == "A"
-
-    def test_empty_cadeias(self):
-        items = [{"item_id": "A"}]
-        result = _build_predecessor_map(items, [])
-        assert result["A"] is None
-
-
-# ===========================================================================
-# 35. _init_item_float_maps
-# ===========================================================================
-
-
-class TestInitItemFloatMaps:
-    def test_returns_correct_number_of_dicts(self):
-        items = [{"item_id": "A"}, {"item_id": "B"}]
-        result = _init_item_float_maps(items, "x", "y", "z")
-        assert len(result) == 3
-        for d in result:
-            assert d == {"A": 0.0, "B": 0.0}
-
-    def test_empty_items(self):
-        result = _init_item_float_maps([], "k1", "k2")
-        assert result == ({}, {})
-
-
-# ===========================================================================
-# 36. _compute_ocioso_para_item
-# ===========================================================================
-
-
-class TestComputeOciosoParaItem:
-    def test_no_cadeia_returns_zero(self):
-        """Lines 1967-1968: cadeia is None → 0."""
-        result = _compute_ocioso_para_item("B", None, {}, 100.0, 1)
-        assert result == 0.0
-
-    def test_first_item_in_chain_no_ocioso(self):
-        """First item in chain (k==0) → no ocioso."""
-        item_a = {"item_id": "A", "start_idx": 1, "end_idx": 5, "machine_weeks": 4}
-        item_b = {"item_id": "B", "start_idx": 7, "end_idx": 10, "machine_weeks": 3}
-        cadeia = _make_cadeia(item_ids=["A", "B"])
-        item_by_id = {"A": item_a, "B": item_b}
-        # A is first — no ocioso
-        result = _compute_ocioso_para_item("A", cadeia, item_by_id, 100.0, 1)
-        assert result == 0.0
-
-    def test_successor_gets_gap_cost(self):
-        """Lines 1972-1978: successor B gets cost for gap weeks."""
-        item_a = {"item_id": "A", "start_idx": 1, "end_idx": 5, "machine_weeks": 4}
-        item_b = {"item_id": "B", "start_idx": 8, "end_idx": 12, "machine_weeks": 4}
-        cadeia = _make_cadeia(item_ids=["A", "B"])
-        item_by_id = {"A": item_a, "B": item_b}
-        # gap = 8 - 5 = 3 weeks
-        result = _compute_ocioso_para_item("B", cadeia, item_by_id, 100.0, 1)
-        assert result == pytest.approx(300.0)
-
-
-# ===========================================================================
-# 37. _compute_particao_por_tipo
-# ===========================================================================
-
-
-class TestComputeParticaoPorTipo:
-    def _make_items(self):
-        return [
-            {
-                "item_id": "A",
-                "machine_weeks": 4,
-                "required": 1,
-                "T_start": 1.0,
-                "T_end": 5.0,
-                "start_idx": 1,
-                "end_idx": 5,
-                "active_weeks": ["S1", "S2", "S3", "S4"],
-                "semana_inicio": "S1",
-                "semana_fim": "S4",
-            },
-            {
-                "item_id": "B",
-                "machine_weeks": 3,
-                "required": 1,
-                "T_start": 7.0,
-                "T_end": 10.0,
-                "start_idx": 7,
-                "end_idx": 10,
-                "active_weeks": ["S7", "S8", "S9"],
-                "semana_inicio": "S7",
-                "semana_fim": "S9",
-            },
-        ]
-
-    def test_basic_partition(self):
-        """Lines 2002-2064: basic partition creates CustoParticionadoItem per item."""
-        items = self._make_items()
-        atribuicao = {"A": (400.0, "TIPO-A", 0.5), "B": (300.0, "TIPO-A", 0.5)}
-        cadeia = _make_cadeia(item_ids=["A", "B"])
-        result = _compute_particao_por_tipo(items, [cadeia], atribuicao, 100.0, 2, 50.0, 25.0)
-        assert len(result) == 2
-        ids = {r.item_id for r in result}
-        assert ids == {"A", "B"}
-
-    def test_custo_total_particionado_from_atribuicao(self):
-        """Lines 2034: custo_total_particionado = atribuicao[iid][0]."""
-        items = self._make_items()
-        atribuicao = {"A": (999.0, "TIPO-A", 0.5), "B": (777.0, "TIPO-A", 0.5)}
-        result = _compute_particao_por_tipo(items, [], atribuicao, 100.0, 1, 0.0, 0.0)
-        a_part = next(r for r in result if r.item_id == "A")
-        b_part = next(r for r in result if r.item_id == "B")
-        assert a_part.custo_total_particionado == pytest.approx(999.0)
-        assert b_part.custo_total_particionado == pytest.approx(777.0)
-
-    def test_empty_items_returns_empty(self):
-        result = _compute_particao_por_tipo([], [], {}, 100.0, 1, 0.0, 0.0)
-        assert result == []
-
-
-# ===========================================================================
 # 38. _compress_to_segments
 # ===========================================================================
 
@@ -1516,41 +1374,6 @@ class TestCompressToSegments:
         week_map = {"S1": "A", "S2": "B", "S3": "A"}
         result = _compress_to_segments(week_map)
         assert len(result) == 3
-
-
-# ===========================================================================
-# 39. _compute_desmob_antecipada
-# ===========================================================================
-
-
-class TestComputeDesmobAntecipada:
-    def test_no_ultima_atividade_returns_zero(self):
-        """Line 2229: empty ultima_atividade → (0, 0.0)."""
-        result = _compute_desmob_antecipada("", 100.0, 200.0, 10)
-        assert result == (0, 0.0)
-
-    def test_c_idle_zero_returns_zero(self):
-        result = _compute_desmob_antecipada("S008", 0.0, 200.0, 10)
-        assert result == (0, 0.0)
-
-    def test_no_trailing_weeks_returns_zero(self):
-        """Line 2233: trailing == 0 → (0, 0.0)."""
-        result = _compute_desmob_antecipada("S010", 100.0, 200.0, 10)
-        assert result == (0, 0.0)
-
-    def test_positive_economia(self):
-        """c_idle × trailing > c_demob → returns (trailing, economia)."""
-        # trailing = 10 - 5 = 5
-        # economia = 100 * 5 - 50 = 450
-        trailing, econ = _compute_desmob_antecipada("S005", 100.0, 50.0, 10)
-        assert trailing == 5
-        assert econ == pytest.approx(450.0)
-
-    def test_negative_economia_returns_zero(self):
-        """If standing by is more expensive, no anticipation."""
-        # c_idle=10, trailing=2, c_demob=100 → 10*2 - 100 = -80 < 0
-        result = _compute_desmob_antecipada("S008", 10.0, 100.0, 10)
-        assert result == (0, 0.0)
 
 
 # ===========================================================================
@@ -1651,86 +1474,6 @@ class TestBuildItemResourceMaps:
 
     def test_empty_activities(self):
         assert _build_item_resource_maps([]) == ({}, {})
-
-
-# ===========================================================================
-# 42. _last_week_idx_for_act / _first_week_idx_for_act
-# ===========================================================================
-
-
-class TestWeekIdxForAct:
-    def test_last_week_idx(self):
-        """Lines 2938-2943."""
-        segs = [
-            _make_seg("ACT-A", "S001", "S005"),
-            _make_seg("ACT-A", "S003", "S008"),
-            _make_seg("ACT-B", "S002", "S010"),
-        ]
-        result = _last_week_idx_for_act(segs, "ACT-A")
-        assert result == _week_idx("S008")
-
-    def test_last_week_idx_not_found(self):
-        segs = [_make_seg("ACT-A", "S001", "S005")]
-        result = _last_week_idx_for_act(segs, "MISSING")
-        assert result is None
-
-    def test_first_week_idx(self):
-        """Lines 2948-2953."""
-        segs = [
-            _make_seg("ACT-A", "S003", "S007"),
-            _make_seg("ACT-A", "S001", "S004"),
-        ]
-        result = _first_week_idx_for_act(segs, "ACT-A")
-        assert result == _week_idx("S001")
-
-    def test_first_week_idx_not_found(self):
-        segs = [_make_seg("ACT-A", "S001", "S005")]
-        result = _first_week_idx_for_act(segs, "MISSING")
-        assert result is None
-
-
-# ===========================================================================
-# 43. _compute_gap_for_inst
-# ===========================================================================
-
-
-class TestComputeGapForInst:
-    def test_gap_computed(self):
-        """Lines 2958-2962."""
-        segs = [
-            _make_seg("PRED", "S001", "S005"),
-            _make_seg("SUCC", "S008", "S010"),
-        ]
-        inst = SimpleNamespace(segmentos_atividade=segs)
-        result = _compute_gap_for_inst(inst, "PRED", "SUCC")
-        # last of PRED = 5, first of SUCC = 8 → gap = 8 - 5 - 1 = 2
-        assert result == 2
-
-    def test_no_pred_segments_returns_zero(self):
-        segs = [_make_seg("SUCC", "S008", "S010")]
-        inst = SimpleNamespace(segmentos_atividade=segs)
-        result = _compute_gap_for_inst(inst, "PRED", "SUCC")
-        assert result == 0
-
-    def test_adjacent_no_gap(self):
-        segs = [
-            _make_seg("PRED", "S001", "S004"),
-            _make_seg("SUCC", "S005", "S008"),
-        ]
-        inst = SimpleNamespace(segmentos_atividade=segs)
-        result = _compute_gap_for_inst(inst, "PRED", "SUCC")
-        # 5 - 4 - 1 = 0
-        assert result == 0
-
-    def test_overlap_returns_zero(self):
-        """Overlap (negative gap) clamped to 0."""
-        segs = [
-            _make_seg("PRED", "S001", "S007"),
-            _make_seg("SUCC", "S005", "S010"),
-        ]
-        inst = SimpleNamespace(segmentos_atividade=segs)
-        result = _compute_gap_for_inst(inst, "PRED", "SUCC")
-        assert result == 0
 
 
 # ===========================================================================
@@ -1931,86 +1674,6 @@ class TestBuildContratosRecursoEdgeCases:
         contratos, atrib, cadeias = _MOD._build_contratos_recurso(equipes, rcpsp, sched, [])
         assert len(contratos) == 1
         assert contratos[0].tipo_id == "OPERADOR"
-
-
-# ===========================================================================
-# 43. _sucessor_critico_id / _impute_euler_regions (ADR-084)
-# ===========================================================================
-
-
-class TestSucessorCriticoId:
-    def test_finds_first_activity_starting_at_or_after_gap_end(self):
-        """Linha 1757: encontra a primeira atividade cujo T_start >= gap_end."""
-        atividades_sorted = [
-            {"item_id": "A", "T_start": 1.0},
-            {"item_id": "B", "T_start": 5.0},
-            {"item_id": "C", "T_start": 8.0},
-        ]
-        result = _MOD._sucessor_critico_id(4.0, atividades_sorted)
-        assert result == "B"
-
-    def test_returns_none_when_no_activity_starts_after_gap(self):
-        atividades_sorted = [{"item_id": "A", "T_start": 1.0}]
-        result = _MOD._sucessor_critico_id(10.0, atividades_sorted)
-        assert result is None
-
-
-class TestImputeEulerRegions:
-    def test_skips_active_id_not_in_items_com_janela(self):
-        """Linha 1774: região do diagrama de Euler referencia um item_id que não
-        está em items_com_janela (fora da janela de análise) — é ignorado."""
-        items_com_janela = [{"item_id": "A"}]
-        region = SimpleNamespace(measure=lambda: 2.0)
-        diagram = {frozenset({"A", "OUTSIDE"}): region}
-        phi, custo_excl, custo_comp, overlap_sem = _MOD._impute_euler_regions(diagram, items_com_janela, 10.0, 1)
-        assert set(phi.keys()) == {"A"}
-        # custo = duracao(2.0) * c_unit_semana(10.0) * qt(1) = 20.0; dividido pelas
-        # 2 ids ativas (A e OUTSIDE) -> parcela=10.0; OUTSIDE é ignorado (não em phi).
-        assert phi["A"] == pytest.approx(10.0)
-
-
-# ===========================================================================
-# 44. ImportError fallback do eule/interval_sets (linhas 48-49)
-# ===========================================================================
-
-
-class TestEuleImportErrorFallback:
-    def test_eule_unavailable_sets_flag_false(self):
-        """Linhas 48-49: quando eule/interval_sets não estão instaláveis, o módulo
-        define _EULE_AVAILABLE=False em vez de propagar o ImportError."""
-        import importlib
-        import sys as _sys
-
-        real_import = __import__
-
-        def _fake_import(name, *args, **kwargs):
-            if name in ("eule", "interval_sets"):
-                raise ImportError(f"simulado: {name} indisponível")
-            return real_import(name, *args, **kwargs)
-
-        mod_name = _MOD.__name__
-        submod_name = f"{mod_name}._causal_cost_partition"
-        saved = _sys.modules.pop(mod_name, None)
-        saved_submod = _sys.modules.pop(submod_name, None)
-        try:
-            import builtins
-
-            builtins.__import__ = _fake_import
-            try:
-                reloaded = importlib.import_module(mod_name)
-            finally:
-                builtins.__import__ = real_import
-            assert reloaded._causal_cost_partition._EULE_AVAILABLE is False
-        finally:
-            if saved is not None:
-                _sys.modules[mod_name] = saved
-            else:
-                _sys.modules.pop(mod_name, None)
-            if saved_submod is not None:
-                _sys.modules[submod_name] = saved_submod
-            else:
-                _sys.modules.pop(submod_name, None)
-            importlib.import_module(mod_name)
 
 
 # ===========================================================================
@@ -2268,35 +1931,6 @@ class TestBuildContratoEntryCIdleFallback:
 
 
 # ===========================================================================
-# 49. _impute_gaps — gap sem sucessor crítico (fim de contrato)
-# ===========================================================================
-
-
-@pytest.mark.skipif(not _MOD._EULE_AVAILABLE, reason="eule[interval] não instalado")
-class TestImputeGapsSemSucessor:
-    def test_gap_final_sem_sucessor_nao_e_imputado(self):
-        """Gap após a última atividade não tem sucessor crítico (nenhuma atividade
-        com T_start >= gap_end) — ramo False de `if critico_id and critico_id in phi`
-        (a atribuição do custo do gap é pulada, mas o processamento continua)."""
-        items = [{"item_id": "a1", "T_start": 0.0, "T_end": 3.0, "machine_weeks": 3}]
-        atrib = {"a1": (0.0, "produtivo", 3.0)}
-        result = _MOD.particionar_contrato(
-            items_com_janela=items,
-            c_mob=0.0,
-            c_demob=0.0,
-            c_unit_semana=1.0,
-            quantidade_contratada=1,
-            T_contrato_start=0.0,
-            T_contrato_end=7.0,
-            atribuicao=atrib,
-            cadeias=[],
-        )
-        by_id = {it.item_id: it for it in result}
-        # gap [3,7] não tem sucessor -> custo do gap não é imputado a ninguém
-        assert by_id["a1"].custo_ocioso_imputado == 0.0
-
-
-# ===========================================================================
 # 50. _build_demand_per_week — demand arredondado para 0 é excluído
 # ===========================================================================
 
@@ -2347,72 +1981,6 @@ class TestBuildInstanciasRecursoEarlyReturn:
 
 
 # ===========================================================================
-# 52. _reescalar_particao / _apply_instancial_to_contrato — casos vazios
-# ===========================================================================
-
-
-class TestReescalarParticaoEApplyInstancial:
-    def test_reescalar_particao_sem_particoes_apenas_atualiza_total(self):
-        """particao_por_item vazio → nada a reescalar, mas custo_total_contrato
-        do contrato ainda é atualizado para o novo valor."""
-        contrato = SimpleNamespace(custo_total_contrato=100.0, particao_por_item=[], tipo_id="T1")
-        validacoes: list = []
-        _MOD._reescalar_particao(contrato, 50.0, [], {}, validacoes)
-        assert contrato.custo_total_contrato == 50.0
-        assert validacoes == []
-
-    def test_apply_instancial_novo_total_zero_e_no_op(self):
-        """Sem instâncias associadas ao contrato, novo_total=0 → early return sem
-        alterar custo_total_contrato nem emitir validações."""
-        contrato = SimpleNamespace(contrato_id="C1", custo_total_contrato=100.0)
-        validacoes: list = []
-        _MOD._apply_instancial_to_contrato(contrato, [], {}, validacoes)
-        assert contrato.custo_total_contrato == 100.0
-        assert validacoes == []
-
-    def test_apply_instancial_antigo_total_zero_e_no_op(self):
-        """novo_total > 0 (há instâncias com custo), mas custo_total_contrato
-        original é 0/None → segundo early return (`if antigo_total <= 0`)."""
-        contrato = SimpleNamespace(contrato_id="C1", custo_total_contrato=0.0)
-        inst = SimpleNamespace(contrato_id="C1", custo_instancia_total=500.0)
-        validacoes: list = []
-        _MOD._apply_instancial_to_contrato(contrato, [inst], {}, validacoes)
-        assert contrato.custo_total_contrato == 0.0
-        assert validacoes == []
-
-
-# ===========================================================================
-# 54. _enrich_particao_overhead (ADR-083) — gap real entre segmentos de slot
-# ===========================================================================
-
-
-class TestEnrichParticaoOverhead:
-    def test_gap_entre_predecessor_e_sucessor_gera_overhead(self):
-        """Item sem predecessor na cadeia não recebe overhead (continue); item
-        com predecessor tem overhead_ocioso calculado a partir do gap real entre
-        os segmentos de atividade do slot instancial."""
-        from concilium.domain.models.canonical import CadeiaPerpetuacao, CustoParticionadoItem
-
-        cadeia = CadeiaPerpetuacao(
-            cadeia_id="c1", item_ids=["A", "B"], tipo_id="T1", semana_inicio="S001", semana_fim="S010"
-        )
-        part_a = CustoParticionadoItem(item_id="A")
-        part_b = CustoParticionadoItem(item_id="B")
-        contrato = SimpleNamespace(tipo_id="T1", custo_unit_semanal=10.0, particao_por_item=[part_a, part_b])
-        inst = SimpleNamespace(
-            tipo_id="T1",
-            segmentos_atividade=[
-                SimpleNamespace(activity_id="A", semana_inicio="S001", semana_fim="S003"),
-                SimpleNamespace(activity_id="B", semana_inicio="S005", semana_fim="S007"),
-            ],
-        )
-        _MOD._enrich_particao_overhead([contrato], [cadeia], [inst])
-        assert part_a.custo_ocioso_imputado == 0.0
-        # gap entre S003 (fim de A) e S005 (início de B) = 1 semana ociosa
-        assert part_b.custo_ocioso_imputado == pytest.approx(10.0)
-
-
-# ===========================================================================
 # 55. _best_alias_equip_attrs — pontuação por descrição pulada quando vazia
 # ===========================================================================
 
@@ -2437,44 +2005,3 @@ class TestBestAliasEquipAttrsDescVazia:
         ctx = SimpleNamespace(repo=ctx_repo)
         result = _MOD._best_alias_equip_attrs(ctx, "COD-01", "Alguma descricao")
         assert result["consumo_litros_hora"] == 5.0
-
-
-# ===========================================================================
-# 56. _scale_part_entry / _aplicar_custo_instancial — branches residuais
-# ===========================================================================
-
-
-class TestScalePartEntryNoMatchingEquipe:
-    def test_item_id_sem_equipe_correspondente_nao_atualiza_custo_total(self):
-        """eq_by_item.get(part.item_id) retorna None -> pula a atualização de
-        eq.custo_total (branch False de `if eq is not None`)."""
-        part = SimpleNamespace(
-            item_id="ITEM-SEM-EQUIPE",
-            custo_produtivo=100.0,
-            custo_mob_imputado=0.0,
-            custo_ocioso_imputado=0.0,
-            overhead_ocioso=0.0,
-            custo_produtivo_exclusivo=100.0,
-            custo_produtivo_compartilhado=0.0,
-            custo_demob_imputado=0.0,
-            custo_total_particionado=100.0,
-            custo_total_autonomo=100.0,
-        )
-        _MOD._scale_part_entry(part, 1.0, 100.0, eq_by_item={})
-        assert part.custo_total_particionado == pytest.approx(100.0)
-
-
-class TestAplicarCustoInstancialPoolTotalPorItem:
-    def test_item_sem_equipe_ou_total_zero_nao_interrompe_loop(self):
-        """Um item_id sem equipe correspondente (ou com total<=0) não deve
-        impedir que o próximo item_id do loop seja processado normalmente
-        (branch False de `if eq is not None and total > 0`, volta ao loop)."""
-        part_sem_equipe = SimpleNamespace(item_id="ITEM-ORFAO", custo_total_particionado=50.0)
-        part_com_equipe = SimpleNamespace(item_id="ITEM-OK", custo_total_particionado=200.0)
-        contrato = SimpleNamespace(particao_por_item=[part_sem_equipe, part_com_equipe])
-        eq_ok = SimpleNamespace(item_id="ITEM-OK", custo_total=0.0)
-
-        with patch.object(_MOD._custo_instancial_composicional, "_apply_instancial_to_contrato", lambda *a, **k: None):
-            _MOD._aplicar_custo_instancial([contrato], instancias=[], equipes=[eq_ok], validacoes=[])
-
-        assert eq_ok.custo_total == pytest.approx(200.0)

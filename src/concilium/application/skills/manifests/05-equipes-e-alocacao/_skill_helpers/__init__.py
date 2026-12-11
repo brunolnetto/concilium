@@ -2,28 +2,8 @@
 
 from __future__ import annotations
 
-from ._causal_cost_partition import (  # ty: ignore[import-not-found]
-    _EULE_AVAILABLE,
-    _build_particionado_item,
-    _build_predecessor_map,
-    _compute_ocioso_para_item,
-    _compute_particao_por_tipo,
-    _impute_euler_regions,
-    _impute_gaps,
-    _impute_mob_demob,
-    _init_item_float_maps,
-    _iter_intervals,
-    _sucessor_critico_id,
-    particionar_contrato,
-)
 from ._composicao_por_tipo import (  # ty: ignore[import-not-found]
     enriquecer_composicao_por_tipo,
-)
-from ._custo_instancial_composicional import (  # ty: ignore[import-not-found]
-    _aplicar_custo_instancial,
-    _apply_instancial_to_contrato,
-    _reescalar_particao,
-    _scale_part_entry,
 )
 from ._dimensionamento_custos import (  # ty: ignore[import-not-found]
     _best_alias_equip_attrs,
@@ -93,12 +73,6 @@ from ._dimensionamento_orquestracao import (  # ty: ignore[import-not-found]
     _resolve_prod_lookup,
     _setup_dimensionamento_context,
 )
-from ._enrich_overhead_ocioso import (  # ty: ignore[import-not-found]
-    _compute_gap_for_inst,
-    _enrich_particao_overhead,
-    _first_week_idx_for_act,
-    _last_week_idx_for_act,
-)
 from ._perpetuation_chains import _build_perpetuation_chains  # ty: ignore[import-not-found]
 from ._pool_contrato_construcao import (  # ty: ignore[import-not-found]
     _accumulate_atribuicao_total,
@@ -141,7 +115,6 @@ from ._resource_instance_assignment import (  # ty: ignore[import-not-found]
     _build_week_demand_maps,
     _collect_items_data_for_tipo,
     _compress_to_segments,
-    _compute_desmob_antecipada,
     _compute_instancia_idle_gaps,
     _compute_instancia_lifecycle,
     _emit_standby_validation,
@@ -176,7 +149,6 @@ from .compartilhamento import (  # ty: ignore[import-not-found]
     _processar_oportunidades_paralelo,
 )
 from .instancias import (  # ty: ignore[import-not-found]
-    _limitar_custo_por_planejamento_benchmark,
     _processar_instancias_recurso,
     _validar_instancia_recurso_ok,
 )
@@ -223,17 +195,14 @@ from .pre_pipeline import (  # ty: ignore[import-not-found]
 )
 
 __all__ = [
-    "_EULE_AVAILABLE",
     "_RepoCtx",
     "_STANDBY_THRESHOLD_PCT",
     "_accum_mob_costs_list",
     "_accum_week_demand",
     "_accumulate_atribuicao_total",
     "_add_tipo_item_demand",
-    "_aplicar_custo_instancial",
     "_aplicar_oportunidades_paralelo",
     "_aplicar_reconciliacao_planejamento",
-    "_apply_instancial_to_contrato",
     "_assign_instances",
     "_assign_week",
     "_atualizar_custo_via_atribuicao",
@@ -262,11 +231,9 @@ __all__ = [
     "_build_instancias_recurso",
     "_build_item_resource_maps",
     "_build_item_tipo_map",
-    "_build_particionado_item",
     "_build_perpetuation_chains",
     "_build_pool_setup",
     "_build_pre_processamento_compartilhamento",
-    "_build_predecessor_map",
     "_build_producao_para_sinergia",
     "_build_requisitos_e_tipos",
     "_build_resource_pool_110",
@@ -290,13 +257,9 @@ __all__ = [
     "_comp_is_empty",
     "_compress_to_segments",
     "_compute_custo_unit_fracs",
-    "_compute_desmob_antecipada",
     "_compute_fracs_locacao_manut",
-    "_compute_gap_for_inst",
     "_compute_instancia_idle_gaps",
     "_compute_instancia_lifecycle",
-    "_compute_ocioso_para_item",
-    "_compute_particao_por_tipo",
     "_consumo_from_decomposicao",
     "_converter_preco_equip",
     "_converter_preco_equip_fallback",
@@ -319,7 +282,6 @@ __all__ = [
     "_dop_oportunidades_para_tipo",
     "_dop_ordem_temporal",
     "_emit_standby_validation",
-    "_enrich_particao_overhead",
     "_eq_comp_floats",
     "_eq_custo_total_agregado",
     "_eta_perpetuacao",
@@ -327,22 +289,14 @@ __all__ = [
     "_fallback_cpu_comp",
     "_fill_atribuicao",
     "_finalize_funcao",
-    "_first_week_idx_for_act",
     "_gap_coberto_por_recurso",
     "_gap_max_economico",
     "_get_active_weeks",
     "_getfloat_d",
     "_getlist_d",
     "_idle_idle_indices",
-    "_impute_euler_regions",
-    "_impute_gaps",
-    "_impute_mob_demob",
     "_init_instance_slots",
-    "_init_item_float_maps",
     "_item_demand_for_tipo",
-    "_iter_intervals",
-    "_last_week_idx_for_act",
-    "_limitar_custo_por_planejamento_benchmark",
     "_mat_fonte1",
     "_mat_fonte2_item",
     "_normalize_text_key",
@@ -362,7 +316,6 @@ __all__ = [
     "_processar_oportunidades_paralelo",
     "_processar_pool_contratos",
     "_promote_materiais_from_cpu",
-    "_reescalar_particao",
     "_resolve_consumo_equip",
     "_resolve_custo_unit_funcao",
     "_resolve_encargo_funcao",
@@ -382,13 +335,11 @@ __all__ = [
     "_safe_str_field",
     "_safe_str_val",
     "_sanitize_comp_para_sinergia",
-    "_scale_part_entry",
     "_score_alias_candidate",
     "_score_desc_overlap",
     "_setup_contratos_context",
     "_setup_dimensionamento_context",
     "_sobreposicao_bundle",
-    "_sucessor_critico_id",
     "_sum_1frente_cost",
     "_sum_eq_weeks_and_cron_cost",
     "_tipo_recurso_fungivel",
@@ -402,5 +353,4 @@ __all__ = [
     "_week_to_idx",
     "aplicar_roster_a_contratos",
     "enriquecer_composicao_por_tipo",
-    "particionar_contrato",
 ]

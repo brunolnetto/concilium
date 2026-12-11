@@ -69,47 +69,6 @@ class RecursoPool(BaseModel):
         return value
 
 
-class CustoParticionadoItem(BaseModel):
-    """Partição causal de custo de pool por item — ADR-083/084.
-
-    Decompõe o custo atribuído em componentes causais via diagrama de Euler
-    sobre IntervalSet (eule[interval]) — ADR-084 D2.
-
-    Campos Fase 2 (já implementados via _compute_particao_por_tipo):
-      custo_produtivo, custo_mob_imputado, custo_ocioso_imputado,
-      custo_total_particionado, economia_mob, overhead_ocioso
-
-    Campos Fase 3 (implementados via particionar_contrato() com euler()):
-      custo_produtivo_exclusivo, custo_produtivo_compartilhado,
-      custo_demob_imputado, custo_total_autonomo, economia_vs_autonomo,
-      predecessor_critico_id, overlap_semanas
-    """
-
-    model_config = ConfigDict(extra="ignore")
-
-    item_id: str
-
-    # ── Fase 2 — implementado ────────────────────────────────────────────────
-    custo_produtivo: float = 0.0  # machine_weeks × custo_unit (produção direta)
-    custo_mob_imputado: float = 0.0  # fração de mob/demob atribuída (Shapley igual por cadeia)
-    custo_ocioso_imputado: float = 0.0  # custo de idle gap imputado ao item como sucessor causal
-    custo_total_particionado: float = 0.0  # = custo_atribuido_i (autoridade via ADR-071 D3)
-    economia_mob: float = 0.0  # mob_standalone − mob_imputado (>0 = economia)
-    overhead_ocioso: float = 0.0  # = custo_ocioso_imputado (custo de gap imputado)
-
-    # ── Fase 3 — ADR-084 D2, via euler() ────────────────────────────────────
-    custo_produtivo_exclusivo: float = 0.0  # custo em regiões onde só esta atividade está ativa
-    custo_produtivo_compartilhado: float = 0.0  # custo em regiões de sobreposição atribuídas a esta
-    custo_demob_imputado: float = 0.0  # C_demob / n (separado de mob)
-    custo_total_autonomo: float = 0.0  # custo se item contratasse sozinho (baseline)
-    economia_vs_autonomo: float = 0.0  # custo_total_autonomo − custo_total_particionado
-    predecessor_critico_id: str | None = None  # predecessor que determina T_start na DAG
-    overlap_semanas: float = 0.0  # semanas ativas em sobreposição com outra atividade
-
-    # ── ADR-085 D4: decomposição categorial do custo instancial particionado ──
-    # Base bottom-up para BDI diferenciado por categoria (ADR-023).
-
-
 class CadeiaPerpetuacao(BaseModel):
     """Cadeia de perpetuação de instâncias de recurso — ADR-073.
 
@@ -206,8 +165,6 @@ class RecursoContrato(BaseModel):
     custo_unit_semanal_locacao: float = 0.0  # taxa aluguel puro (BDI_servicos)
     custo_unit_semanal_manutencao: float = 0.0  # taxa manutenção (BDI_servicos)
     # Invariante: custo_unit_semanal_eq ≈ custo_unit_semanal_locacao + custo_unit_semanal_manutencao
-    # ADR-083: partição causal de custo por item (produtivo + ocioso + mob_imputado)
-    particao_por_item: list[CustoParticionadoItem] = Field(default_factory=list)
     # ADR-156: composição de funções de MO por trás deste tipo_id — {funcao_id: num_pessoas}
     # por UMA instância de equipe (não multiplicado por quantidade_contratada). Default {}
     # preserva comportamento (nenhum builder do pipeline real popula ainda — wiring futuro).
@@ -226,8 +183,7 @@ class SegmentoAtividade(BaseModel):
     Captura o intervalo exato [semana_inicio, semana_fim] em que um slot específico
     de um contrato de pool esteve alocado a uma atividade sem interrupção.  Gerado
     por `_build_instancias_recurso` a partir do rastreio semana-a-semana do slot.
-    Utilizado por `_enrich_particao_overhead` para calcular `overhead_ocioso` e
-    `custo_ocioso_imputado` com base nos gaps reais entre atividades consecutivas.
+    Base física do ciclo de vida da instância (estados prod/idle/off).
 
     ADR-153 F1: `identidade_fisica_id` é um rótulo opcional, declarado externamente
     após o solve — não muda o que o segmento representa (ainda é sobre o slot
@@ -268,13 +224,10 @@ class InstanciaRecurso(BaseModel):
     semanas_ativas: int = 0  # semanas com atividade atribuída
     semanas_standby: int = 0  # semanas contratadas sem atividade
     taxa_utilizacao_pct: float = 100.0  # semanas_ativas / (ativas + standby) × 100
-    custo_standby: float = 0.0  # c_idle × semanas_standby (ADR-079) ou custo_unit_semanal (fallback)
     atividades_cobertas: list[str] = Field(default_factory=list)  # activity_ids
     # ADR-079: Desmobilização Antecipada (diagnóstico)
     semana_ultima_atividade: str = ""  # última semana com atividade atribuída
-    semanas_antecipacao_possivel: int = 0  # trailing standby evitáveis por desmob antecipada
-    economia_desmobilizacao_antecipada: float = 0.0  # R$ economizáveis: max(0, c_idle×trailing - c_demob)
-    # ADR-080: desmob antecipada efetiva (True quando economia foi aplicada ao custo_total_contrato)
+    # ADR-080: desmob antecipada efetiva (semanas finais do contrato fora do ciclo da instância)
     desmob_antecipada_aplicada: bool = False
     # ADR-083: linha do tempo de alocação por atividade — segmentos contínuos por slot
     segmentos_atividade: list[SegmentoAtividade] = Field(default_factory=list)
@@ -284,17 +237,8 @@ class InstanciaRecurso(BaseModel):
     # demob = última semana coberta (após desmob antecipada efetiva). off = fora do ciclo (custo 0).
     semana_mobilizacao: str = ""  # 1ª semana ativa (late mob); "" = span do contrato (legado)
     semana_desmobilizacao: str = ""  # última semana coberta após desmob efetiva; "" = span do contrato
-    semanas_off: int = 0  # semanas do span do contrato fora de [mob, demob] (custo zero)
-    # Custo instancial por componente (D2/D3) — soma = custo_instancia_total
-    custo_ativo_mo: float = 0.0  # MO em semanas produtivas
-    custo_ativo_eq: float = 0.0  # aluguel EQ em semanas produtivas
-    custo_ativo_comb: float = 0.0  # combustível em semanas produtivas
-    custo_ativo_mat: float = 0.0  # material em semanas produtivas
-    custo_idle_mo: float = 0.0  # MO em standby (integral — CLT)
-    custo_idle_eq: float = 0.0  # aluguel EQ em standby (taxa reduzida ρ·c_eq)
-    custo_mob_instancia: float = 0.0  # custo de mobilização imputado a esta instância
-    custo_demob_instancia: float = 0.0  # custo de desmobilização (efetivo quando desmob antecipada)
-    custo_instancia_total: float = 0.0  # Σ de todos os termos acima (ADR-085 D3)
+    semanas_off: int = 0  # semanas do span do contrato fora de [mob, demob]
+    # #234: o custo instancial em float (ADR-085 D2/D3) saiu; o dinheiro do pool é o exato (P23 N19).
     # ADR-086: gaps-ponte mantidos ociosos (idle) deste slot — activity_id="__idle__".
     # Registrados por _build_instancias_recurso onde a classificação idle/off já ocorre,
     # para o CuboPoolInstancial reconstruir o estado semana a semana sem recomputar (ADR-086 R3).
@@ -473,9 +417,9 @@ class ConflitoPico(BaseModel):
 # ── ADR-009: Indirect Costs as First-Class Models ─────────────────────────────
 
 
-# #234 (W5): campos de dinheiro legado (float) das instâncias e do resumo de utilização.
-# Não são servidos em relatórios; o custo do pool é o exato (P23 N19). Saem do modelo
-# quando os produtores da Skill 05 forem removidos.
+# #234 (W5): nomes do dinheiro legado (float) das instâncias e do resumo de utilização, que
+# nunca são servidos em relatórios (P23 N36). Os campos da instância já saíram do modelo; o do
+# resumo sai com as taxas de contrato.
 CAMPOS_DINHEIRO_LEGADO_INSTANCIA: frozenset[str] = frozenset({
     "custo_standby",
     "economia_desmobilizacao_antecipada",
