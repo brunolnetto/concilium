@@ -693,3 +693,7 @@ Decisão do owner (opção A). Os tipos sem tarifa P16 declarada deixam de usar 
 ### W5 #234 — N41: sem relatório de oportunidades de compartilhamento
 
 O relatório ADR-078/133 (`RelatorioOportunidades`, com `delta_c_pot`, `eta`, `lambda0` e os pares paralelos `delta_liquido`) era análise em float sem testemunha exata, e nenhuma decisão física o lia. Saem o pré-processamento e a detecção de pares da Skill 05 (`pre_pipeline`, `pre_deteccao_paralelo`, `pre_cpm`, `compartilhamento`), os modelos, o campo canônico, a chave do `relatorio.json` e a seção do relatório Markdown. De `pre_metrics` fica só o `_gap_max_economico`, que sai junto com as taxas em float do contrato.
+
+### W5 #234 — N42: o roster de MO não regrava o contrato de pool
+
+A substituição ADR-156/173 F6 regravava `custo_unit_semanal_mo`, `custo_unit_semanal` e `custo_total_contrato` com o custo real do roster. Essas taxas em float não decidem mais nada (N40) e vão sair, então a substituição sai (`_roster_wiring.py`, `aplicar_roster_custo_real_mo`, `roster_cobre_composicao_mo`, `extrair_composicao_funcoes_mo`). Fica `cobertura_funcao_suficiente`, usado pelos indiretos da Skill 06.

@@ -1,7 +1,7 @@
 """ADR-173 F7 — _composicao_qsms_bottom_up com roster_mo (custo indireto individualizado).
 
-Quando o roster cobre integralmente uma função (mesmo critério de
-`roster_cobre_composicao_mo`, skill-05), a contagem real de indivíduos
+Quando o roster cobre integralmente uma função (critério
+`cobertura_funcao_suficiente`), a contagem real de indivíduos
 substitui o headcount agregado de `equipes_diretas` só para aquela função —
 nunca substituição parcial, mesma disciplina do custo direto (ADR-156).
 """

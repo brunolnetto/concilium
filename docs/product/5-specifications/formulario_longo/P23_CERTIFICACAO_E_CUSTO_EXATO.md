@@ -800,3 +800,15 @@ O relatório de oportunidades de compartilhamento (ADR-078 e ADR-133) é uma an�
 **N41.4 — alcance.** Nenhum número exato muda. Os campos de taxa em float do contrato continuam até o PR que os remove. O valor deles no canônico pode mudar, porque o pré-processamento deixa de regravá-los, mas nenhuma decisão física os lê.
 
 Evidência: oráculo `sharing_report_reference.py`, vetor `economic_sharing_report_v1.json`, paridade `test_sharing_report_parity.py`.
+
+## N42 — o roster de MO não regrava o contrato de pool (#234)
+
+A substituição do custo de MO do contrato de pool pelo roster real (ADR-156, ligada na Skill 05 pela ADR-173 F6) regravava três campos em float do contrato: `custo_unit_semanal_mo`, `custo_unit_semanal` e `custo_total_contrato`. Desde a N40, nenhuma decisão física lê essas taxas. Elas não têm testemunha exata e vão ser removidas. Pela norma da W5, a substituição sai.
+
+**N42.1 — contrato.** O contrato de pool que a Skill 05 produz é o mesmo com ou sem `inputs["roster_mo"]`, campo a campo. Cobertura parcial ou total do roster não muda nada.
+
+**N42.2 — o que fica.** O critério de cobertura de uma função continua: o número de indivíduos distintos do roster com aquele `funcao_id` deve ser `≥ necessário`. Ele é usado pelos indiretos da Skill 06 (ADR-173 D9/D10/F7), que saem no PR dos indiretos.
+
+**N42.3 — alcance.** Nenhum número exato muda. Os goldens não declaram roster.
+
+Evidência: oráculo `roster_contract_reference.py`, vetor `economic_roster_contract_v1.json`, paridade `test_roster_contract_parity.py`.

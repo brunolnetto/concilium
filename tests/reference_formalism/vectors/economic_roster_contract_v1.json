@@ -1,0 +1,247 @@
+{
+  "protocol": "formalism-roster-contract/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "e088c837b0e0420f054e8ad632978ce6ed05f34e",
+    "clauses": [
+      "N42",
+      "N42.1",
+      "N42.2",
+      "N42.3"
+    ],
+    "scope": "Skill 05 pool contract under inputs.roster_mo; roster coverage criterion",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "full_coverage_does_not_rewrite",
+      "hand_check": "the roster covers MO-ARMADOR x1; the legacy rewrite changed custo_unit_semanal_mo, now nothing changes (N42.1).",
+      "case": {
+        "kind": "contract",
+        "contract": {
+          "contrato_id": "contrato-tipo-1",
+          "tipo_id": "TIPO-1",
+          "quantidade_contratada": 1,
+          "semana_inicio": "2026-W01",
+          "semana_fim": "2026-W04",
+          "semanas_contrato": 4,
+          "custo_unit_semanal": 1000.0,
+          "custo_unit_semanal_mo": 800.0,
+          "custo_unit_semanal_eq": 100.0,
+          "custo_unit_semanal_comb": 50.0,
+          "custo_unit_semanal_mat": 50.0,
+          "custo_total_contrato": 4000.0,
+          "composicao_funcoes_mo": {
+            "MO-ARMADOR": 1
+          }
+        },
+        "roster": [
+          {
+            "individuo_id": "mo-001",
+            "funcao_id": "MO-ARMADOR",
+            "salario_base_mensal": 3000.0,
+            "data_admissao": "2026-01-01"
+          }
+        ]
+      },
+      "expected": {
+        "contrato_id": "contrato-tipo-1",
+        "tipo_id": "TIPO-1",
+        "quantidade_contratada": 1,
+        "semana_inicio": "2026-W01",
+        "semana_fim": "2026-W04",
+        "semanas_contrato": 4,
+        "custo_unit_semanal": 1000.0,
+        "custo_unit_semanal_mo": 800.0,
+        "custo_unit_semanal_eq": 100.0,
+        "custo_unit_semanal_comb": 50.0,
+        "custo_unit_semanal_mat": 50.0,
+        "custo_total_contrato": 4000.0,
+        "composicao_funcoes_mo": {
+          "MO-ARMADOR": 1
+        }
+      }
+    },
+    {
+      "case_id": "partial_coverage_does_not_rewrite",
+      "hand_check": "needs 2, roster has 1: unchanged (as before).",
+      "case": {
+        "kind": "contract",
+        "contract": {
+          "contrato_id": "contrato-tipo-1",
+          "tipo_id": "TIPO-1",
+          "quantidade_contratada": 1,
+          "semana_inicio": "2026-W01",
+          "semana_fim": "2026-W04",
+          "semanas_contrato": 4,
+          "custo_unit_semanal": 1000.0,
+          "custo_unit_semanal_mo": 800.0,
+          "custo_unit_semanal_eq": 100.0,
+          "custo_unit_semanal_comb": 50.0,
+          "custo_unit_semanal_mat": 50.0,
+          "custo_total_contrato": 4000.0,
+          "composicao_funcoes_mo": {
+            "MO-ARMADOR": 2
+          }
+        },
+        "roster": [
+          {
+            "individuo_id": "mo-001",
+            "funcao_id": "MO-ARMADOR",
+            "salario_base_mensal": 3000.0,
+            "data_admissao": "2026-01-01"
+          }
+        ]
+      },
+      "expected": {
+        "contrato_id": "contrato-tipo-1",
+        "tipo_id": "TIPO-1",
+        "quantidade_contratada": 1,
+        "semana_inicio": "2026-W01",
+        "semana_fim": "2026-W04",
+        "semanas_contrato": 4,
+        "custo_unit_semanal": 1000.0,
+        "custo_unit_semanal_mo": 800.0,
+        "custo_unit_semanal_eq": 100.0,
+        "custo_unit_semanal_comb": 50.0,
+        "custo_unit_semanal_mat": 50.0,
+        "custo_total_contrato": 4000.0,
+        "composicao_funcoes_mo": {
+          "MO-ARMADOR": 2
+        }
+      }
+    },
+    {
+      "case_id": "no_roster_unchanged",
+      "hand_check": "no roster: unchanged.",
+      "case": {
+        "kind": "contract",
+        "contract": {
+          "contrato_id": "contrato-tipo-1",
+          "tipo_id": "TIPO-1",
+          "quantidade_contratada": 1,
+          "semana_inicio": "2026-W01",
+          "semana_fim": "2026-W04",
+          "semanas_contrato": 4,
+          "custo_unit_semanal": 1000.0,
+          "custo_unit_semanal_mo": 800.0,
+          "custo_unit_semanal_eq": 100.0,
+          "custo_unit_semanal_comb": 50.0,
+          "custo_unit_semanal_mat": 50.0,
+          "custo_total_contrato": 4000.0,
+          "composicao_funcoes_mo": {
+            "MO-ARMADOR": 1
+          }
+        },
+        "roster": null
+      },
+      "expected": {
+        "contrato_id": "contrato-tipo-1",
+        "tipo_id": "TIPO-1",
+        "quantidade_contratada": 1,
+        "semana_inicio": "2026-W01",
+        "semana_fim": "2026-W04",
+        "semanas_contrato": 4,
+        "custo_unit_semanal": 1000.0,
+        "custo_unit_semanal_mo": 800.0,
+        "custo_unit_semanal_eq": 100.0,
+        "custo_unit_semanal_comb": 50.0,
+        "custo_unit_semanal_mat": 50.0,
+        "custo_total_contrato": 4000.0,
+        "composicao_funcoes_mo": {
+          "MO-ARMADOR": 1
+        }
+      }
+    },
+    {
+      "case_id": "coverage_counts_distinct_individuals",
+      "hand_check": "the same individual twice counts once: 1 < 2 (N42.2).",
+      "case": {
+        "kind": "coverage",
+        "roster": [
+          {
+            "individuo_id": "mo-001",
+            "funcao_id": "MO-ARMADOR",
+            "salario_base_mensal": 3000.0,
+            "data_admissao": "2026-01-01"
+          },
+          {
+            "individuo_id": "mo-001",
+            "funcao_id": "MO-ARMADOR",
+            "salario_base_mensal": 3000.0,
+            "data_admissao": "2026-01-01"
+          }
+        ],
+        "funcao_id": "MO-ARMADOR",
+        "needed": 2
+      },
+      "expected": false
+    },
+    {
+      "case_id": "coverage_two_individuals",
+      "hand_check": "two distinct individuals cover 2.",
+      "case": {
+        "kind": "coverage",
+        "roster": [
+          {
+            "individuo_id": "mo-001",
+            "funcao_id": "MO-ARMADOR",
+            "salario_base_mensal": 3000.0,
+            "data_admissao": "2026-01-01"
+          },
+          {
+            "individuo_id": "mo-002",
+            "funcao_id": "MO-ARMADOR",
+            "salario_base_mensal": 3200.0,
+            "data_admissao": "2026-01-01"
+          }
+        ],
+        "funcao_id": "MO-ARMADOR",
+        "needed": 2
+      },
+      "expected": true
+    },
+    {
+      "case_id": "coverage_other_function",
+      "hand_check": "no individual of MO-PEDREIRO: 0 < 1.",
+      "case": {
+        "kind": "coverage",
+        "roster": [
+          {
+            "individuo_id": "mo-001",
+            "funcao_id": "MO-ARMADOR",
+            "salario_base_mensal": 3000.0,
+            "data_admissao": "2026-01-01"
+          },
+          {
+            "individuo_id": "mo-002",
+            "funcao_id": "MO-ARMADOR",
+            "salario_base_mensal": 3200.0,
+            "data_admissao": "2026-01-01"
+          }
+        ],
+        "funcao_id": "MO-PEDREIRO",
+        "needed": 1
+      },
+      "expected": false
+    },
+    {
+      "case_id": "negative_need_rejected",
+      "hand_check": "a negative headcount is not a valid need.",
+      "case": {
+        "kind": "coverage",
+        "roster": [
+          {
+            "individuo_id": "mo-001",
+            "funcao_id": "MO-ARMADOR",
+            "salario_base_mensal": 3000.0,
+            "data_admissao": "2026-01-01"
+          }
+        ],
+        "funcao_id": "MO-ARMADOR",
+        "needed": -1
+      },
+      "expected_error": "non-negative"
+    }
+  ]
+}
