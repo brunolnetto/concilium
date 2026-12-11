@@ -102,10 +102,7 @@ def _build_pool(weeks_b, mo=200.0, remob=(20000.0, 10000.0)):
         },
     }
     val = []
-    contratos, atrib, cadeias = mod._build_contratos_recurso(equipes, rcpsp, sched, val)
-    for eq in equipes:
-        if eq.item_id in atrib:
-            eq.custo_total = atrib[eq.item_id][0]
+    contratos, cadeias = mod._build_contratos_recurso(equipes, rcpsp, sched, val)
     instancias, _comp, _res = mod._build_instancias_recurso(contratos, rcpsp, sched, val)
     canonical = SimpleNamespace(
         projeto=SimpleNamespace(nome="TEST-POOL"),

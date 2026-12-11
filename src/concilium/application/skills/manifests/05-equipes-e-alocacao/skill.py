@@ -96,7 +96,6 @@ def run_equipes_e_alocacao(
             rcpsp_derivado,
             cron_lookup,
             validacoes,
-            benchmark_mode,
         )
         # ADR-159: popula composicao_funcoes_mo/composicao_equipamentos_eq (ADR-156/157)
         # em cada RecursoContrato — puramente descritivo, não altera nenhum custo.

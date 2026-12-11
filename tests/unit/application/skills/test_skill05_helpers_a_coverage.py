@@ -57,7 +57,6 @@ _sum_eq_weeks_and_cron_cost = _MOD._sum_eq_weeks_and_cron_cost
 _comb_efetivo_mensal = _MOD._comb_efetivo_mensal
 _custo_ocioso_eq = _MOD._custo_ocioso_eq
 _week_idx = _MOD._week_idx
-_eq_comp_floats = _MOD._eq_comp_floats
 _accum_week_demand = _MOD._accum_week_demand
 _get_active_weeks = _MOD._get_active_weeks
 _resolve_prod_lookup = _MOD._resolve_prod_lookup
@@ -1042,29 +1041,6 @@ class TestWeekIdx:
 # ===========================================================================
 
 
-class TestEqCompFloats:
-    def test_all_fields_present(self):
-        eq = SimpleNamespace(
-            custo_mao_obra_mensal=1000.0,
-            custo_equipamentos_mensal=500.0,
-            custo_combustivel_total_mensal=100.0,
-            custo_material_mensal=50.0,
-        )
-        mo, eq_c, comb, mat = _eq_comp_floats(eq)
-        assert mo == 1000.0
-        assert eq_c == 500.0
-        assert comb == 100.0
-        assert mat == 50.0
-
-    def test_missing_fields_default_to_zero(self):
-        eq = SimpleNamespace()
-        mo, eq_c, comb, mat = _eq_comp_floats(eq)
-        assert mo == 0.0
-        assert eq_c == 0.0
-        assert comb == 0.0
-        assert mat == 0.0
-
-
 # ===========================================================================
 # 28. _accum_week_demand
 # ===========================================================================
@@ -1266,18 +1242,7 @@ class TestBuildPerpetuationChains:
             self._make_item("A", 1, 5),
             self._make_item("B", 6, 10),
         ]
-        result = _build_perpetuation_chains("TIPO-A", items, delta_max=10, gap_max=0)
-        assert len(result) == 2
-
-    def test_float_costs_do_not_perpetuate_without_tariff(self):
-        """Legacy float costs no longer decide: free standby vs costly remob still splits (N40)."""
-        items = [
-            self._make_item("A", 1, 5, required=1),
-            self._make_item("B", 6, 10, required=1),
-        ]
-        result = _build_perpetuation_chains(
-            "TIPO-A", items, custo_mob_unit=500.0, custo_demob_unit=500.0, custo_standby_unit=0.0
-        )
+        result = _build_perpetuation_chains("TIPO-A", items, delta_max=10)
         assert len(result) == 2
 
 
@@ -1320,10 +1285,9 @@ class TestBuildPerpetuationChainsAninhamento:
         assert set(result[1].item_ids) == {"C"}
 
     def test_nested_item_boundary_uses_week_demand_when_provided(self):
-        """Quando week_demand é fornecido, o custo de standby usa a demanda
-        agregada real na borda do gap, não o `required` isolado do item
-        aninhado (que termina cedo e não reflete a demanda real no fim da
-        cobertura)."""
+        """Com week_demand, a demanda na borda do gap vem da curva agregada; com a regra P16
+        aceitando o gap, o item aninhado fica na mesma cadeia. O custo de standby em
+        float da cadeia saiu em #234 (P23 N46)."""
         items = [
             self._item("A", 0, 10, required=3),
             self._item("B", 2, 4, required=7),  # required maior, mas termina antes
@@ -1336,15 +1300,12 @@ class TestBuildPerpetuationChainsAninhamento:
         result = _build_perpetuation_chains(
             "TIPO-X",
             items,
-            custo_mob_unit=1000.0,
-            custo_demob_unit=1000.0,
-            custo_standby_unit=10.0,
             week_demand=week_demand,
             regra_p16=lambda gap: True,
         )
         assert len(result) == 1
-        assert result[0].custo_standby == 2 * 10.0 * 2  # gap 2 × rate × min(3, 2) at the borders
-        assert result[0].custo_standby == pytest.approx(2 * 10.0 * 2)  # min(3,2)=2, não required de B (7)
+        assert result[0].semanas_ociosas == 2
+        assert "custo_standby" not in type(result[0]).model_fields
 
 
 # ===========================================================================
@@ -1492,7 +1453,7 @@ class TestBuildResumoEValidacoes:
         instance_active = {1: 8}
         instance_standby = {1: 0}
         validacoes: list = []
-        resumo = _build_resumo_e_validacoes("T1", contrato, 1, instance_active, instance_standby, 100.0, validacoes)
+        resumo = _build_resumo_e_validacoes("T1", contrato, 1, instance_active, instance_standby, validacoes)
         assert resumo.status_utilizacao == "OK"
 
     def test_taxa_media_status_aviso(self):
@@ -1501,7 +1462,7 @@ class TestBuildResumoEValidacoes:
         instance_active = {1: 4}
         instance_standby = {1: 0}
         validacoes: list = []
-        resumo = _build_resumo_e_validacoes("T1", contrato, 1, instance_active, instance_standby, 100.0, validacoes)
+        resumo = _build_resumo_e_validacoes("T1", contrato, 1, instance_active, instance_standby, validacoes)
         assert resumo.status_utilizacao == "AVISO"
 
     def test_taxa_baixa_status_critico(self):
@@ -1510,7 +1471,7 @@ class TestBuildResumoEValidacoes:
         instance_active = {1: 1}
         instance_standby = {1: 0}
         validacoes: list = []
-        resumo = _build_resumo_e_validacoes("T1", contrato, 1, instance_active, instance_standby, 100.0, validacoes)
+        resumo = _build_resumo_e_validacoes("T1", contrato, 1, instance_active, instance_standby, validacoes)
         assert resumo.status_utilizacao == "CRITICO"
 
     def test_taxa_baixa_com_standby_alto_gera_validacao_erro(self):
@@ -1519,7 +1480,7 @@ class TestBuildResumoEValidacoes:
         instance_active = {1: 1}
         instance_standby = {1: 9}  # standby ratio 90% > _STANDBY_THRESHOLD_PCT
         validacoes: list = []
-        resumo = _build_resumo_e_validacoes("T1", contrato, 1, instance_active, instance_standby, 100.0, validacoes)
+        resumo = _build_resumo_e_validacoes("T1", contrato, 1, instance_active, instance_standby, validacoes)
         assert resumo.status_utilizacao == "CRITICO"
         assert any(v.status == "ERRO" for v in validacoes)
 
@@ -1658,13 +1619,11 @@ class TestBuildContratosRecursoEdgeCases:
             "resource_pool": {"ZERO": 1},
             "activities": [{"item_id": "eap-Z", "required_resources": {"ZERO": 0}}],
         }
-        contratos, atrib, cadeias = _MOD._build_contratos_recurso(equipes, rcpsp, sched, [])
+        contratos, _cadeias = _MOD._build_contratos_recurso(equipes, rcpsp, sched, [])
         assert contratos == []
-        assert atrib == {}
 
-    def test_tipo_costs_non_dict_normalized_to_empty(self):
-        """Linha 1590: resource_costs[tipo] não é dict (payload malformado) —
-        normalizado para {} em vez de propagar erro para _build_tipo_contrato."""
+    def test_resource_costs_are_ignored(self):
+        """#234 (P23 N46): resource_costs (float rates) no longer enter the contract, malformed or not."""
         equipes = [self._mk_equipe("eap-Y")]
         sched = {"eap-Y": self._mk_sched("eap-Y", ["S001", "S002"])}
         rcpsp = {
@@ -1672,7 +1631,7 @@ class TestBuildContratosRecursoEdgeCases:
             "activities": [{"item_id": "eap-Y", "required_resources": {"OPERADOR": 1}}],
             "resource_costs": {"OPERADOR": "nao-e-um-dict"},
         }
-        contratos, atrib, cadeias = _MOD._build_contratos_recurso(equipes, rcpsp, sched, [])
+        contratos, _cadeias = _MOD._build_contratos_recurso(equipes, rcpsp, sched, [])
         assert len(contratos) == 1
         assert contratos[0].tipo_id == "OPERADOR"
 
@@ -1883,52 +1842,6 @@ class TestBuildItemTipoMap:
 # ===========================================================================
 # 48. _build_contrato_entry — fallback de custo_idle quando cus_mo+cus_locacao<=0
 # ===========================================================================
-
-
-class TestBuildContratoEntryCIdleFallback:
-    def _mk_sched(self, item_id, weeks):
-        from concilium.domain.models.canonical import DistribuicaoSemanal, ScheduledActivityCanonical
-
-        dist = {
-            w: DistribuicaoSemanal(
-                num_equipes=1,
-                qtd_executada=10.0,
-                qtd_acumulada=10.0,
-                pct=1.0,
-                eficiencia=1.0,
-                fator_clima=1.0,
-                fator_calendario=1.0,
-            )
-            for w in weeks
-        }
-        return ScheduledActivityCanonical(
-            activity_id=item_id, start_week=0, end_week=len(weeks), duration_weeks=len(weeks), distribuicao_semanal=dist
-        )
-
-    def _mk_equipe(self, item_id, custo_total=0.0):
-        from concilium.domain.models.canonical import EquipeDireta
-
-        return EquipeDireta(
-            equipe_id=f"eq-{item_id}",
-            item_id=item_id,
-            cpu_id="CPU-X",
-            custo_mao_obra_mensal=100.0,
-            custo_total=custo_total,
-        )
-
-    def test_c_idle_fallback_not_positive_stays_zero(self):
-        """Quando custo_total do item é 0, cus_mo e cus_locacao ficam 0 — o
-        fallback `_c_idle_fallback = cus_mo + cus_locacao` não é > 0, então
-        c_idle permanece 0 (branch False de `if _c_idle_fallback > 0.0`)."""
-        equipes = [self._mk_equipe("eap-W", custo_total=0.0)]
-        sched = {"eap-W": self._mk_sched("eap-W", ["S001"])}
-        rcpsp = {
-            "resource_pool": {"OPERADOR": 1},
-            "activities": [{"item_id": "eap-W", "required_resources": {"OPERADOR": 1}}],
-        }
-        contratos, atrib, cadeias = _MOD._build_contratos_recurso(equipes, rcpsp, sched, [])
-        assert len(contratos) == 1
-        assert contratos[0].custo_idle_semanal_unit == 0.0
 
 
 # ===========================================================================

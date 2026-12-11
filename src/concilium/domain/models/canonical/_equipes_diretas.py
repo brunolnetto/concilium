@@ -97,7 +97,6 @@ class EquipeDireta(BaseModel):
     custo_mobilizacao_mensal: float = 0.0  # custo de transporte + montagem na chegada
     custo_desmobilizacao_mensal: float = 0.0  # custo de desmontagem + transporte de retorno
     # ADR-071: campos de pool contract — preenchidos quando rcpsp_spec presente em skill-05
-    contrato_tipo_id: str = ""  # tipo_id do RecursoContrato atribuído; "" = sem pool
 
     # ADR-104: Decomposição Instancial de Custos (Estágio 4 — preenchido após ADR-085)
 

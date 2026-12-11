@@ -7,7 +7,6 @@ O custo MO/EQ por atividade não é mais gravado na equipe (``custo_inst_*`` rem
 from __future__ import annotations
 
 from collections.abc import Mapping
-from fractions import Fraction
 
 from concilium.domain.models.canonical import ResumoUtilizacaoContrato
 
@@ -19,8 +18,9 @@ def resumo_alinhado_a_testemunha_p16(
 
     The legacy summary assumes every contracted unit is present for the whole
     contract; P16 brings units in only when demand needs them. Active and
-    standby machine-weeks and the standby cost come from the witness; the rate
-    and status are recomputed from them. Instance-level legacy detail is kept.
+    standby machine-weeks come from the witness; the rate and status are
+    recomputed from them. The float standby cost left the summary in #234
+    (P23 N46): the standby money is the witness's exact ``costs``.
     """
     demand, standby = witness.get("demand"), witness.get("standby")
     costs = witness.get("costs")
@@ -33,7 +33,6 @@ def resumo_alinhado_a_testemunha_p16(
     return resumo.model_copy(update={
         "machine_weeks_usados": used,
         "machine_weeks_standby": idle,
-        "custo_standby_total": round(float(Fraction(str(costs.get("standby")))), 2),
         "taxa_utilizacao_pct": rate,
         "status_utilizacao": status,
     })

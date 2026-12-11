@@ -93,16 +93,11 @@ class TestGrViavel:
         return result
 
     def _chains(self, items, gap_max=9999, custo_mob=0.0, custo_demob=0.0, delta_max=2):
+        # gap_max and the float costs are kept only to document the legacy scenario: the
+        # chain builder no longer takes them (#234, P23 N46).
+        del gap_max, custo_mob, custo_demob
         mod = _load_helpers_a()
-        return mod._build_perpetuation_chains(
-            tipo_id="ESC",
-            items=items,
-            custo_mob_unit=custo_mob,
-            custo_demob_unit=custo_demob,
-            custo_standby_unit=0.0,
-            delta_max=delta_max,
-            gap_max=gap_max,
-        )
+        return mod._build_perpetuation_chains(tipo_id="ESC", items=items, delta_max=delta_max)
 
     def test_gap_igual_gap_max_quebra_sem_tarifa(self):
         """gap = gap_max e mob/demob caros: sem tarifa P16, quebra mesmo assim (N40)."""
@@ -199,24 +194,11 @@ class TestMatchingEconomico:
             "act-1": _make_sched_activity("act-1", _weeks(1, 4), num_equipes=2),
             "act-2": _make_sched_activity("act-2", _weeks(6, 9), num_equipes=2),
         }
-        contratos, _, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
+        contratos, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
         assert len(contratos) == 1
         c = contratos[0]
         # Sem tarifa P16 o gap quebra a cadeia (N40): 2 cadeias.
         assert c.n_cadeias == 2
-
-    def test_sem_resource_costs_mob_desmob_zero(self):
-        """Sem resource_costs, custo_mob_desmob_contrato permanece 0.0 (retrocompat)."""
-        mod = _load_helpers_a()
-
-        equipes = [self._make_equipe("act-3", 100_000.0)]
-        rcpsp_spec = {
-            "resource_pool": {"T5": 1},
-            "activities": [{"item_id": "act-3", "required_resources": {"T5": 1}}],
-        }
-        sched_lookup = {"act-3": _make_sched_activity("act-3", _weeks(1, 8), num_equipes=1)}
-        contratos, _, _ = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
-        assert contratos[0].custo_mob_desmob_contrato == pytest.approx(0.0)
 
     def test_custo_idle_propagado_para_chains(self):
         """Custo idle de resource_costs deve ser usado como custo_standby no chain builder."""
@@ -247,7 +229,7 @@ class TestMatchingEconomico:
             "act-x": _make_sched_activity("act-x", _weeks(1, 4), num_equipes=1),
             "act-y": _make_sched_activity("act-y", _weeks(6, 9), num_equipes=1),
         }
-        _, _, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
+        _, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
         # Sem tarifa P16 não perpetua, por mais barato que seja o standby em float (N40).
         assert len(cadeias) == 2
 
@@ -279,7 +261,7 @@ class TestMatchingEconomico:
             "act-p": _make_sched_activity("act-p", _weeks(1, 4), num_equipes=1),
             "act-q": _make_sched_activity("act-q", _weeks(10, 13), num_equipes=1),
         }
-        _, _, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
+        _, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
         assert len(cadeias) == 2
 
     def test_gap_max_aplicado_via_resource_costs(self):
@@ -313,7 +295,7 @@ class TestMatchingEconomico:
             "act-r": _make_sched_activity("act-r", _weeks(1, 4), num_equipes=1),
             "act-s": _make_sched_activity("act-s", _weeks(15, 18), num_equipes=1),
         }
-        _, _, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
+        _, cadeias = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
         assert len(cadeias) == 2
 
 
@@ -330,11 +312,10 @@ class TestBuildContratosRecursoEarlyReturns:
         return _Eq(item_id, custo_total)
 
     def test_empty_pool_and_activities_returns_empty(self):
-        """`if not pool or not activities:` → ([], {}, [])."""
+        """`if not pool or not activities:` → ([], [])."""
         mod = _load_helpers_a()
-        contratos, atribuicao, cadeias = mod._build_contratos_recurso([], {}, {}, [])
+        contratos, cadeias = mod._build_contratos_recurso([], {}, {}, [])
         assert contratos == []
-        assert atribuicao == {}
         assert cadeias == []
 
     def test_pool_empty_but_activities_present_infers_pool(self):
@@ -348,7 +329,7 @@ class TestBuildContratosRecursoEarlyReturns:
         }
         sched_lookup = {"act-infer": _make_sched_activity("act-infer", _weeks(1, 4), num_equipes=1)}
 
-        contratos, _, _ = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
+        contratos, _ = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
 
         # Pool foi inferido e escrito de volta no próprio rcpsp_spec.
         assert rcpsp_spec.get("resource_pool")
@@ -366,9 +347,8 @@ class TestBuildContratosRecursoEarlyReturns:
         }
         sched_lookup = {"act-badcosts": _make_sched_activity("act-badcosts", _weeks(1, 4), num_equipes=1)}
 
-        contratos, _, _ = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
+        contratos, _ = mod._build_contratos_recurso(equipes, rcpsp_spec, sched_lookup, [])
         assert len(contratos) == 1
-        assert contratos[0].custo_mob_desmob_contrato == pytest.approx(0.0)
 
     def test_tipo_with_no_active_schedule_produces_no_contract(self):
         """Quando o item referenciado no pool não tem equipe/schedule casados,
@@ -381,9 +361,8 @@ class TestBuildContratosRecursoEarlyReturns:
         }
         # Nem equipe nem schedule contêm "act-missing" → _process_item_tipo_map
         # emite VAL-POOL-CONTRATO-01 e retorna cedo, sem popular tipo_items.
-        contratos, atribuicao, cadeias = mod._build_contratos_recurso([], rcpsp_spec, {}, [])
+        contratos, cadeias = mod._build_contratos_recurso([], rcpsp_spec, {}, [])
         assert contratos == []
-        assert atribuicao == {}
         assert cadeias == []
 
 

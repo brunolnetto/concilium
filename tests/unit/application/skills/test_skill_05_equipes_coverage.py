@@ -24,7 +24,6 @@ def _eq(item_id, custo_total=1000.0):
     e.item_id = item_id
     e.custo_total = custo_total
     e.custo_total_autonomo = None
-    e.contrato_tipo_id = None
     return e
 
 
@@ -223,7 +222,7 @@ class TestPoolContractPath:
         ct = _contrato("R1", ["E1"])
         with (
             patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {"E1": (1500.0, "R1", 1.0)}, [])),
+            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], [])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([], [], [])),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
@@ -231,7 +230,7 @@ class TestPoolContractPath:
         ):
             r = run_equipes_e_alocacao(can, {"rcpsp_spec": rcpsp}, {"cpus": [], "insumos": []})
         assert any(v.codigo == "VAL-POOL-CONTRATO-OK" for v in r.validacoes)
-        assert eq.custo_total == 1500.0
+        assert eq.custo_total == 1000.0  # #234 (P23 N46): the pool no longer rewrites team money
 
     def test_derived_rcpsp_adds_spec_derivado(self):
         """Lines 323-324, 329: VAL-POOL-SPEC-DERIVADO when _rcpsp_derivado=True AND contratos non-empty."""
@@ -242,7 +241,7 @@ class TestPoolContractPath:
         with (
             patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
             patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value=derived),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [])),
+            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], [])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([], [], [])),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
@@ -259,7 +258,7 @@ class TestPoolContractPath:
         with (
             patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
             patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [cadeia])),
+            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], [cadeia])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([], [], [])),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
@@ -267,38 +266,21 @@ class TestPoolContractPath:
             r = run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
         assert any(v.codigo == "VAL-PERPETUACAO-OK" for v in r.validacoes)
 
-    def test_benchmark_mode_caps_custo(self):
-        """Lines 200-201 (non-instancia path): benchmark_mode=True caps eq.custo_total to min."""
-        eq = _eq("E1", custo_total=300.0)
-        can = _canonical()
-        ct = _contrato("R1", ["E1"])
-        with (
-            patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
-            patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {"E1": (9999.0, "R1", 1.0)}, [])),
-            patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([], [], [])),
-            patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
-            patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
-        ):
-            run_equipes_e_alocacao(can, {"benchmark_mode": True}, {"cpus": [], "insumos": []})
-        assert eq.custo_total == 300.0
-
-    def test_atribuicao_update_sets_fields(self):
-        """The loop that sets eq.custo_total and contrato_tipo_id from the pool assignment."""
+    def test_pool_does_not_rewrite_team_money(self):
+        """#234 (P23 N46): no float assignment rewrites eq.custo_total or sets a contract type."""
         eq = _eq("E1", custo_total=500.0)
         can = _canonical()
         ct = _contrato("R1", ["E1"])
         with (
             patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
             patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {"E1": (2000.0, "R1", 0.5)}, [])),
+            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], [])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([], [], [])),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
         ):
             run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
-        assert eq.custo_total == 2000.0
-        assert eq.contrato_tipo_id == "R1"
+        assert eq.custo_total == 500.0
 
     def test_instancias_generates_recurso_ok(self):
         """Lines 391-395: VAL-INSTANCIA-RECURSO-OK when resumo_utilizacao_contratos non-empty."""
@@ -311,7 +293,7 @@ class TestPoolContractPath:
         with (
             patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
             patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {}, [])),
+            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], [])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [resumo])),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
@@ -320,7 +302,7 @@ class TestPoolContractPath:
         assert any(v.codigo == "VAL-INSTANCIA-RECURSO-OK" for v in r.validacoes)
 
     def test_instance_lifecycle_does_not_rewrite_team_cost(self):
-        """#234: with instances, eq.custo_total is the pool assignment; no instance rewrite or cap."""
+        """#234: with instances, eq.custo_total is not rewritten (no instance rewrite, no pool assignment)."""
         eq = _eq("E1", custo_total=800.0)
         plan = MagicMock()
         plan.item_id = "E1"
@@ -330,13 +312,14 @@ class TestPoolContractPath:
         with (
             patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
             patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], {"E1": (2000.0, "R1", 0.5)}, [])),
+            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([ct], [])),
             patch(f"{_MOD_INSTANCIAS}._build_instancias_recurso", return_value=([MagicMock()], [], [])),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
         ):
             run_equipes_e_alocacao(can, {}, {"cpus": [], "insumos": []})
-        assert eq.custo_total == 2000.0
+        # Only the ADR-107 plan override (team money, plan step 5) sets it.
+        assert eq.custo_total == 500.0
 
     def test_contratos_recurso_empty_skips_pool_validation_block(self):
         """Line 216 false branch: rcpsp_spec present but _build_contratos_recurso
@@ -346,7 +329,7 @@ class TestPoolContractPath:
         with (
             patch(f"{_MOD_NAME}._build_dimensionamento", return_value=[eq]),
             patch(f"{_MOD_POOL}._derive_rcpsp_from_canonical", return_value={"activities": [], "resource_pool": {}}),
-            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([], {}, [])),
+            patch(f"{_MOD_POOL}._build_contratos_recurso", return_value=([], [])),
             patch(f"{_MOD_NAME}._build_requisitos_e_tipos", return_value=([], {})),
             patch(f"{_MOD_NAME}._build_alocacoes_pool", return_value=([], {})),
         ):

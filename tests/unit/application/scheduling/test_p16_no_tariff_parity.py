@@ -46,11 +46,9 @@ def test_chains_without_tariff(case: dict) -> None:
         for it in case["case"]["items"]
     ]
     validacoes: list = []
-    # Legacy float costs that the removed rules would have used to keep every gap idle.
-    chains = _helpers()._build_perpetuation_chains(
-        tipo_id="ESC", items=items, custo_mob_unit=1e9, custo_demob_unit=1e9, custo_standby_unit=0.0,
-        delta_max=99, gap_max=9999, validacoes=validacoes,
-    )
+    # A wide delta_max that the removed rules would have used to keep every gap idle; the float
+    # costs are no longer accepted (#234, P23 N46).
+    chains = _helpers()._build_perpetuation_chains(tipo_id="ESC", items=items, delta_max=99, validacoes=validacoes)
     assert [c.item_ids for c in chains] == case["expected"]["chains"]
     warnings = [v for v in validacoes if v.codigo == "VAL-POOL-SEM-TARIFA-P16"]
     assert len(warnings) == (1 if case["expected"]["warning"] else 0)

@@ -770,3 +770,24 @@ def test_no_float_bdi_resolution(golden: dict[str, Any]) -> None:
     texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*") if p.is_file()]
     assert any("VAL-POOL-CONTRATO-OK" in t for t in texts)  # validations persisted: check not vacuous
     assert not any(code in t for t in texts for code in REMOVED_CODES)
+
+
+def test_no_float_pool_contract_money(golden: dict[str, Any]) -> None:
+    """#234 (P23 N46): the persisted pool contract, chains, summaries and teams carry no float money."""
+    from tests.reference_formalism.pool_contract_money_reference import DROPPED_KEYS
+
+    dumped = golden["canonical"].model_dump()
+    assert dumped.get("contratos_recurso"), "golden has no pool contract: check would be vacuous"
+    for section, model in (
+        ("contratos_recurso", "contract"),
+        ("cadeias_perpetuacao", "chain"),
+        ("resumo_utilizacao_contratos", "summary"),
+        ("equipes_diretas", "team"),
+    ):
+        for row in dumped.get(section) or []:
+            assert not set(DROPPED_KEYS[model]) & set(row), (section, row.get("contrato_id") or row.get("item_id"))
+    # "custo_standby_total" is also a field of the Skill 04 campaign analysis, which leaves with
+    # the campaign (W5 plan step 6); the section checks above already cover the pool's.
+    keys = {f'"{k}"' for names in DROPPED_KEYS.values() for k in names} - {'"custo_standby_total"'}
+    texts = [p.read_text(encoding="utf-8", errors="replace") for p in golden["root"].rglob("*.json") if p.is_file()]
+    assert texts and not any(k in t for t in texts for k in keys)

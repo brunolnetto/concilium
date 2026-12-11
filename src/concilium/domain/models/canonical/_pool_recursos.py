@@ -90,7 +90,6 @@ class CadeiaPerpetuacao(BaseModel):
     semanas_ociosas: int = 0  # soma dos gaps dentro da cadeia
     n_mobilizacoes: int = 1  # sempre 1 por cadeia
     n_desmobilizacoes: int = 1  # sempre 1 por cadeia
-    custo_standby: float = 0.0  # custo de manutenção durante gaps
     machine_weeks_ativas: int = 0  # Σ required_i × active_weeks_i (ramp-adjusted)
     delta_aplicado_semanas: int = 2  # threshold de gap efetivo usado
 
@@ -98,16 +97,12 @@ class CadeiaPerpetuacao(BaseModel):
 class RecursoContrato(BaseModel):
     """Contrato de pool de recursos — ADR-071.
 
-    Representa o custo real do contrato de um tipo de recurso compartilhado.
-    Em vez de cobrar cada atividade pelo tempo que o recurso fica alocado de
-    forma independente (modelo disjunto), o contrato cobre:
+    Representa o contrato físico de um tipo de recurso compartilhado: quantidade
+    contratada (pico de demanda simultânea), span de semanas, demanda física e
+    as cadeias de perpetuação (ADR-073: n_cadeias, r_naive).
 
-        pool_size × custo_unit_semanal × semanas_contrato
-
-    O custo por item é uma atribuição proporcional ao uso (machine-weeks).
-
-    ADR-073: campos de perpetuação (n_cadeias, custo_mob_desmob_contrato,
-    custo_standby_total, r_naive) enriquecidos pelo skill-05 quando disponível.
+    #234 (P23 N46): as taxas e custos em float do contrato saíram; o dinheiro do
+    pool é o exato (testemunha P16, P23 N19).
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -118,8 +113,6 @@ class RecursoContrato(BaseModel):
     semana_inicio: str  # primeira semana ativa (ex: "S001")
     semana_fim: str  # última semana ativa
     semanas_contrato: int  # span total (semana_fim_idx - semana_inicio_idx + 1)
-    custo_unit_semanal: float  # custo médio por unidade × semana (média ponderada)
-    custo_total_contrato: float  # quantidade × custo_unit × semanas
     items_cobertos: list[str] = Field(default_factory=list)  # item_ids que usam este tipo
     # P16-D: source-of-truth from the typed physical profile a_i,g(m_ij).
     # Empty maps mean legacy unverified provenance: never certify pool parity.
@@ -141,30 +134,11 @@ class RecursoContrato(BaseModel):
     mobilizacao_por_instancia: dict[int, str] = Field(default_factory=dict)
     # ADR-073: diagnóstico de perpetuação
     n_cadeias: int = 0  # número de cadeias (= número de mob/demob do tipo)
-    custo_mob_desmob_contrato: float = 0.0  # n_cadeias × (custo_mob + custo_demob) × pool
-    custo_standby_total: float = 0.0  # custo standby dentro dos gaps entre cadeias
     r_naive: int = 0  # R_r^naive = Σ e_{i,r} (upper bound disjunto)
-    # ADR-078: custos de mob/demob/idle por unidade — opcionais (backward-compatible)
-    custo_mob_unit: float = 0.0  # R$/unidade — mobilização
-    custo_demob_unit: float = 0.0  # R$/unidade — desmobilização
-    custo_idle_semanal_unit: float = 0.0  # R$/unidade/semana — standby contínuo
-    unidade_faturamento: str = "hora_prod"  # "hora_prod" | "dia_cal" | "mes"
-    gap_max_economico: int = 9999  # calculado em skill-05 pelo _build_pre_processamento
-    # ADR-085 D2 / ADR-088: decomposição da taxa semanal unitária por componente.
-    # Σ(custo_unit_semanal_*) ≈ custo_unit_semanal.
-    custo_unit_semanal_mo: float = 0.0  # taxa MO por unidade×semana (ativa = ociosa, CLT)
-    custo_unit_semanal_eq: float = 0.0  # taxa aluguel+manut por unidade×semana (ativa)
-    custo_unit_semanal_comb: float = 0.0  # taxa combustível por unidade×semana (apenas ativa)
-    custo_unit_semanal_mat: float = 0.0  # taxa material por unidade×semana (apenas ativa)
-    rho_idle_eq: float = 1.0  # fração da taxa EQ cobrada em standby (idle/ativa)
     # P13-B: explicit commercial selector; None is legacy/NOT_EVALUATED, never baseline.
     regime_economico_p13: Literal["FULL_RATE_STANDBY", "DISCOUNTED_STANDBY", "EXPLICIT_OFF_HIRE"] | None = None
     origem_regime_p13: str | None = None  # independently declared contract provenance
     moeda_regime_p13: str | None = None  # no implicit BRL/USD fallback
-    # ADR-088: sub-decomposição de EQ (locacao | manutencao)
-    custo_unit_semanal_locacao: float = 0.0  # taxa aluguel puro (BDI_servicos)
-    custo_unit_semanal_manutencao: float = 0.0  # taxa manutenção (BDI_servicos)
-    # Invariante: custo_unit_semanal_eq ≈ custo_unit_semanal_locacao + custo_unit_semanal_manutencao
     # ADR-156: composição de funções de MO por trás deste tipo_id — {funcao_id: num_pessoas}
     # por UMA instância de equipe (não multiplicado por quantidade_contratada). Default {}
     # preserva comportamento (nenhum builder do pipeline real popula ainda — wiring futuro).
@@ -283,7 +257,6 @@ class ResumoUtilizacaoContrato(BaseModel):
     machine_weeks_usados: int  # Σ semanas_ativas de todas as instâncias
     machine_weeks_standby: int  # Σ semanas_standby de todas as instâncias
     taxa_utilizacao_pct: float  # machine_weeks_usados / disponiveis × 100
-    custo_standby_total: float  # custo_unit_semanal × machine_weeks_standby
     instancias_standby_alto: list[str] = Field(default_factory=list)  # IDs com utilização < 65%
     # OK ≥ 65%, AVISO 35–65%, CRITICO < 35%
     status_utilizacao: Literal["OK", "AVISO", "CRITICO"] = "OK"

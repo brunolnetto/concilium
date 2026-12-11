@@ -7,7 +7,6 @@ from fractions import Fraction
 
 from concilium.domain.models.canonical import ValidacaoItem
 
-from .pre_metrics import _gap_max_economico  # ty: ignore[import-not-found]
 from .week_index import iso_week_index  # ty: ignore[import-not-found]
 
 
@@ -30,36 +29,6 @@ def _week_idx(semana: str) -> int:
         return int(s.lstrip("0") or "0")
     except ValueError:
         return 0
-
-
-def _eq_comp_floats(eq) -> tuple:
-    """Returns (comp_mo, comp_eq, comp_comb, comp_mat) floats from equipe."""
-    return (
-        float(getattr(eq, "custo_mao_obra_mensal", 0.0) or 0.0),
-        float(getattr(eq, "custo_equipamentos_mensal", 0.0) or 0.0),
-        float(getattr(eq, "custo_combustivel_total_mensal", 0.0) or 0.0),
-        float(getattr(eq, "custo_material_mensal", 0.0) or 0.0),
-    )
-
-
-def _eq_custo_total_agregado(eq) -> float:
-    """Issue #139: `custo_total_item` precisa estar na MESMA base agregada que
-    `machine_weeks` (que já soma `num_equipes` real por semana, todas as frentes) —
-    `eq.custo_total` é sempre "1 frente" por convenção (ADR-091/ADR-162 D4), nunca
-    multiplicado por `num_equipes`. Dividir esse numerador de 1 frente pelo `machine_weeks`
-    agregado subestimava `custo_unit_semanal` sistematicamente (verificado: item sozinho
-    no pool com NE=3 constante devolvia o valor de 1 frente inalterado, 1/3 do custo real).
-
-    `custo_operacional_agregado` (ADR-172, skill 05, `_calc_custo_cron`) já é essa integral
-    semana a semana — robusta a rampa por construção, mesma escala de `machine_weeks`.
-    Fallback nominal (`custo_total × num_equipes_base`) só quando o campo novo não está
-    disponível (dados antigos/testes que ainda não o populam) — nunca 0 silenciosamente.
-    """
-    agregado = float(getattr(eq, "custo_operacional_agregado", 0.0) or 0.0)
-    if agregado > 0:
-        return agregado
-    n_frentes = max(1, int(getattr(eq, "num_equipes_base", 1) or 1))
-    return float(getattr(eq, "custo_total", 0.0) or 0.0) * n_frentes
 
 
 def _integral_front_count(value: object, label: str) -> int:
@@ -174,7 +143,6 @@ def _add_tipo_item_demand(
     required: int,
     peak_frentes: int,
     active_weeks: list,
-    eq,
     dist: dict,
     tipo_items: dict,
     tipo_week_demand: dict,
@@ -190,13 +158,11 @@ def _add_tipo_item_demand(
         for w in active_weeks
     }
     actual_mw = sum(counts.values())
-    comp_mo, comp_eq, comp_comb, comp_mat = _eq_comp_floats(eq)
     tipo_items.setdefault(tipo, []).append(
         {
             "item_id": iid,
             "required": required,
             "active_weeks": active_weeks,
-            "custo_total_item": _eq_custo_total_agregado(eq),
             "machine_weeks": actual_mw,
             "demand_per_week": dict(counts),  # exact physical source for instances
             "frentes_por_semana": {
@@ -207,10 +173,6 @@ def _add_tipo_item_demand(
             "end_idx": _week_idx(active_weeks[-1]) + 1,
             "semana_inicio": active_weeks[0],
             "semana_fim": active_weeks[-1],
-            "comp_mo": comp_mo,
-            "comp_eq": comp_eq,
-            "comp_comb": comp_comb,
-            "comp_mat": comp_mat,
         }
     )
     _accum_week_demand(
@@ -250,7 +212,9 @@ def _process_item_tipo_map(
             ValidacaoItem(
                 codigo="VAL-POOL-CONTRATO-01",
                 status="INFO",
-                mensagem=(f"Item '{iid}' tem required_resources mas sem equipe ou schedule — mantendo custo autônomo."),
+                mensagem=(
+                    f"Item '{iid}' tem required_resources mas sem equipe ou schedule — fica fora do contrato de pool."
+                ),
             )
         )
         return
@@ -284,7 +248,6 @@ def _process_item_tipo_map(
             required,
             peak_frentes,
             active_weeks,
-            eq,
             dist,
             tipo_items,
             tipo_week_demand,
@@ -317,104 +280,4 @@ def _collect_tipo_items_and_demands(
             (resource_profiles or {}).get(iid),
         )
     return tipo_items, tipo_week_demand
-
-
-def _compute_custo_unit_fracs(mw_list: list) -> tuple:
-    """Retorna (custo_unit_semanal, frac_mo, frac_eq, frac_comb, frac_mat) via média ponderada.
-
-    custo_unit_semanal é o custo de 1 recurso-tipo por 1 semana de trabalho ativo,
-    sempre bottom-up: custo_total_item / machine_weeks (estimativa a partir da equipe
-    dimensionada, skill-05). Sem atalho por referência de catálogo — removido porque
-    a composição bottom-up (ADR-132) já reproduz o custo real por construção.
-
-    Issue #139: `custo_total_item` (via `_eq_custo_total_agregado`) precisa estar na MESMA
-    base agregada que `machine_weeks` (soma `num_equipes` real por semana, todas as
-    frentes) — `eq.custo_total` sozinho é sempre "1 frente" (ADR-091/ADR-162 D4), e dividir
-    esse numerador de 1 frente pelo `machine_weeks` agregado subestimava `custo_unit_semanal`
-    sistematicamente sempre que algum item do pool tinha `num_equipes > 1`.
-    """
-    total_mw = sum(mw for _, mw, _ in mw_list)
-    custo_unit_semanal = (
-        sum(
-            (it["custo_total_item"] / it["machine_weeks"] if it["machine_weeks"] > 0 else 0.0) * mw
-            for _, mw, it in mw_list
-        )
-        / total_mw
-        if total_mw > 0
-        else 0.0
-    )
-    _acc = {"mo": 0.0, "eq": 0.0, "comb": 0.0, "mat": 0.0}
-    for _, mw, it in mw_list:
-        base_i = it["comp_mo"] + it["comp_eq"] + it["comp_comb"] + it["comp_mat"]
-        if base_i <= 0 or mw <= 0:
-            continue
-        _acc["mo"] += (it["comp_mo"] / base_i) * mw
-        _acc["eq"] += (it["comp_eq"] / base_i) * mw
-        _acc["comb"] += (it["comp_comb"] / base_i) * mw
-        _acc["mat"] += (it["comp_mat"] / base_i) * mw
-    _soma = sum(_acc.values())
-    if _soma > 0:
-        fmo, feq, fcomb, fmat = _acc["mo"] / _soma, _acc["eq"] / _soma, _acc["comb"] / _soma, _acc["mat"] / _soma
-    else:
-        fmo, feq, fcomb, fmat = 1.0, 0.0, 0.0, 0.0
-    return custo_unit_semanal, fmo, feq, fcomb, fmat
-
-
-def _compute_fracs_locacao_manut(mw_list: list, equipe_map: dict, cus_eq: float) -> tuple:
-    """Retorna (cus_locacao, cus_manutencao) com sub-decomposição ADR-088."""
-    _acc_loc = 0.0
-    _acc_manut = 0.0
-    for _, mw, it in mw_list:
-        _eq_i = it.get("comp_eq", 0.0)
-        if _eq_i <= 0 or mw <= 0:
-            continue
-        _loc_i = getattr(equipe_map.get(it["item_id"]), "custo_locacao_mensal", _eq_i) or _eq_i
-        _manut_i = getattr(equipe_map.get(it["item_id"]), "custo_manutencao_mensal", 0.0) or 0.0
-        _base_eq = max(_loc_i + _manut_i, _eq_i)
-        _acc_loc += (_loc_i / _base_eq) * mw
-        _acc_manut += (_manut_i / _base_eq) * mw
-    _soma_eq = _acc_loc + _acc_manut
-    if _soma_eq > 0 and cus_eq > 0:
-        _frac_loc = _acc_loc / _soma_eq
-        return round(cus_eq * _frac_loc, 4), round(cus_eq * (1.0 - _frac_loc), 4)
-    return cus_eq, 0.0
-
-
-def _fill_atribuicao(atribuicao: dict, mw_list: list, custo_total_contrato: float, tipo: str) -> None:
-    """Fills atribuicao[iid] = (cost, tipo, frac) para este contrato específico.
-
-    IMPORTANTE: sobrescreve a entrada anterior — o acumulado multi-contrato é feito em
-    _build_contratos_recurso após todos os contratos serem construídos (TD-1 fix).
-    """
-    total_mw = sum(mw for _, mw, _ in mw_list) or 1
-    for iid, mw, _ in mw_list:
-        frac = round(mw / total_mw, 6)
-        atribuicao[iid] = (round(custo_total_contrato * frac, 2), tipo, frac)
-
-
-def _resolve_gap_max_e_idle_efetivo(
-    c_mob: float,
-    c_demob: float,
-    c_idle: float,
-    resource_costs_absent: bool,
-    cus_mo: float,
-    cus_locacao: float,
-) -> tuple[float, int]:
-    """Resolve o custo idle efetivo (com fallback ADR-085) e o gap_max econômico.
-
-    ADR-085: quando resource_costs não fornece taxa ociosa explícita, deriva do custo
-    fixo da própria composição — mas SOMENTE se a chave resource_costs estava ausente
-    no spec (catálogo sem custos explícitos). Se resource_costs={} foi passado
-    explicitamente, preserva o comportamento monolítico ADR-071.
-    """
-    if c_idle <= 0.0 and resource_costs_absent:
-        _c_idle_fallback = round(cus_mo + cus_locacao, 4)
-        if _c_idle_fallback > 0.0:
-            c_idle = _c_idle_fallback
-    # Single source of economic gap admissibility, shared with the
-    # downstream opportunity evaluator. Include exact ties deterministically:
-    # k*c_idle <= c_mob+c_demob. The unit passed here only selects the
-    # calendar-billed regime; c_idle has already been resolved for this call.
-    return c_idle, _gap_max_economico(c_mob, c_demob, c_idle, "dia_cal")
-
 

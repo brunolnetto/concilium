@@ -11,6 +11,7 @@ import pytest
 
 import concilium.application.skills as _skills_pkg
 from concilium.domain.models.canonical import RecursoContrato
+from tests.reference_formalism.pool_contract_money_reference import DROPPED_CONTRACT_KEYS
 
 _ = _skills_pkg.run_equipes_e_alocacao  # lazy load puts the skill modules in sys.modules
 _SKILL_MOD = sys.modules["_concilium_skillpkg_05_equipes_e_alocacao.skill"]
@@ -54,7 +55,10 @@ def test_skill05_contract_ignores_the_roster(case: dict) -> None:
     contrato = RecursoContrato(**case["case"]["contract"])
     (out,) = _run_skill05(contrato, case["case"]["roster"])
     dumped = out.model_dump()
-    assert {k: dumped[k] for k in case["expected"]} == case["expected"]
+    # The float money of the contract left later (N46.1): compare the rest, and it must be gone.
+    expected = {k: v for k, v in case["expected"].items() if k not in DROPPED_CONTRACT_KEYS}
+    assert {k: dumped[k] for k in expected} == expected
+    assert not set(DROPPED_CONTRACT_KEYS) & set(dumped)
 
 
 # N42.2 (roster coverage criterion) was superseded by N43: its only consumer, the Skill 06

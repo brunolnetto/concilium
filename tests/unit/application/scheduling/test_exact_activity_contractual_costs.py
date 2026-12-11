@@ -119,16 +119,16 @@ def test_utilization_summary_standby_follows_the_p16_witness() -> None:
         machine_weeks_usados=10,
         machine_weeks_standby=2,
         taxa_utilizacao_pct=83.3,
-        custo_standby_total=14.0,
     )
     witness = {"demand": [3, 3, 4], "standby": [0, 0, 0], "costs": {"standby": "0"}}
     aligned = align(legacy, witness)
-    assert (aligned.machine_weeks_usados, aligned.machine_weeks_standby, aligned.custo_standby_total) == (10, 0, 0.0)
+    assert (aligned.machine_weeks_usados, aligned.machine_weeks_standby) == (10, 0)
+    assert "custo_standby_total" not in aligned.model_dump()  # #234 (P23 N46)
     assert aligned.taxa_utilizacao_pct == round(10 / 12 * 100, 1)
     assert legacy.machine_weeks_standby == 2  # input not mutated
 
     with_idle = align(legacy, {"demand": [3, 3, 4], "standby": [1, 0, 0], "costs": {"standby": "1469.76"}})
-    assert (with_idle.machine_weeks_standby, with_idle.custo_standby_total) == (1, 1469.76)
+    assert with_idle.machine_weeks_standby == 1
 
 
 def _contract_from_vector(spec: dict) -> RecursoContrato:

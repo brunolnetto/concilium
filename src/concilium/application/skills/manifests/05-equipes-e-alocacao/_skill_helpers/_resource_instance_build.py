@@ -39,7 +39,6 @@ def _build_resumo_e_validacoes(
     n: int,
     instance_active: dict,
     instance_standby: dict,
-    custo_standby_rate: float,
     validacoes: list,
 ) -> ResumoUtilizacaoContrato:
     """Build ResumoUtilizacaoContrato and emit standby validations."""
@@ -47,7 +46,6 @@ def _build_resumo_e_validacoes(
     mw_usados = sum(instance_active.values())
     mw_standby = sum(instance_standby.values())
     taxa_geral = round(mw_usados / mw_disponiveis * 100, 1) if mw_disponiveis > 0 else 100.0
-    custo_standby_total = round(custo_standby_rate * mw_standby, 2)
     instancias_standby_alto = [
         f"{tipo_id}-{i:02d}"
         for i in range(1, n + 1)
@@ -69,7 +67,6 @@ def _build_resumo_e_validacoes(
         machine_weeks_usados=mw_usados,
         machine_weeks_standby=mw_standby,
         taxa_utilizacao_pct=taxa_geral,
-        custo_standby_total=custo_standby_total,
         instancias_standby_alto=instancias_standby_alto,
         status_utilizacao=status_util,
     )
@@ -80,7 +77,6 @@ def _build_resumo_e_validacoes(
         instance_standby,
         n,
         taxa_geral,
-        custo_standby_total,
         status_util,
         validacoes,
     )
@@ -437,8 +433,6 @@ def _build_instancias_for_tipo(
         instance_week_map,
         _all_weeks_sorted,
     ) = _assign_instances(items_data, n, contrato.semanas_contrato)
-    c_idle_unit = contrato.custo_idle_semanal_unit
-    custo_standby_rate = c_idle_unit if c_idle_unit > 0 else contrato.custo_unit_semanal
     contract_end_idx = _week_idx(contrato.semana_fim)
     # P23 N35/N40 (#234): with a declared exact P16 tariff the idle/off decision of each
     # instance gap follows that tariff; without one every gap is off (owner option A).
@@ -470,7 +464,7 @@ def _build_instancias_for_tipo(
     composicoes = [_build_composicao_entry(item, tipo_id, contrato, n, instance_activities) for item in items_data]
 
     resumo = _build_resumo_e_validacoes(
-        tipo_id, contrato, n, instance_active, instance_standby, custo_standby_rate, validacoes
+        tipo_id, contrato, n, instance_active, instance_standby, validacoes
     )
     if type(contrato) is RecursoContrato and contrato.p16_global_assignment:
         # V3 audits this summary against the exact witness: report what P16 charges.
