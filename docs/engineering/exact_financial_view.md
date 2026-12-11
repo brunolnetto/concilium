@@ -227,8 +227,7 @@ Aceite golden: `tests/integration/pipeline/test_formalism_golden_documents.py`
 | `validacoes` | validações do P21 |
 
 A Skill06 não roda mais o construtor legado (`_build_resultado`): monta um `Resultado`
-novo e aplica o relatório P21 sobre ele. `custos_atividades` continua (entrada da
-reconciliação P17). `CanonicalModel.resultado_reconciliado` saiu.
+novo e aplica o relatório P21 sobre ele. `CanonicalModel.resultado_reconciliado` saiu.
 
 Análises legadas: a Skill06 não calcula mais `ponto_equilibrio`, `bridge_analysis`,
 `diagnostico_pe`, `backtracking_pe`, `curva_abc_insumo`, `s_curve`, `cubo_analitico`,
@@ -566,3 +565,19 @@ Ouro: no single, a recomendada é +1 h/dia (−433.126,32). No sharing, nenhum c
 A ferramenta devolve `alavanca`, `contrafactual` (N30 da versão corrente, via `PipelineService.evaluate_counterfactual`) e `financeiro_exato_atual`. Um canônico de plano ativo, sem versão de run, dá `SEM_RUN`.
 
 Saíram o `prod_factor` linear em float, o bloco de PE legado e `financeiro_exato_estimado`, e `ANALISES_W4` ficou vazio. O app mostra os deltas exatos ou os motivos, sem chamar `render()` com o payload da simulação (que zerava o `project_id`). O E2E ouro confere que a chamada do app reproduz o N30 fixado.
+
+## W5 (#234), PR 1 — reconciliação P17 sem o diagnóstico legado (P23 N33)
+
+Decisão do owner: a P17 não compara mais o custo por atividade com o diagnóstico float da
+Skill06. A comparação era circular: a Skill05 grava o custo exato do P16 arredondado em
+`custo_inst_*`, a Skill06 o repartia em semanas em float e a P17 o comparava de volta com o
+exato (tolerância 1 centavo). Esquema `concilium.p17.skill06-reconciliation.v2`:
+
+- verifica, exato e sem tolerância, que o K ativo por atividade da testemunha P16 fecha no K
+  ativo do pool e que a alocação de standby/MOB/DEMOB (N4) fecha no ciclo de vida do P16;
+- `activity_costs` publica só `exact_p16_active_k` e `allocated_p16_standby_and_mobility`
+  (o que N20 lê); colunas/totais `skill06_*`, `tolerance` e os invariantes de diagnóstico saíram.
+
+Removidos: `CanonicalModel.custos_atividades` (descartado na leitura de canônicos antigos),
+os modelos `AtividadeCustoCompleto`/`CustoDiretoSemanalAtividade` e afins, e os helpers
+legados da consolidação (`_venda_custo.py`, `_categorial.py`, `_resultado.py`).

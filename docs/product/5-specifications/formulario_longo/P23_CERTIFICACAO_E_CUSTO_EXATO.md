@@ -609,3 +609,26 @@ Evidência: oráculo `levers_reference.py` e vetor `economic_levers_v1.json` (ge
 Uma recusa de tradução é `NOT_EVALUATED` com o motivo, sem reexecução. Um projeto sem run concluído da versão é `SEM_RUN` (N30.1). Não há estimativa linear nem ponto de equilíbrio legado.
 
 Evidência: oráculo `mcp_simulation_reference.py` e vetor `economic_mcp_simulation_v1.json` (tradução); paridade com `alavanca_da_simulacao`; E2E ouro da ferramenta sobre o RFP de referência, que reproduz o delta fixado de N30.
+
+## N33 — reconciliação P17 sem o diagnóstico legado (#234)
+
+Decisão do owner (#234, W5). A reconciliação P17 (`concilium.p17.skill06-reconciliation.v2`) não compara mais o custo por atividade com o diagnóstico em ponto flutuante da Skill 06 (`custos_atividades`, removido do canônico).
+
+**N33.1 — motivo.** A comparação era circular:
+
+- nas atividades cobertas, a Skill 05 grava o próprio custo exato do P16 arredondado a centavos;
+- a Skill 06 reparte esse valor por semana em ponto flutuante;
+- o P17 o comparava de volta com o exato, com tolerância de um centavo.
+
+Não havia fonte independente, só arredondamento, que podia dar um NOGO falso na borda da tolerância. O diagnóstico vazio, por sua vez, derrubava o portão da Skill 06.
+
+**N33.2 — o que o P17 verifica.** Tudo é exato, sem tolerância:
+
+- o P18 preserva os lançamentos, o K contratual e o MOB/DEMOB do pool reconstruído da Skill 05;
+- a moeda do P18 é a das testemunhas P16;
+- o K ativo por atividade da testemunha P16 fecha no K ativo do pool;
+- a alocação de standby/MOB/DEMOB por cadeia (N4) fecha nos custos de ciclo de vida do P16.
+
+Qualquer falha dá `NOGO` com os motivos. Cada linha de `activity_costs` publica só `exact_p16_active_k` e `allocated_p16_standby_and_mobility`, que N20 lê. As colunas e os totais do diagnóstico, os invariantes `activity_diagnostics_match_p16_active_k` e `pool_covers_activity_k` e a `tolerance` saíram.
+
+**N33.3 — consequência.** O custo por atividade exato é o de N20. Nenhum custo de atividade em ponto flutuante é calculado ou persistido.

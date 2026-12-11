@@ -37,7 +37,7 @@ Após `06-resultado-financeiro/_precificacao` ter calculado os preços unitário
 
 ## Produz
 
-**Seção principal do canônico**: `resultado`, `custos_atividades` (a ponte N1→N4 e o ponto de equilíbrio são derivados sob demanda — P23 N24–N28)
+**Seção principal do canônico**: `resultado` (o custo por atividade é o exato do N20; `custos_atividades` foi removido — P23 N33; a ponte N1→N4 e o ponto de equilíbrio são derivados sob demanda — P23 N24–N28)
 
 **Artefatos analíticos** (ADR-056/057/058):
 - `memorial_calculo_bdi` — auditoria completa da cadeia BDI (ADR-057)
@@ -52,7 +52,6 @@ Após `06-resultado-financeiro/_precificacao` ter calculado os preços unitário
 | `resultado.margem_pct` | float | Margem como % do preço de venda |
 | `resultado.status_margem` | string | VERDE / AMARELO / VERMELHO |
 | `ponto_equilibrio` | list | Break-even por item da EAP |
-| `custos_atividades` | list | Breakdown de custo por atividade × indiretos (ADR-056 §T2) |
 
 **Validações**:
 - `VAL-CONSOL-BDI-FONTE` / `VAL-CONSOL-BDI-REGIME` — rastreabilidade do BDI aplicado
@@ -88,7 +87,6 @@ O antigo delta de gestão (N4 − N3 com custo medido) exige execução realizad
 
 - O BDI para equipamentos usa `tabela.servicos.bdi_total` (não `tabela.equipamentos`) — conforme ADR-023 §D3, equipamentos são tratados como serviços para fins de markup.
 - `custo_combustivel_efetivo` na EquipeDireta já incorpora eficiência semanal de praticabilidade — o cálculo de margem reflete o custo real de combustível da campanha.
-- `custos_atividades` (ADR-056 §T2): populado pela função `_build_custos_atividades()` que une equipes_diretas, planejamento e cronograma por `item_id`.
 - `memorial_calculo_bdi` (ADR-057): gerado após o resultado, captura a cadeia BDI completa incluindo encargos, componentes, decomposição no preço e aplicação por item.
 
 ## Próximas skills no pipeline

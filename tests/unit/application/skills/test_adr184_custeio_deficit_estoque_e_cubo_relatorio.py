@@ -12,8 +12,6 @@ Cobre, camada por camada:
     déficit na projeção reconstruída (regressão do bug pré-existente onde o cubo
     reconstruído mostrava estoque negativo mesmo após reparo/provisionamento).
   - Face `resumo_por_recurso` expõe `custo_deficit_externo`.
-  - `_build_custo_categorial_bottom_up`/`_calc_venda_com_bdi`/`CustoTotal` propagam
-    o custo até o resultado financeiro.
   - `LogisticaConsumivelConfig` (Escopo, Pydantic) aceita os dois campos.
   - `render_estoque_consumivel` (relatório markdown de skill-09).
 """
@@ -61,7 +59,6 @@ from concilium.application.skills import run_cronograma as _run_cronograma  # no
 assert _run_cronograma
 _cron = sys.modules["_concilium_skillpkg_04_cronograma.skill"]
 _estoque_mod = sys.modules["_concilium_skillpkg_04_cronograma._skill_helpers._estoque_consumivel"]
-_cons = _load("_cons_helpers_adr184", "06-resultado-financeiro/_consolidacao/_skill_helpers/__init__.py")
 
 
 # ── DisponibilidadeConsumivel.preco_provisionamento_externo ────────────────────
@@ -281,39 +278,6 @@ class TestFaceResumoPorRecursoExpoeCusto:
         assert proj["rows"][0]["custo_deficit_externo"] == 20000.0
         assert any(c["id"] == "custo_deficit_externo" for c in proj["columns"])
         assert any("20,000.00" in n or "20000" in n for n in proj["narrativa"])
-
-
-# ── skill-06: categorial → venda com BDI → CustoTotal ─────────────────────────
-
-
-class TestCategorialEVendaComBdi:
-    def _canonical_com_deficit(self, custo_deficit: float):
-        resumo = ResumoEstoqueConsumivel(
-            resource_id="MA-ROCHA",
-            estoque_inicial=0.0,
-            estoque_medio=0.0,
-            estoque_minimo=0.0,
-            estoque_final=0.0,
-            custo_deficit_externo=custo_deficit,
-        )
-        return SimpleNamespace(
-            contratos_recurso=[],
-            equipes_diretas=[],
-            resumo_estoque_consumiveis=[resumo],
-        )
-
-    def test_build_custo_categorial_inclui_deficit(self):
-        canonical_in = self._canonical_com_deficit(20000.0)
-        cat = _cons._build_custo_categorial_bottom_up(canonical_in)
-        assert cat["deficit_estoque_externo"] == 20000.0
-
-    def test_sem_resumo_estoque_e_zero(self):
-        canonical_in = SimpleNamespace(contratos_recurso=[], equipes_diretas=[], resumo_estoque_consumiveis=[])
-        cat = _cons._build_custo_categorial_bottom_up(canonical_in)
-        assert cat["deficit_estoque_externo"] == 0.0
-
-
-
 
 
 # ── LogisticaConsumivelConfig (Escopo, Pydantic) ──────────────────────────────

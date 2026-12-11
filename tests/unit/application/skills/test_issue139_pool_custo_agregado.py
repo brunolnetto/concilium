@@ -13,8 +13,8 @@ existia em skill 06 (`_consolidacao`) — `_br_build_venda_custo`, `_cat_accumul
 sem_particao` e o próprio `_build_pe_for_equipe` (D6 do ADR-172) somavam/comparavam
 `eq.custo_total` diretamente, sem diferenciar itens cobertos por pool (onde `custo_total`
 pós-sobrescrita já É agregado, corrigido na parte 1) de itens sem pool (onde `custo_total`
-continua "1 frente"). Corrigido via `_resolve_custo_equipe_agregado` (skill 06,
-`_categorial.py`) — helper único, pool-aware, usado nos três pontos.
+continua "1 frente"). Esses consumidores da skill 06 foram removidos (#223, P23 N33/#234):
+o custo por atividade é o exato do P16 (N20).
 """
 
 from __future__ import annotations
@@ -38,17 +38,7 @@ def _load_skill05():
     return mod
 
 
-def _load_consolidacao():
-    p = _MANIFESTS / "06-resultado-financeiro" / "_consolidacao" / "_skill_helpers" / "__init__.py"
-    spec = importlib.util.spec_from_file_location("_issue139_consolidacao_helpers", p)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules["_issue139_consolidacao_helpers"] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
 MOD = _load_skill05()
-CONSOLID = _load_consolidacao()
 
 
 def _mk_sched(item_id: str, weeks: list[str], num_equipes: int):
@@ -171,58 +161,6 @@ class TestPoolCustoUnitSemanalMultiFrente:
         assert soma_atribuida == pytest.approx(16_000.0, rel=1e-2)
 
 
-def _mk_equipe_consolid(
-    item_id: str,
-    custo_total: float,
-    custo_operacional_agregado: float = 0.0,
-    num_equipes_base: int = 1,
-    contrato_tipo_id: str = "",
-):
-    return SimpleNamespace(
-        item_id=item_id,
-        custo_total=custo_total,
-        custo_operacional_agregado=custo_operacional_agregado,
-        num_equipes_base=num_equipes_base,
-        contrato_tipo_id=contrato_tipo_id,
-    )
-
-
-class TestResolveCustoEquipeAgregado:
-    """Issue #139 parte 2: `_resolve_custo_equipe_agregado` (skill 06, `_categorial.py`) —
-    pool-aware, usado consistentemente em `_build_pe_for_equipe`, `_br_build_venda_custo`
-    e `_cat_accumulate_equipes_sem_particao`."""
-
-    def test_coberta_por_pool_usa_custo_total_direto(self):
-        """contrato_tipo_id preenchido -> custo_total já é o agregado real ajustado pelo
-        contrato (issue #139 parte 1) — não deve ser multiplicado nem substituído."""
-        eq = _mk_equipe_consolid(
-            "eap-A",
-            custo_total=6_000.0,
-            custo_operacional_agregado=12_000.0,  # autônomo, deliberadamente diferente
-            num_equipes_base=3,
-            contrato_tipo_id="ESC",
-        )
-        assert CONSOLID._resolve_custo_equipe_agregado(eq) == pytest.approx(6_000.0)
-
-    def test_sem_pool_usa_custo_operacional_agregado(self):
-        eq = _mk_equipe_consolid(
-            "eap-A", custo_total=1_000.0, custo_operacional_agregado=12_000.0, num_equipes_base=3
-        )
-        assert CONSOLID._resolve_custo_equipe_agregado(eq) == pytest.approx(12_000.0)
-
-    def test_sem_pool_sem_campo_novo_cai_para_nominal(self):
-        eq = _mk_equipe_consolid(
-            "eap-A", custo_total=1_000.0, custo_operacional_agregado=0.0, num_equipes_base=3
-        )
-        assert CONSOLID._resolve_custo_equipe_agregado(eq) == pytest.approx(3_000.0)
-
-    def test_sem_pool_sem_frentes_base_default_1(self):
-        eq = _mk_equipe_consolid("eap-A", custo_total=1_000.0, custo_operacional_agregado=0.0)
-        assert CONSOLID._resolve_custo_equipe_agregado(eq) == pytest.approx(1_000.0)
-
-
-
-
 class TestAplicarReconciliacaoPlanejamentoSincronizaAgregado:
     """Issue #139 parte 3: `_aplicar_reconciliacao_planejamento` (ADR-107, skill 05) é uma
     TERCEIRA via que sobrescreve `custo_total` para um valor "fonte de verdade" (agregado,
@@ -282,64 +220,3 @@ class TestAplicarReconciliacaoPlanejamentoSincronizaAgregado:
         assert eq.custo_operacional_agregado == pytest.approx(246_000.5)
         assert not getattr(eq, "custo_reconciliado_planejamento", False)
         assert validacoes == []
-
-    def test_reconciled_f3_direct_cost_excludes_mobilization_share(self):
-        """Real Skill05 reconciliation -> F3 -> Skill06 keeps direct K/V at plan aggregate."""
-        from concilium.domain.models.canonical import (
-            DistribuicaoSemanal,
-            EquipeDireta,
-        )
-        from concilium.domain.services.financial.equipe_custo_engine import _fill_custo_inst_sem_pool
-
-        eq = EquipeDireta(
-            item_id="eap-mob",
-            custo_total=200.0,
-            custo_operacional_agregado=200.0,
-            custo_mao_obra_mensal=1_000.0,
-            custo_equipamentos_mensal=1_000.0,
-            custo_combustivel_total_mensal=0.0,
-            custo_material_mensal=0.0,
-            permanencia_efetiva_meses=1.0,
-            custo_mobilizacao_mensal=50.0,
-            custo_desmobilizacao_mensal=50.0,
-            custo_mob_desmob=100.0,
-        )
-        MOD._aplicar_reconciliacao_planejamento(
-            [eq],
-            planejamento_map={"eap-mob": SimpleNamespace(custo_sem_bdi=400.0, subtotal=None)},
-            planejamento_ref_map={},
-            validacoes=[],
-        )
-        assert eq.custo_reconciliado_planejamento is True
-
-        # Production F3 scales its four direct components together with the
-        # mob/demob partition to close custo_total=400; the latter is priced
-        # separately by Skill06, so its share must not reduce the direct basis.
-        _fill_custo_inst_sem_pool([eq])
-        assert sum(
-            float(getattr(eq, name) or 0.0)
-            for name in ("custo_inst_mo", "custo_inst_eq", "custo_inst_mat", "custo_inst_comb")
-        ) < 400.0
-
-        activity = SimpleNamespace(
-            activity_id="eap-mob",
-            distribuicao_semanal={
-                "2026-W01": DistribuicaoSemanal(
-                    num_equipes=2.0,
-                    qtd_executada=10.0,
-                    qtd_acumulada=10.0,
-                    pct=1.0,
-                    eficiencia=1.0,
-                    fator_clima=1.0,
-                    fator_calendario=1.0,
-                )
-            },
-        )
-        _components, weekly, operational, _with_bdi, _equivalent_bdi = (
-            CONSOLID._build_activity_direct_cost(
-                activity, eq,
-                {"mao_obra": 0.0, "equipamentos": 0.0, "material": 0.0, "diesel": 0.0},
-            )
-        )
-        assert operational == pytest.approx(400.0)
-        assert sum(row.custo_operacional for row in weekly) == pytest.approx(400.0)

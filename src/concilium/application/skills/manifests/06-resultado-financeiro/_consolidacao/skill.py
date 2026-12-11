@@ -9,8 +9,9 @@ ponte N1→N4, diagnóstico/backtracking de PE, curva ABC, curva S, cubo analít
 memorial de BDI) não são calculadas: ficam em ``analises_nao_avaliadas`` com a
 issue de reconstrução W4 (#225–#233).
 
-Continuam: a tabela de BDI efetiva e os custos por atividade (``custos_atividades``),
-diagnóstico interno que a reconciliação P17 compara com o K exato do P16.
+Continua só a tabela de BDI efetiva. Os custos por atividade em ponto flutuante
+(``custos_atividades``), que a reconciliação P17 comparava com o K exato do P16, foram
+removidos (P23 N33, #234): a comparação era circular, e o custo por atividade é o exato (N20).
 """
 
 from __future__ import annotations
@@ -30,7 +31,6 @@ from concilium.domain.models.canonical import (
 )
 
 from ._skill_helpers import _bdi_resolucao as _mod_b  # ty: ignore[import-not-found]
-from ._skill_helpers import _build_custos_atividades  # ty: ignore[import-not-found]
 
 # Análises legadas não avaliadas até a reconstrução exata (campo → chave em ANALISES_W4).
 # O ponto de equilíbrio por item, seu diagnóstico, backtracking e a ponte N1→N4 foram
@@ -89,8 +89,7 @@ def run_consolidacao_financeira(
         return SkillResult(canonical_in, validacoes)
 
     frac_locacao = _mod_b._frac_locacao_equipamentos(canonical_in)
-    bdi_rates, bdi_tabela, _fonte, _regime, _override = _mod_b._resolve_bdi_full(inputs, validacoes, frac_locacao)
-    custos_atividades = _build_custos_atividades(canonical_in, bdi_rates)
+    _rates, bdi_tabela, _fonte, _regime, _override = _mod_b._resolve_bdi_full(inputs, validacoes, frac_locacao)
 
     # #223: P21 sobre um Resultado novo — fora do builder legado.
     res = Resultado(metricas_realizadas_p11=preview)
@@ -98,7 +97,6 @@ def run_consolidacao_financeira(
 
     update: dict[str, Any] = {
         "resultado": res,
-        "custos_atividades": custos_atividades,
         # Persiste a tabela BDI efetiva (taxas declaradas; não é preço).
         "tabela_bdi_efetiva": bdi_tabela,
         "analises_nao_avaliadas": {campo: analise_nao_avaliada(chave) for campo, chave in _ANALISES_LEGADAS.items()},

@@ -25,7 +25,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
     canonical = CanonicalModel.model_construct(
         meta=None, projeto=None,
         cronograma=stale, resultado=stale,
-        custos_atividades=[stale],
         intervalos_atividade=[stale],
         constraint_violations=[],
         # Previous Skill 04/05/06 artifacts from an unrelated feasible plan:
@@ -90,7 +89,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
     assert output.canonical.cronograma is None
     assert output.canonical.intervalos_atividade == []
     assert output.canonical.resultado is None
-    assert output.canonical.custos_atividades == []
     for name in (
         "recursos_consumiveis",
         "resumo_estoque_consumiveis",
