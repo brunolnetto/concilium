@@ -1,0 +1,123 @@
+{
+  "protocol": "formalism-dead-money-inputs/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "c044f1597c2dec5039fa3f8635d145ef15493f24",
+    "clauses": [
+      "N54",
+      "N54.1",
+      "N54.2",
+      "N54.3",
+      "N54.4"
+    ],
+    "scope": "W5 acceptance: Skill 05 contract, runtime defaults, golden fixtures without dead money inputs",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "old_skill05_contract",
+      "hand_check": "the pre-N54 optional list (encargos, encargos mensalista, diesel) leaves nothing.",
+      "case": {
+        "kind": "skill05_optional",
+        "declared": [
+          "percentual_encargos",
+          "percentual_encargos_mensalista",
+          "preco_diesel"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "case_id": "physical_optional_kept",
+      "hand_check": "a physical optional input next to a dead one: only the physical one stays.",
+      "case": {
+        "kind": "skill05_optional",
+        "declared": [
+          "horas_dia",
+          "preco_diesel"
+        ]
+      },
+      "expected": [
+        "horas_dia"
+      ]
+    },
+    {
+      "case_id": "no_defaults_injected",
+      "hand_check": "empty inputs with a jurisdiction declaring 1.777/1.06: nothing is added.",
+      "case": {
+        "kind": "skill05_defaults",
+        "inputs": {},
+        "jurisdicao": {
+          "percentual_horista": 1.777,
+          "percentual_mensalista": 1.06
+        }
+      },
+      "expected": {}
+    },
+    {
+      "case_id": "explicit_inputs_untouched",
+      "hand_check": "explicit inputs (including a stale percentual_encargos 0.9) pass through unchanged.",
+      "case": {
+        "kind": "skill05_defaults",
+        "inputs": {
+          "percentual_encargos": 0.9,
+          "regime": "CLT"
+        },
+        "jurisdicao": {
+          "percentual_horista": 1.777
+        }
+      },
+      "expected": {
+        "percentual_encargos": 0.9,
+        "regime": "CLT"
+      }
+    },
+    {
+      "case_id": "clean_fixture",
+      "hand_check": "a resource type with id, name and category only: no dead key.",
+      "case": {
+        "kind": "fixture_keys",
+        "document": {
+          "inputs_01A": {
+            "tipos_recurso": [
+              {
+                "id": "EQ-A",
+                "nome": "EQ-A",
+                "categoria": "EQUIPAMENTO"
+              }
+            ]
+          }
+        }
+      },
+      "expected": []
+    },
+    {
+      "case_id": "stale_fixture",
+      "hand_check": "a nested type still carrying custo_unitario_dia: found once.",
+      "case": {
+        "kind": "fixture_keys",
+        "document": {
+          "inputs_01A": {
+            "tipos_recurso": [
+              {
+                "id": "EQ-A",
+                "custo_unitario_dia": 0
+              }
+            ]
+          }
+        }
+      },
+      "expected": [
+        "custo_unitario_dia"
+      ]
+    },
+    {
+      "case_id": "unknown_kind",
+      "hand_check": "resolving a diesel price is not an N54 case.",
+      "case": {
+        "kind": "resolve_diesel"
+      },
+      "expected_error": "unknown case kind 'resolve_diesel'"
+    }
+  ]
+}

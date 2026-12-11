@@ -1135,3 +1135,17 @@ O item entra no planejamento sempre que os passos 1 e 2 passam. Nenhum preço de
 **N53.6 — alcance.** Nenhum número exato muda. A consolidação continua exigindo `planejamento` não vazio.
 
 Evidência: oráculo `planning_record_reference.py`, vetor `economic_planning_record_v1.json`, paridade `test_planning_record_parity.py` e E2E ouro.
+
+## N54 — aceite da W5: sem inputs mortos de dinheiro (#234)
+
+Decisão do owner D11.
+
+**N54.1 — contrato da Skill 05.** O contrato não declara input opcional de dinheiro. `preco_diesel`, `percentual_encargos` e `percentual_encargos_mensalista` não são lidos desde N49/N50 e saem da lista de inputs opcionais.
+
+**N54.2 — defaults do runtime.** O runtime não injeta na Skill 05 nenhum default de encargos da jurisdição: nenhuma chave `percentual_encargos*` é acrescentada aos inputs normalizados. Inputs passados explicitamente não são tocados.
+
+**N54.3 — fixtures golden.** As especificações do golden RFP não declaram `custo_unitario_dia`, ignorado desde N52.
+
+**N54.4 — alcance.** Mudam as impressões digitais de entrada: a dos dois cenários golden e a dos inputs normalizados da Skill 05. Nenhum valor físico ou exato muda, e os certificados golden seguem GO.
+
+Evidência: oráculo `dead_money_inputs_reference.py`, vetor `economic_dead_money_inputs_v1.json` e paridade `test_dead_money_inputs_parity.py`.
