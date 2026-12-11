@@ -378,21 +378,17 @@ class TestLambdaInicializacao:
         """LnsScheduler deve aceitar campo initial_lambdas sem erro."""
         pytest.importorskip("ortools", reason="ortools não disponível neste ambiente")
         from concilium.application.scheduling.lns_scheduler import LnsScheduler
-        from concilium.domain.services.planning.matching_oracle import MatchingOracle
 
-        oracle = MatchingOracle(mob_costs={})
         lambdas = {("act-1", "act-2", "ESC-3CAT"): 480_000.0}
-        lns = LnsScheduler(oracle=oracle, initial_lambdas=lambdas)
+        lns = LnsScheduler(initial_lambdas=lambdas)
         assert lns.initial_lambdas == lambdas
 
     def test_lns_sem_initial_lambdas_compativel(self):
         """LnsScheduler sem initial_lambdas funciona como antes."""
         pytest.importorskip("ortools", reason="ortools não disponível neste ambiente")
         from concilium.application.scheduling.lns_scheduler import LnsScheduler
-        from concilium.domain.services.planning.matching_oracle import MatchingOracle
 
-        oracle = MatchingOracle(mob_costs={})
-        lns = LnsScheduler(oracle=oracle)
+        lns = LnsScheduler()
         assert lns.initial_lambdas is None
 
     def test_initial_lambdas_none_inicia_vazio(self):
@@ -400,10 +396,8 @@ class TestLambdaInicializacao:
         pytest.importorskip("ortools", reason="ortools não disponível neste ambiente")
         from concilium.application.scheduling.lns_scheduler import LnsScheduler
         from concilium.application.scheduling.models import ActivityDAG, ResourcePool
-        from concilium.domain.services.planning.matching_oracle import MatchingOracle
 
-        oracle = MatchingOracle(mob_costs={})
-        lns = LnsScheduler(oracle=oracle, initial_lambdas=None)
+        lns = LnsScheduler(initial_lambdas=None)
         # Schedular dag vazio retorna empty
         dag = ActivityDAG(activities=[], precedence=[])
         pool = ResourcePool(resources={})
@@ -434,11 +428,9 @@ class TestLambdaInicializacao:
         pytest.importorskip("ortools", reason="ortools não disponível neste ambiente")
         from concilium.application.scheduling.lns_scheduler import LnsScheduler
         from concilium.application.scheduling.models import ActivityDAG, ResourcePool
-        from concilium.domain.services.planning.matching_oracle import MatchingOracle
 
-        oracle = MatchingOracle(mob_costs={})
         original_lambdas = {("a", "b", "T"): 100.0}
-        lns = LnsScheduler(oracle=oracle, initial_lambdas=dict(original_lambdas))
+        lns = LnsScheduler(initial_lambdas=dict(original_lambdas))
 
         dag = ActivityDAG(activities=[], precedence=[])
         pool = ResourcePool(resources={})

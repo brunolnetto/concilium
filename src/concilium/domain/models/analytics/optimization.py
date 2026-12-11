@@ -1,10 +1,9 @@
-"""ADR-075: Foundation data classes — RampProfile, ActivityPlan, PerpetuationSolution.
+"""ADR-075: Foundation data class — RampProfile.
 
-Implements the three interface objects defined in ADR-075 §D3:
+    RampProfile — hyperparameter (planner input, immutable)
 
-    RampProfile          — hyperparameter (planner input, immutable)
-    ActivityPlan         — scheduling output (window per activity)
-    PerpetuationSolution — matching oracle output (perpetuation edges + cost)
+#314 (P23 N55): ActivityPlan and PerpetuationSolution, the input and output of the
+perpetuation-matching oracle with its float R$ mobilisation cost, are gone.
 
 RampProfile.build() is the canonical factory.  Direct construction is allowed
 but callers are responsible for computing m / boundary_* consistently.
@@ -23,7 +22,6 @@ Constraints validated by model_validator:
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -147,44 +145,4 @@ class RampProfile(BaseModel):
         )
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# ActivityPlan (scheduling output)
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-@dataclass
-class ActivityPlan:
-    """Output of the Scheduling layer.
-
-    window = (s_i, f_i) where s_i and f_i are absolute week indices.
-    n_i = f_i - s_i (productive duration).
-    """
-
-    activity_id: str
-    window: tuple[int, int]  # (s_i, f_i) — absolute weeks, 0-indexed
-    n_i: int
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Phase 1-c: PerpetuationSolution (matching oracle output)
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-@dataclass
-class PerpetuationSolution:
-    """Output of the Matching oracle.
-
-    edges: list of (activity_i, activity_j, resource_id, qty_perpetuated)
-    mob_cost_actual: total mobilisation cost after optimal perpetuation (R$)
-    mob_events_by_resource: {resource_id: net_mobilisation_events}
-    concurrent_pairs_lost: (i, j, r) triples blocked by conc(i,j)=1 —
-        feedback signal for the LNS scheduler (Mode B).
-    """
-
-    edges: list[tuple[str, str, str, int]] = field(default_factory=list)
-    mob_cost_actual: float = 0.0
-    mob_events_by_resource: dict[str, int] = field(default_factory=dict)
-    concurrent_pairs_lost: list[tuple[str, str, str]] = field(default_factory=list)
-
-
-__all__ = ["RampProfile", "ActivityPlan", "PerpetuationSolution"]
+__all__ = ["RampProfile"]

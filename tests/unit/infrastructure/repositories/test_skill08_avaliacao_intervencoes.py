@@ -1,4 +1,4 @@
-"""Coverage batch 37 — 08-avaliacao-intervencoes, producao repo, compression_analysis, matching_oracle."""
+"""Coverage batch 37 — 08-avaliacao-intervencoes, producao repo, compression_analysis."""
 
 from __future__ import annotations
 

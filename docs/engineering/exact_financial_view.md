@@ -811,3 +811,7 @@ Leitores ajustados:
 - **Fora da W5, por decisão do owner:**
   - #314 (D9): o custo de mob em R$ do `MatchingOracle`, dormente porque os chamadores passam `mob_costs={}`.
   - #315 (D10): as ferramentas de autoria de catálogo com PU em float, incluindo o `geo_diesel_resolver`, sem leitor de produção desde a N53.
+
+## LNS sem custo de mobilização (P23 N55, #314)
+
+O `MatchingOracle` da ADR-075 §4.2, com seus custos de mobilização em R$ float, saiu, junto com `ActivityPlan` e `PerpetuationSolution`. Em produção ele sempre era construído sem custos: `C_mob` era 0, nenhum par concorrente era reportado, λ não passava de λ₀ e a segunda iteração lagrangiana repetia a primeira. O `LnsScheduler` agora faz explicitamente essa passada única de SSGS, priorizada por λ₀. Cronograma, makespan e viabilidade são idênticos: há paridade em 80 instâncias aleatórias contra o oráculo `lns_schedule_reference.py` e na linha de base anterior. O CP-SAT não muda.

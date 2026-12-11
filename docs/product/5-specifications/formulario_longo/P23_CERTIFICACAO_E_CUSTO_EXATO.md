@@ -1149,3 +1149,24 @@ Decisão do owner D11.
 **N54.4 — alcance.** Mudam as impressões digitais de entrada: a dos dois cenários golden e a dos inputs normalizados da Skill 05. Nenhum valor físico ou exato muda, e os certificados golden seguem GO.
 
 Evidência: oráculo `dead_money_inputs_reference.py`, vetor `economic_dead_money_inputs_v1.json` e paridade `test_dead_money_inputs_parity.py`.
+
+## N55 — LNS sem custo de mobilização em R$ (#314)
+
+O oráculo de perpetuação da ADR-075 §4.2 (`MatchingOracle`) ponderava mobilização e desmobilização por custos em R$ float, e o LNS somava esse `C_mob` ao makespan. Em produção, os dois chamadores sempre passavam custos vazios. Com isso, nenhum recurso entrava no matching, `C_mob` era 0, nenhum par concorrente era reportado e λ nunca passava de λ₀. A segunda iteração lagrangiana repetia o cronograma da primeira e saía por ciclo.
+
+Pela decisão do owner, o dinheiro sai e o comportamento fica idêntico.
+
+**N55.1 — escalonamento.** Dados as atividades (com duração `d_i`, demanda por recurso e perfil de rampa opcional), as precedências com limiar `θ` (padrão 1), as capacidades e os pesos `λ₀[(i, j, r)]`, o LNS faz **uma** passada SSGS:
+
+1. **Ordem topológica.** Algoritmo de Kahn: as raízes entram na ordem de declaração das atividades, e os sucessores na ordem de declaração das precedências.
+2. **Prioridade.** A ordem é a topológica, reordenada de forma estável pela penalidade `π_j = Σ λ₀[(·, j, ·)]`, a soma dos pesos em que a atividade é a seguidora (padrão 0).
+3. **Início mais cedo.** `ES_i = max_{p→i}(ES_p + ⌈θ_{p,i}·d_p⌉)`, ou 0 sem predecessores.
+4. **Prazo.** `D = ⌊m·Σ_i d_i⌋ + 1`, com `m` = 3 por padrão.
+5. **Alocação.** Na ordem de prioridade, cada atividade começa no menor `t ≥ max(ES_i, max_{p→i, p já alocado}(t_p + ⌈θ_{p,i}·d_p⌉))` tal que `t + d_i ≤ D` e, em cada semana `t+k`, o uso já alocado somado à demanda caiba na capacidade de cada recurso exigido (capacidade ausente = 0). A demanda na semana `k` é `round(q·rampa[k])` quando a rampa cobre `k`; senão, é `q`.
+6. **Resultado.** O makespan é o maior fim. Sem atividades, ou se alguma não cabe no prazo, o resultado é inviável e vazio.
+
+**N55.2 — sem dinheiro.** O LNS não tem oráculo de matching, custo de mobilização nem atualização de λ por subgradiente. O registro de iterações é uma entrada `{k: 0, C_total: makespan, C_op: makespan}`. `MatchingOracle`, `ActivityPlan` e `PerpetuationSolution` saem.
+
+**N55.3 — alcance.** O cronograma, o makespan e a viabilidade são os mesmos de antes, para qualquer entrada, porque o comportamento anterior era esta passada. O caminho CP-SAT não muda, e nenhum número exato muda.
+
+Evidência: oráculo `lns_schedule_reference.py`, vetor `economic_lns_schedule_v1.json` e paridade `test_lns_schedule_parity.py`, incluindo instâncias aleatórias com semente comparadas ao oráculo.

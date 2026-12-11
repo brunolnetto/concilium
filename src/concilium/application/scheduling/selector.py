@@ -159,12 +159,9 @@ def _explore_lns(
     initial_lambdas: dict | None,
 ) -> list[ExploreResult]:
     try:
-        from concilium.domain.services.planning.matching_oracle import MatchingOracle
-
         from .lns_scheduler import LnsScheduler  # lazy import
 
-        oracle = MatchingOracle(mob_costs={})
-        lns = LnsScheduler(oracle=oracle, initial_lambdas=initial_lambdas or None)
+        lns = LnsScheduler(initial_lambdas=initial_lambdas or None)  # #314 (P23 N55): no mob-cost oracle
         sched = lns.schedule(dag=dag, pool=pool)
         if sched.feasible:
             score = sched.metrics.quality_score(deadline_weeks=score_deadline)
@@ -382,12 +379,9 @@ def _compare_cpsat(
 
 def _compare_lns(dag: ActivityDAG, pool: ResourcePool, score_deadline: int) -> ExploreResult:
     try:
-        from concilium.domain.services.planning.matching_oracle import MatchingOracle
-
         from .lns_scheduler import LnsScheduler  # lazy
 
-        oracle = MatchingOracle(mob_costs={})
-        lns = LnsScheduler(oracle=oracle)
+        lns = LnsScheduler()  # #314 (P23 N55): no mob-cost oracle
         sched = lns.schedule(dag=dag, pool=pool)
         if sched.feasible:
             score = sched.metrics.quality_score(deadline_weeks=score_deadline)
