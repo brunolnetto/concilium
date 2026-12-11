@@ -15,7 +15,6 @@ from concilium.domain.models.canonical import (
     RecursoContrato,
 )
 
-from ._causal_cost_partition import particionar_contrato  # ty: ignore[import-not-found]
 from ._dimensionamento_itens import _accum_mob_costs_list  # ty: ignore[import-not-found]
 from ._perpetuation_chains import _build_perpetuation_chains  # ty: ignore[import-not-found]
 from ._pool_contrato_demanda import (  # ty: ignore[import-not-found]
@@ -132,17 +131,6 @@ def _build_contrato_entry(
         rho_idle_eq=round(c_idle / cus_eq, 4) if cus_eq > 0 else 1.0,
         custo_unit_semanal_locacao=cus_locacao,
         custo_unit_semanal_manutencao=cus_manutencao,
-        particao_por_item=particionar_contrato(
-            items_com_janela=[{**it, "T_start": float(it["start_idx"]), "T_end": float(it["end_idx"])} for it in items],
-            c_mob=c_mob,
-            c_demob=c_demob,
-            c_unit_semana=custo_unit_semanal,
-            quantidade_contratada=quantidade_contratada,
-            T_contrato_start=float(_week_idx(semana_inicio)),
-            T_contrato_end=float(_week_idx(semana_fim) + 1),
-            atribuicao=atribuicao,
-            cadeias=cadeias,
-        ),
     )
 
 
@@ -443,8 +431,12 @@ def _build_contratos_por_tipo(
     resource_costs_absent: bool,
     validacoes: list | None = None,
     p16_tariffs: dict | None = None,
+    atribuicoes_por_contrato: list | None = None,
 ) -> list[RecursoContrato]:
-    """Constrói um RecursoContrato por tipo de pool com machine-weeks > 0."""
+    """Constrói um RecursoContrato por tipo de pool com machine-weeks > 0.
+
+    ``atribuicoes_por_contrato`` (opcional) recebe ``(tipo_id, atribuição do contrato)``.
+    """
     contratos: list[RecursoContrato] = []
     for tipo, items in tipo_items.items():
         # tipo_items[tipo] e tipo_week_demand[tipo] são sempre populados juntos
@@ -458,6 +450,7 @@ def _build_contratos_por_tipo(
         tipo_costs = resource_costs.get(tipo, {})
         if not isinstance(tipo_costs, dict):
             tipo_costs = {}
+        atribuicao_contrato: dict[str, tuple[float, str, float]] = {}
         contratos.append(
             _build_tipo_contrato(
                 tipo,
@@ -469,7 +462,7 @@ def _build_contratos_por_tipo(
                 tipo_costs,
                 resource_costs,
                 equipe_map,
-                atribuicao,
+                atribuicao_contrato,
                 delta_max,
                 todas_cadeias,
                 resource_costs_absent=resource_costs_absent,
@@ -477,27 +470,28 @@ def _build_contratos_por_tipo(
                 p16_tariff=(p16_tariffs or {}).get(tipo),
             )
         )
+        atribuicao.update(atribuicao_contrato)
+        if atribuicoes_por_contrato is not None:
+            atribuicoes_por_contrato.append((tipo, atribuicao_contrato))
     return contratos
 
 
-def _accumulate_atribuicao_total(contratos: list[RecursoContrato]) -> dict[str, tuple[float, str, float]]:
-    """TD-1: acumula atribuição total por item sobre todos os contratos.
+def _accumulate_atribuicao_total(
+    atribuicoes_por_contrato: list[tuple[str, dict[str, tuple[float, str, float]]]],
+) -> dict[str, tuple[float, str, float]]:
+    """TD-1: acumula a atribuição por item sobre todos os contratos.
 
-    _fill_atribuicao sobrescreve por contrato (correto para particao_por_item).
-    Aqui somamos as contribuições de cada contrato para cada item.
+    ``atribuicoes_por_contrato`` traz, na ordem dos contratos, ``(tipo_id, atribuição)`` com a
+    atribuição de cada contrato (``_fill_atribuicao``). #234: lida direto, não mais via a
+    partição causal em float, que só a copiava.
     """
     atribuicao_total: dict[str, tuple[float, str, float]] = {}
-    for contrato in contratos:
-        for part in contrato.particao_por_item:
-            iid = part.item_id
-            custo_part = float(getattr(part, "custo_total_particionado", 0.0) or 0.0)
-            prev_custo, prev_tipo, prev_frac = atribuicao_total.get(iid, (0.0, contrato.tipo_id, 0.0))
-            novo_tipo = contrato.tipo_id if custo_part >= prev_custo else prev_tipo
-            atribuicao_total[iid] = (
-                round(prev_custo + custo_part, 2),
-                novo_tipo,
-                round(prev_frac, 6),
-            )
+    for tipo_id, atribuicao in atribuicoes_por_contrato:
+        for iid, (custo, _tipo, _frac) in atribuicao.items():
+            custo_part = round(float(custo or 0.0), 2)
+            prev_custo, prev_tipo, prev_frac = atribuicao_total.get(iid, (0.0, tipo_id, 0.0))
+            novo_tipo = tipo_id if custo_part >= prev_custo else prev_tipo
+            atribuicao_total[iid] = (round(prev_custo + custo_part, 2), novo_tipo, round(prev_frac, 6))
     return atribuicao_total
 
 
@@ -559,6 +553,7 @@ def _build_contratos_recurso(
     atribuicao: dict[str, tuple[float, str, float]] = {}
     todas_cadeias: list[CadeiaPerpetuacao] = []
     p16_tariffs = rcpsp_spec.get("p16_exact_tariffs")
+    atribuicoes_por_contrato: list[tuple[str, dict[str, tuple[float, str, float]]]] = []
 
     contratos = _build_contratos_por_tipo(
         tipo_items,
@@ -572,9 +567,10 @@ def _build_contratos_recurso(
         resource_costs_absent,
         validacoes=validacoes,
         p16_tariffs=p16_tariffs if isinstance(p16_tariffs, dict) else None,
+        atribuicoes_por_contrato=atribuicoes_por_contrato,
     )
 
-    atribuicao_total = _accumulate_atribuicao_total(contratos)
+    atribuicao_total = _accumulate_atribuicao_total(atribuicoes_por_contrato)
 
     return contratos, atribuicao_total, todas_cadeias
 

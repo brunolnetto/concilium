@@ -8,7 +8,6 @@ from concilium.domain.models.canonical import (
     SegmentoAtividade,
     ValidacaoItem,
 )
-from concilium.domain.services.financial.equipe_custo_engine import LifecycleEngine
 from concilium.domain.services.planning.week_sequence import enumerar_semanas
 
 from ._pool_contrato_demanda import _integral_front_count, _week_idx  # ty: ignore[import-not-found]
@@ -105,101 +104,29 @@ def _compute_instancia_lifecycle(
     contract_end_idx: int,
     apply_idle_gaps: bool,
     c_mo: float,
-    c_eq: float,
-    c_comb: float,
-    c_mat: float,
     c_idle_unit: float,
     c_mob_unit: float,
     c_demob_unit: float,
-    prod_w: int,
     mobilizacao_por_instancia: dict,
     regra_p16: Callable[[int], bool] | None = None,
 ) -> tuple:
-    """Compute ADR-085/ADR-136 lifecycle fields for one slot. Returns lifecycle tuple."""
-    sm_mob = sm_demob = ""
-    semanas_off = 0
-    ca_mo = ca_eq = ca_comb = ca_mat = ci_mo = ci_eq = c_mob_i = c_demob_i = custo_inst_total = 0.0
-    desmob_aplicada = False
-    idle_segs: list[SegmentoAtividade] = []
+    """ADR-085 lifecycle of one slot: (sm_mob, sm_demob, semanas_off, desmob_aplicada, idle_segs).
+
+    #234: physical only. The instance money (LifecycleEngine) is gone; the pool money is the
+    exact one (P23 N19). The idle/off classification is still gated by N35 (declared P16
+    tariff, or the legacy rule without one, N35.3).
+    """
     if not (apply_idle_gaps and instance_week_map[i]):
-        return (
-            sm_mob,
-            sm_demob,
-            semanas_off,
-            ca_mo,
-            ca_eq,
-            ca_comb,
-            ca_mat,
-            ci_mo,
-            ci_eq,
-            c_mob_i,
-            c_demob_i,
-            desmob_aplicada,
-            custo_inst_total,
-            idle_segs,
-        )
+        return "", "", 0, False, []
     aw = sorted(instance_week_map[i].keys(), key=_week_idx)
-    idle_w, semanas_off, desmob_aplicada, idle_segs = _compute_instancia_idle_gaps(
+    _idle_w, semanas_off, desmob_aplicada, idle_segs = _compute_instancia_idle_gaps(
         aw, contract_start_idx, contract_end_idx, c_mo, c_idle_unit, c_mob_unit, c_demob_unit,
         regra_p16=regra_p16,
     )
-    # ADR-136 F3: mobilização é evento de entrada — sempre incorrida para uma instância
-    # de fato utilizada (chegamos aqui só quando instance_week_map[i] é não-vazio).
-    # Demobilização é "efetiva" (custo à parte) apenas quando a desmob antecipada foi
-    # aplicada (ADR-085 D3 / ADR-080 §C); caso contrário, fica embutida no contrato.
-    # ADR-136 F5: fórmula de custo delegada ao LifecycleEngine (ADR-106), consolidando
-    # —
-    # c_demob_efetivo do skill-05 mapeia para o parâmetro homônimo do engine (é sempre
-    # condicional, nunca o "c_demob normal" que o engine trata como evento incondicional).
-    c_mob_efetivo = c_mob_unit
-    c_demob_efetivo = c_demob_unit if desmob_aplicada else 0.0
-    dec = LifecycleEngine().calcular(
-        prod_weeks=prod_w,
-        idle_weeks=idle_w,
-        c_mo=c_mo,
-        c_eq=c_eq,
-        c_comb=c_comb,
-        c_mat=c_mat,
-        c_idle_eq=c_idle_unit,
-        c_mob=c_mob_efetivo,
-        c_demob_efetivo=c_demob_efetivo,
-    )
-    ca_mo, ca_eq, ca_comb, ca_mat = dec.ativo_mo, dec.ativo_eq, dec.ativo_comb, dec.ativo_mat
-    ci_mo, ci_eq = dec.idle_mo, dec.idle_eq
-    c_mob_i, c_demob_i = dec.mob, dec.demob
-    custo_inst_total = dec.total
     sm_mob = aw[0]
     sm_demob = aw[-1] if desmob_aplicada else contrato.semana_fim
     mobilizacao_por_instancia[i] = sm_mob
-    return (
-        sm_mob,
-        sm_demob,
-        semanas_off,
-        ca_mo,
-        ca_eq,
-        ca_comb,
-        ca_mat,
-        ci_mo,
-        ci_eq,
-        c_mob_i,
-        c_demob_i,
-        desmob_aplicada,
-        custo_inst_total,
-        idle_segs,
-    )
-
-
-def _compute_desmob_antecipada(
-    ultima_atividade: str, c_idle_unit: float, custo_demob_unit: float, contract_end_idx: int
-) -> tuple:
-    """Returns (semanas_antecipacao, economia_desmob) for ADR-079B."""
-    if not ultima_atividade or c_idle_unit <= 0 or custo_demob_unit <= 0:
-        return 0, 0.0
-    trailing = contract_end_idx - _week_idx(ultima_atividade)
-    if trailing <= 0:
-        return 0, 0.0
-    economia = c_idle_unit * trailing - custo_demob_unit
-    return (trailing, round(economia, 2)) if economia > 0 else (0, 0.0)
+    return sm_mob, sm_demob, semanas_off, desmob_aplicada, idle_segs
 
 
 def _build_demand_per_week(dist: dict, required: int, total_peak: int) -> dict:

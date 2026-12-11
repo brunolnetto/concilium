@@ -1,0 +1,297 @@
+{
+  "protocol": "formalism-instance-money/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "af12abcae894cce11a0b273eb54fe42b277d0de0",
+    "clauses": [
+      "N39",
+      "N39.1",
+      "N39.2",
+      "N39.3",
+      "N39.4",
+      "N39.5"
+    ],
+    "scope": "Skill 05 without instance money nor causal partition",
+    "rounding": "assignment shares round(x, 2) of round(mw/total, 6)"
+  },
+  "vectors": [
+    {
+      "case_id": "instance_money_dropped",
+      "hand_check": "all 12 N39.1 money keys go; physical lifecycle keys stay.",
+      "case": {
+        "kind": "read_instance",
+        "persisted": {
+          "instancia_id": "ESC-01",
+          "contrato_id": "c1",
+          "tipo_id": "ESC",
+          "numero": 1,
+          "semana_entrada": "S001",
+          "semana_saida": "S025",
+          "semanas_ativas": 16,
+          "semanas_standby": 9,
+          "semana_mobilizacao": "S001",
+          "semana_desmobilizacao": "S025",
+          "semanas_off": 9,
+          "desmob_antecipada_aplicada": false,
+          "custo_standby": 1234.5,
+          "economia_desmobilizacao_antecipada": 1234.5,
+          "semanas_antecipacao_possivel": 3,
+          "custo_ativo_mo": 1234.5,
+          "custo_ativo_eq": 1234.5,
+          "custo_ativo_comb": 1234.5,
+          "custo_ativo_mat": 1234.5,
+          "custo_idle_mo": 1234.5,
+          "custo_idle_eq": 1234.5,
+          "custo_mob_instancia": 1234.5,
+          "custo_demob_instancia": 1234.5,
+          "custo_instancia_total": 1234.5
+        }
+      },
+      "expected": {
+        "instancia_id": "ESC-01",
+        "contrato_id": "c1",
+        "tipo_id": "ESC",
+        "numero": 1,
+        "semana_entrada": "S001",
+        "semana_saida": "S025",
+        "semanas_ativas": 16,
+        "semanas_standby": 9,
+        "semana_mobilizacao": "S001",
+        "semana_desmobilizacao": "S025",
+        "semanas_off": 9,
+        "desmob_antecipada_aplicada": false
+      }
+    },
+    {
+      "case_id": "instance_without_money_unchanged",
+      "hand_check": "an instance without money reads back unchanged.",
+      "case": {
+        "kind": "read_instance",
+        "persisted": {
+          "instancia_id": "ESC-01",
+          "contrato_id": "c1",
+          "tipo_id": "ESC",
+          "numero": 1,
+          "semana_entrada": "S001",
+          "semana_saida": "S025",
+          "semanas_ativas": 16,
+          "semanas_standby": 9,
+          "semana_mobilizacao": "S001",
+          "semana_desmobilizacao": "S025",
+          "semanas_off": 9,
+          "desmob_antecipada_aplicada": false
+        }
+      },
+      "expected": {
+        "instancia_id": "ESC-01",
+        "contrato_id": "c1",
+        "tipo_id": "ESC",
+        "numero": 1,
+        "semana_entrada": "S001",
+        "semana_saida": "S025",
+        "semanas_ativas": 16,
+        "semanas_standby": 9,
+        "semana_mobilizacao": "S001",
+        "semana_desmobilizacao": "S025",
+        "semanas_off": 9,
+        "desmob_antecipada_aplicada": false
+      }
+    },
+    {
+      "case_id": "contract_partition_dropped",
+      "hand_check": "particao_por_item goes; contract cost fields stay (N39.2/N39.3).",
+      "case": {
+        "kind": "read_contract",
+        "persisted": {
+          "contrato_id": "c1",
+          "tipo_id": "ESC",
+          "quantidade_contratada": 1,
+          "semana_inicio": "S001",
+          "semana_fim": "S025",
+          "semanas_contrato": 25,
+          "custo_unit_semanal": 13000.0,
+          "custo_total_contrato": 325000.0,
+          "particao_por_item": [
+            {
+              "item_id": "A",
+              "custo_total_particionado": 1.0
+            }
+          ]
+        }
+      },
+      "expected": {
+        "contrato_id": "c1",
+        "tipo_id": "ESC",
+        "quantidade_contratada": 1,
+        "semana_inicio": "S001",
+        "semana_fim": "S025",
+        "semanas_contrato": 25,
+        "custo_unit_semanal": 13000.0,
+        "custo_total_contrato": 325000.0
+      }
+    },
+    {
+      "case_id": "single_contract_split",
+      "hand_check": "325000 over mw 10:6 -> frac .625/.375 -> 203125.00 / 121875.00 (N39.3).",
+      "case": {
+        "kind": "assignment",
+        "contracts": [
+          {
+            "tipo_id": "ESC",
+            "custo_total": 325000.0,
+            "machine_weeks": {
+              "A": 10,
+              "B": 6
+            }
+          }
+        ]
+      },
+      "expected": {
+        "A": [
+          203125.0,
+          "ESC"
+        ],
+        "B": [
+          121875.0,
+          "ESC"
+        ]
+      }
+    },
+    {
+      "case_id": "rounded_fraction",
+      "hand_check": "100 over mw 1:2 -> fracs .333333/.666667 -> 33.33 / 66.67 (N39.3).",
+      "case": {
+        "kind": "assignment",
+        "contracts": [
+          {
+            "tipo_id": "ESC",
+            "custo_total": 100.0,
+            "machine_weeks": {
+              "A": 1,
+              "B": 2
+            }
+          }
+        ]
+      },
+      "expected": {
+        "A": [
+          33.33,
+          "ESC"
+        ],
+        "B": [
+          66.67,
+          "ESC"
+        ]
+      }
+    },
+    {
+      "case_id": "two_contracts_sum_and_type",
+      "hand_check": "A: 60 (ESC) + 90 (CAM) = 150; 90 >= 60 -> CAM (N39.3).",
+      "case": {
+        "kind": "assignment",
+        "contracts": [
+          {
+            "tipo_id": "ESC",
+            "custo_total": 60.0,
+            "machine_weeks": {
+              "A": 1
+            }
+          },
+          {
+            "tipo_id": "CAM",
+            "custo_total": 90.0,
+            "machine_weeks": {
+              "A": 1
+            }
+          }
+        ]
+      },
+      "expected": {
+        "A": [
+          150.0,
+          "CAM"
+        ]
+      }
+    },
+    {
+      "case_id": "tie_goes_to_later",
+      "hand_check": "A: 50 (ESC) + 50 (CAM); 50 >= 50 -> CAM (N39.3).",
+      "case": {
+        "kind": "assignment",
+        "contracts": [
+          {
+            "tipo_id": "ESC",
+            "custo_total": 50.0,
+            "machine_weeks": {
+              "A": 1
+            }
+          },
+          {
+            "tipo_id": "CAM",
+            "custo_total": 50.0,
+            "machine_weeks": {
+              "A": 1
+            }
+          }
+        ]
+      },
+      "expected": {
+        "A": [
+          100.0,
+          "CAM"
+        ]
+      }
+    },
+    {
+      "case_id": "type_against_accumulated_sum",
+      "hand_check": "A: 40 ESC, 30 CAM (30<40 keep ESC, sum 70), 60 GRD (60<70 keep ESC) -> 130 ESC (N39.3).",
+      "case": {
+        "kind": "assignment",
+        "contracts": [
+          {
+            "tipo_id": "ESC",
+            "custo_total": 40.0,
+            "machine_weeks": {
+              "A": 1
+            }
+          },
+          {
+            "tipo_id": "CAM",
+            "custo_total": 30.0,
+            "machine_weeks": {
+              "A": 1
+            }
+          },
+          {
+            "tipo_id": "GRD",
+            "custo_total": 60.0,
+            "machine_weeks": {
+              "A": 1
+            }
+          }
+        ]
+      },
+      "expected": {
+        "A": [
+          130.0,
+          "ESC"
+        ]
+      }
+    },
+    {
+      "case_id": "contract_without_items_rejected",
+      "hand_check": "a contract with no items has no share to split.",
+      "case": {
+        "kind": "assignment",
+        "contracts": [
+          {
+            "tipo_id": "ESC",
+            "custo_total": 1.0,
+            "machine_weeks": {}
+          }
+        ]
+      },
+      "expected_error": "contract without items"
+    }
+  ]
+}

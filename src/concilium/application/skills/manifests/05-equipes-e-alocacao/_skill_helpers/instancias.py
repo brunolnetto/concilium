@@ -12,16 +12,9 @@ from concilium.domain.models.canonical import (
     ValidacaoItem,
 )
 
-from ._custo_instancial_composicional import (  # ty: ignore[import-not-found]
-    _aplicar_custo_instancial,
-)
-from ._enrich_overhead_ocioso import (  # ty: ignore[import-not-found]
-    _enrich_particao_overhead,
-)
 from ._resource_instance_build import (  # ty: ignore[import-not-found]
     _build_instancias_recurso,
 )
-from .planejamento import _plan_custo_sem_bdi_total  # ty: ignore[import-not-found]
 
 
 def _validar_instancia_recurso_ok(
@@ -49,29 +42,6 @@ def _validar_instancia_recurso_ok(
     )
 
 
-def _limitar_custo_por_planejamento_benchmark(
-    equipes: list,
-    benchmark_mode: bool,
-    planejamento_map: dict[str, Any],
-    planejamento_ref_map: dict[str, float],
-    validacoes: list[ValidacaoItem] | None = None,
-) -> None:
-    """Em benchmark, limita custo_total instancial ao custo de referência do planejamento."""
-    if not (benchmark_mode and (planejamento_map or planejamento_ref_map)):
-        return
-    for eq in equipes:
-        custo_ref = 0.0
-        plan = planejamento_map.get(eq.item_id)
-        if plan is not None:
-            custo_ref = _plan_custo_sem_bdi_total(plan)
-        elif eq.item_id in planejamento_ref_map:
-            custo_ref = planejamento_ref_map[eq.item_id]
-        if custo_ref > 0:
-            capped = min(eq.custo_total, round(custo_ref, 2))
-            if capped < eq.custo_total:
-                eq.custo_total = capped
-
-
 def _processar_instancias_recurso(
     contratos_recurso: list[RecursoContrato],
     rcpsp_spec: dict | None,
@@ -83,7 +53,11 @@ def _processar_instancias_recurso(
     planejamento_map: dict[str, Any],
     planejamento_ref_map: dict[str, float],
 ) -> tuple[list, list, list]:
-    """ADR-077/083/085: mapa instancial de utilização e custo instancial composicional."""
+    """ADR-077/085: mapa instancial de utilização (físico).
+
+    #234: o custo instancial composicional (ADR-085), a partição causal (ADR-083) e o teto de
+    benchmark saíram; o custo do pool é o exato (P23 N19).
+    """
     instancias_recurso: list = []
     composicao_equipes_atividade: list = []
     resumo_utilizacao_contratos: list = []
@@ -94,19 +68,5 @@ def _processar_instancias_recurso(
         contratos_recurso, rcpsp_spec, cron_lookup, validacoes
     )
     _validar_instancia_recurso_ok(instancias_recurso, resumo_utilizacao_contratos, validacoes)
-
-    # ADR-083: enriquece overhead_ocioso / custo_ocioso_imputado com gaps instanciais reais
-    if instancias_recurso and cadeias_perpetuacao:
-        _enrich_particao_overhead(contratos_recurso, cadeias_perpetuacao, instancias_recurso)
-
-    # ADR-085: substitui custo_total_contrato pelo custo instancial composicional
-    # (mob tardia + taxa ociosa por componente + desmob antecipada efetiva).
-    # Executado por último: reescala atribuição/partição preservando a invariante
-    # Σ custo_total_particionado == custo_total_contrato e atualiza eq.custo_total (N4).
-    if instancias_recurso:
-        _aplicar_custo_instancial(contratos_recurso, instancias_recurso, equipes, validacoes)
-        _limitar_custo_por_planejamento_benchmark(
-            equipes, benchmark_mode, planejamento_map, planejamento_ref_map, validacoes
-        )
 
     return instancias_recurso, composicao_equipes_atividade, resumo_utilizacao_contratos

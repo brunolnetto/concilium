@@ -15,7 +15,6 @@ import pytest
 from concilium.domain.models.canonical import (
     CanonicalModel,
     Coordenadas,
-    CustoParticionadoItem,
     EquipamentoEquipeDireta,
     EquipeDireta,
     FuncaoEquipeDireta,
@@ -28,10 +27,11 @@ VECTOR = (
     Path(__file__).resolve().parents[4]
     / "tests" / "reference_formalism" / "vectors" / "economic_team_cost_fields_v1.json"
 )
+# P23 N39.2 (#234): the causal partition model no longer exists; its N34.1 row is superseded.
+SUPERSEDED = {"CustoParticionadoItem": "N39.2"}
 MODELS = {
     "EquipeDireta": EquipeDireta,
     "FuncaoEquipeDireta": FuncaoEquipeDireta,
-    "CustoParticionadoItem": CustoParticionadoItem,
     "EquipamentoEquipeDireta": EquipamentoEquipeDireta,
     "CanonicalModel": CanonicalModel,
 }
@@ -58,6 +58,11 @@ def _goldens() -> list[dict]:
 @pytest.mark.parametrize("case", _goldens(), ids=lambda c: c["case_id"])
 def test_model_drops_removed_fields_and_keeps_the_rest(case: dict) -> None:
     spec = case["case"]
+    if spec["model"] in SUPERSEDED:
+        import concilium.domain.models.canonical as canonical_models
+
+        assert not hasattr(canonical_models, spec["model"])
+        return
     model = MODELS[spec["model"]]
     persisted = dict(spec["persisted"])
     if model is CanonicalModel:

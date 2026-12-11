@@ -749,3 +749,19 @@ Na seção 1 de `MEMORIAL.CATALOGO` sai a coluna "Custo Fixo/Mês". Os preços u
 **N38.4 — fechamento.** Nenhuma célula dessas abas contém um valor lido de um campo de dinheiro legado da equipe, da função ou do equipamento.
 
 Evidência: oráculo `legacy_money_sheets_reference.py`, vetor `economic_legacy_money_sheets_v1.json`, paridade `test_legacy_money_sheets_parity.py`.
+
+## N39 — sem dinheiro de instância nem partição causal na Skill 05 (#234)
+
+A Skill 05 deixa de calcular o custo em ponto flutuante por instância (ADR-085, `LifecycleEngine`) e a partição causal desse custo por item (ADR-083/084). O dinheiro do pool é o da decomposição exata (N19) e dos ledgers exatos, que não leem esses campos.
+
+**N39.1 — instância.** `InstanciaRecurso` não tem os campos `custo_standby`, `economia_desmobilizacao_antecipada`, `semanas_antecipacao_possivel`, `custo_ativo_mo`, `custo_ativo_eq`, `custo_ativo_comb`, `custo_ativo_mat`, `custo_idle_mo`, `custo_idle_eq`, `custo_mob_instancia`, `custo_demob_instancia` e `custo_instancia_total`. Ao ler um canônico persistido, esses campos são descartados e os demais ficam como estão.
+
+**N39.2 — partição.** O modelo `CustoParticionadoItem` deixa de existir, e `RecursoContrato` perde `particao_por_item`, que é descartado na leitura. A linha de `CustoParticionadoItem` em N34.1 fica substituída por esta cláusula.
+
+**N39.3 — sem reescrita.** A Skill 05 não reescreve mais `custo_total_contrato` nem o `custo_total` da equipe com o custo instancial, e não aplica o teto de benchmark sobre esse custo. Esses dois campos legados ficam como saem da construção do contrato (quantidade × custo unitário × semanas) e da atribuição por machine-weeks, até a sua remoção (#234). A atribuição de cada item continua sendo a soma, sobre os contratos que o cobrem, da parcela do contrato, `round(custo_total_contrato · round(mw/Σmw, 6), 2)`. Percorrendo os contratos na ordem, o tipo do contrato do item passa a ser o do contrato cuja parcela é maior ou igual à soma acumulada até ali.
+
+**N39.4 — física preservada.** O ciclo de vida da instância continua: semana de mobilização, semana de desmobilização, semanas `off`, desmobilização antecipada aplicada e segmentos ociosos. A classificação de cada intervalo segue N35 (tarifa P16 declarada; sem ela, a regra legada de N35.3). As cadeias de perpetuação, as testemunhas P16 e os ledgers exatos não mudam.
+
+**N39.5 — auditoria.** As validações `VAL-P17-*` da Skill 05, que auditavam o dinheiro instancial legado, deixam de ser emitidas.
+
+Evidência: oráculo `instance_money_reference.py`, vetor `economic_instance_money_v1.json`, paridade `test_instance_money_parity.py`.

@@ -2,7 +2,7 @@
   "protocol": "formalism-levers/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "83ee4e7992d7f68fe37f079997cceadd43aa61d0",
+    "baseline_blob": "af12abcae894cce11a0b273eb54fe42b277d0de0",
     "clauses": [
       "N31"
     ],
