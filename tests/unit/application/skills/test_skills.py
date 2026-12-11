@@ -657,7 +657,7 @@ class TestSkillAdapterSaidaAgis:
         assert "PLANEJAMENTO" in rel
         assert "EQUIPE" in rel
         assert "RESULTADO" in rel
-        assert "INDIRETOS" in rel
+        assert "INDIRETOS" not in rel  # #234 (P23 N43)
 
     def test_resultado_financeiro_correto(self, _relatorio):
         """#222: Resultado só legado (sem ledger exato) → não avaliado, sem os números legados."""
