@@ -172,153 +172,6 @@ class TestDiCollectMaxEquipe:
 
 
 # ---------------------------------------------------------------------------
-# _di_build_equip_resources
-# ---------------------------------------------------------------------------
-
-
-class TestDiBuildEquipResources:
-    def _horas_mes(self):
-        from concilium.domain.constants import HORAS_MES_REGIME_6x1
-
-        return float(HORAS_MES_REGIME_6x1)
-
-    def _dias_mes(self):
-        from concilium.domain.constants import SEMANAS_POR_MES
-
-        return float(SEMANAS_POR_MES) * 7.0
-
-    def test_known_insumo_with_atributos_horas_mes(self):
-        horas_mes = self._horas_mes()
-        dias_mes = self._dias_mes()
-        insumos_idx = {
-            "ESCAV": {
-                "descricao": "Escavadeira HID",
-                "preco_unitario": 10.0,
-                "atributos_especificos": {"horas_mes": 160.0},
-            }
-        }
-        equip_max = {"EQUIP-ESCAV": 2}
-        tipos, pool = _di_build_equip_resources(equip_max, insumos_idx, horas_mes, dias_mes)
-        assert len(tipos) == 1
-        assert tipos[0]["id"] == "EQUIP-ESCAV"
-        assert tipos[0]["categoria"] == "EQUIPAMENTO"
-        assert tipos[0]["nome"] == "Escavadeira HID"
-        expected_custo_dia = round(10.0 * (160.0 / dias_mes), 2)
-        assert tipos[0]["custo_unitario_dia"] == expected_custo_dia
-        assert pool[0] == {"tipo_id": "EQUIP-ESCAV", "quantidade_total": 2}
-
-    def test_unknown_insumo_uses_defaults(self):
-        horas_mes = self._horas_mes()
-        dias_mes = self._dias_mes()
-        equip_max = {"EQUIP-UNKNOWN": 1}
-        tipos, pool = _di_build_equip_resources(equip_max, {}, horas_mes, dias_mes)
-        assert len(tipos) == 1
-        assert tipos[0]["custo_unitario_dia"] == 0.0
-        assert tipos[0]["nome"] == "UNKNOWN"  # fallback to raw_id
-        assert tipos[0]["categoria"] == "EQUIPAMENTO"
-
-    def test_falls_back_to_horas_mes_when_atributos_missing(self):
-        horas_mes = self._horas_mes()
-        dias_mes = self._dias_mes()
-        insumos_idx = {
-            "TRATOR": {
-                "descricao": "Trator",
-                "preco_unitario": 5.0,
-                # no atributos_especificos
-            }
-        }
-        equip_max = {"EQUIP-TRATOR": 1}
-        tipos, _ = _di_build_equip_resources(equip_max, insumos_idx, horas_mes, dias_mes)
-        expected = round(5.0 * (horas_mes / dias_mes), 2)
-        assert tipos[0]["custo_unitario_dia"] == expected
-
-    def test_empty_equip_max_returns_empty_lists(self):
-        horas_mes = self._horas_mes()
-        dias_mes = self._dias_mes()
-        tipos, pool = _di_build_equip_resources({}, {}, horas_mes, dias_mes)
-        assert tipos == []
-        assert pool == []
-
-    def test_none_preco_unitario_treated_as_zero(self):
-        horas_mes = self._horas_mes()
-        dias_mes = self._dias_mes()
-        insumos_idx = {"X": {"preco_unitario": None}}
-        equip_max = {"EQUIP-X": 1}
-        tipos, _ = _di_build_equip_resources(equip_max, insumos_idx, horas_mes, dias_mes)
-        assert tipos[0]["custo_unitario_dia"] == 0.0
-
-
-# ---------------------------------------------------------------------------
-# _di_build_func_resources
-# ---------------------------------------------------------------------------
-
-
-class TestDiBuildFuncResources:
-    def _horas_mes(self):
-        from concilium.domain.constants import HORAS_MES_REGIME_6x1
-
-        return float(HORAS_MES_REGIME_6x1)
-
-    def _dias_mes(self):
-        from concilium.domain.constants import SEMANAS_POR_MES
-
-        return float(SEMANAS_POR_MES) * 7.0
-
-    def test_unidade_h_multiplies_by_horas_mes(self):
-        horas_mes = self._horas_mes()
-        dias_mes = self._dias_mes()
-        insumos_idx = {"OPER": {"descricao": "Operador", "preco_unitario": 20.0, "unidade": "h"}}
-        func_max = {"FUNC-OPER": 3}
-        tipos, pool = _di_build_func_resources(func_max, insumos_idx, horas_mes, dias_mes)
-        expected_salario = 20.0 * horas_mes
-        expected_custo_dia = round(expected_salario / dias_mes, 2)
-        assert tipos[0]["custo_unitario_dia"] == expected_custo_dia
-        assert tipos[0]["categoria"] == "EQUIPE"
-        assert pool[0] == {"tipo_id": "FUNC-OPER", "quantidade_total": 3}
-
-    def test_unidade_mes_uses_preco_directly(self):
-        horas_mes = self._horas_mes()
-        dias_mes = self._dias_mes()
-        insumos_idx = {"ENG": {"descricao": "Engenheiro", "preco_unitario": 5000.0, "unidade": "mes"}}
-        func_max = {"FUNC-ENG": 1}
-        tipos, _ = _di_build_func_resources(func_max, insumos_idx, horas_mes, dias_mes)
-        expected_custo_dia = round(5000.0 / dias_mes, 2)
-        assert tipos[0]["custo_unitario_dia"] == expected_custo_dia
-
-    def test_default_unidade_treated_as_mes(self):
-        horas_mes = self._horas_mes()
-        dias_mes = self._dias_mes()
-        insumos_idx = {"TEC": {"descricao": "Tecnico", "preco_unitario": 3000.0}}  # no unidade
-        func_max = {"FUNC-TEC": 2}
-        tipos, _ = _di_build_func_resources(func_max, insumos_idx, horas_mes, dias_mes)
-        expected_custo_dia = round(3000.0 / dias_mes, 2)
-        assert tipos[0]["custo_unitario_dia"] == expected_custo_dia
-
-    def test_unknown_insumo_uses_defaults(self):
-        horas_mes = self._horas_mes()
-        dias_mes = self._dias_mes()
-        func_max = {"FUNC-UNKNOWN": 1}
-        tipos, pool = _di_build_func_resources(func_max, {}, horas_mes, dias_mes)
-        assert tipos[0]["custo_unitario_dia"] == 0.0
-        assert tipos[0]["nome"] == "UNKNOWN"
-
-    def test_empty_func_max_returns_empty_lists(self):
-        horas_mes = self._horas_mes()
-        dias_mes = self._dias_mes()
-        tipos, pool = _di_build_func_resources({}, {}, horas_mes, dias_mes)
-        assert tipos == []
-        assert pool == []
-
-    def test_none_preco_unitario_treated_as_zero(self):
-        horas_mes = self._horas_mes()
-        dias_mes = self._dias_mes()
-        insumos_idx = {"X": {"preco_unitario": None, "unidade": "h"}}
-        func_max = {"FUNC-X": 1}
-        tipos, _ = _di_build_func_resources(func_max, insumos_idx, horas_mes, dias_mes)
-        assert tipos[0]["custo_unitario_dia"] == 0.0
-
-
-# ---------------------------------------------------------------------------
 # _derivar_inputs_01A
 # ---------------------------------------------------------------------------
 
@@ -492,7 +345,6 @@ class TestBuildGatePredecessorsErrorPath:
             assert "no skills" in str(caught[0].message)
 
 
-
 from pathlib import Path  # noqa: E402
 
 import pytest  # noqa: E402
@@ -573,3 +425,33 @@ class TestMcpContext:
         assert len(cpus_idx) >= 0
         assert len(insumos_idx) >= 0
 
+
+
+class TestDiBuildResourcesWithoutCost:
+    """#234 (P23 N52): os tipos derivados para a Skill 03 não carregam custo diário."""
+
+    _INSUMOS = {
+        "ESCAV": {"descricao": "Escavadeira HID", "preco_unitario": 10.0, "unidade": "h",
+                  "atributos_especificos": {"horas_mes": 160.0}},
+        "OPER": {"descricao": "Operador", "preco_unitario": 25.0, "unidade": "h"},
+    }
+
+    def test_equipment_types_are_physical(self):
+        tipos, pool = _di_build_equip_resources({"EQUIP-ESCAV": 2, "EQUIP-UNKNOWN": 1}, self._INSUMOS)
+        assert tipos == [
+            {"id": "EQUIP-ESCAV", "nome": "Escavadeira HID", "categoria": "EQUIPAMENTO"},
+            {"id": "EQUIP-UNKNOWN", "nome": "UNKNOWN", "categoria": "EQUIPAMENTO"},
+        ]
+        assert pool == [
+            {"tipo_id": "EQUIP-ESCAV", "quantidade_total": 2},
+            {"tipo_id": "EQUIP-UNKNOWN", "quantidade_total": 1},
+        ]
+
+    def test_function_types_are_physical(self):
+        tipos, pool = _di_build_func_resources({"FUNC-OPER": 3}, self._INSUMOS)
+        assert tipos == [{"id": "FUNC-OPER", "nome": "Operador", "categoria": "EQUIPE"}]
+        assert pool == [{"tipo_id": "FUNC-OPER", "quantidade_total": 3}]
+
+    def test_empty_inputs(self):
+        assert _di_build_equip_resources({}, {}) == ([], [])
+        assert _di_build_func_resources({}, {}) == ([], [])

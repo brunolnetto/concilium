@@ -103,9 +103,10 @@ def test_derived_resource_types_carry_no_cost(case: dict) -> None:
     )
     _, tipos = _H._build_requisitos_e_tipos([team], canonical, {}, [])
     assert set(tipos) == {"FUNC-MO-1", "EQUIP-EQ-1"}
+    # N49.5 expected a null daily cost; N52 removed the field, so it is absent (still "no cost").
     for tipo in tipos.values():
-        assert {"custo_unitario_dia": tipo.custo_unitario_dia} == case["expected"]
-    assert TipoRecurso(id="X", nome="X", categoria="EQUIPE").custo_unitario_dia is None
+        assert {"custo_unitario_dia": tipo.model_dump().get("custo_unitario_dia")} == case["expected"]
+    assert "custo_unitario_dia" not in TipoRecurso.model_fields
 
 
 def test_planning_reconciliation_is_gone() -> None:

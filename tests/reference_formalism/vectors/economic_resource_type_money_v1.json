@@ -1,0 +1,179 @@
+{
+  "protocol": "formalism-resource-type-money/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "6b89c4b52965837604da022606be131447d612e2",
+    "clauses": [
+      "N52",
+      "N52.1",
+      "N52.2",
+      "N52.3",
+      "N52.4"
+    ],
+    "scope": "resource types and pools without float money: old-record reads, Skill 03 declarations, MCP-derived inputs",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "old_type_drops_daily_cost",
+      "hand_check": "an old TipoRecurso keeps id, name, category, specs and provenance; its daily cost goes.",
+      "case": {
+        "kind": "read_record",
+        "model": "TipoRecurso",
+        "persisted": {
+          "id": "EQUIP-ESC",
+          "nome": "Escavadeira",
+          "categoria": "EQUIPAMENTO",
+          "custo_unitario_dia": 1234.56,
+          "especificacoes": {
+            "porte": "38t"
+          },
+          "proveniencia": "CONFIGURADO"
+        }
+      },
+      "expected": {
+        "id": "EQUIP-ESC",
+        "nome": "Escavadeira",
+        "categoria": "EQUIPAMENTO",
+        "especificacoes": {
+          "porte": "38t"
+        },
+        "proveniencia": "CONFIGURADO"
+      }
+    },
+    {
+      "case_id": "old_pool_drops_acquisition_cost",
+      "hand_check": "an old RecursoPool keeps quantities and provenance; its acquisition cost goes.",
+      "case": {
+        "kind": "read_record",
+        "model": "RecursoPool",
+        "persisted": {
+          "id": "p1",
+          "tipo_id": "EQUIP-ESC",
+          "projeto_id": "x",
+          "quantidade_total": 3,
+          "quantidade_disponivel": 3,
+          "custo_aquisicao_total": 900000.0,
+          "proveniencia": "CONFIGURADO"
+        }
+      },
+      "expected": {
+        "id": "p1",
+        "tipo_id": "EQUIP-ESC",
+        "projeto_id": "x",
+        "quantidade_total": 3,
+        "quantidade_disponivel": 3,
+        "proveniencia": "CONFIGURADO"
+      }
+    },
+    {
+      "case_id": "declared_type_ignores_cost",
+      "hand_check": "a declared type with a daily cost: the cost is ignored, nothing resolved from the catalog.",
+      "case": {
+        "kind": "declared_type",
+        "spec": {
+          "id": "EQUIP-ESC",
+          "nome": "Escavadeira",
+          "categoria": "EQUIPAMENTO",
+          "custo_unitario_dia": 500.0
+        }
+      },
+      "expected": {
+        "id": "EQUIP-ESC",
+        "nome": "Escavadeira",
+        "categoria": "EQUIPAMENTO",
+        "especificacoes": {},
+        "proveniencia": "CONFIGURADO"
+      }
+    },
+    {
+      "case_id": "template_type_defaults",
+      "hand_check": "a template keyed by tipo, without name or category: name falls back to the id, category to EQUIPAMENTO.",
+      "case": {
+        "kind": "declared_type",
+        "spec": {
+          "tipo": "ROLO",
+          "custo_unitario_dia": 0
+        }
+      },
+      "expected": {
+        "id": "ROLO",
+        "nome": "ROLO",
+        "categoria": "EQUIPAMENTO",
+        "especificacoes": {},
+        "proveniencia": "CONFIGURADO"
+      }
+    },
+    {
+      "case_id": "mcp_types_are_physical",
+      "hand_check": "derived inputs: priced equipment (10 R$/h) and function (25 R$/h) give only id, name and category; an unknown equipment is named by its raw id; pools by max quantity.",
+      "case": {
+        "kind": "mcp_types",
+        "equip_max": {
+          "EQUIP-ESCAV": 2,
+          "EQUIP-UNKNOWN": 1
+        },
+        "func_max": {
+          "FUNC-OPER": 3
+        },
+        "insumos": {
+          "ESCAV": {
+            "descricao": "Escavadeira HID",
+            "preco_unitario": 10.0,
+            "unidade": "h"
+          },
+          "OPER": {
+            "descricao": "Operador",
+            "preco_unitario": 25.0,
+            "unidade": "h"
+          }
+        }
+      },
+      "expected": {
+        "tipos_recurso": [
+          {
+            "id": "EQUIP-ESCAV",
+            "nome": "Escavadeira HID",
+            "categoria": "EQUIPAMENTO"
+          },
+          {
+            "id": "EQUIP-UNKNOWN",
+            "nome": "UNKNOWN",
+            "categoria": "EQUIPAMENTO"
+          },
+          {
+            "id": "FUNC-OPER",
+            "nome": "Operador",
+            "categoria": "EQUIPE"
+          }
+        ],
+        "pool_inicial": [
+          {
+            "tipo_id": "EQUIP-ESCAV",
+            "quantidade_total": 2
+          },
+          {
+            "tipo_id": "EQUIP-UNKNOWN",
+            "quantidade_total": 1
+          },
+          {
+            "tipo_id": "FUNC-OPER",
+            "quantidade_total": 3
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "declared_type_without_id",
+      "hand_check": "a declared type without id, tipo or tipo_id is rejected (Skill 03 skips it with VAL-DECL-01).",
+      "case": {
+        "kind": "declared_type",
+        "spec": {
+          "nome": "sem id",
+          "custo_unitario_dia": 10
+        }
+      },
+      "expected_error": "a declared type needs id, tipo or tipo_id"
+    }
+  ]
+}

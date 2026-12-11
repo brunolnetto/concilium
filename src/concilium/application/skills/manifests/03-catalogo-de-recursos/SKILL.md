@@ -15,9 +15,9 @@ Após `02-produtividade-climatica` e antes de `04-cronograma`.
 
 | Nome | Tipo | Obrigatório |
 |------|------|-------------|
-| `tipos_recurso` | `list[{id, nome, categoria, custo_unitario_dia, especificacoes?}]` | não |
-| `templates_recursos` | `dict[cpu_id|"default", list[{tipo|tipo_id, nome, categoria, custo_unitario_dia}]]` | não |
-| `pool_inicial` | `list[{tipo_id, quantidade_total, custo_aquisicao_total?}]` | não |
+| `tipos_recurso` | `list[{id, nome, categoria, especificacoes?}]` (sem custo; P23 N52) | não |
+| `templates_recursos` | `dict[cpu_id|"default", list[{tipo|tipo_id, nome, categoria}]]` | não |
+| `pool_inicial` | `list[{tipo_id, quantidade_total}]` | não |
 
 ## Depende de
 

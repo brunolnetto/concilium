@@ -856,7 +856,18 @@ def test_teams_carry_no_float_money(golden: dict[str, Any]) -> None:
     avisos = [a for e in skill05 for a in e.get("avisos") or [] if "leadtime_mob_semanas" in a]
     assert avisos and all("R$" not in a and "0 semanas de pré-ativação" in a for a in avisos)
     derived = [t for t in canonical.tipos_recurso if t.proveniencia == "DERIVADO_SKILL05"]
-    assert derived and all(t.custo_unitario_dia is None for t in derived)
+    assert derived and all("custo_unitario_dia" not in t.model_dump() for t in derived)  # N49.5 -> N52
+
+
+def test_resource_types_and_pools_carry_no_float_money(golden: dict[str, Any]) -> None:
+    """#234 (P23 N52): no persisted resource type has a daily cost and no pool an acquisition cost."""
+    from tests.reference_formalism.resource_type_money_reference import DROPPED
+
+    persisted = json.loads(_one(golden["root"], "canonical.json").read_text(encoding="utf-8"))
+    tipos, pools = persisted.get("tipos_recurso") or [], persisted.get("recurso_pool") or []
+    assert tipos and pools, "golden has no resource type or pool: check would be vacuous"
+    assert all(not DROPPED["TipoRecurso"] & set(t) for t in tipos)
+    assert all(not DROPPED["RecursoPool"] & set(p) for p in pools)
 
 
 def test_fuel_consumption_is_declared_and_no_p_canonico(golden: dict[str, Any]) -> None:
