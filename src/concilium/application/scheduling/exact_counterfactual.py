@@ -234,38 +234,73 @@ def _lado(reexecucao: Reexecucao) -> dict[str, Any]:
     return {"erros": [], "financeiro": financeiro, "pe": pe}
 
 
+@dataclass(frozen=True)
+class Identidade:
+    """The identity re-run (N30.2), shared by every lever evaluated on the version (N31.2)."""
+
+    projeto: dict[str, Any]
+    lado: dict[str, Any]
+    reproduz: bool
+    declaracao_p21: str
+
+    @property
+    def avaliavel(self) -> bool:
+        avaliada = all(self.lado[v].get("status") == AVALIADO for v in ("financeiro", "pe"))
+        return not self.lado["erros"] and avaliada and self.reproduz
+
+
+def reexecutar_identidade(canonical: Any, rerun: Callable[[Any], Reexecucao]) -> Identidade:
+    reexecucao = rerun(canonical)
+    lado = _lado(reexecucao)
+    reproduz = not reexecucao.erros and (lado["financeiro"], lado["pe"]) == _visoes(canonical)
+    return Identidade(termos_do_projeto(canonical), lado, reproduz, reexecucao.declaracao_p21)
+
+
+def avaliar_alavanca(
+    canonical: Any, alavanca: Mapping[str, Any], identidade: Identidade, rerun: Callable[[Any], Reexecucao]
+) -> dict[str, Any]:
+    """N30 for one lever against an identity already re-run; the scenario runs only when the
+    lever is valid and the identity is evaluable."""
+    validado = validar_alavanca(alavanca, identidade.projeto)
+    if isinstance(validado, dict):
+        return nao_avaliado(alavanca, [validado])
+    _parametros, termos = validado
+    if identidade.avaliavel:
+        cenario = rerun(aplicar_termos(canonical, termos))
+        lado_cenario, declaracao = _lado(cenario), cenario.declaracao_p21
+    else:
+        lado_cenario = {"erros": [], "financeiro": {"status": NOT_EVALUATED}, "pe": {"status": NOT_EVALUATED}}
+        declaracao = identidade.declaracao_p21
+    return counterfactual_from(
+        {
+            "alavanca": alavanca,
+            "projeto": identidade.projeto,
+            "reproduz": identidade.reproduz,
+            "declaracao_p21": declaracao,
+            "identidade": identidade.lado,
+            "cenario": lado_cenario,
+        }
+    )
+
+
+def motivos_da_identidade(canonical: Any, identidade: Identidade) -> list[dict[str, Any]]:
+    """Why the identity is not evaluable, as N30 states it (N31.2)."""
+    neutra = {"tipo": "inicio", "parametros": {"deslocamento_dias": 0}}
+    return avaliar_alavanca(canonical, neutra, identidade, _sem_reexecucao)["motivos"]
+
+
+def _sem_reexecucao(_canonical: Any) -> Reexecucao:  # pragma: no cover - never reached
+    raise AssertionError("no scenario re-run for a non-evaluable identity")
+
+
 def evaluate_counterfactual(
     canonical: Any, alavanca: Mapping[str, Any], rerun: Callable[[Any], Reexecucao]
 ) -> dict[str, Any]:
     """N30 over the persisted ``canonical`` of a version; ``rerun`` re-runs skills 04 → 06."""
-    projeto = termos_do_projeto(canonical)
-    validado = validar_alavanca(alavanca, projeto)
+    validado = validar_alavanca(alavanca, termos_do_projeto(canonical))
     if isinstance(validado, dict):
         return nao_avaliado(alavanca, [validado])
-    _parametros, termos = validado
-    identidade = rerun(canonical)
-    lado_identidade = _lado(identidade)
-    reproduz = not identidade.erros and (
-        lado_identidade["financeiro"],
-        lado_identidade["pe"],
-    ) == _visoes(canonical)
-    avaliada = all(lado_identidade[v].get("status") == AVALIADO for v in ("financeiro", "pe"))
-    if not (avaliada and reproduz):
-        lado_cenario = {"erros": [], "financeiro": {"status": NOT_EVALUATED}, "pe": {"status": NOT_EVALUATED}}
-        declaracao = identidade.declaracao_p21
-    else:
-        cenario = rerun(aplicar_termos(canonical, termos))
-        lado_cenario, declaracao = _lado(cenario), cenario.declaracao_p21
-    return counterfactual_from(
-        {
-            "alavanca": alavanca,
-            "projeto": projeto,
-            "reproduz": reproduz,
-            "declaracao_p21": declaracao,
-            "identidade": lado_identidade,
-            "cenario": lado_cenario,
-        }
-    )
+    return avaliar_alavanca(canonical, alavanca, reexecutar_identidade(canonical, rerun), rerun)
 
 
 _LEITURAS = frozenset({

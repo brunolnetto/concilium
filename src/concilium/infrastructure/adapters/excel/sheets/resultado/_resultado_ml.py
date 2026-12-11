@@ -109,8 +109,8 @@ def render_resultado_ml(
         linha("Nota", APROXIMACAO_TEXTO)
     row += 1
 
-    bloco("ANÁLISES PENDENTES DE RECONSTRUÇÃO EXATA")
+    bloco("ANÁLISES EXATAS SOB DEMANDA (P23 N31)")
     for chave in ("alavancas_equilibrio",):
         nao = analise_nao_avaliada(chave)
-        linha(nao["analise"], "não avaliado", nao["motivo"])
+        linha(nao["analise"], "sob demanda", nao["motivo"])
     _auto_fit_columns(ws)

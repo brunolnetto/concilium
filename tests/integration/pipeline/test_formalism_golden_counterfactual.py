@@ -1,4 +1,5 @@
-"""P23 N30 (#262) acceptance on both golden RFPs: the exact counterfactual evaluator.
+"""P23 N30/N31 (#262, #263) acceptance on both golden RFPs: the exact counterfactual
+evaluator and the ranked exact levers.
 
 The identity re-runs to exactly zero deltas, the journey and start-window levers give pinned
 exact deltas, the scenario catalog envelope is the independent oracle's C^cat for the changed
@@ -54,6 +55,7 @@ def golden(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFact
                for name, lever in LEVERS.items()}
         out["identidade"] = pipeline.evaluate_counterfactual(
             result["project_id"], result["version"], {"tipo": "inicio", "parametros": {"deslocamento_dias": 0}})
+        out["alavancas"] = pipeline.evaluate_levers(result["project_id"], result["version"])
     assert not calls, "the counterfactual consulted the climate source"
     return {"spec": spec, "name": request.param, "out": out, "unchanged": _digest(project_root) == before}
 
@@ -96,3 +98,49 @@ def test_start_shift_leaves_the_catalog_envelope_unchanged(golden: dict[str, Any
     out = golden["out"]["inicio"]
     assert out["deltas"]["catalogo"] == "0"
     assert out["projeto_cenario"]["data_inicio"] != golden["spec"]["dates"]["data_inicio"]
+
+
+JOR = "jornada"
+INI = "inicio"
+# N31 ranking pinned from the golden runs: (lever, parameters, exact cost delta, scenario gates).
+# The tiny deltas (single -28 days: -6.4e-9; sharing 7 days/week: +1.9e-10) are float residue the
+# upstream skills carry into the exact ledgers; they are pinned as computed, not rounded (see #263).
+RANKING = {
+    "single_plant_sequence": (0, None, [
+        (JOR, {"horas_dia": 9, "dias_semana": 6}, "-2165631600000041630295717/5000000000000000000"),
+        (JOR, {"horas_dia": 8, "dias_semana": 7}, "-541407900000009310762467/1250000000000000000"),
+        (INI, {"deslocamento_dias": -56}, "-394758400000053095033967/5000000000000000000"),
+        (INI, {"deslocamento_dias": -91}, "-50729700000062936705207/5000000000000000000"),
+        (INI, {"deslocamento_dias": -28}, "-31786153129/5000000000000000000"),
+        (INI, {"deslocamento_dias": 28}, "1133545499999995087428137/5000000000000000000"),
+        (INI, {"deslocamento_dias": 56}, "2216361299999996803834483/5000000000000000000"),
+        (JOR, {"horas_dia": 7, "dias_semana": 6}, "2560389999999985251538193/5000000000000000000"),
+        (INI, {"deslocamento_dias": 91}, "512077999999997186663373/1000000000000000000"),
+        (JOR, {"horas_dia": 8, "dias_semana": 5}, "43819929000000213088355741/50000000000000000000"),
+    ]),
+    "sharing_theta_standby_remob": (None, "SEM_REDUCAO_COM_GATES", [
+        (JOR, {"horas_dia": 9, "dias_semana": 6}, "0"),
+        (INI, {"deslocamento_dias": 28}, "0"),
+        (INI, {"deslocamento_dias": 56}, "0"),
+        (INI, {"deslocamento_dias": 91}, "0"),
+        (JOR, {"horas_dia": 8, "dias_semana": 7}, "2911613/15625000000000000"),
+        (INI, {"deslocamento_dias": -28}, "1172744600000000364674287/5000000000000000000"),
+        (JOR, {"horas_dia": 7, "dias_semana": 6}, "1516773299999999200029087/5000000000000000000"),
+        (JOR, {"horas_dia": 8, "dias_semana": 5}, "1516773300000000015280727/5000000000000000000"),
+        (INI, {"deslocamento_dias": -91}, "758386650000000070622339/2500000000000000000"),
+        (INI, {"deslocamento_dias": -56}, "379193325000000130299923/1250000000000000000"),
+    ]),
+}
+
+
+def test_ranked_levers_are_pinned(golden: dict[str, Any]) -> None:
+    """N31 on the golden runs: every candidate is evaluated with gates PASS; single recommends
+    +1 h/day (the largest exact cut), sharing has no cost cut at all."""
+    out = golden["out"]["alavancas"]
+    assert out["status"] == "AVALIADO", out.get("motivos")
+    recomendada, motivo, ranking = RANKING[golden["name"]]
+    got = [(c["alavanca"]["tipo"], c["alavanca"]["parametros"], c["deltas"]["custo"]) for c in out["candidatos"]]
+    assert got == ranking
+    assert all(c["gates"] == "PASS" for c in out["candidatos"]) and out["nao_avaliados"] == []
+    assert (out["recomendada"] and out["recomendada"]["ordem"], out["motivo_sem_recomendacao"]) == (recomendada, motivo)
+    assert out["base"] == golden["out"]["identidade"]["base"]

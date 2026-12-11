@@ -117,7 +117,8 @@ class ItemExposureCpu(BaseModel):
 FinanceiroExatoRelatorio = Literal["AVALIADO", "NAO_AVALIADO"]
 EfeitoLevers = Literal["NOT_EVALUATED"]
 MOTIVO_LEVERS_NAO_AVALIADOS = (
-    "Efeito exato das alavancas de replanejamento não avaliado até a reconstrução da Skill08 (#229)."
+    "Efeito exato das alavancas não avaliado neste artefato: as alavancas exatas são avaliadas "
+    "sob demanda (P23 N31, rota alavancas-exatas)."
 )
 
 
@@ -125,7 +126,7 @@ class RelatorioSensibilidade(BaseModel):
     """Relatório de sensibilidade — artefato RELATORIO_SENSIBILIDADE (ADR-026 §D4).
 
     #223: sem semáforo nem margem. Carrega o estado do financeiro exato e dos gates
-    P21; o efeito das alavancas é ``NOT_EVALUATED`` até #229.
+    P21; o efeito das alavancas é ``NOT_EVALUATED`` aqui: elas são avaliadas sob demanda (P23 N31).
     """
 
     model_config = ConfigDict(extra="ignore")

@@ -128,7 +128,7 @@ class TestDocuments:
         text = render_resumo_executivo(_relatorio(_evaluated()))
         assert "R$ 31,80" in text
         assert "Margem" not in text
-        assert "#225" in text
+        assert "_sob demanda_" in text and "P23 N31" in text
         _no_sentinel(text)
 
     def test_memorial_not_evaluated(self):

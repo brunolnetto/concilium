@@ -52,7 +52,7 @@ def test_gates_pass_means_no_replanning() -> None:
     decision = _decide(canonical(evaluated_resultado()))
     assert decision["replanejamento"] == "NAO_NECESSARIO"
     assert decision["gates"] == {"status": "PASS", "regulatory_status": "PASS", "profitability_status": "PASS"}
-    assert decision["sugestoes"]["status"] == "NOT_EVALUATED" and decision["sugestoes"]["rebuild_issue"] == 229
+    assert decision["sugestoes"]["status"] == "SOB_DEMANDA" and decision["sugestoes"]["consulta"] == "alavancas-exatas"
 
 
 def test_gates_fail_means_replanning_with_the_gate_reasons() -> None:

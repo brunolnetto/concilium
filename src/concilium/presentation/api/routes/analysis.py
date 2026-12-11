@@ -132,6 +132,23 @@ def get_diagnostico_pe(
 
 
 @router.get(
+    "/{project_id}/alavancas-exatas",
+    summary="Ranked exact levers of a version, evaluated on demand (P23 N31)",
+)
+def get_alavancas_exatas(
+    project_id: str,
+    version: str | None = Query(None),
+    service: ConciliumService = Depends(get_concilium_service),
+) -> dict[str, Any]:
+    """Journey and start-window candidates re-run in memory (N30) and ranked gates-first by the
+    exact cost delta; nothing is persisted and no number is estimated."""
+    try:
+        return service.get_alavancas_exatas(project_id, version)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get(
     "/{project_id}/calendario-operacional",
     summary="Get weekly operational calendar factors (climate x calendar x total)",
 )

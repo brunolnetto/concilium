@@ -554,3 +554,36 @@ Nenhum número é publicado nesse caso. Os fatos de cada lado são:
 `Σ_i deltas.itens[i].custo = Δ totais.custo de N24` é verificado exatamente; divergência é erro de implementação. Os itens são os do envelope, na ordem dele, e precisam ser os mesmos nos dois lados (senão `CENARIO_NAO_AVALIADO`). A `meta` traz `gates_pass` (gates do cenário `PASS`) e `reduz_custo` (`deltas.custo < 0`), e atende N29.2 quando ambos são verdadeiros. Ordenar candidatos é de #263.
 
 Evidência: oráculo `counterfactual_reference.py` e vetor `economic_counterfactual_v1.json`. O vetor cobre deltas, identidade, soma por item e as transformações de alavanca. Há paridade com `counterfactual_from` e E2E ouro: identidade com deltas zero; `jornada` e `inicio` com números fixados; e o `C^cat` do cenário de jornada conferido pelo oráculo independente do envelope com o regime alterado.
+
+## N31 — alavancas exatas ordenadas (#263)
+
+Motor de alavancas sobre o avaliador N30. Substitui as alavancas legadas (`levers_equilibrio`) e o pacote ADR-005, já removidos (#260, #268).
+
+**N31.1 — candidatos.** Um conjunto fixo e pequeno, gerado dos termos da versão (horas/dia `h`, dias/semana `d`), nesta ordem:
+
+1. `jornada` com `h+1`, `h−1`, `d+1` e `d−1`, omitidos os que saem das faixas de N30.3;
+2. `inicio` com deslocamento de `+28`, `−28`, `+56`, `−56`, `+91` e `−91` dias.
+
+`frentes`, `equipe` e `tarifa` entram quando tiverem transformação exata (N30.3).
+
+**N31.2 — avaliação.** A identidade é reexecutada uma só vez e serve a todos os candidatos, cada um avaliado por N30. Se a identidade não é avaliável (erro, visão não avaliada ou `REEXECUCAO_DIVERGENTE`), o motor inteiro fica `NOT_EVALUATED` com esses motivos, sem candidato. Um candidato `NOT_EVALUATED` não derruba os demais: vai para `nao_avaliados` com os seus motivos.
+
+**N31.3 — ordenação.** Os candidatos `AVALIADO` são ordenados por:
+
+1. gates P21 do cenário `PASS` antes dos demais (N29.2: os gates são restrição);
+2. `deltas.custo` crescente;
+3. ordem de N31.1, em caso de empate.
+
+`recomendada` é o primeiro candidato com `meta.atende_alvo`; sem nenhum, é nula e `motivo_sem_recomendacao` diz por quê:
+
+- `SEM_REDUCAO_COM_GATES`: algum candidato passa nos gates, mas nenhum reduz o custo;
+- `GATES_NAO_ATENDIDOS`: nenhum candidato passa nos gates.
+- `SEM_CANDIDATO_AVALIADO`: nenhum candidato foi avaliado.
+
+Cada candidato publica a alavanca, `deltas` (com os itens, N29.3), os `gates` do cenário e a `meta`.
+
+**N31.4 — leitura.** O ranking mede efeitos de plano sobre o custo exato. Nenhum candidato altera o catálogo, o BDI ou as camadas de markup (N27, N29.1). O efeito pode ser exatamente zero quando o cronograma, em semanas inteiras, não muda. Os deltas são exatos sobre os ledgers que as skills produzem. Um resíduo de ponto flutuante a montante aparece como um delta ínfimo, que não é arredondado nem filtrado por tolerância.
+
+**N31.5 — consumidores.** O motor é sob demanda, como N24–N28: `PipelineService.evaluate_levers` e a rota `alavancas-exatas`. Os documentos do run (resumo executivo, relatório) e a Skill 08 não executam o motor durante o pipeline, porque cada candidato custa uma reexecução 04 → 06. Eles apontam para a avaliação sob demanda e não exibem número de alavanca.
+
+Evidência: oráculo `levers_reference.py` e vetor `economic_levers_v1.json` (geração dos candidatos, ordenação, recomendação e falha da identidade); paridade com `candidatos` e `ranking_from`; E2E ouro com o ranking fixado nos dois RFPs.

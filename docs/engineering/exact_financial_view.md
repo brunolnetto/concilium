@@ -535,3 +535,21 @@ A parte pura (`counterfactual_from`) é conferida pelo oráculo `counterfactual_
 - **sharing:** zero nas duas alavancas, porque as atividades de 2 semanas não mudam de semana inteira.
 
 O E2E também confere o `C^cat` do cenário pelo oráculo do envelope.
+
+## Alavancas exatas ordenadas (#263, W4)
+
+`application/scheduling/exact_levers` (P23 N31) gera um conjunto fixo de candidatos a partir dos termos da versão:
+
+- **jornada:** `h±1` e `d±1`, dentro das faixas;
+- **início:** ±28, ±56 e ±91 dias.
+
+A identidade é reexecutada uma só vez (`exact_counterfactual.reexecutar_identidade`), e cada candidato é avaliado pelo N30. A ordem é: gates P21 `PASS` primeiro, depois `Δcusto` crescente e, no empate, a ordem dos candidatos. `recomendada` é o primeiro candidato que passa nos gates e reduz o custo; sem nenhum, `motivo_sem_recomendacao` diz por quê.
+
+Entradas:
+- `PipelineService.evaluate_levers`;
+- `ConciliumService.get_alavancas_exatas`;
+- rota `GET /{project_id}/alavancas-exatas`.
+
+O motor é sob demanda (N31.5): cada candidato custa uma reexecução 04 → 06. Por isso o resumo executivo, a aba RESULTADO e a seção `sugestoes` da Skill 08 (`status = SOB_DEMANDA`) só apontam para a rota. `alavancas_equilibrio` saiu de `ANALISES_W4` e foi para `ANALISES_SOB_DEMANDA`.
+
+Ouro: no single, a recomendada é +1 h/dia (−433.126,32). No sharing, nenhum candidato reduz o custo (`SEM_REDUCAO_COM_GATES`). Dois deltas ínfimos (−6,4·10⁻⁹ e +1,9·10⁻¹⁰) são resíduo de ponto flutuante a montante, fixados como saem.

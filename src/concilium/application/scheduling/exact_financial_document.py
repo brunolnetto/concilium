@@ -214,8 +214,15 @@ ANALISES_W4: dict[str, tuple[str, str]] = {
     # backtracking (N26, #259) e a ponte N1→N4 (N28, #226) foram reconstruídos; segue pendente a
     # simulação de cenários.
     "simulacao_pe": ("Simulação de cenário sobre o ponto de equilíbrio", "#267"),
-    "alavancas_equilibrio": ("Alavancas de equilíbrio", "#225"),
 }
+
+
+# Exact analytics evaluated on demand, outside the run (P23 N31.5): each lever candidate costs
+# one 04 → 06 re-run, so the run's documents point to the evaluation and show no number.
+ANALISES_SOB_DEMANDA: dict[str, tuple[str, str]] = {
+    "alavancas_equilibrio": ("Alavancas de equilíbrio", "alavancas-exatas"),
+}
+SOB_DEMANDA = "SOB_DEMANDA"
 
 
 # Analytics with no exact witness at all (P23 N19.5): never evaluated, no rebuild issue.
@@ -228,6 +235,18 @@ ANALISES_SEM_TESTEMUNHA: dict[str, str] = {
 def analise_nao_avaliada(chave: str) -> dict[str, Any]:
     """Explicit NOT_EVALUATED block for an analytic whose exact rebuild has not landed (#222),
     or that has no exact witness (P23 N19.5)."""
+    if chave in ANALISES_SOB_DEMANDA:
+        titulo, rota = ANALISES_SOB_DEMANDA[chave]
+        return {
+            "status": SOB_DEMANDA,
+            "analise": titulo,
+            "motivo": (
+                f"{titulo}: avaliadas sob demanda sobre os ledgers exatos (P23 N31); cada candidato "
+                f"reexecuta as skills 04 → 06. Consulte a rota `{rota}`. Nenhum número é exibido neste documento."
+            ),
+            "consulta": rota,
+            "rebuild_issue": None,
+        }
     if chave in ANALISES_SEM_TESTEMUNHA:
         from concilium.application.scheduling.exact_pool import FACES_SEM_TESTEMUNHA
 
@@ -254,4 +273,5 @@ def analise_nao_avaliada(chave: str) -> dict[str, Any]:
 def analise_markdown_lines(bloco: Any, heading: str) -> list[str]:
     """Markdown notice for an analytic that is not evaluated (no number is shown)."""
     data = _map(bloco)
-    return [heading, "", f"_{NAO_AVALIADO_TEXTO}_: {data.get('motivo') or 'motivo não registrado.'}", "", "---", ""]
+    rotulo = "sob demanda" if data.get("status") == SOB_DEMANDA else NAO_AVALIADO_TEXTO
+    return [heading, "", f"_{rotulo}_: {data.get('motivo') or 'motivo não registrado.'}", "", "---", ""]
