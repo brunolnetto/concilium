@@ -37,7 +37,7 @@ def test_builder_reads_eap_and_activities_from_the_canonical(monkeypatch) -> Non
 
 def test_persisted_legacy_break_even_is_dropped_on_read() -> None:
     from concilium.domain.models.canonical import CanonicalModel
-    from tests.unit.domain.models.test_cubo_analitico import _make_canonical
+    from tests.support.cubo_canonical import _make_canonical
 
     payload = _make_canonical(n_atividades=1, with_schedule=False).model_dump(mode="json")
     payload["ponto_equilibrio"] = [{"item_id": "I1", "custo_venda_cpu": 640000.0, "delta": -1.0}]

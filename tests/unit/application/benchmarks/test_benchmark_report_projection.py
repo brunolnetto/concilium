@@ -1,4 +1,4 @@
-"""Coverage batch 33 — projection, cubo_analitico_builder, backtracking_pe_builder."""
+"""Coverage batch 33 — projection helpers."""
 
 from __future__ import annotations
 

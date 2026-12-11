@@ -127,10 +127,6 @@ class TestWeekMonthsContribution:
 # ---------------------------------------------------------------------------
 
 
-def _make_celula(semana_iso: str, consumo_diesel_L: float):
-    return SimpleNamespace(semana_iso=semana_iso, consumo_diesel_L=consumo_diesel_L)
-
-
 def _fake_init_mpl():
     """Return a fake (plt, fig_to_bytes) pair that avoids real matplotlib."""
     mock_bar = MagicMock()
@@ -153,35 +149,32 @@ def _fake_init_mpl():
     return mock_plt, fig_to_bytes
 
 
-class TestBuild:
-    def test_returns_none_when_cubo_celulas_is_empty(self):
-        cubo = SimpleNamespace(celulas=[])
-        canonical = SimpleNamespace()
-        with patch(
-            "concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal.init_mpl",
-            side_effect=_fake_init_mpl,
-        ):
-            result = build(canonical, cubo)
-        assert result is None
-
-    def test_returns_none_when_cubo_has_no_celulas_attr(self):
-        cubo = SimpleNamespace()  # no .celulas attribute
-        canonical = SimpleNamespace()
-        with patch(
-            "concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal.init_mpl",
-            side_effect=_fake_init_mpl,
-        ):
-            result = build(canonical, cubo)
-        assert result is None
-
-    def test_returns_none_when_all_diesel_zero(self):
-        cubo = SimpleNamespace(
-            celulas=[
-                _make_celula("2026-W10", 0.0),
-                _make_celula("2026-W11", 0.0),
+def _canonical_liters(liters_by_week: dict[str, float]) -> SimpleNamespace:
+    """Physical canonical whose weekly diesel equals ``liters_by_week`` (1 L/h·L, 1 h × 1 day, 1 team)."""
+    return SimpleNamespace(
+        projeto=SimpleNamespace(regime_trabalho=SimpleNamespace(horas_dia=1, dias_semana=1)),
+        cronograma=SimpleNamespace(
+            scheduled_activities=[
+                SimpleNamespace(
+                    activity_id=f"A-{week}",
+                    distribuicao_semanal={week: SimpleNamespace(num_equipes=1, eficiencia=1.0)},
+                )
+                for week in liters_by_week
             ]
-        )
-        canonical = SimpleNamespace()
+        ),
+        equipes_diretas=[
+            SimpleNamespace(
+                item_id=f"A-{week}", equipamentos=[SimpleNamespace(consumo_litros_hora=liters, num_unidades=1)]
+            )
+            for week, liters in liters_by_week.items()
+        ],
+    )
+
+
+class TestBuild:
+    def test_returns_none_when_all_diesel_zero(self):
+        cubo = None
+        canonical = _canonical_liters({"2026-W10": 0.0, "2026-W11": 0.0})
         with patch(
             "concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal.init_mpl",
             side_effect=_fake_init_mpl,
@@ -190,12 +183,8 @@ class TestBuild:
         assert result is None
 
     def test_returns_bytes_when_fuel_positive(self):
-        cubo = SimpleNamespace(
-            celulas=[
-                _make_celula("2026-W10", 1000.0),
-            ]
-        )
-        canonical = SimpleNamespace()
+        cubo = None
+        canonical = _canonical_liters({"2026-W10": 1000.0})
         with patch(
             "concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal.init_mpl",
             side_effect=_fake_init_mpl,
@@ -204,46 +193,9 @@ class TestBuild:
         assert isinstance(result, bytes)
         assert result == b"PNG"
 
-    def test_uses_canonical_fallback_when_cube_diesel_is_zero(self):
-        # cubo sem litros monetários; fallback físico usa cronograma + equipes.
-        cubo = SimpleNamespace(celulas=[_make_celula("2026-W10", 0.0)])
-        canonical = SimpleNamespace(
-            projeto=SimpleNamespace(regime_trabalho=SimpleNamespace(horas_dia=10, dias_semana=6)),
-            cronograma=SimpleNamespace(
-                scheduled_activities=[
-                    SimpleNamespace(
-                        activity_id="act-1",
-                        distribuicao_semanal={
-                            "2026-W10": SimpleNamespace(num_equipes=1, eficiencia=1.0),
-                        },
-                    )
-                ]
-            ),
-            equipes_diretas=[
-                SimpleNamespace(
-                    item_id="act-1",
-                    equipamentos=[
-                        SimpleNamespace(consumo_litros_hora=10.0, num_unidades=1),
-                    ],
-                )
-            ],
-        )
-        with patch(
-            "concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal.init_mpl",
-            side_effect=_fake_init_mpl,
-        ):
-            result = build(canonical, cubo)
-        assert isinstance(result, bytes)
-
     def test_returns_bytes_with_multiple_weeks_across_months(self):
-        cubo = SimpleNamespace(
-            celulas=[
-                _make_celula("2026-W10", 500.0),
-                _make_celula("2026-W14", 700.0),  # crosses March/April boundary
-                _make_celula("2026-W18", 300.0),
-            ]
-        )
-        canonical = SimpleNamespace()
+        cubo = None
+        canonical = _canonical_liters({"2026-W10": 500.0, "2026-W14": 700.0, "2026-W18": 300.0})
         with patch(
             "concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal.init_mpl",
             side_effect=_fake_init_mpl,
@@ -252,8 +204,8 @@ class TestBuild:
         assert isinstance(result, bytes)
 
     def test_returns_none_when_import_error(self):
-        cubo = SimpleNamespace(celulas=[_make_celula("2026-W10", 100.0)])
-        canonical = SimpleNamespace()
+        cubo = None
+        canonical = _canonical_liters({"2026-W10": 100.0})
         with patch(
             "concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal.init_mpl",
             side_effect=ImportError("no matplotlib"),
@@ -262,14 +214,8 @@ class TestBuild:
         assert result is None
 
     def test_mix_of_zero_and_nonzero_fuel_returns_bytes(self):
-        cubo = SimpleNamespace(
-            celulas=[
-                _make_celula("2026-W10", 0.0),
-                _make_celula("2026-W11", 800.0),
-                _make_celula("2026-W12", 0.0),
-            ]
-        )
-        canonical = SimpleNamespace()
+        cubo = None
+        canonical = _canonical_liters({"2026-W10": 0.0, "2026-W11": 800.0, "2026-W12": 0.0})
         with patch(
             "concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal.init_mpl",
             side_effect=_fake_init_mpl,
@@ -277,39 +223,12 @@ class TestBuild:
             result = build(canonical, cubo)
         assert isinstance(result, bytes)
 
-    def test_none_consumo_diesel_treated_as_zero(self):
-        # consumo_diesel_L = None should be treated as 0.0 (not raise)
-        cubo = SimpleNamespace(
-            celulas=[
-                _make_celula("2026-W10", None),
-            ]
-        )
-        canonical = SimpleNamespace()
-        with patch(
-            "concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal.init_mpl",
-            side_effect=_fake_init_mpl,
-        ):
-            result = build(canonical, cubo)
-        # All cells produce 0 fuel → empty monthly_wom → None
-        assert result is None
-
-    def test_celulas_none_returns_none(self):
-        # cubo.celulas = None
-        cubo = SimpleNamespace(celulas=None)
-        canonical = SimpleNamespace()
-        with patch(
-            "concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal.init_mpl",
-            side_effect=_fake_init_mpl,
-        ):
-            result = build(canonical, cubo)
-        assert result is None
-
     def test_fallback_zero_eficiencia_week_is_skipped(self):
         # A fallback week with eficiencia=0.0 yields exactly 0 liters, which
         # must be skipped by the `if liters <= 0: continue` guard rather than
         # contributing an empty bucket. A second week with real consumption
         # keeps monthly_wom non-empty so we exercise both branches.
-        cubo = SimpleNamespace(celulas=[_make_celula("2026-W10", 0.0)])
+        cubo = None
         canonical = SimpleNamespace(
             projeto=SimpleNamespace(regime_trabalho=SimpleNamespace(horas_dia=10, dias_semana=6)),
             cronograma=SimpleNamespace(
@@ -341,8 +260,8 @@ class TestBuild:
 
     def test_returns_none_on_unexpected_exception(self):
         # Simulate a downstream error after init_mpl succeeds
-        cubo = SimpleNamespace(celulas=[_make_celula("bad-week", 100.0)])
-        canonical = SimpleNamespace()
+        cubo = None
+        canonical = _canonical_liters({"bad-week": 100.0})
         with patch(
             "concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal.init_mpl",
             side_effect=_fake_init_mpl,
@@ -356,7 +275,7 @@ class TestBuild:
         # which still lands an entry in the fallback dict (defaultdict += 0.0),
         # exercising the `if liters <= 0: continue` guard in build(). A second
         # week with real equipment keeps monthly_wom non-empty.
-        cubo = SimpleNamespace(celulas=[_make_celula("2026-W10", 0.0), _make_celula("2026-W11", 0.0)])
+        cubo = None
         canonical = SimpleNamespace(
             projeto=SimpleNamespace(regime_trabalho=SimpleNamespace(horas_dia=10, dias_semana=6)),
             cronograma=SimpleNamespace(

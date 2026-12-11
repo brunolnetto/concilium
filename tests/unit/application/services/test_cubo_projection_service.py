@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from concilium.application.services.concilium_service import ConciliumDependencies, ConciliumService
-from tests.unit.domain.models.test_cubo_analitico import _make_canonical
+from tests.support.cubo_canonical import _make_canonical
 
 
 class _ProjectServiceStub:
@@ -70,7 +70,7 @@ def test_projection_rejects_aggregation_mode_incompatible_with_face():
 
 
 def test_diesel_face_builds_the_physical_cube():
-    """diesel_temporal (litros) é a única face ainda servida pelo cubo físico legado."""
+    """diesel_temporal (litros) é lida da física do canônico (#234: sem cubo monetário)."""
     canonical = _make_canonical(n_atividades=2, with_schedule=True)
     payload = _make_service(canonical).get_cubo_analitico_projection("proj-123", face="diesel_temporal")
     assert isinstance(payload["rows"], list)
@@ -78,16 +78,11 @@ def test_diesel_face_builds_the_physical_cube():
 
 
 @pytest.mark.parametrize("face", ["tempo_natureza", "tempo_componente", "categoria_componente", "atividade_componente"])
-def test_monetary_faces_are_the_exact_cube(monkeypatch, face):
-    """#232 (P23 N18.4): faces em R$ vêm do cubo exato; o cubo legado nunca é construído."""
-    from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
+def test_monetary_faces_are_the_exact_cube(face):
+    """#232 (P23 N18.4): faces em R$ vêm do cubo exato; o cubo legado não existe mais (#234)."""
     from tests.support.exact_financial import canonical as exact_canonical
     from tests.support.exact_financial import evaluated_resultado, unknown_resultado
 
-    def _boom(*args, **kwargs):
-        raise AssertionError("o cubo legado não pode ser construído para uma face monetária")
-
-    monkeypatch.setattr(CuboAnaliticoBuilder, "build", _boom)
     payload = _make_service(exact_canonical(evaluated_resultado())).get_cubo_analitico_projection(
         "proj-123", face=face
     )
@@ -106,15 +101,10 @@ def test_contract_marks_face_status():
     assert avaliadas == set(faces)  # #232: todas as faces avaliadas (físicas ou exatas)
 
 
-def test_abc_face_is_the_exact_curve_without_the_legacy_cube(monkeypatch):
-    """#230 (P23 N15.4): a face ABC vem dos lançamentos exatos; nunca do cubo legado."""
-    from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
+def test_abc_face_is_the_exact_curve_without_the_legacy_cube():
+    """#230 (P23 N15.4): a face ABC vem dos lançamentos exatos."""
     from tests.support.exact_financial import canonical, evaluated_resultado, unknown_resultado
 
-    def _boom(*args, **kwargs):
-        raise AssertionError("o cubo legado não pode ser construído para a face ABC")
-
-    monkeypatch.setattr(CuboAnaliticoBuilder, "build", _boom)
     payload = _make_service(canonical(evaluated_resultado())).get_cubo_analitico_projection(
         "proj-123", face="abc_curva"
     )

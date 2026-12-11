@@ -26,7 +26,7 @@ _ABC_B = 0.90  # 90% acumulado → Classe B  (B = 70–90%)
 
 def build(canonical, cubo) -> bytes | None:
     try:
-        payload = build_payload("atividade_componente", "mes", 80, canonical, cubo)
+        payload = build_payload("atividade_componente", "mes", 80, canonical)
     except Exception:
         return None
     rows = payload.get("rows") or []

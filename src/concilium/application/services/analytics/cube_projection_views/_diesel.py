@@ -8,21 +8,30 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any, Literal
 
+from concilium.domain.services.analytics.diesel_fisico import litros_diesel_por_atividade_semana
+
 from ._indireto_shared import bucket_from_week_iso
 
 FaceGranularity = Literal["semana", "mes", "bimestre", "trimestre", "semestre", "ano"]
 
 
 def _resolve_diesel_temporal_rows(
-    cubo: Any, granularidade: FaceGranularity, top_n: int
+    canonical: Any,
+    granularidade: FaceGranularity,
+    top_n: int,
+    *,
+    atividade_id: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], str]:
-    # Agregar por mês, empilhado pelas top atividades consumidoras de diesel
+    """Litros de diesel por período, empilhados pelas 4 atividades que mais consomem.
+
+    #234 (W5): lido direto da física (``litros_diesel_por_atividade_semana``), sem o cubo
+    monetário legado.
+    """
     per_atividade_por_bucket: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
-    for celula in getattr(cubo, "celulas", None) or []:
-        diesel_l = float(getattr(celula, "consumo_diesel_L", 0.0) or 0.0)
-        if diesel_l > 0:
-            bucket = bucket_from_week_iso(str(celula.semana_iso), granularidade)
-            per_atividade_por_bucket[bucket][str(celula.atividade_id)] += diesel_l
+    for (aid, semana_iso), diesel_l in litros_diesel_por_atividade_semana(canonical).items():
+        if diesel_l > 0 and (atividade_id is None or aid == atividade_id):
+            bucket = bucket_from_week_iso(semana_iso, granularidade)
+            per_atividade_por_bucket[bucket][aid] += diesel_l
     totais_por_atividade: dict[str, float] = defaultdict(float)
     for at_dict in per_atividade_por_bucket.values():
         for aid, v in at_dict.items():

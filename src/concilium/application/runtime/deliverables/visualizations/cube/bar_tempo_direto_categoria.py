@@ -8,7 +8,7 @@ from ._renderers import render_stacked_bar
 
 def build(canonical, cubo) -> bytes | None:
     try:
-        payload = build_payload("direto_temporal_categoria", "mes", 360, canonical, cubo)
+        payload = build_payload("direto_temporal_categoria", "mes", 360, canonical)
     except Exception:
         return None
 

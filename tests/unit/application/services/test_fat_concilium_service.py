@@ -1273,20 +1273,14 @@ class TestGetCuboAnalitico:
 
     def test_never_serializes_or_rebuilds_the_legacy_cube(self):
         """#232 (P23 N18): o cubo vem do resultado exato; o construtor legado nunca é usado."""
-        from unittest.mock import patch
-
         from tests.support.exact_financial import canonical as exact_canonical
         from tests.support.exact_financial import evaluated_resultado, unknown_resultado
 
         svc, _deps = _make_svc()
-        with patch(
-            "concilium.domain.services.analytics.cubo_analitico_builder.CuboAnaliticoBuilder.build"
-        ) as build:
-            svc._load_canonical_for_version = MagicMock(return_value=(exact_canonical(evaluated_resultado()), "v1"))
-            evaluated = svc.get_cubo_analitico("p1", version="v1")
-            svc._load_canonical_for_version = MagicMock(return_value=(exact_canonical(unknown_resultado()), "v1"))
-            not_evaluated = svc.get_cubo_analitico("p1", version="v1")
-        build.assert_not_called()
+        svc._load_canonical_for_version = MagicMock(return_value=(exact_canonical(evaluated_resultado()), "v1"))
+        evaluated = svc.get_cubo_analitico("p1", version="v1")
+        svc._load_canonical_for_version = MagicMock(return_value=(exact_canonical(unknown_resultado()), "v1"))
+        not_evaluated = svc.get_cubo_analitico("p1", version="v1")
         assert evaluated["status"] == "AVALIADO" and evaluated["cubo_analitico"]["total_preco"] == "159/5"
         assert not_evaluated["status"] == "NOT_EVALUATED" and not_evaluated["cubo_analitico"] is None
         assert not_evaluated["motivos"]

@@ -170,7 +170,7 @@ def _render_recursos_ativos_tempo(plt, canonical, rows: list[dict], graficos_dic
 
 def build(canonical, cubo, graficos_dict: dict | None = None) -> bytes | None:
     try:
-        payload = _common.build_payload("recursos_ativos_tempo", "semana", 120, canonical, cubo)
+        payload = _common.build_payload("recursos_ativos_tempo", "semana", 120, canonical)
     except Exception:
         return None
     rows = payload.get("rows") or []

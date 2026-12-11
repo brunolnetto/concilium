@@ -27,17 +27,15 @@ def test_week_months_contribution_preserves_total_and_wom5_when_crossing_month_e
 
 from types import SimpleNamespace  # noqa: E402
 
-# bar_diesel_temporal.py: _fallback_liters_from_canonical missing line paths
+# diesel_fisico.litros_diesel_por_semana: the physical liters behind bar_diesel_temporal (#234)
 # ---------------------------------------------------------------------------
 
 
 class TestDieselFallbackMissingLines:
     def _fn(self):
-        from concilium.application.runtime.deliverables.visualizations.cube.bar_diesel_temporal import (
-            _fallback_liters_from_canonical,
-        )
+        from concilium.domain.services.analytics.diesel_fisico import litros_diesel_por_semana
 
-        return _fallback_liters_from_canonical
+        return litros_diesel_por_semana
 
     def test_horas_semana_zero_returns_empty(self):
         """Line 20: horas_semana <= 0 → return {}."""
@@ -89,6 +87,22 @@ class TestDieselFallbackMissingLines:
         equipe = SimpleNamespace(item_id="A1", equipamentos=[equip])
         canonical = SimpleNamespace(cronograma=cron, equipes_diretas=[equipe], projeto=projeto)
         assert fallback(canonical) == {}
+
+    def test_liters_by_hand(self):
+        """(4 L/h × 2 un + 1 L/h × 1 un) × 8 h × 5 d × 2 equipes × 0.5 = 360 L."""
+        regime = SimpleNamespace(horas_dia=8, dias_semana=5)
+        dist = SimpleNamespace(num_equipes=2, eficiencia=0.5)
+        equips = [
+            SimpleNamespace(consumo_litros_hora=4.0, num_unidades=2),
+            SimpleNamespace(consumo_litros_hora=1.0, num_unidades=1),
+        ]
+        sa = SimpleNamespace(activity_id="A1", distribuicao_semanal={"2024-W10": dist})
+        canonical = SimpleNamespace(
+            cronograma=SimpleNamespace(scheduled_activities=[sa]),
+            equipes_diretas=[SimpleNamespace(item_id="A1", equipamentos=equips)],
+            projeto=SimpleNamespace(regime_trabalho=regime),
+        )
+        assert self._fn()(canonical) == {"2024-W10": 360.0}
 
 
 # ---------------------------------------------------------------------------

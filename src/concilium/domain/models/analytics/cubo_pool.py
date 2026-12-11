@@ -1,7 +1,7 @@
 """Cubo de Pool Instancial — ADR-086.
 
 Lente exploratória honesta sobre a decomposição composicional-temporal do pool de
-recursos (ADR-071→085). Irmão do ``CuboAnalitico`` (ADR-069), com eixos próprios e
+recursos (ADR-071→085). Irmão do antigo ``CuboAnalitico`` (ADR-069, removido em #234), com eixos próprios e
 **separação rígida entre verdade física e imputação causal**:
 
 - **Física** (este cubo, grão ``CelulaPoolInstancial``): o que cada slot do pool *fez* em

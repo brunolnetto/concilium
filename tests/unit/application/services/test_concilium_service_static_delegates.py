@@ -16,7 +16,6 @@ def _make_svc():
     return ConciliumService(dependencies=deps)
 
 
-# Lines 742-744: _resolve_cubo_projection_rows delegates to imported fn
 # Lines 751-753: _bucket_from_week_iso delegates
 # Lines 762-764: _resolve_abc_curva_rows delegates
 # Lines 772-774: _resolve_s_curve_rows delegates
@@ -25,17 +24,6 @@ def _make_svc():
 
 
 class TestConciliumServiceStaticDelegates:
-    def test_resolve_cubo_projection_rows(self):
-        """Lines 742-744: calls resolve_cubo_projection_rows and returns result."""
-        mock_result = ([], [], "face_label")
-        with patch(
-            "concilium.application.services.analytics.cube_projection_views.resolve_cubo_projection_rows",
-            return_value=mock_result,
-        ) as mock_fn:
-            result = ConciliumService._resolve_cubo_projection_rows(MagicMock(), "tempo_natureza", "mes", 50)
-        assert result == mock_result
-        mock_fn.assert_called_once()
-
     def test_bucket_from_week_iso(self):
         """Lines 751-753: calls bucket_from_week_iso and returns result."""
         with patch(

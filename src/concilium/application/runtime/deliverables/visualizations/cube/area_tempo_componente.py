@@ -8,7 +8,7 @@ from ._renderers import render_stacked_area
 
 def build(canonical, cubo) -> bytes | None:
     try:
-        payload = build_payload("tempo_componente", "mes", 220, canonical, cubo)
+        payload = build_payload("tempo_componente", "mes", 220, canonical)
     except Exception:
         return None
     rows = payload.get("rows") or []

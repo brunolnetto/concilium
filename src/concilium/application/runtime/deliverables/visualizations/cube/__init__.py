@@ -41,18 +41,6 @@ FACES_NAO_AVALIADAS: dict[str, str] = {
 }
 
 
-def _resolve_cubo(canonical):
-    cubo = getattr(canonical, "cubo_analitico", None)
-    if cubo is not None:
-        return cubo
-    try:
-        from concilium.domain.services.analytics.cubo_analitico_builder import CuboAnaliticoBuilder
-
-        return CuboAnaliticoBuilder().build(canonical)
-    except Exception:
-        return None
-
-
 def _build_graficos_dict(relatorio):
     if isinstance(relatorio, dict):
         return relatorio.get("GRAFICOS", {})
@@ -86,11 +74,12 @@ def _build_exact_faces(canonical) -> dict[str, bytes]:
     return result
 
 
-def _build_faces(canonical, cubo, graficos_dict):
+def _build_faces(canonical, graficos_dict):
+    # #234 (W5): as faces físicas leem a física do canônico; não há mais cubo monetário legado.
     result: dict[str, bytes] = {}
     for build_fn, fname, aceita_graficos in _FACE_BUILDERS:
         try:
-            png = build_fn(canonical, cubo, graficos_dict) if aceita_graficos else build_fn(canonical, cubo)
+            png = build_fn(canonical, None, graficos_dict) if aceita_graficos else build_fn(canonical, None)
             if png:
                 result[fname] = png
         except Exception:
@@ -110,12 +99,9 @@ def build_all(
     if canonical is None:
         return {}
     exatas = _build_exact_faces(canonical)
-    cubo = _resolve_cubo(canonical)
-    if cubo is None:
-        return exatas
     graficos_dict = _build_graficos_dict(relatorio)
     # #222: sem fallback por relatório — ele lia subtotais de catálogo c/BDI e o PE legado.
-    return {**_build_faces(canonical, cubo, graficos_dict), **exatas}
+    return {**_build_faces(canonical, graficos_dict), **exatas}
 
 
 __all__ = ["FACES_NAO_AVALIADAS", "build_all"]
