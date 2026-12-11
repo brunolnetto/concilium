@@ -236,60 +236,6 @@ def _enrich_payload_encargos(payload: dict[str, Any], project: Any) -> None:
         pass
 
 
-def _compute_bdi_for_categoria(comps: Any) -> float | None:
-    """Compute BDI factor from component dict (ac, df, r, cr, lucro, impostos).
-
-    Formula: ((1 + ac + df + r + cr + lucro) / (1 - impostos)) - 1.
-    Returns None if missing ac field or t >= 1 (undefined).
-    """
-    if not isinstance(comps, dict) or "ac" not in comps:
-        return None
-    ac = float(comps.get("ac", 0))
-    df = float(comps.get("df", 0))
-    r = float(comps.get("r", 0))
-    cr = float(comps.get("cr", 0))
-    lucro = float(comps.get("l") or comps.get("lucro") or 0)
-    t = sum(float(comps.get(k, 0)) for k in ("cofins", "iss", "pis", "cssl", "ir"))
-    return ((1 + ac + df + r + cr + lucro) / (1 - t) - 1) if t < 1 else 0.0
-
-
-def _compute_flat_bdi(tabela_bdi: dict[str, Any]) -> dict[str, float]:
-    """Flatten BDI table (categoria -> components) to single-value dict.
-
-    Computes BDI per category via _compute_bdi_for_categoria, includes fallbacks
-    for equipamentos and servicos (ADR-023 §D3 revised).
-    """
-    flat: dict[str, float] = {}
-    for cat, comps in tabela_bdi.items():
-        bdi = _compute_bdi_for_categoria(comps)
-        if bdi is None:
-            continue
-        flat[cat] = round(bdi, 6)
-    if flat and "equipamentos" not in flat:
-        if "servicos" in flat:
-            flat["equipamentos"] = flat["servicos"]
-        else:
-            # ADR-023 §D3 revisado: locação de equipamento sem ISS (SV-31) → taxa de material
-            flat["equipamentos"] = flat.get("material", 0.0)
-    if flat and "servicos" not in flat:
-        flat["servicos"] = flat.get("mao_obra", 0.0)
-    return flat
-
-
-def _enrich_payload_bdi(payload: dict[str, Any]) -> None:
-    """Enrich payload with computed BDI (bdi_aplicado) from skill 06 tabela_bdi."""
-    try:
-        s6 = (payload.get("skill_inputs") or {}).get("06-resultado-financeiro") or {}  # NEP-041 F4
-        tabela_bdi = s6.get("tabela_bdi") or {}
-        if not (tabela_bdi and isinstance(tabela_bdi, dict)):
-            return
-        flat = _compute_flat_bdi(tabela_bdi)
-        if flat:
-            payload.setdefault("skill_inputs", {}).setdefault("06-resultado-financeiro", {})["bdi_aplicado"] = flat
-    except Exception:
-        pass
-
-
 def _cp_build_meta_kwargs(inputs_escopo: dict[str, Any], req: _CreateProjectRequestLike) -> dict[str, Any]:
     """Extract nested coordenadas/regime_trabalho with or-fallback from request."""
     return {

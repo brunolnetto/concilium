@@ -1,21 +1,8 @@
-"""Skill 06 (_precificacao) — Planejamento e BDI.
-
-Extração de valor BDI e construção de lookups do catálogo.
-"""
+"""Skill 06 (_precificacao) — lookups do catálogo."""
 
 from __future__ import annotations
 
 from typing import Any
-
-
-def _get_bdi_value(manual: dict[str, Any], *keys: str, default: float = 0.0) -> float:
-    for key in keys:
-        if key in manual and manual.get(key) is not None:
-            try:
-                return float(manual.get(key) or 0.0)
-            except Exception:
-                continue
-    return float(default)
 
 
 def _build_lookups(catalogo: dict[str, Any]) -> tuple[dict[str, dict], dict[str, dict], dict[str, dict]]:

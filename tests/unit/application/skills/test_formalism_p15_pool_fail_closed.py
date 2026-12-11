@@ -37,7 +37,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
         instancias_recurso=[stale],
         resumo_utilizacao_contratos=[stale],
         resultado_reconciliado=stale,
-        tabela_bdi_efetiva=stale,
         criticality_report={"old": True},
         cost_criticality_report=stale,
         replan_suggestions=stale,
@@ -102,7 +101,6 @@ def test_pool_violation_blocks_materialization_and_invalidates_stale_outputs(
     for name in (
         "analise_campanhas",
         "resultado_reconciliado",
-        "tabela_bdi_efetiva",
         "criticality_report",
         "cost_criticality_report",
         "replan_suggestions",

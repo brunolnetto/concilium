@@ -617,7 +617,7 @@ class TestGetBenchmarkReference:
         return proj
 
     def _patch_enrichers(self):
-        """Patch the three enricher functions so they don't fail."""
+        """Patch the enricher functions so they don't fail."""
         from unittest.mock import patch as _patch
 
         return (
@@ -626,7 +626,6 @@ class TestGetBenchmarkReference:
                 return_value=False,
             ),
             _patch("concilium.application.services.project.project_service._benchmark_eap._enrich_payload_encargos"),
-            _patch("concilium.application.services.project.project_service._benchmark_eap._enrich_payload_bdi"),
         )
 
     def test_missing_skill_inputs_reads_from_project(self):
@@ -637,8 +636,8 @@ class TestGetBenchmarkReference:
 
         self._setup_proj(svc, payload=payload, skill_inputs=skill_inputs_data)
 
-        p1, p2, p3 = self._patch_enrichers()
-        with p1, p2, p3:
+        p1, p2 = self._patch_enrichers()
+        with p1, p2:
             result = svc.get_benchmark_reference("proj-1")
 
         assert result["skill_inputs"] == skill_inputs_data
@@ -653,8 +652,8 @@ class TestGetBenchmarkReference:
         }
         self._setup_proj(svc, payload=payload)
 
-        p1, p2, p3 = self._patch_enrichers()
-        with p1, p2, p3:
+        p1, p2 = self._patch_enrichers()
+        with p1, p2:
             result = svc.get_benchmark_reference("proj-1")
 
         # After migration, cpus.itens_eap should be populated
@@ -673,8 +672,8 @@ class TestGetBenchmarkReference:
             "concilium.application.services.project.project_service._benchmark_eap._latest_version_with_eap",
             return_value=(historical_rows, "v3"),
         ):
-            p1, p2, p3 = self._patch_enrichers()
-            with p1, p2, p3:
+            p1, p2 = self._patch_enrichers()
+            with p1, p2:
                 result = svc.get_benchmark_reference("proj-1")
 
         assert result["_debug"]["benchmark_reference_source"].startswith("historical_canonical.eap")
@@ -688,8 +687,8 @@ class TestGetBenchmarkReference:
         ]
         self._setup_proj(svc, payload=payload, eap_items=eap_items)
 
-        p1, p2, p3 = self._patch_enrichers()
-        with p1, p2, p3:
+        p1, p2 = self._patch_enrichers()
+        with p1, p2:
             result = svc.get_benchmark_reference("proj-1")
 
         assert result["_debug"]["benchmark_reference_source"] == "eap_items->cpus.itens_eap"
@@ -714,8 +713,8 @@ class TestGetBenchmarkReference:
         ]
         self._setup_proj(svc, payload=payload, eap_items=eap_items)
 
-        p1, p2, p3 = self._patch_enrichers()
-        with p1, p2, p3:
+        p1, p2 = self._patch_enrichers()
+        with p1, p2:
             result = svc.get_benchmark_reference("proj-1")
 
         itens = result["cpus"]["itens_eap"]
@@ -731,8 +730,8 @@ class TestGetBenchmarkReference:
         eap_items = [{"cpu_id": "SEM-ITEM-1"}, {"cpu_id": "SEM-ITEM-2"}]
         self._setup_proj(svc, payload=payload, eap_items=eap_items)
 
-        p1, p2, p3 = self._patch_enrichers()
-        with p1, p2, p3:
+        p1, p2 = self._patch_enrichers()
+        with p1, p2:
             result = svc.get_benchmark_reference("proj-1")
 
         assert result["_debug"]["benchmark_reference_source"] != "eap_items->cpus.itens_eap"
@@ -756,8 +755,8 @@ class TestGetBenchmarkReference:
                 return_value=([], None),
             ),
         ):
-            p1, p2, p3 = self._patch_enrichers()
-            with p1, p2, p3:
+            p1, p2 = self._patch_enrichers()
+            with p1, p2:
                 result = svc.get_benchmark_reference("proj-1")
 
         assert result["_debug"]["benchmark_reference_source"] != "canonical.eap->cpus.itens_eap"
@@ -775,8 +774,8 @@ class TestGetBenchmarkReference:
         }
         self._setup_proj(svc, payload=payload)
 
-        p1, p2, p3 = self._patch_enrichers()
-        with p1, p2, p3:
+        p1, p2 = self._patch_enrichers()
+        with p1, p2:
             result = svc.get_benchmark_reference("proj-1")
 
         itens = result["cpus"]["itens_eap"]
@@ -792,9 +791,6 @@ class TestGetBenchmarkReference:
         with (
             patch(
                 "concilium.application.services.project.project_service._benchmark_eap._enrich_payload_encargos",
-            ),
-            patch(
-                "concilium.application.services.project.project_service._benchmark_eap._enrich_payload_bdi",
             ),
             patch(
                 "concilium.application.services.project.project_service._benchmark_eap._enrich_payload_catalog",
@@ -848,8 +844,8 @@ class TestGetBenchmarkReference:
             else (payload if "benchmark_reference" in str(path) else default)
         )
 
-        p1, p2, p3 = self._patch_enrichers()
-        with p1, p2, p3:
+        p1, p2 = self._patch_enrichers()
+        with p1, p2:
             result = svc.get_benchmark_reference("proj-1")
 
         assert "skill_inputs" not in result
@@ -860,8 +856,8 @@ class TestGetBenchmarkReference:
         payload = {"cpus": {"itens_eap": [{"item_id": "A1", "cpu_id": "CPU-1"}]}, "skill_inputs": {}}
         self._setup_proj(svc, payload=payload)
 
-        p1, p2, p3 = self._patch_enrichers()
-        with p1, p2, p3:
+        p1, p2 = self._patch_enrichers()
+        with p1, p2:
             result = svc.get_benchmark_reference("proj-1")
 
         assert "_debug" in result

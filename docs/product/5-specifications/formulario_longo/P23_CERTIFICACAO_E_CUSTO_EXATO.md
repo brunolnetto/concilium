@@ -834,3 +834,23 @@ O estágio de custos indiretos da Skill 06 (a antiga skill 07) calculava ADM, TO
 **N43.5 — alcance.** Nenhum número exato muda. Os campos de taxa em float do contrato de pool continuam até a etapa que os remove.
 
 Evidência: oráculo `indirect_stage_reference.py`, vetor `economic_indirect_stage_v1.json`, paridade `test_indirect_stage_parity.py`, golden `test_no_float_indirect_stage`.
+
+## N44 — sem resolução de BDI em float na Skill 06 (#234)
+
+A precificação e a consolidação da Skill 06 resolviam uma tabela de BDI em ponto flutuante. A ordem era: override manual `bdi_aplicado`, cenário tributário `tax_scenario`, `tabela_bdi` e as alíquotas da jurisdição sobre `DEFAULT_BDI_TABELA`. A precificação validava a faixa (`VAL-POL-BDI`) e a margem mínima. A consolidação gravava a tabela em `tabela_bdi_efetiva`. Desde #223, nada disso é aplicado a preço. O BDI do preço exato vem só das camadas declaradas (N9/N13). O cubo, o memorial e o preço que liam a tabela foram removidos ou reconstruídos em exato, e nenhum gate a lê. Pela norma da W5, a resolução sai.
+
+**N44.1 — precificação.** A precificação não lê `bdi_aplicado`, `tax_scenario`, `tabela_bdi` nem `aliquotas_bdi_jurisdicao`. Com ou sem essas entradas, o `planejamento` é o mesmo, campo a campo. Ela não emite `VAL-POL-BDI`, `VAL-BDI-FONTE`, `VAL-BDI-PARSE`, `VAL-BDI-JURISDICAO`, `VAL-BDI-REGIME` nem `VAL-BDI-MARGEM-INSUFICIENTE`.
+
+**N44.2 — consolidação e canônico.** A consolidação não emite `VAL-CONSOL-BDI-FONTE`, `VAL-CONSOL-BDI-PARSE`, `VAL-CONSOL-BDI-PERFIL`, `VAL-CONSOL-BDI-JURISDICAO` nem `VAL-CONSOL-BDI-REGIME`. O canônico não tem o campo `tabela_bdi_efetiva`. Um canônico persistido com essa chave é lido normalmente e a chave é ignorada.
+
+**N44.3 — entradas.**
+- O runtime não injeta `aliquotas_bdi_jurisdicao` na Skill 06.
+- A referência de benchmark não deriva `bdi_aplicado` da `tabela_bdi`.
+- A aba de BDI em float da planilha (`render_bdi`), que já não era gerada, sai do código.
+
+**N44.4 — alcance.** Nenhum número exato muda. Ficam para o PR seguinte:
+- o perfil `PerfilBdiProjeto` em float, com `bdi-update` na CLI e no MCP e o congelamento no storage;
+- o editor em float da UI;
+- `DEFAULT_BDI_TABELA`.
+
+Evidência: oráculo `legacy_bdi_reference.py`, vetor `economic_legacy_bdi_v1.json`, paridade `test_legacy_bdi_parity.py`, golden `test_no_float_bdi_resolution`.

@@ -18,20 +18,6 @@ from openpyxl import Workbook
 # ---------------------------------------------------------------------------
 
 
-class TestRenderBdi:
-    def test_render_bdi_creates_sheet(self):
-        """Lines 418-491: render_bdi writes BDI sheet using DEFAULT_BDI_TABELA."""
-        from concilium.infrastructure.adapters.excel.sheets.resultado import render_bdi
-
-        wb = Workbook()
-        render_bdi(wb, canonical=None)
-
-        assert "BDI" in wb.sheetnames
-        ws = wb["BDI"]
-        # Header row should have category names
-        assert ws.cell(row=1, column=1).value is not None  # title row
-
-
 # ---------------------------------------------------------------------------
 
 
@@ -65,8 +51,6 @@ class TestRenderCronogramaRes:
 
 # resultado.py lines 817-841: render_equilibrio with ponto_equilibrio and bpe
 # ---------------------------------------------------------------------------
-
-
 
 
 # ---------------------------------------------------------------------------
