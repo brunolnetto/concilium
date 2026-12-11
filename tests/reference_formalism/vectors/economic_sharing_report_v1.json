@@ -1,0 +1,145 @@
+{
+  "protocol": "formalism-sharing-report/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "5dcd30913555cbb4592addb599b3c681de85c46c",
+    "clauses": [
+      "N41",
+      "N41.1",
+      "N41.2",
+      "N41.3",
+      "N41.4"
+    ],
+    "scope": "Skill 05 sharing-opportunity report (ADR-078/133), canonical field and report documents",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "legacy_report_key_ignored",
+      "hand_check": "a canonical persisted with the ADR-078 report reads back without it (N41.1).",
+      "case": {
+        "kind": "read_canonical",
+        "persisted": {
+          "versao": "1",
+          "relatorio_oportunidades": {
+            "total_oportunidades": 1,
+            "total_economia_pot": 1000.0,
+            "oportunidades_podadas": 0,
+            "lambda0_total": 500.0,
+            "oportunidades": [
+              {
+                "atividade_i": "A",
+                "atividade_j": "B",
+                "tipo_id": "ESC",
+                "gap_semanas": 2,
+                "gap_max_semanas": 10,
+                "eta": 0.8,
+                "omega_bundle": 0.5,
+                "delta_c_pot": 1000.0,
+                "lambda0": 500.0
+              }
+            ],
+            "gap_max_por_tipo": {
+              "ESC": 10
+            }
+          },
+          "cadeias_perpetuacao": []
+        }
+      },
+      "expected": {
+        "versao": "1",
+        "cadeias_perpetuacao": []
+      }
+    },
+    {
+      "case_id": "null_report_key_ignored",
+      "hand_check": "a persisted null report key is ignored too.",
+      "case": {
+        "kind": "read_canonical",
+        "persisted": {
+          "versao": "1",
+          "relatorio_oportunidades": null
+        }
+      },
+      "expected": {
+        "versao": "1"
+      }
+    },
+    {
+      "case_id": "canonical_without_key_unchanged",
+      "hand_check": "no key, nothing to drop.",
+      "case": {
+        "kind": "read_canonical",
+        "persisted": {
+          "versao": "1"
+        }
+      },
+      "expected": {
+        "versao": "1"
+      }
+    },
+    {
+      "case_id": "markdown_ignores_legacy_payload",
+      "hand_check": "a payload that still carries the report renders no sharing section (N41.3).",
+      "case": {
+        "kind": "markdown",
+        "payload": {
+          "relatorio_oportunidades": {
+            "total_oportunidades": 1,
+            "total_economia_pot": 1000.0,
+            "oportunidades_podadas": 0,
+            "lambda0_total": 500.0,
+            "oportunidades": [
+              {
+                "atividade_i": "A",
+                "atividade_j": "B",
+                "tipo_id": "ESC",
+                "gap_semanas": 2,
+                "gap_max_semanas": 10,
+                "eta": 0.8,
+                "omega_bundle": 0.5,
+                "delta_c_pot": 1000.0,
+                "lambda0": 500.0
+              }
+            ],
+            "gap_max_por_tipo": {
+              "ESC": 10
+            }
+          }
+        }
+      },
+      "expected": false
+    },
+    {
+      "case_id": "removed_codes_never_emitted",
+      "hand_check": "the four ADR-078/133 codes are filtered; the pool codes stay (N41.2).",
+      "case": {
+        "kind": "codes",
+        "codes": [
+          "VAL-POOL-CONTRATO-OK",
+          "VAL-PRE-PROCESSAMENTO-OK",
+          "VAL-OPT-INVIAVEL",
+          "VAL-OPP-PARALELO-OK",
+          "VAL-PRE-PROCESSAMENTO-SKIP",
+          "VAL-PERPETUACAO-OK"
+        ]
+      },
+      "expected": [
+        "VAL-POOL-CONTRATO-OK",
+        "VAL-PERPETUACAO-OK"
+      ]
+    },
+    {
+      "case_id": "non_object_canonical_rejected",
+      "hand_check": "a persisted canonical must be an object.",
+      "case": {
+        "kind": "read_canonical",
+        "persisted": [
+          1,
+          2
+        ]
+      },
+      "expected_error": "must be an object"
+    }
+  ]
+}

@@ -70,7 +70,6 @@ def _make_canonical(**kwargs):
         relatorio_criticidade=None,
         relatorio_sensibilidade=None,
         relatorio_intervencao=None,
-        relatorio_oportunidades=None,
         resumo_utilizacao_contratos=None,
         cronograma=None,
     )

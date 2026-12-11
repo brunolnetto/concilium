@@ -2,7 +2,7 @@
   "protocol": "formalism-p16-idle-rule/1",
   "formalism": {
     "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
-    "baseline_blob": "efd9073b33f3dcb780a411c28f0f1386e4e4d528",
+    "baseline_blob": "5dcd30913555cbb4592addb599b3c681de85c46c",
     "clauses": [
       "N35",
       "N35.1",

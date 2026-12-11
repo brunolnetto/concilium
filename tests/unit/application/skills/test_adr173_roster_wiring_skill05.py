@@ -106,8 +106,6 @@ class TestWiringSkill05:
                 "_processar_instancias_recurso",
                 return_value=([], [], None),
             ),
-            patch.object(_SKILL_MOD, "_deve_processar_compartilhamento", return_value=False),
-            patch.object(_SKILL_MOD, "_processar_oportunidades_paralelo", return_value=None),
             patch.object(_SKILL_MOD, "_build_requisitos_e_tipos", return_value=([], {})),
             patch.object(_SKILL_MOD, "_build_alocacoes_pool", return_value=([], {})),
             patch.object(

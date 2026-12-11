@@ -689,3 +689,7 @@ sai com as taxas de contrato.
 ### W5 #234 — N40: sem tarifa P16, nenhum intervalo ocioso
 
 Decisão do owner (opção A). Os tipos sem tarifa P16 declarada deixam de usar a regra legada em float (`(MO + ocioso)·k ≤ mob + desmob`, N35.3) e a heurística por tempo (`delta_max`, VAL-POOL-MOB-ZERO). Todo intervalo entre usos encerra a cadeia e, na instância, vira semana `off`; o tipo recebe o aviso `VAL-POOL-SEM-TARIFA-P16`. Os goldens não mudam, porque todos os tipos neles têm tarifa. A remoção dos campos de taxa em float do contrato vem no PR seguinte.
+
+### W5 #234 — N41: sem relatório de oportunidades de compartilhamento
+
+O relatório ADR-078/133 (`RelatorioOportunidades`, com `delta_c_pot`, `eta`, `lambda0` e os pares paralelos `delta_liquido`) era análise em float sem testemunha exata, e nenhuma decisão física o lia. Saem o pré-processamento e a detecção de pares da Skill 05 (`pre_pipeline`, `pre_deteccao_paralelo`, `pre_cpm`, `compartilhamento`), os modelos, o campo canônico, a chave do `relatorio.json` e a seção do relatório Markdown. De `pre_metrics` fica só o `_gap_max_economico`, que sai junto com as taxas em float do contrato.

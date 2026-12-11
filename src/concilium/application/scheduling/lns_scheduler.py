@@ -70,7 +70,7 @@ class LnsScheduler:
     step_decay: float = 0.85
     convergence_tol: float = 0.005
     deadline_multiplier: float = 3.0
-    # ADR-079: λ₀ pre-warming from RelatorioOportunidades (ADR-078).
+    # ADR-079: optional λ₀ pre-warming (the ADR-078 report that fed it was removed, #234).
     # Keys: (atividade_i, atividade_j, tipo_id) — same as concurrency penalty keys.
     initial_lambdas: dict[tuple[str, str, str], float] | None = None
 
@@ -109,7 +109,7 @@ class LnsScheduler:
         deadline = int(self.deadline_multiplier * sum_dur) + 1
 
         # λ_{ij,r}: penalty for concurrent pair (i, j, r).
-        # ADR-079: pre-warm from initial_lambdas (RelatorioOportunidades) when available.
+        # ADR-079: pre-warm from initial_lambdas when given.
         lambdas: dict[tuple[str, str, str], float] = dict(self.initial_lambdas) if self.initial_lambdas else {}
 
         seen_hashes: set[int] = set()

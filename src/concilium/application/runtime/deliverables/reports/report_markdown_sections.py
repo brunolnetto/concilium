@@ -21,7 +21,7 @@ flexible Markdown composition.
 
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Any
 
 
 def _brl(value: Any) -> str:
@@ -307,107 +307,6 @@ def render_compressao_cronograma(compressao: dict | None) -> list[str]:
     lines += _cronograma_detalhamento_viaveis(itens)
 
     lines += ["---", ""]
-    return lines
-
-
-def _opp_get(obj: object, key: str, default: Any = None) -> Any:
-    """Acesso uniforme a campo de oportunidade (aceita dict ou objeto Pydantic)."""
-    if isinstance(obj, dict):
-        # cast: isinstance(x, dict) sobre object vira dict[Unknown, Unknown] no ty,
-        # que não unifica a chave str com _KT — limitação conhecida do checker.
-        return cast("dict[str, Any]", obj).get(key, default)
-    return getattr(obj, key, default)
-
-
-def _oportunidades_gap_max_section(gap_max_dict: dict[str, Any]) -> list[str]:
-    if not gap_max_dict:
-        return []
-    lines = [
-        "### gap_r^max por Tipo de Recurso",
-        "",
-        "| Tipo | gap_max (sem.) | Interpretação |",
-        "|------|:--------------:|---------------|",
-    ]
-    for tipo, gmax in sorted(gap_max_dict.items()):
-        interp = "∞ — sem custo idle" if gmax >= 9999 else f"Perpetuar ≤ {gmax}w é viável"
-        lines.append(f"| {tipo} | {gmax if gmax < 9999 else '∞'} | {interp} |")
-    lines += [""]
-    return lines
-
-
-def _oportunidades_viavel_str(o: object, gap_max: Any) -> str:
-    viavel = _opp_get(o, "economicamente_viavel", True)
-    return "✅" if viavel else f"❌ >{gap_max}w"
-
-
-def _oportunidades_par_row(o: object) -> str:
-    """Formata a linha da tabela de uma oportunidade de compartilhamento par a par."""
-    ai = _opp_get(o, "atividade_i", "?") or "?"
-    aj = _opp_get(o, "atividade_j", "?") or "?"
-    tipo = _opp_get(o, "tipo_id", "?") or "?"
-    gap = _opp_get(o, "gap_semanas", 0) or 0
-    gap_max = _opp_get(o, "gap_max_semanas", 9999) or 9999
-    eta = _opp_get(o, "eta", 0.0) or 0.0
-    omega = _opp_get(o, "omega_bundle", 0.0) or 0.0
-    delta = _opp_get(o, "delta_c_pot", 0.0) or 0.0
-    l0 = _opp_get(o, "lambda0", 0.0) or 0.0
-    viavel_str = _oportunidades_viavel_str(o, gap_max)
-    return f"| {ai} | {aj} | {tipo} | {gap}w | {eta:.3f} | {omega:.2f} | {_brl(delta)} | {_brl(l0)} | {viavel_str} |"
-
-
-def _oportunidades_pares_section(
-    relatorio: object, total: int, podadas: int, total_econ: float, lambda0_total: float
-) -> list[str]:
-    lines = [
-        "### Oportunidades de Compartilhamento por Par de Atividades",
-        "",
-        f"Total: **{total}** oportunidades avaliadas · "
-        f"**{total - podadas}** viáveis · **{podadas}** podadas · "
-        f"Economia pot.: **{_brl(total_econ)}** · λ_0 total: **{_brl(lambda0_total)}**",
-        "",
-        "| Atividade i | Atividade j | Tipo | Gap | η | Ω | ΔC Potencial (R$) | λ_0 (R$) | Viável? |",
-        "|-------------|-------------|------|:---:|:-:|:-:|------------------:|---------:|:-------:|",
-    ]
-
-    opps = _opp_get(relatorio, "oportunidades", []) or []
-    for o in opps if isinstance(opps, list) else []:
-        lines.append(_oportunidades_par_row(o))
-
-    return lines
-
-
-def render_oportunidades(relatorio: object | None) -> list[str]:
-    """ADR-078 — Seção do grafo de oportunidades de compartilhamento de recursos.
-
-    Aceita um ``RelatorioOportunidades`` (Pydantic) ou o dict equivalente.
-    Retorna lista vazia quando não há relatório ou nenhuma oportunidade.
-    """
-    if relatorio is None:
-        return []
-
-    total = _opp_get(relatorio, "total_oportunidades", 0) or 0
-    if total == 0:
-        return []
-
-    total_econ = _opp_get(relatorio, "total_economia_pot", 0.0) or 0.0
-    podadas = _opp_get(relatorio, "oportunidades_podadas", 0) or 0
-    lambda0_total = _opp_get(relatorio, "lambda0_total", 0.0) or 0.0
-    gap_max_dict = _opp_get(relatorio, "gap_max_por_tipo", {}) or {}
-
-    lines: list[str] = [
-        "## Oportunidades de Compartilhamento de Recursos",
-        "",
-        "> ADR-078 — Pré-processamento estrutural: pares de atividades com potencial de"
-        " economia via perpetuação de recursos. `η` = eficiência (desconta custo idle);"
-        " `Ω` = sobreposição do bundle; `ΔC pot` = economia potencial; `λ_0` = penalidade"
-        " inicial para Scheduling Modo B.",
-        "",
-    ]
-
-    lines += _oportunidades_gap_max_section(gap_max_dict)
-    lines += _oportunidades_pares_section(relatorio, total, podadas, total_econ, lambda0_total)
-
-    lines += ["", "---", ""]
     return lines
 
 

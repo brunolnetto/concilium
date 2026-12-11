@@ -8,7 +8,6 @@ from .report_markdown_sections import (
     render_estoque_consumivel,
     render_executive_summary,
     render_header,
-    render_oportunidades,
     render_planejamento_table,
     render_pool_economia_origem,
     render_resultado,
@@ -23,8 +22,6 @@ def render_financial_report_markdown(relatorio: dict, canonical: object | None =
     planejamento = relatorio.get("PLANEJAMENTO", []) if isinstance(relatorio, dict) else []
     ponto_equilibrio = relatorio.get("ponto_equilibrio") or relatorio.get("PONTO_EQUILIBRIO") or []
     insights = relatorio.get("ACTIONABLE_INSIGHTS", []) if isinstance(relatorio, dict) else []
-    # ADR-078: grafo de oportunidades de compartilhamento (se presente no payload)
-    oportunidades = relatorio.get("relatorio_oportunidades") if isinstance(relatorio, dict) else None
     # NEP-038: análise de compressão de cronograma
     compressao = relatorio.get("COMPRESSAO_CRONOGRAMA") if isinstance(relatorio, dict) else None
 
@@ -36,7 +33,6 @@ def render_financial_report_markdown(relatorio: dict, canonical: object | None =
     lines += render_equilibrium_section(ponto_equilibrio, relatorio.get("ponto_equilibrio_status"))
     lines += render_pool_economia_origem(canonical)
     lines += render_estoque_consumivel(canonical)
-    lines += render_oportunidades(oportunidades)
     lines += render_compressao_cronograma(compressao)
     lines += render_insights_section(insights)
     return "\n".join(lines)
