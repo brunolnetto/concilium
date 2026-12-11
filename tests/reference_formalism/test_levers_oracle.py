@@ -12,7 +12,7 @@ import pytest
 from tests.reference_formalism.levers_reference import VERSION, evaluate
 
 PATH = Path(__file__).parent / "vectors" / "economic_levers_v1.json"
-BLOB_PINNED = "694585d4df667c4892332dd893d93a6bb5ddf3d3"
+BLOB_PINNED = "eeab0ca834c76078c2a550f03cb704b610215c21"
 
 
 def goldens() -> list[dict]:

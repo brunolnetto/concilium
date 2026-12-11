@@ -377,3 +377,29 @@ def pipeline_rerunner(
         return Reexecucao(estado, [], declaracao)
 
     return rerun
+
+
+def _numero(valor: object) -> bool:
+    return isinstance(valor, (int, float)) and not isinstance(valor, bool)
+
+
+def alavanca_da_simulacao(tipo: object, parametros: object) -> dict[str, Any]:
+    """N32.1: ``{alavanca, motivos}`` for an MCP simulation call.
+
+    ``lever_adjust`` keeps the diagnostico-pe app contract (absent or 0 hours/days mean
+    "unchanged", absent crew factor means 1); a crew factor other than 1 is the ``equipe``
+    lever, never combined with the journey. Any other ``tipo`` is the N29 lever itself.
+    """
+    if tipo != "lever_adjust":
+        return {"alavanca": {"tipo": tipo, "parametros": parametros}, "motivos": []}
+    if not isinstance(parametros, Mapping):
+        return {"alavanca": None, "motivos": [_motivo("PARAMETRO_INVALIDO", "parametros: objeto exigido")]}
+    fator = parametros.get("fator_equipes", 1)
+    if not _numero(fator):
+        return {"alavanca": None, "motivos": [_motivo("PARAMETRO_INVALIDO", "fator_equipes: número exigido")]}
+    if fator != 1:
+        return {"alavanca": None, "motivos": [_motivo("ALAVANCA_SEM_TRANSFORMACAO", "equipe")]}
+    jornada = {k: parametros[k] for k in ("horas_dia", "dias_semana") if parametros.get(k) not in (None, 0)}
+    if not jornada:
+        return {"alavanca": None, "motivos": [_motivo("PARAMETRO_INVALIDO", "lever_adjust: nenhum parâmetro alterado")]}
+    return {"alavanca": {"tipo": "jornada", "parametros": jornada}, "motivos": []}

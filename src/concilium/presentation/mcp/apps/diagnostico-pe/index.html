@@ -142,8 +142,9 @@
       <div style="margin-top:8px;font-size:10px;color:#94a3b8;line-height:1.5">
         ⚠️ Limitação conhecida (ADR-101 F4): o app fala com o servidor MCP só via
         <code>ui/callTool</code> (postMessage) — não existe tool de "aplicar" que
-        persista os levers direto no projeto. "Simular via Servidor" reconsulta
-        <code>simular_cenario_replan</code> para conferir a estimativa; para
+        persista os levers direto no projeto. "Simular via Servidor" chama
+        <code>simular_cenario_replan</code>, que reexecuta o plano em memória e devolve
+        o efeito exato (P23 N30/N32; fator de equipes ≠ 1 ainda não avaliado); para
         aplicar de fato, use "Copiar comando" e cole no chat para o agente ajustar
         o regime de trabalho e disparar <code>disparar_pipeline</code>.
       </div>
@@ -244,6 +245,20 @@
       updateLevers();
     }
 
+    // P23 N32 (#267): efeito exato do contrafactual; fora de AVALIADO, só os motivos.
+    function renderSimulacao(data) {
+      const cf = data?.contrafactual;
+      const el = document.getElementById('sim-msg');
+      if (!cf) { el.textContent = '❌ ' + (data?.erro ?? 'resposta sem contrafactual'); return; }
+      if (cf.status !== 'AVALIADO') {
+        el.textContent = 'NÃO AVALIADO — ' + (cf.motivos ?? []).map(m => m.code + (m.detail ? ` (${m.detail})` : '')).join('; ');
+        return;
+      }
+      const d = cf.deltas;
+      el.textContent = `Δ custo ${fmt(ratio(d.custo),2)} · Δ preço ${fmt(ratio(d.preco),2)} · gates ${cf.cenario.gates}`
+        + (cf.meta.atende_alvo ? ' · atende o alvo' : '');
+    }
+
     function aplicarSimulacao() {
       if (!_projectId) { document.getElementById('sim-msg').textContent='❌ project_id não disponível'; return; }
       const eq  = parseFloat(document.getElementById('l-equipes').value);
@@ -264,7 +279,7 @@
           }
         }
       },'*');
-      setTimeout(()=>{ document.getElementById('btn-apply').disabled=false; document.getElementById('sim-msg').textContent=''; },3000);
+      setTimeout(()=>{ document.getElementById('btn-apply').disabled=false; },3000);
     }
 
     function comandoAplicacaoTexto() {
@@ -300,10 +315,9 @@
       if (msg.method==='ui/toolResult') {
         const r=msg.params?.result;
         const data = r?.canonical ?? r;
-        if (data?.ponto_equilibrio || data?.resultado) render(data);
+        if (msg.params?.toolName!=='simular_cenario_replan' && (data?.ponto_equilibrio || data?.resultado)) render(data);
         if (msg.params?.toolName==='simular_cenario_replan') {
-          document.getElementById('sim-msg').textContent='✅ Simulação recebida';
-          if (data) render(data);
+          renderSimulacao(r);
         }
         document.getElementById('status-bar').textContent=`✅ Atualizado — ${new Date().toLocaleTimeString('pt-BR')}`;
         document.getElementById('status-bar').className='status-bar connected';
