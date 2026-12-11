@@ -1,6 +1,6 @@
 # ADR-129 — Cotação por Proximidade Geográfica: Municípios de Referência, Distância e População
 
-**Status:** ✅ Implementado (2026-07-08) — ver nota de implementação abaixo
+**Status:** ⛔ Removido (2026-12-11, #320). Implementado em 2026-07-08 (#69); a cadeia perdeu o consumidor na P23 N53 (#313) e o resolver de diesel e o `FuelPriceClient` saíram na N56 (#318). Em #320 saíram `MunicipioReferenceClient`, o dataset de municípios, `Escopo.raio_cotacao_km`, `RAIO_COTACAO_KM_PADRAO_SISTEMA` e `PRECO_DIESEL_REFERENCIA`. O texto abaixo é histórico.
 **Data:** 2026-07-02
 **Contexto:** MendesLobo Construtora — Concilium
 **Dependências:** ADR-032 (CPU/Insumo/Jurisdição v2), ADR-066 (CatalogResolver — camadas Master/Jurisdição/Projeto), ADR-107 (tipo_combustivel)
