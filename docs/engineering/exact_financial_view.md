@@ -656,3 +656,11 @@ Decisão do owner (opção A). A análise NEP-038 da Skill 09 calcula custo extr
 para o recurso gargalo, a física é avaliada e o dinheiro da atividade fica `NOT_EVALUATED`. O
 documento traz os valores exatos (`*_exato`) ao lado das aproximações de exibição. No golden,
 os resultados não mudam, porque desde N35 o contrato já registrava as taxas da tarifa.
+
+## W5 (#234), PR 2b-6 — planilhas sem dinheiro legado das equipes (P23 N38)
+
+`EQUIPE.DIRETO`, `DIRETOS.DET`, `MEMORIAL.MAO_OBRA`, `MEMORIAL.EQUIPAMENTOS`, as seções de
+composição de `MEMORIAL.CATALOGO` e `CAMPANHA.FROTA` imprimiam o custo em float de equipes,
+funções e equipamentos. Agora são só físicas (pessoas, unidades, permanência, L/h, semanas).
+Saem os subtotais, os totais e o nome `TOTAL_DIRETO` (RESULTADO já lê o ledger exato), além
+dos alertas `VAL-CAMP-01`. As abas de equipe indireta seguem no PR 3 (indiretos).

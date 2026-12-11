@@ -684,3 +684,26 @@ def test_report_carries_no_legacy_instance_or_team_money(golden: dict[str, Any])
     assert resumos and all(not (CAMPOS_DINHEIRO_LEGADO_RESUMO & set(r)) for r in resumos)
     assert all("custo_total" not in r and "custo_fixo_total" not in r for r in relatorio["EQUIPE"])
     assert all(len(_mob_row_values(i)) == 6 for i in instancias)  # PDF: sem "Custo Mob+Desmob"
+
+
+def test_workbook_team_sheets_carry_no_legacy_team_money(golden: dict[str, Any]) -> None:
+    """#234 (P23 N38): as abas de equipe da planilha real são físicas; sem dinheiro legado."""
+    from openpyxl import load_workbook
+
+    from tests.reference_formalism.legacy_money_sheets_reference import COLUMNS
+
+    wb = load_workbook(BytesIO(_one(golden["root"], "resultado_planejamento.xlsx").read_bytes()))
+    assert "TOTAL_DIRETO" not in wb.defined_names
+    legacy = set()
+    for eq in golden["canonical"].equipes_diretas:
+        legacy |= {eq.custo_total, eq.custo_fixo_mensal, eq.custo_mao_obra_mensal, eq.custo_equipamentos_mensal}
+        legacy |= {f.custo_mensal_unitario for f in eq.funcoes}
+        legacy |= {e.custo_mensal for e in eq.equipamentos}
+    legacy = {v for v in legacy if isinstance(v, float) and v > 0}
+    assert legacy  # a verificação não é vazia: o canônico ainda carrega dinheiro legado da equipe
+    for title, first in (("EQUIPE.DIRETO", "Item ID"), ("DIRETOS.DET", "Tipo"), ("MEMORIAL.MAO_OBRA", "Funcao ID"),
+                         ("MEMORIAL.EQUIPAMENTOS", "Equip ID")):
+        rows = [[c.value for c in row] for row in wb[title].iter_rows()]
+        header = next(r for r in rows if r and r[0] == first)
+        assert [v for v in header if v not in (None, "")] == COLUMNS[title]
+        assert not legacy & {v for r in rows for v in r if isinstance(v, float)}

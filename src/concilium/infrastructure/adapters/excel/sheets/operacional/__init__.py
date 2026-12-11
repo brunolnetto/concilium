@@ -15,8 +15,6 @@ from ._cronograma import (
 from ._diretos import (
     _xl_diretos_equip,
     _xl_diretos_labor,
-    _xl_diretos_material,
-    _xl_diretos_subtotal,
     render_diretos,
 )
 from ._indiretos import (
@@ -50,8 +48,6 @@ __all__ = [
     "_wk_label",
     "_xl_diretos_equip",
     "_xl_diretos_labor",
-    "_xl_diretos_material",
-    "_xl_diretos_subtotal",
     "_xl_indirect_fallback_row",
     "_xl_indirect_funcoes_rows",
     "_xl_indirect_mob_rows",

@@ -1,7 +1,6 @@
 """Coverage tests for infrastructure/adapters/excel/sheets/operacional.py.
 
 No prior test file existed for this module. Targets:
-  - _xl_diretos_material: custo_material_mensal > 0 branch (lines 87-96)
   - _xl_indirect_verbas_fixas_rows: non-empty verbas_fixas loop (lines 224-234)
   - _xl_indirect_mob_rows: non-empty mobilizacoes loop (lines 241-250)
   - _compute_cell_metric: unrecognized key returns None (line 635)
@@ -19,7 +18,6 @@ from concilium.infrastructure.adapters.excel.sheets.operacional import (
     _build_act_lookup_and_totals,
     _compute_accum_prop,
     _compute_cell_metric,
-    _xl_diretos_material,
     _xl_indirect_mob_rows,
     _xl_indirect_monthly_section,
     _xl_indirect_verbas_fixas_rows,
@@ -30,27 +28,6 @@ from concilium.infrastructure.adapters.excel.sheets.operacional import (
 def _sheet():
     wb = Workbook()
     return wb.active
-
-
-class TestXlDiretosMaterial:
-    def test_positive_custo_material_writes_row(self):
-        ws = _sheet()
-        eq = SimpleNamespace(
-            item_id="ACT-1",
-            custo_material_mensal=500.0,
-            permanencia_meses=3.0,
-        )
-        next_row = _xl_diretos_material(ws, 1, eq, PatternFill())
-        assert next_row == 2
-        assert ws.cell(row=1, column=1).value == "MATERIAL"
-        assert ws.cell(row=1, column=2).value == "ACT-1"
-
-    def test_zero_custo_material_skips_row(self):
-        ws = _sheet()
-        eq = SimpleNamespace(item_id="ACT-2", custo_material_mensal=0.0, permanencia_meses=1.0)
-        next_row = _xl_diretos_material(ws, 1, eq, PatternFill())
-        assert next_row == 1
-        assert ws.cell(row=1, column=1).value is None
 
 
 class TestXlIndirectVerbasFixasRows:

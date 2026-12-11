@@ -80,7 +80,7 @@ class ExcelRenderer:
         render_cubo_comp(self.wb, self.canonical)  # #232: cubo exato (P23 N18)
         render_curva_abc(self.wb, self.canonical)  # #230: curva ABC exata (P23 N15)
         render_s_curve(self.wb, self.canonical)  # #231: curva S de custo exata (P23 N16)
-        diretos_total_row = render_diretos(self.wb, self.canonical)
+        render_diretos(self.wb, self.canonical)
         render_diretos_res(self.wb, self.canonical)
         indiretos_refs = render_indiretos_ml(self.wb, self.canonical)
         render_indiretos_res(self.wb, self.canonical)
@@ -94,7 +94,6 @@ class ExcelRenderer:
         render_resultado_ml(
             self.wb,
             self.canonical,
-            diretos_total_row=diretos_total_row,
             indiretos_refs=indiretos_refs,
             planejamento_total_row=planejamento_total_row,
         )

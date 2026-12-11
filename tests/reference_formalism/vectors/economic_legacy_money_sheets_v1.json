@@ -1,0 +1,211 @@
+{
+  "protocol": "formalism-legacy-money-sheets/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "83ee4e7992d7f68fe37f079997cceadd43aa61d0",
+    "clauses": [
+      "N38",
+      "N38.1",
+      "N38.2",
+      "N38.3",
+      "N38.4"
+    ],
+    "scope": "result-workbook sheets that printed float team money are physical only",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "columns_equipe_direto",
+      "hand_check": "EQUIPE.DIRETO: physical columns only (N38.1).",
+      "case": {
+        "kind": "columns",
+        "sheet": "EQUIPE.DIRETO"
+      },
+      "expected": [
+        "Item ID",
+        "CPU ID",
+        "Nome / Tipo",
+        "Papel",
+        "Qtd",
+        "Perm. (m)",
+        "Nº Eq."
+      ]
+    },
+    {
+      "case_id": "columns_diretos_det",
+      "hand_check": "DIRETOS.DET: physical columns only (N38.1).",
+      "case": {
+        "kind": "columns",
+        "sheet": "DIRETOS.DET"
+      },
+      "expected": [
+        "Tipo",
+        "Código",
+        "Descrição",
+        "Papel",
+        "Qtd",
+        "Perm. (meses)"
+      ]
+    },
+    {
+      "case_id": "columns_memorial_mao_obra",
+      "hand_check": "MEMORIAL.MAO_OBRA: physical columns only (N38.1).",
+      "case": {
+        "kind": "columns",
+        "sheet": "MEMORIAL.MAO_OBRA"
+      },
+      "expected": [
+        "Funcao ID",
+        "Descricao",
+        "Papel",
+        "Qtd Base"
+      ]
+    },
+    {
+      "case_id": "columns_memorial_equipamentos",
+      "hand_check": "MEMORIAL.EQUIPAMENTOS: physical columns only (N38.1).",
+      "case": {
+        "kind": "columns",
+        "sheet": "MEMORIAL.EQUIPAMENTOS"
+      },
+      "expected": [
+        "Equip ID",
+        "Descricao",
+        "Qtd Base",
+        "Consumo (L/h)"
+      ]
+    },
+    {
+      "case_id": "columns_memorial_catalogo_s2",
+      "hand_check": "MEMORIAL.CATALOGO/2: physical columns only (N38.1).",
+      "case": {
+        "kind": "columns",
+        "sheet": "MEMORIAL.CATALOGO/2"
+      },
+      "expected": [
+        "Item ID",
+        "CPU ID",
+        "Função ID",
+        "Descrição",
+        "Num. Pessoas",
+        "Cat. Sindical"
+      ]
+    },
+    {
+      "case_id": "columns_memorial_catalogo_s3",
+      "hand_check": "MEMORIAL.CATALOGO/3: physical columns only (N38.1).",
+      "case": {
+        "kind": "columns",
+        "sheet": "MEMORIAL.CATALOGO/3"
+      },
+      "expected": [
+        "Item ID",
+        "CPU ID",
+        "Equip. ID",
+        "Descrição",
+        "Num. Unidades",
+        "Consumo (L/h)"
+      ]
+    },
+    {
+      "case_id": "columns_campanha_frota",
+      "hand_check": "CAMPANHA.FROTA: physical columns only (N38.1).",
+      "case": {
+        "kind": "columns",
+        "sheet": "CAMPANHA.FROTA"
+      },
+      "expected": [
+        "Instancia",
+        "Tipo Equip.",
+        "Sem. Entrada",
+        "Sem. Saida",
+        "Sem. Ativas",
+        "Sem. Standby",
+        "Atividades"
+      ]
+    },
+    {
+      "case_id": "fuel_row_from_consumption",
+      "hand_check": "22.5 L/h declared -> fuel row with the consumption (N38.2).",
+      "case": {
+        "kind": "fuel_row",
+        "consumo": 22.5
+      },
+      "expected": {
+        "row": true,
+        "label": "Diesel S-10 (22.5 L/h)"
+      }
+    },
+    {
+      "case_id": "no_fuel_row_without_consumption",
+      "hand_check": "no consumption -> no fuel row, whatever the money (N38.2).",
+      "case": {
+        "kind": "fuel_row",
+        "consumo": 0.0
+      },
+      "expected": {
+        "row": false
+      }
+    },
+    {
+      "case_id": "legacy_values_absent",
+      "hand_check": "cells carry counts and weeks, none of the legacy money (N38.4).",
+      "case": {
+        "kind": "leaked",
+        "cells": [
+          "E1",
+          "ESCAV",
+          2,
+          3.5,
+          "2026-W19"
+        ],
+        "legacy": [
+          777777.77,
+          888888.88
+        ]
+      },
+      "expected": []
+    },
+    {
+      "case_id": "legacy_value_detected",
+      "hand_check": "a legacy value in a cell is reported (N38.4).",
+      "case": {
+        "kind": "leaked",
+        "cells": [
+          "E1",
+          777777.77
+        ],
+        "legacy": [
+          777777.77,
+          888888.88
+        ]
+      },
+      "expected": [
+        777777.77
+      ]
+    },
+    {
+      "case_id": "total_direto_name_absent",
+      "hand_check": "TOTAL_DIRETO is not a defined name (N38.2).",
+      "case": {
+        "kind": "defined_names",
+        "names": [
+          "TOTAL_DIRETO",
+          "TOTAL_INDIRETO"
+        ]
+      },
+      "expected": [
+        "TOTAL_INDIRETO"
+      ]
+    },
+    {
+      "case_id": "unknown_sheet_rejected",
+      "hand_check": "only the N38.1 sheets are specified.",
+      "case": {
+        "kind": "columns",
+        "sheet": "RESULTADO"
+      },
+      "expected_error": "unknown sheet"
+    }
+  ]
+}

@@ -723,3 +723,29 @@ Tudo racional; nenhum arredondamento antes da exibição.
 **N37.5 — documento.** `COMPRESSAO_CRONOGRAMA` traz, por item e por `k`, os valores exatos (`*_exato`/`*_exata`, frações em texto), `roi_infinito`, `status_monetario` e `motivos`; os números sem sufixo são aproximações de exibição. O relatório em markdown mostra "não avaliado" no ROI dos itens sem tarifa.
 
 Evidência: oráculo `compression_money_reference.py`, vetor `economic_compression_money_v1.json`, paridade `test_compression_money_parity.py`.
+
+## N38 — planilhas sem dinheiro legado das equipes (#234)
+
+As abas da planilha de resultado que imprimiam o custo em float da equipe (função, equipamento, combustível, material, custo fixo e custo total) passam a ser só físicas. O custo direto exato está em RESULTADO (ledger exato) e nas análises exatas (N18, N20).
+
+**N38.1 — colunas.** Cada aba tem exatamente estas colunas de cabeçalho:
+
+| Aba | Colunas |
+|---|---|
+| `EQUIPE.DIRETO` | Item ID, CPU ID, Nome / Tipo, Papel, Qtd, Perm. (m), Nº Eq. |
+| `DIRETOS.DET` | Tipo, Código, Descrição, Papel, Qtd, Perm. (meses) |
+| `MEMORIAL.MAO_OBRA` | Funcao ID, Descricao, Papel, Qtd Base |
+| `MEMORIAL.EQUIPAMENTOS` | Equip ID, Descricao, Qtd Base, Consumo (L/h) |
+| `MEMORIAL.CATALOGO`, seção 2 | Item ID, CPU ID, Função ID, Descrição, Num. Pessoas, Cat. Sindical |
+| `MEMORIAL.CATALOGO`, seção 3 | Item ID, CPU ID, Equip. ID, Descrição, Num. Unidades, Consumo (L/h) |
+| `CAMPANHA.FROTA` | Instancia, Tipo Equip., Sem. Entrada, Sem. Saida, Sem. Ativas, Sem. Standby, Atividades |
+
+Na seção 1 de `MEMORIAL.CATALOGO` sai a coluna "Custo Fixo/Mês". Os preços unitários de catálogo dessa seção não são dinheiro da equipe e ficam fora deste item.
+
+**N38.2 — sem totais legados.** `EQUIPE.DIRETO` e `DIRETOS.DET` não têm linhas de subtotal ou total. O nome definido `TOTAL_DIRETO` não existe. A linha de combustível de `DIRETOS.DET` aparece quando o equipamento declara consumo (`consumo_litros_hora > 0`) e traz esse consumo; não depende de custo.
+
+**N38.3 — campanhas.** `CAMPANHA.FROTA` mostra o número de campanhas e declara custos e economia como não avaliados. Não há alertas `VAL-CAMP-01`, que comparavam custos em float de standby e dispensa.
+
+**N38.4 — fechamento.** Nenhuma célula dessas abas contém um valor lido de um campo de dinheiro legado da equipe, da função ou do equipamento.
+
+Evidência: oráculo `legacy_money_sheets_reference.py`, vetor `economic_legacy_money_sheets_v1.json`, paridade `test_legacy_money_sheets_parity.py`.
