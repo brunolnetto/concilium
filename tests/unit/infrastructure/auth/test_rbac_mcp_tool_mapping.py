@@ -43,7 +43,6 @@ ALL_TOOL_NAMES = [
     "historico_preco_insumo",  # ADR-116 F5
     "comparar_catalogo",  # issue #134 — substitui comparar_rfi_catalogo
     "mesclar_catalogo",  # issue #134 — substitui comparar_rfi_catalogo(dry_run=False)
-    "calcular_pu_producao",
     "versoes_catalogo",  # ADR-116 F5
     # escopo
     "consultar_estrutura_projeto",

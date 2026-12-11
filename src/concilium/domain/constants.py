@@ -25,7 +25,7 @@ SEMANAS_POR_MES: float = 365.25 / 7 / 12  # ≈ 4,3482 semanas/mês
 
 # Horas produtivas por mês no regime 6×8h:
 #   6 dias/semana × 8 h/dia × (365,25/7/12 semanas/mês) ≈ 208 h/mês
-# Usado em: Skills 05, 07, 08; pu_calculator
+# Usado em: Skills 05, 07, 08
 HORAS_MES_REGIME_6x1: float = DIAS_SEMANA_PADRAO * HORAS_DIA_PADRAO * SEMANAS_POR_MES  # ≈ 208 h/mês
 
 # Teto de segurança para extensão de cronograma além da duração nominal do RCPSP

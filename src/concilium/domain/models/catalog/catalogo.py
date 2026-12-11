@@ -9,7 +9,6 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from concilium.domain.models.catalog.disponibilidade_consumivel import DisponibilidadeConsumivel
-from concilium.domain.models.financial.bdi import DecomposicaoEquipamento
 from concilium.domain.units import normalize_unidade
 
 TipoInsumo = Literal[
@@ -139,7 +138,6 @@ class AtributosInsumo(BaseModel):
     custo_produtivo_hora    : parcela produtiva do custo horário (R$/h)
     pct_manutencao          : percentual de manutenção aplicado sobre custo produtivo
     custo_manutencao_hora   : custo de manutenção por hora (R$/h)
-    decomposicao_equip      : decomposição BDI por sub-categoria (ADR-023 §D3)
 
     MATERIAL
     --------
@@ -189,8 +187,8 @@ class AtributosInsumo(BaseModel):
     custo_produtivo_hora: float | None = Field(default=None, ge=0)
     pct_manutencao: float | None = Field(default=None, ge=0, le=1)
     custo_manutencao_hora: float | None = Field(default=None, ge=0)
-    # ADR-023 §D3: decomposição de custo por sub-categoria para BDI correto (Phase 5)
-    decomposicao_equip: DecomposicaoEquipamento | None = None
+    # #315 (P23 N56): `decomposicao_equip` (R$/h float por sub-categoria) saiu do modelo;
+    # o dado do catálogo fica intacto e é ignorado (extra="ignore").
 
     # ── MATERIAL ──────────────────────────────────────────────────────
     fornecedor_referencia: str | None = None
@@ -331,7 +329,7 @@ class FuncaoEquipe(BaseModel):
     num_pessoas: int = Field(ge=1)
     # ADR-132 D2 (revisão): fração de dedicação a esta frente quando o mesmo
     # headcount é compartilhado entre n_frentes simultâneas. None == 1,0
-    # (dedicação integral, retrocompatível). Ver pu_calculator._acumular_custo_mo.
+    # (dedicação integral, retrocompatível). (O pu_calculator float que a consumia saiu em #315.)
     fracao_dedicacao: float | None = Field(default=None, gt=0, le=1)
     horas_extras_pct: float | None = Field(default=None, ge=0, le=1)
     # Papel funcional na atividade — determina em qual pool de custo este membro é contabilizado.
@@ -348,7 +346,7 @@ class EquipamentoEquipe(BaseModel):
     num_unidades: int = Field(ge=1)
     # ADR-132 D2 (revisão): fração de dedicação a esta frente quando a mesma
     # unidade é compartilhada entre n_frentes simultâneas. None == 1,0
-    # (dedicação integral, retrocompatível). Ver pu_calculator._acumular_custo_equipamentos.
+    # (dedicação integral, retrocompatível). (O pu_calculator float que a consumia saiu em #315.)
     fracao_dedicacao: float | None = Field(default=None, gt=0, le=1)
     # ADR-030 D1: consumo estimado na especificação da equipe (sobrepõe Insumo.atributos_especificos)
     consumo_litros_hora_estimado: float | None = Field(

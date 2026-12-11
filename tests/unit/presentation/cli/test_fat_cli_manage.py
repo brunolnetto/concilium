@@ -328,70 +328,6 @@ class TestImplCatalogQuality:
             mod._impl_catalog_quality(contexto_id="ctx-1")
 
 
-class TestImplCatalogSimulate:
-    """Tests for _impl_catalog_simulate (CLT vs PJ comparison)."""
-
-    def _make_resultado(self, total_direto):
-        return SimpleNamespace(
-            dias_trabalhados=30,
-            producao_total=100.0,
-            unidade="m3",
-            custo_material=10.0,
-            custo_mao_obra_base=20.0,
-            custo_mao_obra_encargos=5.0,
-            custo_equipamento_capital=8.0,
-            custo_equipamento_manutencao=2.0,
-            custo_diesel_total=3.0,
-            total_direto=total_direto,
-        )
-
-    def test_success_path_prints_comparison(self):
-        from concilium.presentation.cli import _commands_manage_helpers_a as mod
-
-        rt = MagicMock()
-        rt.load_contexto.return_value = SimpleNamespace(catalogo_id="cat-1")
-        rt.load_catalogo.return_value = {}
-        simulador = MagicMock()
-        simulador.simular_cpu.side_effect = [
-            self._make_resultado(100.0),
-            self._make_resultado(80.0),
-        ]
-
-        with (
-            patch("concilium.presentation.mcp._context._runtime", return_value=rt),
-            patch("concilium.domain.services.simulation.SimuladorEngenharia", return_value=simulador),
-        ):
-            mod._impl_catalog_simulate(
-                cpu_id="CPU-1",
-                contexto_id="mendeslobo",
-                dias=30,
-                regime="6x1",
-                horas_dia=8.0,
-            )
-
-    def test_exception_raises_typer_exit(self):
-        from concilium.presentation.cli import _commands_manage_helpers_a as mod
-
-        rt = MagicMock()
-        rt.load_contexto.return_value = SimpleNamespace(catalogo_id="cat-1")
-        rt.load_catalogo.return_value = {}
-        simulador = MagicMock()
-        simulador.simular_cpu.side_effect = RuntimeError("boom")
-
-        with (
-            patch("concilium.presentation.mcp._context._runtime", return_value=rt),
-            patch("concilium.domain.services.simulation.SimuladorEngenharia", return_value=simulador),
-            pytest.raises(typer.Exit),
-        ):
-            mod._impl_catalog_simulate(
-                cpu_id="CPU-1",
-                contexto_id="mendeslobo",
-                dias=30,
-                regime="6x1",
-                horas_dia=8.0,
-            )
-
-
 class TestImplCatalogExport:
     """Tests for _impl_catalog_export."""
 
@@ -560,7 +496,9 @@ class TestCmVerifyPu:
         console = MagicMock()
         bundle = {"insumos": [], "producoes": []}
         mock_resultado = {"referencias_faltantes": [{"producao_id": "P1", "faltantes": ["I1"]}], "com_composicao": 0}
-        with patch("concilium.application.catalog.pu_calculator.calcular_catalogo", return_value=mock_resultado):
+        with patch(
+            "concilium.application.catalog.composition_integrity.verificar_composicao", return_value=mock_resultado
+        ):
             _cm_verify_pu(bundle, console)
         printed = [str(c) for c in console.print.call_args_list]
         assert any("Referências faltantes" in p for p in printed)
@@ -571,7 +509,9 @@ class TestCmVerifyPu:
         console = MagicMock()
         bundle = {"insumos": [], "produtividades": []}
         mock_resultado = {"referencias_faltantes": [], "com_composicao": 5}
-        with patch("concilium.application.catalog.pu_calculator.calcular_catalogo", return_value=mock_resultado):
+        with patch(
+            "concilium.application.catalog.composition_integrity.verificar_composicao", return_value=mock_resultado
+        ):
             _cm_verify_pu(bundle, console)
         printed = [str(c) for c in console.print.call_args_list]
         assert any("Integridade referencial OK" in p for p in printed)
@@ -881,7 +821,9 @@ class TestImplCatalogMerge:
         mock_resultado = {"referencias_faltantes": [], "com_composicao": 1}
         with (
             patch("concilium.presentation.mcp._context._runtime", return_value=rt),
-            patch("concilium.application.catalog.pu_calculator.calcular_catalogo", return_value=mock_resultado),
+            patch(
+                "concilium.application.catalog.composition_integrity.verificar_composicao", return_value=mock_resultado
+            ),
         ):
             _impl_catalog_merge(
                 "dest", "orig", apply=True, incluir_novos=True, tipo="todos", verify_pu=True, report_json=report_path

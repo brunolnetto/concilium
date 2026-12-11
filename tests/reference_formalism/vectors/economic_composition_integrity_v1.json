@@ -1,0 +1,407 @@
+{
+  "protocol": "formalism-composition-integrity/1",
+  "formalism": {
+    "path": "docs/product/5-specifications/formulario_longo/P23_CERTIFICACAO_E_CUSTO_EXATO.md",
+    "baseline_blob": "cb0a6f1bb5c37cafb7a3d5a215409dff484a5d3d",
+    "clauses": [
+      "N56",
+      "N56.1",
+      "N56.2",
+      "N56.3"
+    ],
+    "scope": "catalog composition integrity: references, team presence, hourly production; no price, charges or diesel",
+    "rounding": "none"
+  },
+  "vectors": [
+    {
+      "case_id": "all_resolved",
+      "hand_check": "one function, one machine and one material, all known; rate 10: ok, 1 with team.",
+      "case": {
+        "kind": "composition_integrity",
+        "producoes": [
+          {
+            "id": "P1",
+            "producao_horaria": 10,
+            "composicao_padrao_equipe": {
+              "funcoes": [
+                {
+                  "funcao_id": "MO-1"
+                }
+              ],
+              "equipamentos": [
+                {
+                  "equip_id": "EQ-1"
+                }
+              ],
+              "materiais": [
+                {
+                  "insumo_id": "MA-1"
+                }
+              ]
+            }
+          }
+        ],
+        "insumos": [
+          {
+            "codigo": "MO-1",
+            "preco_unitario": 999.0
+          },
+          {
+            "codigo": "EQ-1",
+            "preco_unitario": 1.0
+          },
+          {
+            "codigo": "MA-1"
+          },
+          {
+            "descricao": "sem codigo"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "total_producoes": 1,
+        "com_composicao": 1,
+        "sem_producao_horaria": [],
+        "referencias_faltantes": []
+      }
+    },
+    {
+      "case_id": "missing_in_order",
+      "hand_check": "unknown function, machine and material are listed functions → machines → materials.",
+      "case": {
+        "kind": "composition_integrity",
+        "producoes": [
+          {
+            "id": "P2",
+            "producao_horaria": 5,
+            "equipe": {
+              "materiais": [
+                {
+                  "material_id": "MA-X"
+                }
+              ],
+              "equipamentos": [
+                {
+                  "equip_id": "EQ-X"
+                }
+              ],
+              "funcoes": [
+                {
+                  "funcao_id": "MO-X"
+                }
+              ]
+            }
+          }
+        ],
+        "insumos": [
+          {
+            "codigo": "MO-1",
+            "preco_unitario": 999.0
+          },
+          {
+            "codigo": "EQ-1",
+            "preco_unitario": 1.0
+          },
+          {
+            "codigo": "MA-1"
+          },
+          {
+            "descricao": "sem codigo"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "total_producoes": 1,
+        "com_composicao": 1,
+        "sem_producao_horaria": [],
+        "referencias_faltantes": [
+          {
+            "producao_id": "P2",
+            "faltantes": [
+              "MO-X",
+              "EQ-X",
+              "MA-X"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "empty_ids",
+      "hand_check": "a function and a machine without id count as \"\"; a material without id is ignored.",
+      "case": {
+        "kind": "composition_integrity",
+        "producoes": [
+          {
+            "codigo": "P3",
+            "producao_horaria": 1,
+            "equipe": {
+              "funcoes": [
+                {}
+              ],
+              "equipamentos": [
+                {}
+              ],
+              "materiais": [
+                {}
+              ]
+            }
+          }
+        ],
+        "insumos": [
+          {
+            "codigo": "MO-1",
+            "preco_unitario": 999.0
+          },
+          {
+            "codigo": "EQ-1",
+            "preco_unitario": 1.0
+          },
+          {
+            "codigo": "MA-1"
+          },
+          {
+            "descricao": "sem codigo"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "total_producoes": 1,
+        "com_composicao": 1,
+        "sem_producao_horaria": [],
+        "referencias_faltantes": [
+          {
+            "producao_id": "P3",
+            "faltantes": [
+              "",
+              ""
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "materials_only_skipped",
+      "hand_check": "materials alone are no team: not counted, not checked (unknown MA-Z ignored).",
+      "case": {
+        "kind": "composition_integrity",
+        "producoes": [
+          {
+            "id": "P4",
+            "producao_horaria": 0,
+            "equipe": {
+              "materiais": [
+                {
+                  "codigo": "MA-Z"
+                }
+              ]
+            }
+          }
+        ],
+        "insumos": [
+          {
+            "codigo": "MO-1",
+            "preco_unitario": 999.0
+          },
+          {
+            "codigo": "EQ-1",
+            "preco_unitario": 1.0
+          },
+          {
+            "codigo": "MA-1"
+          },
+          {
+            "descricao": "sem codigo"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "total_producoes": 1,
+        "com_composicao": 0,
+        "sem_producao_horaria": [],
+        "referencias_faltantes": []
+      }
+    },
+    {
+      "case_id": "missing_rate",
+      "hand_check": "known team with zero, missing or null producao_horaria: listed, ok false.",
+      "case": {
+        "kind": "composition_integrity",
+        "producoes": [
+          {
+            "id": "P5",
+            "producao_horaria": 0,
+            "equipe": {
+              "funcoes": [
+                {
+                  "funcao_id": "MO-1"
+                }
+              ]
+            }
+          },
+          {
+            "id": "P6",
+            "equipe": {
+              "funcoes": [
+                {
+                  "funcao_id": "MO-1"
+                }
+              ]
+            }
+          },
+          {
+            "producao_horaria": null,
+            "composicao_padrao_equipe": {
+              "equipamentos": [
+                {
+                  "equip_id": "EQ-1"
+                }
+              ]
+            }
+          }
+        ],
+        "insumos": [
+          {
+            "codigo": "MO-1",
+            "preco_unitario": 999.0
+          },
+          {
+            "codigo": "EQ-1",
+            "preco_unitario": 1.0
+          },
+          {
+            "codigo": "MA-1"
+          },
+          {
+            "descricao": "sem codigo"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "total_producoes": 3,
+        "com_composicao": 3,
+        "sem_producao_horaria": [
+          "P5",
+          "P6",
+          "?"
+        ],
+        "referencias_faltantes": []
+      }
+    },
+    {
+      "case_id": "price_never_read",
+      "hand_check": "a planilha PU hint and absurd prices change nothing: ok.",
+      "case": {
+        "kind": "composition_integrity",
+        "producoes": [
+          {
+            "id": "P7",
+            "producao_horaria": 2,
+            "_cu_planilha_referencia": 0.01,
+            "composicao_padrao_equipe": {
+              "funcoes": [
+                {
+                  "funcao_id": "MO-1",
+                  "num_pessoas": 3
+                }
+              ]
+            }
+          }
+        ],
+        "insumos": [
+          {
+            "codigo": "MO-1",
+            "preco_unitario": 1000000000.0,
+            "unidade": "mes"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "total_producoes": 1,
+        "com_composicao": 1,
+        "sem_producao_horaria": [],
+        "referencias_faltantes": []
+      }
+    },
+    {
+      "case_id": "composicao_padrao_wins",
+      "hand_check": "composicao_padrao_equipe is read before equipe.",
+      "case": {
+        "kind": "composition_integrity",
+        "producoes": [
+          {
+            "id": "P8",
+            "producao_horaria": 1,
+            "composicao_padrao_equipe": {
+              "funcoes": [
+                {
+                  "funcao_id": "MO-1"
+                }
+              ]
+            },
+            "equipe": {
+              "funcoes": [
+                {
+                  "funcao_id": "MO-NOPE"
+                }
+              ]
+            }
+          }
+        ],
+        "insumos": [
+          {
+            "codigo": "MO-1",
+            "preco_unitario": 999.0
+          },
+          {
+            "codigo": "EQ-1",
+            "preco_unitario": 1.0
+          },
+          {
+            "codigo": "MA-1"
+          },
+          {
+            "descricao": "sem codigo"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "total_producoes": 1,
+        "com_composicao": 1,
+        "sem_producao_horaria": [],
+        "referencias_faltantes": []
+      }
+    },
+    {
+      "case_id": "empty",
+      "hand_check": "no production: ok, all zero.",
+      "case": {
+        "kind": "composition_integrity",
+        "producoes": [],
+        "insumos": []
+      },
+      "expected": {
+        "ok": true,
+        "total_producoes": 0,
+        "com_composicao": 0,
+        "sem_producao_horaria": [],
+        "referencias_faltantes": []
+      }
+    },
+    {
+      "case_id": "no_pu_case",
+      "hand_check": "a PU computation case does not exist under N56.",
+      "case": {
+        "kind": "pu"
+      },
+      "expected_error": "unknown case kind 'pu'"
+    }
+  ]
+}

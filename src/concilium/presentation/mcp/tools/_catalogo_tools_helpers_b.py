@@ -593,57 +593,6 @@ def _impl_mesclar_catalogo(
     )
 
 
-def _impl_calcular_pu_producao(
-    contexto_id: str,
-    producao_id: str,
-    alpha_clt: float = 1.777,
-    alpha_pj: float = 1.06,
-    preco_diesel: float = 6.50,
-    horas_mes: float = 208.0,
-    detalhado: bool = False,
-) -> dict[str, Any]:
-    """Calcula o Preço Unitário teórico de uma produção a partir da composição.
-
-    PU = custo_total_horario / producao.producao_horaria
-    Verifica integridade referencial (insumos existem?) e retorna breakdown.
-
-    Args:
-        contexto_id: ID do contexto.
-        producao_id: ID da produção (ex.: "ATI-011").
-        alpha_clt: Fator de encargos CLT (default 1.777).
-        alpha_pj: Fator de encargos PJ (default 1.06).
-        preco_diesel: Preço do diesel R$/L (default 6.50).
-        horas_mes: Horas produtivas/mês (default 208 — regime 6×8h).
-        detalhado: Se True, inclui "itens" com a contribuição item-a-item de
-            cada insumo da equipe (ADR-163 D3). Default False preserva o
-            formato de resposta atual.
-    """
-    from concilium.application.catalog.pu_calculator import ParametrosCalculo, calcular_pu
-
-    config_dir = _config_root()
-    bundle_path = _catalog_root(config_dir, _resolve_catalogo_id(config_dir, contexto_id)) / ".catalog_bundle.json"
-    if not bundle_path.exists():
-        return {"erro": f"Bundle não encontrado: {bundle_path}"}
-
-    bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
-    insumos = bundle.get("insumos", [])
-    producoes = bundle.get("producoes", []) or bundle.get("produtividades", [])
-
-    prod = next((p for p in producoes if p.get("id") == producao_id or p.get("codigo") == producao_id), None)
-    if prod is None:
-        return {"erro": f"Produção '{producao_id}' não encontrada no catálogo."}
-
-    insumo_index = {ins["codigo"]: ins for ins in insumos if ins.get("codigo")}
-    params = ParametrosCalculo(
-        alpha_clt=alpha_clt,
-        alpha_pj=alpha_pj,
-        preco_diesel=preco_diesel,
-        horas_mes=horas_mes,
-    )
-    resultado = calcular_pu(prod, insumo_index, params)
-    return _wrap_response(resultado.to_dict(detalhado=detalhado))
-
-
 def _impl_avaliar_plausibilidade_catalogo(
     contexto_id: str,
 ) -> dict[str, Any]:
@@ -698,12 +647,10 @@ def _cpu_prod_faltantes(cpus: list[dict], producoes: list[dict]) -> list[dict]:
 def _build_problemas_integridade(
     pu_result: dict[str, Any], cpu_refs_faltantes: list[dict], cpu_prod_faltantes: list[dict]
 ) -> list[dict]:
-    """Consolida os problemas de integridade categorizados por severidade."""
+    """Consolida os problemas de integridade categorizados por severidade (sem PU_DIVERGENTE, #315 P23 N56)."""
     problemas: list[dict] = []
     for r in pu_result["referencias_faltantes"]:
         problemas.append({"severidade": "ERRO", "tipo": "REF_INSUMO_FALTANTE", **r})
-    for r in pu_result["pu_divergentes"]:
-        problemas.append({"severidade": "AVISO", "tipo": "PU_DIVERGENTE", **r})
     for r in cpu_refs_faltantes:
         problemas.append({"severidade": "ERRO", "tipo": "CPU_INSUMO_FALTANTE", **r})
     for r in cpu_prod_faltantes:
@@ -756,24 +703,17 @@ def _build_integridade_response(
     }
 
 
-def _impl_verificar_integridade_catalogo(
-    contexto_id: str,
-    alpha_clt: float = 1.777,
-    alpha_pj: float = 1.06,
-    preco_diesel: float = 6.50,
-) -> dict[str, Any]:
-    """Verifica integridade completa do catálogo: schema + referências + consistência de PU.
+def _impl_verificar_integridade_catalogo(contexto_id: str) -> dict[str, Any]:
+    """Verifica a integridade física do catálogo: referências das composições e das CPUs.
 
     Retorna lista de problemas encontrados categorizados por severidade.
     Ideal para loop de iteração do agente após merge ou edição de catálogo.
+    #315 (P23 N56): sem recálculo de PU, encargos ou diesel.
 
     Args:
         contexto_id: ID do contexto.
-        alpha_clt: Fator de encargos CLT (default 1.777).
-        alpha_pj: Fator de encargos PJ (default 1.06).
-        preco_diesel: Preço do diesel R$/L para cálculo de PU.
     """
-    from concilium.application.catalog.pu_calculator import ParametrosCalculo, calcular_catalogo
+    from concilium.application.catalog.composition_integrity import verificar_composicao
 
     config_dir = _config_root()
     bundle_path = _catalog_root(config_dir, _resolve_catalogo_id(config_dir, contexto_id)) / ".catalog_bundle.json"
@@ -785,10 +725,8 @@ def _impl_verificar_integridade_catalogo(
     producoes = bundle.get("producoes", []) or bundle.get("produtividades", [])
     cpus = bundle.get("cpus", [])
 
-    params = ParametrosCalculo(alpha_clt=alpha_clt, alpha_pj=alpha_pj, preco_diesel=preco_diesel)
-
-    # 1. Integridade referencial + PU
-    pu_result = calcular_catalogo(producoes, insumos, params)
+    # 1. Integridade referencial das composições
+    pu_result = verificar_composicao(producoes, insumos)
 
     # 2. Referências de CPU → Insumo (composicao_itens)
     cpu_refs_faltantes = _cpu_refs_faltantes(cpus, insumos)

@@ -2,7 +2,7 @@
 
 Targets:
   - commands_manage.py — catalog_list, catalog_browse, catalog_quality,
-    catalog_simulate, catalog_export, catalog_survey, catalog_promote,
+    catalog_export, catalog_survey, catalog_promote,
     catalog_search, catalog_validate_schema, catalog_cure_schema,
     catalog_tendencia, catalog_audit_reasonability, catalog_compare, catalog_merge,
     catalog_cure_plausibility, structure_list, plan_init
@@ -191,34 +191,6 @@ class TestCatalogQuality:
             result = runner.invoke(app_catalog, ["quality", "--contexto", "ctx1"])
         assert result.exit_code == 0
         mock_impl.assert_called_once_with("ctx1")
-
-
-class TestCatalogSimulate:
-    def test_defaults_forwarded(self):
-        with patch(f"{_PATCH_BASE}._impl_catalog_simulate") as mock_impl:
-            result = runner.invoke(app_catalog, ["simulate", "CPU-TERR-01"])
-        assert result.exit_code == 0
-        mock_impl.assert_called_once_with("CPU-TERR-01", "mendeslobo", 30, "6x1", 8.0)
-
-    def test_custom_options_forwarded(self):
-        with patch(f"{_PATCH_BASE}._impl_catalog_simulate") as mock_impl:
-            result = runner.invoke(
-                app_catalog,
-                [
-                    "simulate",
-                    "CPU-TERR-01",
-                    "--contexto",
-                    "ctx2",
-                    "--dias",
-                    "15",
-                    "--regime",
-                    "5x2",
-                    "--horas-dia",
-                    "10.0",
-                ],
-            )
-        assert result.exit_code == 0
-        mock_impl.assert_called_once_with("CPU-TERR-01", "ctx2", 15, "5x2", 10.0)
 
 
 class TestCatalogExport:

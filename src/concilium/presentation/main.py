@@ -105,7 +105,6 @@ def _populate_catalog_into(target: typer.Typer, cmd) -> None:
     target.command("list")(cmd.catalog_list)
     target.command("browse")(cmd.catalog_browse)
     target.command("quality")(cmd.catalog_quality)
-    target.command("simulate")(cmd.catalog_simulate)
     target.command("export")(cmd.catalog_export)
     target.command("survey")(cmd.catalog_survey)
     target.command("promote")(cmd.catalog_promote)

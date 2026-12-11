@@ -7,7 +7,6 @@ import typer
 from ._commands_manage_helpers_a import (
     _impl_catalog_export,
     _impl_catalog_quality,
-    _impl_catalog_simulate,
 )
 from ._commands_manage_helpers_b import (
     _impl_catalog_promote,
@@ -136,18 +135,6 @@ def catalog_browse(
 def catalog_quality(contexto_id: str = typer.Option(..., "--contexto", "-c", help="ID do contexto")):
     """Relatório de qualidade e cobertura do catálogo."""
     return _impl_catalog_quality(contexto_id)
-
-
-@app_catalog.command("simulate")
-def catalog_simulate(
-    cpu_id: str = typer.Argument(..., help="Código da CPU"),
-    contexto_id: str = typer.Option("mendeslobo", "--contexto", "-c", help="ID do contexto"),
-    dias: int = typer.Option(30, "--dias", "-d", help="Período em dias corridos"),
-    regime: str = typer.Option("6x1", "--regime", "-r", help="Regime (6x1, 5x2, 7x0)"),
-    horas_dia: float = typer.Option(8.0, "--horas-dia", "-h", help="Carga horária diária"),
-):
-    """Simula horas e custo direto de uma CPU em um período."""
-    return _impl_catalog_simulate(cpu_id, contexto_id, dias, regime, horas_dia)
 
 
 @app_catalog.command("export")

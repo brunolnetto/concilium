@@ -8,8 +8,8 @@ Valida `scripts/catalog/restore_bom_usinagem_rfi_r02.py` e a classificação de 
     tem consumidor; as 24 entradas seguem o mapeamento do script (taxa 1:1 com o
     producao_horaria ou taxa física explícita).
   - Usinagem CBUQ da casa (E0043): grafo de sinergia deriva a produção (fonte
-    "derivado" == declarado) e o preço do MA-CBUQ-FAIXA-C é o concluído bottom-up
-    (~R$ 506,92/t com CAP da planilha a R$ 6.091/t).
+    "derivado" == declarado) e a composição resolve no catálogo (#315, P23 N56: a
+    re-conclusão do preço em float saiu; o preço gravado é dado imutável).
   - Produtor-consumidor fechado no rfi: usinagem produz massa, CBUQ 3 cm consome.
   - Idempotência do script.
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from concilium.application.catalog.pu_calculator import derivar_precos_unitarios_sbdi
+from concilium.application.catalog.composition_integrity import referencias_faltantes
 from concilium.application.scheduling.replenishable_builder import build_replenishable_resources
 from concilium.domain.models.catalog.producao import Producao
 from concilium.domain.services.sinergia_equipe import resolver_producao_efetiva
@@ -93,14 +93,10 @@ class TestUsinagemCbuqDaCasa:
         assert resolucao.valor == pytest.approx(producao.producao_horaria)
         assert resolucao.derivacao.gargalo_derivado == "E0043"
 
-    def test_preco_concluido_gravado(self):
+    def test_composicao_resolvida(self):
+        """#315 (P23 N56): sem re-conclusão do preço em float; a composição só precisa resolver."""
         producao = _load("produtividades/PROD-USINAGEM-CBUQ-RFI-001.json")
-        insumo = _load("insumos/material/MA-CBUQ-FAIXA-C.json")
-        sbdi = derivar_precos_unitarios_sbdi(producao, _insumo_index())
-        assert not sbdi["_meta"]["referencias_faltantes"]
-        assert insumo["preco_unitario"] == pytest.approx(sbdi["total"], rel=1e-4)
-        # CAP da planilha (R$ 6.091/t) domina: ~R$ 507/t, acima do mendeslobo (466,30)
-        assert 495.0 <= insumo["preco_unitario"] <= 520.0
+        assert referencias_faltantes(producao, set(_insumo_index())) == []
 
     def test_produtor_consumidor_cbuq_fechado(self):
         index = _insumo_index()

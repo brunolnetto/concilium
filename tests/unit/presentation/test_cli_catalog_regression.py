@@ -12,7 +12,7 @@ def test_catalog_help_lists_flat_commands() -> None:
 
     assert result.exit_code == 0
     assert "quality" in result.stdout
-    assert "simulate" in result.stdout
+    assert "simulate" not in result.stdout  # #315 (P23 N56): float cost simulation removed
     assert "export" in result.stdout
     assert "survey" in result.stdout
     assert "promote" in result.stdout

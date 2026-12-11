@@ -87,7 +87,7 @@ def _mo_preco_hora(ins: dict) -> float:
 
     `unidade == "h"/"hr"` → preco_unitario já é a taxa horária (convenção AGIS: inclui
     encargos), usa direto. Qualquer outro valor (default "mes") → preco_unitario é
-    salário mensal, divide por horas_mes. Mesma convenção de pu_calculator._acumular_custo_mo.
+    salário mensal, divide por horas_mes. Mesma convenção do antigo pu_calculator (removido em #315).
     """
     preco = float(ins.get("preco_unitario") or 0)
     unidade = (ins.get("unidade") or "mes").strip().lower()

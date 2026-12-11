@@ -124,7 +124,7 @@ def _horas_mes(ins: dict) -> float:
 
 def _preco_hora(ins: dict) -> float:
     """Normaliza preco_unitario para R$/h respeitando `unidade` (mesma convenção de
-    pu_calculator._acumular_custo_mo e _plausibility_checks._mo_preco_hora).
+    o antigo pu_calculator, removido em #315, e _plausibility_checks._mo_preco_hora).
 
     `unidade == "h"/"hr"` → preco_unitario já é taxa horária, usa direto — NÃO divide
     por horas_mes de novo (bug: gerava falso "abaixo do mínimo" para insumos AGIS/turno).

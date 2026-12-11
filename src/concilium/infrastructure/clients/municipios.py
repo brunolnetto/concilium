@@ -2,7 +2,7 @@
 
 Fornece coordenadas (centróide) e população por município, insumo básico
 para a camada de resolução de preço por proximidade geográfica (ADR-129
-D2/D4). Consumido por `application/services/catalog/geo_diesel_resolver.py`.
+D2/D4). Seu consumidor (`geo_diesel_resolver`, diesel regional) saiu em #315 (P23 N56).
 
 Fonte de dados
 --------------

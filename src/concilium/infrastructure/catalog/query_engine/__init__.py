@@ -8,7 +8,7 @@ Duas classes distintas, dois propósitos:
 
   CatalogSession      — in-memory, por execução de pipeline.
     Recebe o catálogo JÁ RESOLVIDO (com overlays ADR-066 aplicados).
-    Expõe SQL joins vetorizados substituindo Python loops em pu_calculator.
+    Expõe SQL joins vetorizados sobre o catálogo.
     Configura drive-spill via CONCILIUM__DUCKDB_MEMORY / CONCILIUM__DUCKDB_SPILL_DIR
     para catálogos que excedem RAM.
 

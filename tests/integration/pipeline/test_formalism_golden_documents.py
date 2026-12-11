@@ -945,3 +945,21 @@ def test_lns_on_golden_activities_matches_the_oracle(golden: dict[str, Any]) -> 
     assert expected["feasible"] and out.feasible
     assert out.makespan == expected["makespan"]
     assert {s.activity_id: s.start_week for s in out.scheduled_activities} == expected["starts"]
+
+
+def test_golden_catalog_compositions_are_physically_intact(golden: dict[str, Any]) -> None:
+    """#315 (P23 N56): the productions behind the golden plan pass the physical integrity check,
+    equal to the oracle, with no PU computed."""
+    from concilium.application.catalog.composition_integrity import verificar_composicao
+    from tests.reference_formalism.composition_integrity_reference import evaluate
+    from tests.support.golden_pipeline import catalog, scenario
+
+    cat = catalog(scenario(golden["scenario"]))
+    persisted = json.loads(_one(golden["root"], "canonical.json").read_text(encoding="utf-8"))
+    cpu_ids = {p["cpu_id"] for p in persisted["planejamento"]}
+    refs = {c.get("producao_id_ref") for c in cat["cpus"] if c["codigo"] in cpu_ids}
+    producoes = [p for p in (cat.get("produtividades") or cat.get("producoes") or []) if p.get("id") in refs]
+    assert producoes, "golden plan reaches no catalog production: check would be vacuous"
+    result = verificar_composicao(producoes, cat["insumos"])
+    assert result == evaluate({"kind": "composition_integrity", "producoes": producoes, "insumos": cat["insumos"]})
+    assert result["ok"] and result["com_composicao"] >= 1

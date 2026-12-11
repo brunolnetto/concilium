@@ -32,12 +32,11 @@ def _make_insumo(tipo, codigo="INS-001", descricao="Teste", unidade="un", preco=
 
 
 def _make_exporter(catalogo=None):
-    """Create PriceSurveyExporter with SimuladorEngenharia mocked out."""
+    """Create PriceSurveyExporter."""
     cat = catalogo or _minimal_catalogo()
-    with patch("concilium.infrastructure.exporters.catalog_excel.SimuladorEngenharia"):
-        from concilium.infrastructure.exporters.price_survey import PriceSurveyExporter
+    from concilium.infrastructure.exporters.price_survey import PriceSurveyExporter
 
-        return PriceSurveyExporter(cat)
+    return PriceSurveyExporter(cat)
 
 
 def _mock_writer_cm():
@@ -563,10 +562,9 @@ class TestAplicarEstiloSurvey:
     def test_uses_default_color_when_identidade_visual_missing(self):
         """When catalogo has no identidade_visual key, default 'FFC000' must be used."""
         cat = {}  # no identidade_visual at all
-        with patch("concilium.infrastructure.exporters.catalog_excel.SimuladorEngenharia"):
-            from concilium.infrastructure.exporters.price_survey import PriceSurveyExporter
+        from concilium.infrastructure.exporters.price_survey import PriceSurveyExporter
 
-            exp = PriceSurveyExporter(cat)
+        exp = PriceSurveyExporter(cat)
 
         writer = MagicMock()
         writer.sheets = {}

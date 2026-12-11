@@ -815,3 +815,16 @@ Leitores ajustados:
 ## LNS sem custo de mobilização (P23 N55, #314)
 
 O `MatchingOracle` da ADR-075 §4.2, com seus custos de mobilização em R$ float, saiu, junto com `ActivityPlan` e `PerpetuationSolution`. Em produção ele sempre era construído sem custos: `C_mob` era 0, nenhum par concorrente era reportado, λ não passava de λ₀ e a segunda iteração lagrangiana repetia a primeira. O `LnsScheduler` agora faz explicitamente essa passada única de SSGS, priorizada por λ₀. Cronograma, makespan e viabilidade são idênticos: há paridade em 80 instâncias aleatórias contra o oráculo `lns_schedule_reference.py` e na linha de base anterior. O CP-SAT não muda.
+
+## Autoria de catálogo sem PU em float (P23 N56, #315)
+
+O calculador de PU em float (`pu_calculator`) saiu, junto com:
+- a simulação CLT/PJ (`SimuladorEngenharia`, `catalog simulate`);
+- o diesel regional (`geo_diesel_resolver`, `FuelPriceClient`);
+- o modelo `DecomposicaoEquipamento` e o pacote `domain.models.financial`;
+- a ferramenta MCP `calcular_pu_producao`;
+- os parâmetros `alpha_clt`, `alpha_pj` e `preco_diesel` do `auditar_catalogo`;
+- as colunas de custo simulado do exportador Excel;
+- a re-conclusão de preço dos scripts de usinagem.
+
+Fica a integridade física das composições, em `application/catalog/composition_integrity.py`. Ela checa as referências de funções, equipamentos e materiais, a presença de equipe e a produção horária positiva. O `merge --verify-pu` do CLI e o modo `integridade` do MCP a usam. Ela é idêntica à parte física do cálculo antigo, com paridade contra o oráculo `composition_integrity_reference.py`. O catálogo não muda: `decomposicao_equip` continua no dado e o modelo o ignora.

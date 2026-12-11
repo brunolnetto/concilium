@@ -30,7 +30,7 @@ class CatalogSession:
 
     Uso:
         session = CatalogSession.from_resolved(catalogo)
-        # substitui loops Python em pu_calculator:
+        # consultas de composição (o pu_calculator float saiu em #315):
         insumos = session.get_composicao_com_precos("CPU-TERRA-ESC-3CAT")
         equipe  = session.get_equipe_com_precos("PROD-123")
         cpus    = session.find_cpus_by_categoria("terraplenagem")
@@ -89,7 +89,7 @@ class CatalogSession:
     def get_composicao_com_precos(self, cpu_codigo: str) -> list[dict[str, Any]]:
         """Retorna composicao_itens de uma CPU com preço de cada insumo.
 
-        Substitui o loop Python em pu_calculator.py:121-163.
+        Consulta de composição com preços do catálogo.
         """
         rows = self._conn.execute(
             """
@@ -129,7 +129,7 @@ class CatalogSession:
     def get_equipe_com_precos(self, prod_id: str) -> dict[str, Any]:
         """Retorna equipe completa (funcoes + equipamentos + materiais) com preços.
 
-        Substitui os 3 loops Python em pu_calculator.py:166-231.
+        Consulta da equipe com preços do catálogo.
         """
         funcoes = self._conn.execute(
             """

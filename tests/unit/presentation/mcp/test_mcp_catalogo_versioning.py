@@ -319,15 +319,6 @@ class TestCatalogoWrappers:
             result = await tools["mesclar_catalogo"](destino="dest", origem="orig", dry_run=True, tipo="todos")
         assert result["mode"] == "DRY_RUN"
 
-    async def test_calcular_pu_producao(self, monkeypatch, tmp_path):
-        tools = _register_tools(monkeypatch, tmp_path)
-        with patch(
-            f"{_CATALOGO_MOD}._impl_calcular_pu_producao",
-            return_value={"pu": 1500.0},
-        ):
-            result = await tools["calcular_pu_producao"](contexto_id="ctx", producao_id="P1")
-        assert result["pu"] == 1500.0
-
 
 class TestVersionTools:
     async def test_versoes_catalogo_listar(self, monkeypatch, tmp_path):

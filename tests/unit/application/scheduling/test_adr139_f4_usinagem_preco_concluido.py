@@ -5,8 +5,8 @@ Valida o dado real criado por `scripts/catalog/build_usinagem_bgtc_cbuq.py`:
   - O grafo de sinergia de cada usinagem é válido (sem VAL-SINERGIA-01) e a produção
     efetiva vem DERIVADA do gargalo (fonte "derivado"), igual ao `producao_horaria`
     declarado — a produção não é número de mão.
-  - O `preco_unitario` gravado nos usinados é exatamente o concluído bottom-up:
-    custo horário (MO + equipamentos + materiais) ÷ produção derivada.
+  - Toda referência da composição de usinagem resolve no catálogo (#315, P23 N56: a
+    re-conclusão do preço em float saiu; o preço gravado é dado imutável do catálogo).
   - Sanidade contra referências públicas (SICRO 202604-SP / mercado 2025): BGTC na
     vizinhança de R$ 308,83/m³ (sem tempo fixo/FIC que não modelamos); CBUQ dentro
     de ~R$ 477–500/t (usinagem 199,84 + CAP 5,545% × R$ 5.200/t).
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from concilium.application.catalog.pu_calculator import derivar_precos_unitarios_sbdi
+from concilium.application.catalog.composition_integrity import referencias_faltantes
 from concilium.application.scheduling.cpsat_scheduler import CpSatScheduler
 from concilium.application.scheduling.models import Activity, ActivityDAG, ResourcePool
 from concilium.application.scheduling.replenishable import has_estoque_negativo, project_estoque_semanal
@@ -78,13 +78,11 @@ class TestPrecoConcluidoPorSinergia:
         assert resolucao.derivacao is not None
         assert resolucao.derivacao.gargalo_derivado == producao.grafo_sinergia.gargalo_declarado
 
-    def test_preco_gravado_igual_ao_concluido(self, insumo_id):
+    def test_composicao_resolvida(self, insumo_id):
+        """#315 (P23 N56): sem re-conclusão do preço em float; a composição só precisa resolver."""
         caso = _CASOS[insumo_id]
         producao = _load(f"produtividades/{caso['producao']}.json")
-        insumo = _load(f"insumos/material/{insumo_id}.json")
-        sbdi = derivar_precos_unitarios_sbdi(producao, _insumo_index())
-        assert not sbdi["_meta"]["referencias_faltantes"]
-        assert insumo["preco_unitario"] == pytest.approx(sbdi["total"], rel=1e-4)
+        assert referencias_faltantes(producao, set(_insumo_index())) == []
 
     def test_faixa_de_sanidade_referencia_publica(self, insumo_id):
         caso = _CASOS[insumo_id]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -10,7 +11,6 @@ import pytest
 from mcp.server.fastmcp import FastMCP
 from typer.testing import CliRunner
 
-import concilium.domain.models.financial.bdi as bdi_package
 from concilium.presentation.cli.commands_bdi import app as bdi_app
 from concilium.presentation.mcp.tools.projeto import register
 from tests.unit.presentation.mcp.test_mcp_salvar_perfil_bdi_exato import FileProject
@@ -55,5 +55,6 @@ def test_mcp_salvar_perfil_bdi(case: dict, tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("case", _cases("exports"), ids=lambda c: c["case_id"])
 def test_float_bdi_package_exports(case: dict) -> None:
-    assert sorted(bdi_package.__all__) == case["expected"]
-    assert [n for n in case["case"]["names"] if hasattr(bdi_package, n)] == case["expected"]
+    # N45.1 kept only DecomposicaoEquipamento; #315 (P23 N56) removed it, and with it the whole package.
+    assert case["expected"] == ["DecomposicaoEquipamento"]
+    assert importlib.util.find_spec("concilium.domain.models.financial") is None

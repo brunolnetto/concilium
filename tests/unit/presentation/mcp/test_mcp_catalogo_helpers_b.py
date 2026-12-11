@@ -10,7 +10,6 @@ from unittest.mock import MagicMock, patch
 from concilium.presentation.mcp.tools._catalogo_tools_helpers_b import (
     _catalog_root,
     _impl_avaliar_plausibilidade_catalogo,
-    _impl_calcular_pu_producao,
     _impl_comparar_catalogo,
     _impl_mesclar_catalogo,
     _impl_tendencia_precos_catalogo,
@@ -598,153 +597,6 @@ class TestImplMesclarCatalogoDurabilidade:
 
 
 # ---------------------------------------------------------------------------
-# _impl_calcular_pu_producao
-# ---------------------------------------------------------------------------
-
-
-class TestImplCalcularPuProducao:
-    def _config_path(self, tmp_path):
-        return tmp_path / "config"
-
-    def test_sad_path_bundle_missing(self, tmp_path):
-        config_dir = self._config_path(tmp_path)
-        config_dir.mkdir(parents=True)
-
-        with patch(f"{MODULE}._config_root", return_value=config_dir):
-            result = _impl_calcular_pu_producao("ctx", "PROD-001")
-
-        assert "erro" in result
-
-    def test_sad_path_producao_not_found(self, tmp_path):
-        """Covers lines 207-209: producao_id not in bundle."""
-        config_dir = self._config_path(tmp_path)
-        bundle_path = config_dir / "catalogos" / "ctx" / ".catalog_bundle.json"
-        bundle = _make_bundle(
-            insumos=[],
-            producoes=[{"id": "PROD-OTHER", "producao_horaria": 10.0}],
-        )
-        _write_bundle(bundle_path, bundle)
-
-        with patch(f"{MODULE}._config_root", return_value=config_dir):
-            result = _impl_calcular_pu_producao("ctx", "PROD-DOES-NOT-EXIST")
-
-        assert "erro" in result
-        assert "PROD-DOES-NOT-EXIST" in result["erro"]
-
-    def test_happy_path_producao_found_by_id(self, tmp_path):
-        """Covers lines 196-219: producao found and PU calculated."""
-        config_dir = self._config_path(tmp_path)
-        bundle_path = config_dir / "catalogos" / "ctx" / ".catalog_bundle.json"
-        bundle = _make_bundle(
-            insumos=[{"codigo": "MO-001", "tipo": "MAO_OBRA", "preco_unitario": 4000.0, "unidade": "mes"}],
-            producoes=[
-                {
-                    "id": "PROD-001",
-                    "producao_horaria": 5.0,
-                    "composicao_padrao_equipe": {
-                        "funcoes": [{"funcao_id": "MO-001", "num_pessoas": 1}],
-                        "equipamentos": [],
-                    },
-                }
-            ],
-        )
-        _write_bundle(bundle_path, bundle)
-
-        with patch(f"{MODULE}._config_root", return_value=config_dir):
-            with patch(f"{MODULE}._wrap_response", side_effect=_identity):
-                result = _impl_calcular_pu_producao("ctx", "PROD-001")
-
-        assert "producao_id" in result
-        assert result["producao_id"] == "PROD-001"
-
-    def test_happy_path_producao_found_by_codigo(self, tmp_path):
-        """Covers alternate lookup via 'codigo' key."""
-        config_dir = self._config_path(tmp_path)
-        bundle_path = config_dir / "catalogos" / "ctx" / ".catalog_bundle.json"
-        bundle = _make_bundle(
-            insumos=[],
-            producoes=[
-                {
-                    "codigo": "CPU-001",
-                    "producao_horaria": 3.0,
-                    "composicao_padrao_equipe": {
-                        "funcoes": [],
-                        "equipamentos": [],
-                    },
-                }
-            ],
-        )
-        _write_bundle(bundle_path, bundle)
-
-        with patch(f"{MODULE}._config_root", return_value=config_dir):
-            with patch(f"{MODULE}._wrap_response", side_effect=_identity):
-                result = _impl_calcular_pu_producao("ctx", "CPU-001")
-
-        assert "producao_id" in result
-
-    def test_default_detalhado_false_omits_itens(self, tmp_path):
-        """ADR-163 D3: detalhado=False (default) preserva o formato de resposta atual."""
-        config_dir = self._config_path(tmp_path)
-        bundle_path = config_dir / "catalogos" / "ctx" / ".catalog_bundle.json"
-        bundle = _make_bundle(
-            insumos=[{"codigo": "MO-001", "tipo": "MAO_OBRA", "preco_unitario": 30.0, "unidade": "h"}],
-            producoes=[
-                {
-                    "id": "PROD-001",
-                    "producao_horaria": 5.0,
-                    "composicao_padrao_equipe": {"funcoes": [{"funcao_id": "MO-001", "num_pessoas": 1}]},
-                }
-            ],
-        )
-        _write_bundle(bundle_path, bundle)
-
-        with patch(f"{MODULE}._config_root", return_value=config_dir):
-            with patch(f"{MODULE}._wrap_response", side_effect=_identity):
-                result = _impl_calcular_pu_producao("ctx", "PROD-001")
-
-        assert "itens" not in result
-
-    def test_detalhado_true_inclui_itens(self, tmp_path):
-        config_dir = self._config_path(tmp_path)
-        bundle_path = config_dir / "catalogos" / "ctx" / ".catalog_bundle.json"
-        bundle = _make_bundle(
-            insumos=[{"codigo": "MO-001", "tipo": "MAO_OBRA", "preco_unitario": 30.0, "unidade": "h"}],
-            producoes=[
-                {
-                    "id": "PROD-001",
-                    "producao_horaria": 5.0,
-                    "composicao_padrao_equipe": {"funcoes": [{"funcao_id": "MO-001", "num_pessoas": 1}]},
-                }
-            ],
-        )
-        _write_bundle(bundle_path, bundle)
-
-        with patch(f"{MODULE}._config_root", return_value=config_dir):
-            with patch(f"{MODULE}._wrap_response", side_effect=_identity):
-                result = _impl_calcular_pu_producao("ctx", "PROD-001", detalhado=True)
-
-        assert "itens" in result
-        assert result["itens"][0]["insumo_id"] == "MO-001"
-
-    def test_happy_path_uses_produtividades_key(self, tmp_path):
-        """Covers line 205: bundle uses 'produtividades' instead of 'producoes'."""
-        config_dir = self._config_path(tmp_path)
-        bundle_path = config_dir / "catalogos" / "ctx" / ".catalog_bundle.json"
-        bundle = _make_bundle(
-            insumos=[],
-            producoes=[{"id": "PROD-001", "producao_horaria": 2.0}],
-            use_produtividades_key=True,
-        )
-        _write_bundle(bundle_path, bundle)
-
-        with patch(f"{MODULE}._config_root", return_value=config_dir):
-            with patch(f"{MODULE}._wrap_response", side_effect=_identity):
-                result = _impl_calcular_pu_producao("ctx", "PROD-001")
-
-        assert "producao_id" in result
-
-
-# ---------------------------------------------------------------------------
 # _impl_avaliar_plausibilidade_catalogo
 # ---------------------------------------------------------------------------
 
@@ -886,7 +738,7 @@ class TestImplVerificarIntegridadeCatalogo:
         with patch(f"{MODULE}._config_root", return_value=config_dir):
             with patch(f"{MODULE}._wrap_response", side_effect=_identity):
                 with patch(
-                    "concilium.application.catalog.pu_calculator.calcular_catalogo",
+                    "concilium.application.catalog.composition_integrity.verificar_composicao",
                     return_value=pu_result,
                 ):
                     result = _impl_verificar_integridade_catalogo("ctx")
@@ -911,7 +763,7 @@ class TestImplVerificarIntegridadeCatalogo:
         with patch(f"{MODULE}._config_root", return_value=config_dir):
             with patch(f"{MODULE}._wrap_response", side_effect=_identity):
                 with patch(
-                    "concilium.application.catalog.pu_calculator.calcular_catalogo",
+                    "concilium.application.catalog.composition_integrity.verificar_composicao",
                     return_value=pu_result,
                 ):
                     result = _impl_verificar_integridade_catalogo("ctx")
@@ -921,30 +773,26 @@ class TestImplVerificarIntegridadeCatalogo:
         assert len(erros) == 1
         assert erros[0]["tipo"] == "REF_INSUMO_FALTANTE"
 
-    def test_happy_path_with_pu_divergentes(self, tmp_path):
-        """Covers lines 308-309: pu_result has pu_divergentes."""
+    def test_no_pu_divergence_check(self, tmp_path):
+        """#315 (P23 N56): integrity is physical; a planilha PU hint never yields PU_DIVERGENTE."""
         config_dir = self._config_path(tmp_path)
         bundle_path = config_dir / "catalogos" / "ctx" / ".catalog_bundle.json"
-        bundle = _make_bundle(insumos=[], producoes=[], cpus=[])
+        producao = {
+            "id": "PROD-001",
+            "producao_horaria": 10.0,
+            "_cu_planilha_referencia": 1.0,
+            "composicao_padrao_equipe": {"funcoes": [{"funcao_id": "MO-1", "num_pessoas": 1}]},
+        }
+        bundle = _make_bundle(insumos=[{"codigo": "MO-1", "preco_unitario": 99999.0}], producoes=[producao], cpus=[])
         _write_bundle(bundle_path, bundle)
-
-        pu_result = self._base_pu_result(
-            pu_divergentes=[
-                {"producao_id": "PROD-001", "pu_calculado": 100.0, "pu_referencia": 50.0, "delta_pct": 100.0}
-            ],
-        )
 
         with patch(f"{MODULE}._config_root", return_value=config_dir):
             with patch(f"{MODULE}._wrap_response", side_effect=_identity):
-                with patch(
-                    "concilium.application.catalog.pu_calculator.calcular_catalogo",
-                    return_value=pu_result,
-                ):
-                    result = _impl_verificar_integridade_catalogo("ctx")
+                result = _impl_verificar_integridade_catalogo("ctx")
 
-        avisos = [p for p in result["problemas"] if p["tipo"] == "PU_DIVERGENTE"]
-        assert len(avisos) == 1
-        assert avisos[0]["severidade"] == "AVISO"
+        assert result["ok"] is True
+        assert result["problemas"] == []
+        assert result["resumo"]["producoes_com_composicao"] == 1
 
     def test_cpu_refs_faltantes(self, tmp_path):
         """Covers lines 285-291: cpu composicao_itens references non-existent insumo_id."""
@@ -970,7 +818,7 @@ class TestImplVerificarIntegridadeCatalogo:
         with patch(f"{MODULE}._config_root", return_value=config_dir):
             with patch(f"{MODULE}._wrap_response", side_effect=_identity):
                 with patch(
-                    "concilium.application.catalog.pu_calculator.calcular_catalogo",
+                    "concilium.application.catalog.composition_integrity.verificar_composicao",
                     return_value=pu_result,
                 ):
                     result = _impl_verificar_integridade_catalogo("ctx")
@@ -1002,7 +850,7 @@ class TestImplVerificarIntegridadeCatalogo:
         with patch(f"{MODULE}._config_root", return_value=config_dir):
             with patch(f"{MODULE}._wrap_response", side_effect=_identity):
                 with patch(
-                    "concilium.application.catalog.pu_calculator.calcular_catalogo",
+                    "concilium.application.catalog.composition_integrity.verificar_composicao",
                     return_value=pu_result,
                 ):
                     result = _impl_verificar_integridade_catalogo("ctx")
@@ -1034,7 +882,7 @@ class TestImplVerificarIntegridadeCatalogo:
         with patch(f"{MODULE}._config_root", return_value=config_dir):
             with patch(f"{MODULE}._wrap_response", side_effect=_identity):
                 with patch(
-                    "concilium.application.catalog.pu_calculator.calcular_catalogo",
+                    "concilium.application.catalog.composition_integrity.verificar_composicao",
                     return_value=pu_result,
                 ):
                     result = _impl_verificar_integridade_catalogo("ctx")
@@ -1063,7 +911,7 @@ class TestImplVerificarIntegridadeCatalogo:
         with patch(f"{MODULE}._config_root", return_value=config_dir):
             with patch(f"{MODULE}._wrap_response", side_effect=_identity):
                 with patch(
-                    "concilium.application.catalog.pu_calculator.calcular_catalogo",
+                    "concilium.application.catalog.composition_integrity.verificar_composicao",
                     return_value=pu_result,
                 ) as mock_cc:
                     _impl_verificar_integridade_catalogo("ctx")
@@ -1094,7 +942,7 @@ class TestImplVerificarIntegridadeCatalogo:
         with patch(f"{MODULE}._config_root", return_value=config_dir):
             with patch(f"{MODULE}._wrap_response", side_effect=_identity):
                 with patch(
-                    "concilium.application.catalog.pu_calculator.calcular_catalogo",
+                    "concilium.application.catalog.composition_integrity.verificar_composicao",
                     return_value=pu_result,
                 ):
                     result = _impl_verificar_integridade_catalogo("ctx")
@@ -1118,7 +966,7 @@ class TestImplVerificarIntegridadeCatalogo:
         with patch(f"{MODULE}._config_root", return_value=config_dir):
             with patch(f"{MODULE}._wrap_response", side_effect=_identity):
                 with patch(
-                    "concilium.application.catalog.pu_calculator.calcular_catalogo",
+                    "concilium.application.catalog.composition_integrity.verificar_composicao",
                     return_value=pu_result,
                 ):
                     result = _impl_verificar_integridade_catalogo("ctx")
