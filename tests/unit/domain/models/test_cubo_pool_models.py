@@ -5,7 +5,6 @@ from __future__ import annotations
 from concilium.domain.models.analytics.cubo_pool import (
     CelulaPoolInstancial,
     CuboPoolInstancial,
-    _measure_value,
     bucket_periodo,
 )
 
@@ -17,10 +16,6 @@ def _make_celula(
     semana_iso="2026-W01",
     estado="prod",
     atividade_id="A1",
-    custo_mo=100.0,
-    custo_eq=50.0,
-    custo_comb=20.0,
-    custo_mat=10.0,
 ):
     from concilium.domain.models.analytics.cubo_pool import CelulaPoolInstancial
 
@@ -31,10 +26,6 @@ def _make_celula(
         semana_iso=semana_iso,
         estado=estado,
         atividade_id=atividade_id,
-        custo_mo=custo_mo,
-        custo_eq=custo_eq,
-        custo_comb=custo_comb,
-        custo_mat=custo_mat,
     )
 
 
@@ -95,9 +86,9 @@ class TestBucketPeriodo:
 
 
 class TestCelulaPoolInstancial:
-    def test_custo_total(self):
-        c = _make_celula()
-        assert c.custo_total == 180.0
+    def test_sem_dinheiro_legado(self):
+        """#234: a célula é só física."""
+        assert not any(f.startswith("custo") for f in type(_make_celula()).__dataclass_fields__)
 
     def test_instancia_id(self):
         c = _make_celula(tipo_id="ESC", instancia_numero=3)
@@ -105,12 +96,6 @@ class TestCelulaPoolInstancial:
 
 
 class TestCuboPoolInstancial:
-    def test_custo_total(self):
-        c1 = _make_celula(custo_mo=100, custo_eq=50, custo_comb=0, custo_mat=0)
-        c2 = _make_celula(custo_mo=200, custo_eq=100, custo_comb=0, custo_mat=0)
-        cubo = _make_cubo([c1, c2])
-        assert cubo.custo_total == 450.0
-
     def test_slice_by_estado(self):
         c_prod = _make_celula(estado="prod")
         c_idle = _make_celula(estado="idle", atividade_id=None)
@@ -124,45 +109,6 @@ class TestCuboPoolInstancial:
         cubo = _make_cubo([c1, c2])
         sliced = cubo.slice(contrato_id="C1")
         assert all(c.contrato_id == "C1" for c in sliced.celulas)
-
-    def test_group_by(self):
-        c1 = _make_celula(estado="prod", custo_mo=100, custo_eq=0, custo_comb=0, custo_mat=0)
-        c2 = _make_celula(estado="idle", custo_mo=50, custo_eq=0, custo_comb=0, custo_mat=0)
-        cubo = _make_cubo([c1, c2])
-        result = cubo.group_by("estado", measure="custo_mo")
-        assert result[("prod",)] == 100.0
-        assert result[("idle",)] == 50.0
-
-    def test_group_by_semanas(self):
-        c1 = _make_celula()
-        cubo = _make_cubo([c1])
-        result = cubo.group_by("tipo_id", measure="semanas")
-        assert result[("ESC",)] == 1.0
-
-    def test_custo_por_estado(self):
-        c_prod = _make_celula(estado="prod", custo_mo=100, custo_eq=0, custo_comb=0, custo_mat=0)
-        c_idle = _make_celula(estado="idle", custo_mo=50, custo_eq=0, custo_comb=0, custo_mat=0)
-        cubo = _make_cubo([c_prod, c_idle])
-        result = cubo.custo_por_estado()
-        assert result["prod"] == 100.0
-        assert result["idle"] == 50.0
-
-    def test_custo_por_componente(self):
-        c = _make_celula(custo_mo=100, custo_eq=50, custo_comb=20, custo_mat=10)
-        cubo = _make_cubo([c])
-        result = cubo.custo_por_componente()
-        assert result["mo"] == 100.0
-        assert result["eq"] == 50.0
-
-    def test_group_by_measure_by_component(self):
-        c = _make_celula(custo_mo=100, custo_eq=50, custo_comb=20, custo_mat=10)
-        cubo = _make_cubo([c])
-        result = cubo.group_by("estado", measure="custo_mo")
-        assert result[("prod",)] == 100.0
-
-
-# cubo_pool.py line 57->59: sequential key with unrecognized granularidade
-# ---------------------------------------------------------------------------
 
 
 class TestAgruparSemanaIso:
@@ -200,26 +146,12 @@ class TestAgruparSemanaIso:
 
 
 
-def test_cubo_pool_bucket_fallbacks_and_measure_default():
+def test_cubo_pool_bucket_fallbacks():
     # ISO parse ok but unsupported granularity should fall back to raw week.
     assert bucket_periodo("2026-W10", "quinzena") == "2026-W10"
     # Non-ISO/non-sequential key should be returned as-is.
     assert bucket_periodo("custom-key", "mes") == "custom-key"
 
-    c = CelulaPoolInstancial(
-        contrato_id="C1",
-        tipo_id="ESC",
-        instancia_numero=1,
-        semana_iso="2026-W10",
-        estado="off",
-        atividade_id=None,
-        custo_mo=10.0,
-        custo_eq=2.0,
-        custo_comb=3.0,
-        custo_mat=5.0,
-    )
-    assert _measure_value(c, "custo_total") == c.custo_total
-    assert _measure_value(c, "unknown_measure") == c.custo_total
 
 
 def test_cubo_pool_ciclo_vida_branch_edges():
@@ -230,7 +162,6 @@ def test_cubo_pool_ciclo_vida_branch_edges():
         semana_iso="2026-W10",
         estado="prod",
         atividade_id="A1",
-        custo_mo=1.0,
     )
     c2 = CelulaPoolInstancial(
         contrato_id="C1",
@@ -239,7 +170,6 @@ def test_cubo_pool_ciclo_vida_branch_edges():
         semana_iso="2026-W09",
         estado="prod",
         atividade_id="A1",
-        custo_mo=1.0,
     )
     c3 = CelulaPoolInstancial(
         contrato_id="C1",

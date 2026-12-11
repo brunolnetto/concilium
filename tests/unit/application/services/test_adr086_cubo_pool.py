@@ -22,7 +22,6 @@ from concilium.application.services.analytics.cubo_pool_projection import (
 from concilium.domain.models.analytics.cubo_pool import CelulaPoolInstancial
 from concilium.domain.services.analytics.cubo_pool_builder import (
     CuboPoolInstancialBuilder,
-    validar_invariantes_cubo_pool,
 )
 
 _ROOT = Path(__file__).resolve().parents[4]
@@ -121,7 +120,8 @@ def _build_pool(weeks_b, mo=200.0, remob=(20000.0, 10000.0)):
 # ── A. Modelo ───────────────────────────────────────────────────────────────
 
 
-def test_celula_custo_total_e_id():
+def test_celula_id_e_sem_dinheiro_legado():
+    """#234: a célula do cubo de pool é só física; não carrega custo em float."""
     c = CelulaPoolInstancial(
         contrato_id="c",
         tipo_id="ESC",
@@ -129,13 +129,9 @@ def test_celula_custo_total_e_id():
         semana_iso="S005",
         estado="prod",
         atividade_id="a",
-        custo_mo=100,
-        custo_eq=40,
-        custo_comb=20,
-        custo_mat=10,
     )
-    assert c.custo_total == 170.0
     assert c.instancia_id == "ESC-03"
+    assert not any(f.startswith("custo") for f in CelulaPoolInstancial.__dataclass_fields__)
 
 
 def test_cubo_slice_group_by():
@@ -143,30 +139,14 @@ def test_cubo_slice_group_by():
     cubo_obj = CuboPoolInstancialBuilder().build(cubo)
     prod = cubo_obj.slice(estado="prod")
     assert all(c.estado == "prod" for c in prod.celulas)
-    g = cubo_obj.group_by("estado", measure="semanas")
-    assert sum(g.values()) == len(cubo_obj.celulas)
+    assert sum(cubo_obj.semanas_por_estado().values()) == len(cubo_obj.celulas)
 
 
 # ── B. Builder + invariantes ──────────────────────────────────────────────────
 
 
-def test_builder_h1_soma_reconcilia():
-    """H1: Σ custo das células (prod/idle/off) == custo_total_contrato − (mob + demob).
-
-    ADR-136 F3: mob/demob são custo de evento (entrada/saída do pool), sem célula
-    própria no cubo — cada célula representa uma semana física do ciclo de vida.
-    """
-    canonical, contratos, instancias = _build_pool([f"S{n:03d}" for n in range(13, 19)])
-    cubo = CuboPoolInstancialBuilder().build(canonical)
-    soma_contratos = sum(c.custo_total_contrato for c in contratos)
-    mob_demob_total = sum(i.custo_mob_instancia + i.custo_demob_instancia for i in instancias)
-    assert mob_demob_total > 0  # fixture usa resource_costs com custo_mob_unit/custo_demob_unit
-    assert cubo.custo_total == pytest.approx(soma_contratos - mob_demob_total, abs=1.0)
-    assert validar_invariantes_cubo_pool(cubo, contratos, instancias) == []
-
-
 def test_builder_h3_off_zero():
-    """H3: células off têm custo zero; H2: cobertura total do span.
+    """H2: cobertura total do span; gap longo vira off.
 
     MO pesada + remob barato → gap longo é liberado (off), não mantido idle.
     """
@@ -174,17 +154,7 @@ def test_builder_h3_off_zero():
     cubo = CuboPoolInstancialBuilder().build(canonical)
     off = [c for c in cubo.celulas if c.estado == "off"]
     assert off, "esperava semanas off com gap longo e MO pesada"
-    assert all(c.custo_total == 0.0 for c in off)
-
-
-def test_idle_mantem_mo_zera_comb():
-    """Honestidade: idle cobra MO integral + EQ reduzida, comb/mat zero."""
-    canonical, _, _ = _build_pool([f"S{n:03d}" for n in range(13, 19)])  # gap curto barato → idle
-    cubo = CuboPoolInstancialBuilder().build(canonical)
-    idle = [c for c in cubo.celulas if c.estado == "idle"]
-    assert idle, "esperava semanas idle com gap curto e MO barata"
-    assert all(c.custo_comb == 0.0 and c.custo_mat == 0.0 for c in idle)
-    assert any(c.custo_mo > 0.0 for c in idle)
+    assert all(c.atividade_id is None for c in off)
 
 
 # ── C. Faces ──────────────────────────────────────────────────────────────────
@@ -355,18 +325,6 @@ def test_utilizacao_temporal_off_weeks_add_honesty_narrative():
     canonical, contratos, _ = _build_pool([f"S{n:03d}" for n in range(20, 26)], mo=8000.0, remob=(5000.0, 2500.0))
     proj = resolve_cubo_pool_projection(canonical, face="utilizacao_temporal", granularidade="semana")
     assert any("Desmobilizado (off)" in n for n in proj["narrativa"])
-
-
-def test_sum_mob_demob_skips_instance_without_contrato_id():
-    """Line 150: instances with falsy contrato_id are skipped (continue) — mob/demob
-    só é imputado a contratos identificáveis; uma instância órfã não deve nem gerar
-    entrada espúria no dict nem quebrar a soma dos demais."""
-    from concilium.domain.services.analytics.cubo_pool_builder import _sum_mob_demob_por_contrato
-
-    inst_sem_contrato = SimpleNamespace(contrato_id=None, custo_mob_instancia=100.0, custo_demob_instancia=50.0)
-    inst_com_contrato = SimpleNamespace(contrato_id="c1", custo_mob_instancia=10.0, custo_demob_instancia=5.0)
-    out = _sum_mob_demob_por_contrato([inst_sem_contrato, inst_com_contrato])
-    assert out == {"c1": 15.0}
 
 
 # ─── #232 (P23 N19): faces monetárias sobre o pool exato ─────────────────────

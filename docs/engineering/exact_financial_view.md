@@ -664,3 +664,13 @@ composição de `MEMORIAL.CATALOGO` e `CAMPANHA.FROTA` imprimiam o custo em floa
 funções e equipamentos. Agora são só físicas (pessoas, unidades, permanência, L/h, semanas).
 Saem os subtotais, os totais e o nome `TOTAL_DIRETO` (RESULTADO já lê o ledger exato), além
 dos alertas `VAL-CAMP-01`. As abas de equipe indireta seguem no PR 3 (indiretos).
+
+## W5 (#234), PR 2b-7 — cubo de pool sem dinheiro e arquivos mortos
+
+As células do `CuboPoolInstancial` ficam só físicas (estado, atividade, semana). Saem
+`custo_mo/eq/comb/mat`, `custo_total`, `group_by` monetário, `custo_por_estado/componente`,
+`custo_estado_componente` legado e `validar_invariantes_cubo_pool` (H1 em float). As faces
+monetárias do pool já vinham do pool exato (N19); a projeção só lia as contagens. Saem também
+as faces mortas `CuboPoolFace`/`CuboCombustivelFace` e os módulos sem chamadores
+`cubo_combustivel_builder`, `roster_custo_eq_substituicao`,
+`benchmarks/reconciliacao_planejamento` e `benchmarks/comparison/{granular,equipes_detail}`.
