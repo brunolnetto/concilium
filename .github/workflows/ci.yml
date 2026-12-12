@@ -134,7 +134,7 @@ jobs:
       - name: Install uv resolver
         uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: "0.13.14"
+          version: "0.13.15"
 
       - name: Verify lockfile matches pyproject and resolves
         run: uv lock --check
